@@ -431,6 +431,11 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
     [items, activeItem?.id]
   );
 
+  const activeParentItem = useMemo(
+    () => (activeItem?.parentId ? items.find((item) => item.id === activeItem.parentId) ?? null : null),
+    [items, activeItem?.parentId]
+  );
+
   const linkedTasks = useMemo(
     () => (activeItem ? rawTasks.filter((task: any) => task.milestone === activeItem.name) : []),
     [activeItem?.name, rawTasks]

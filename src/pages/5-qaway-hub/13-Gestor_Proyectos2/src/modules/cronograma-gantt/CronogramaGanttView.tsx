@@ -5119,6 +5119,8 @@ export default function CronogramaGanttView({
       if (
         isExplicitSedeMatch ||
         (matchingEdtIds && matchingEdtIds.has(x.id)) ||
+        viewMode === 'calendario' ||
+        viewMode === 'kanban' ||
         (viewMode === 'lista' && listaTemporalFilter !== 'Todos') ||
         isRangeActive ||
         afOnlyDeadlines
@@ -8147,6 +8149,19 @@ export default function CronogramaGanttView({
                             className={`filter-item-btn filter-item-check ${isSelected ? 'selected' : ''}`}
                             onClick={() => {
                               setVencimientosFilter(opt.id as any);
+                              if (opt.id === 'hoy' || opt.id === 'semana' || opt.id === 'mes') {
+                                const [yy, mm, dd] = currentTodayIso.split('-').map(Number);
+                                if (yy && mm && dd) {
+                                  setCalYear(yy);
+                                  setCalMonth(mm - 1);
+                                  setCalDay(dd);
+                                }
+                                if (viewMode === 'calendario') {
+                                  setCalSubView(
+                                    opt.id === 'hoy' ? 'Día' : opt.id === 'semana' ? 'Semana' : 'Mes',
+                                  );
+                                }
+                              }
                             }}
                           >
                             <span className="filter-item-main">
@@ -9586,7 +9601,10 @@ export default function CronogramaGanttView({
                   >
                     <ChevronLeft size={15} />
                   </button>
-                  {(['Día', 'Semana', 'Mes', 'Trimestre'] as const).map((x) => (
+                  {(viewMode === 'calendario'
+                    ? (['Día', 'Semana', 'Mes'] as const)
+                    : (['Día', 'Semana', 'Mes', 'Trimestre'] as const)
+                  ).map((x) => (
                     <button
                       type="button"
                       key={x}
@@ -11981,10 +11999,13 @@ export default function CronogramaGanttView({
               onNavToday={handleTodayCal}
               onSubViewChange={setCalSubView}
               onSelectCalDate={(y, m, d, openDayView) => {
+                const isSameSelectedDay = calYear === y && calMonth === m && calDay === d;
                 setCalYear(y);
                 setCalMonth(m);
                 setCalDay(d);
-                if (openDayView) setCalSubView('Día');
+                if (openDayView) {
+                  setCalSubView((prev) => (prev === 'Día' && isSameSelectedDay ? 'Mes' : 'Día'));
+                }
               }}
               typeFilter={typeFilter}
               tab={tab}

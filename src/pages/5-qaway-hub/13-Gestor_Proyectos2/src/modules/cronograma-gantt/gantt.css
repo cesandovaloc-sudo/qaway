@@ -3952,7 +3952,7 @@
   transform: none;
 }
 
-.gantt-v2 .today {
+.gantt-v2 .timeline .today {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -3962,7 +3962,7 @@
   pointer-events: none;
 }
 
-.gantt-v2 .today span {
+.gantt-v2 .timeline .today span {
   position: absolute;
   top: 4px;
   left: 50%;
@@ -7723,22 +7723,6 @@ body.gantt-resizing {
   font-weight: 800;
 }
 
-.cal-minical-day {
-  cursor: pointer;
-  user-select: none;
-}
-.cal-minical-day.selected {
-  outline: 1.5px solid #2563eb;
-  border-radius: 6px;
-  color: #1d4ed8;
-  font-weight: 700;
-}
-.cal-minical-day.today.selected {
-  background: #0066ff !important;
-  color: #ffffff !important;
-  outline: 2px solid #93c5fd;
-}
-
 .cal-status-pill-mini.pill-late {
   background: #fee2e2;
   color: #b91c1c;
@@ -11246,7 +11230,6 @@ body.gantt-resizing {
 .cal-minical-day {
   position: relative;
   z-index: 5;
-  pointer-events: auto !important;
   cursor: pointer;
   user-select: none;
   justify-self: center;
@@ -11266,22 +11249,22 @@ body.gantt-resizing {
 }
 
 .cal-minical-day.today {
-  background: #0066ff !important;
-  color: #ffffff !important;
-  font-weight: 700 !important;
+  background: #0066ff;
+  color: #ffffff;
+  font-weight: 700;
 }
 
 .cal-minical-day.selected {
-  outline: 1.5px solid #2563eb !important;
-  border-radius: 6px !important;
-  color: #1d4ed8 !important;
-  font-weight: 700 !important;
+  outline: 1.5px solid #2563eb;
+  border-radius: 6px;
+  color: #1d4ed8;
+  font-weight: 700;
 }
 
 .cal-minical-day.today.selected {
-  background: #0066ff !important;
-  color: #ffffff !important;
-  outline: 2px solid #93c5fd !important;
+  background: #0066ff;
+  color: #ffffff;
+  outline: 2px solid #93c5fd;
 }
 
 .cal-minical-day.has-event::after {
