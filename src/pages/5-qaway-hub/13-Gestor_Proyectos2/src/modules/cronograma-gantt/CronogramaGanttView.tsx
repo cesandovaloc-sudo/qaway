@@ -172,6 +172,7 @@ import {
   Percent,
   Plus,
   Presentation,
+  Printer,
   RefreshCw,
   RotateCcw,
   Save,
@@ -5451,6 +5452,157 @@ export default function CronogramaGanttView({
     notify('Plantilla oficial de cronograma descargada. Completa en Excel y vuelve a subir.');
   };
 
+  const exportPdfCronograma = () => {
+    const rowsToPrint = shown.length > 0 ? shown : items;
+    if (rowsToPrint.length === 0) {
+      notify('No hay registros visibles para imprimir en PDF', 'warn');
+      return;
+    }
+
+    const esc = (val: unknown): string =>
+      String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const faseLabelMap = new Map(PROJECT_PHASES_CATALOG.map((p) => [p.id, p.name]));
+    const statusBg = (st: Status) => {
+      if (st === 'Completado' || st === 'Cumple') return '#dcfce7;color:#166534';
+      if (st === 'En proceso') return '#dbeafe;color:#1d4ed8';
+      if (st === 'Con retraso') return '#fee2e2;color:#b91c1c';
+      return '#f1f5f9;color:#475569';
+    };
+
+    const totalComp = rowsToPrint.filter((r) => resolveEdtNodeType(r, items) === 'COMPONENTE').length;
+    const avgProgress = Math.round(
+      rowsToPrint.reduce((acc, r) => acc + (typeof r.progress === 'number' ? r.progress : 0), 0) / rowsToPrint.length
+    );
+    const totalDone = rowsToPrint.filter((r) => r.status === 'Completado' || r.status === 'Cumple').length;
+    const totalLate = rowsToPrint.filter((r) => r.status === 'Con retraso').length;
+
+    const rowsHtml = rowsToPrint
+      .map((x) => {
+        const nodeType = resolveEdtNodeType(x, items);
+        const typeLabel = getEdtNodeDisplayLabel(x, items);
+        const faseName = x.faseId ? (faseLabelMap.get(x.faseId) || x.faseId) : '—';
+        const subfase = ((x as any).subfase as string) || '—';
+        const gestores = getItemGestores(x).join(', ') || '—';
+        const depth = itemDepthMap.get(x.id) ?? 0;
+        const rowBg =
+          nodeType === 'COMPONENTE'
+            ? 'background:#eff6ff;font-weight:700;'
+            : nodeType === 'PRODUCTO' || nodeType === 'ENTREGABLE'
+            ? 'background:#f8fafc;font-weight:600;'
+            : '';
+        return `<tr style="${rowBg}">
+          <td style="font-weight:600;white-space:nowrap;">${esc(x.code || '—')}</td>
+          <td style="padding-left:${8 + depth * 12}px;">${esc(x.name)}</td>
+          <td style="white-space:nowrap;">${esc(typeLabel)}</td>
+          <td style="white-space:nowrap;">${esc(faseName)}</td>
+          <td>${esc(subfase)}</td>
+          <td style="white-space:nowrap;">${esc(formatDatePE(x.start))}</td>
+          <td style="white-space:nowrap;">${esc(formatDatePE(x.end))}</td>
+          <td style="white-space:nowrap;text-align:right;">${getDays(x.start, x.end)} d</td>
+          <td style="white-space:nowrap;text-align:right;">${x.progress}%</td>
+          <td style="white-space:nowrap;"><span style="padding:2px 6px;border-radius:999px;font-size:9.5px;font-weight:600;${statusBg(x.status)}">${esc(x.status)}</span></td>
+          <td>${esc(x.entidadResponsable || '—')}</td>
+          <td>${esc(x.deliverable || '—')}</td>
+          <td>${esc(gestores)}</td>
+        </tr>`;
+      })
+      .join('');
+
+    const html = `<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Cronograma — ${esc(activeProject?.name || 'Proyecto')}</title>
+  <style>
+    @page { size: A4 landscape; margin: 10mm; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 16px; color: #0f172a; background: #fff; font-size: 10.5px; }
+    .toolbar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }
+    .btn { padding: 7px 14px; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-size: 12px; font-weight: 600; }
+    .btn-primary { background: #0066ff; color: #fff; border-color: #0066ff; }
+    .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 10px; }
+    .title { font-size: 16px; font-weight: 700; margin: 0; color: #0f172a; }
+    .sub { font-size: 11px; color: #475569; margin-top: 2px; }
+    .meta { text-align: right; font-size: 10.5px; color: #475569; line-height: 1.45; }
+    .kpis { display: flex; gap: 12px; margin-bottom: 10px; }
+    .kpi { border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 10px; background: #f8fafc; font-size: 10.5px; }
+    .kpi b { color: #0f172a; font-size: 12px; }
+    table { width: 100%; border-collapse: collapse; table-layout: auto; }
+    th { background: #e4eeff; color: #1e293b; text-align: left; padding: 6px 7px; font-size: 10px; font-weight: 700; border: 1px solid #cbd5e1; white-space: nowrap; }
+    td { padding: 5px 7px; border: 1px solid #e2e8f0; vertical-align: top; line-height: 1.3; }
+    @media print {
+      body { padding: 0; }
+      .toolbar { display: none !important; }
+      tr { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="btn btn-primary" onclick="window.print()">Imprimir / Guardar PDF</button>
+    <button class="btn" onclick="window.close()">Cerrar</button>
+  </div>
+  <div class="header">
+    <div>
+      <h1 class="title">Cronograma · ${esc(activeProject?.name || 'Gestión de Proyecto')}</h1>
+      <div class="sub">${esc(activeProject?.code || '')} · Reporte oficial de componentes, paquetes de trabajo y fechas</div>
+    </div>
+    <div class="meta">
+      <div><strong>Fecha de emisión:</strong> ${esc(formatDatePE(currentTodayIso))}</div>
+      <div><strong>Registros incluidos:</strong> ${rowsToPrint.length}</div>
+    </div>
+  </div>
+  <div class="kpis">
+    <div class="kpi">Componentes: <b>${totalComp}</b></div>
+    <div class="kpi">Avance promedio: <b>${avgProgress}%</b></div>
+    <div class="kpi">Completados: <b>${totalDone}</b></div>
+    <div class="kpi">Con retraso: <b>${totalLate}</b></div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Código</th>
+        <th>Componente / Producto / Actividad</th>
+        <th>Tipo</th>
+        <th>Fase</th>
+        <th>Sub-fase</th>
+        <th>Inicio</th>
+        <th>Fin</th>
+        <th>Duración</th>
+        <th>Avance</th>
+        <th>Estado</th>
+        <th>Entidad</th>
+        <th>Entregable</th>
+        <th>Responsable(s)</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+</body>
+</html>`;
+
+    const win = window.open('', '_blank', 'width=1240,height=840');
+    if (!win) {
+      notify('Permite las ventanas emergentes para generar el PDF', 'warn');
+      return;
+    }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.focus();
+    setTimeout(() => {
+      try {
+        win.print();
+      } catch {}
+    }, 300);
+  };
+
   const segments = useMemo(() => buildSegments(zoom), [zoom]);
   const segCols = useMemo(() => segments.map((s) => `${s.days}fr`).join(' '), [segments]);
   const yearCols = useMemo(() => ['2026', '2027'].map((y, i) => `${getDays(i === 0 ? RANGE_MIN : '2027-01-01', i === 0 ? '2026-12-31' : RANGE_MAX)}fr`).join(' '), []);
@@ -7424,10 +7576,18 @@ export default function CronogramaGanttView({
               <button
                 className="btn secondary"
                 onClick={exportExcelTemplate}
-                title="Descargar plantilla de cronograma para completar en Excel"
+                data-tooltip="Descargar plantilla de cronograma para Excel"
               >
                 <FileSpreadsheet size={15} />
                 <span>Plantilla Excel</span>
+              </button>
+              <button
+                className="btn secondary"
+                onClick={exportPdfCronograma}
+                data-tooltip="Imprimir o guardar cronograma en PDF"
+              >
+                <Printer size={15} />
+                <span>Imprimir PDF</span>
               </button>
               <button
                 className="btn secondary"
