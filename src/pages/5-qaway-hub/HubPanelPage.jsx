@@ -20,6 +20,12 @@ import { getSesionCompartida } from '@/router/sessionCache'
 import { useAppAccess } from './hooks/useAppAccess'
 import { getUnreadCount } from './14-Librerías/services/notificationEngine'
 import { onExternalChange } from './14-Librerías/services/storage'
+import {
+  getMyHubUnreadCount,
+  subscribeToMyHubNotifications,
+  unlockNotificationSound,
+  playNotificationSound,
+} from './14-Librerías/services/hubNotificationService'
 import { AppSwitcherDropdown } from './5-gestor-de-proyectos/components/AppSwitcherDropdown'
 import EmpresasModule from './HubSuperEmpresasModule'
 import UsersModule from './HubSuperUsersModule'
@@ -2106,7 +2112,7 @@ function HubPanelContent({ canvasOnly = false }) {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   const [isWaffleOpen, setIsWaffleOpen] = useState(false)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
-  // Contador real del Centro de Notificaciones y Perfiles (mismo motor que la app).
+  // Contador del Centro de Notificaciones: real (Supabase) + fallback demo local.
   const [notifUnread, setNotifUnread] = useState(() => {
     try {
       return getUnreadCount()
@@ -2114,16 +2120,55 @@ function HubPanelContent({ canvasOnly = false }) {
       return 0
     }
   })
+  const notifRealtimeReadyRef = useRef(false)
   useEffect(() => {
-    const sync = () => {
+    const unlock = () => unlockNotificationSound()
+    window.addEventListener('pointerdown', unlock, { passive: true })
+    window.addEventListener('keydown', unlock)
+    return () => {
+      window.removeEventListener('pointerdown', unlock)
+      window.removeEventListener('keydown', unlock)
+    }
+  }, [])
+  useEffect(() => {
+    let cancelled = false
+    const syncLocal = () => {
       try {
-        setNotifUnread(getUnreadCount())
+        setNotifUnread((prev) => {
+          const local = getUnreadCount()
+          return typeof prev === 'number' && prev > local ? prev : local
+        })
       } catch {
-        setNotifUnread(0)
+        // keep current value
       }
     }
-    sync()
-    return onExternalChange(sync)
+    const syncReal = async () => {
+      try {
+        const real = await getMyHubUnreadCount()
+        if (!cancelled) setNotifUnread(real)
+      } catch {
+        if (!cancelled) syncLocal()
+      }
+    }
+    syncLocal()
+    syncReal()
+    const off = onExternalChange(() => { syncLocal(); syncReal() })
+    let unsub = () => {}
+    subscribeToMyHubNotifications(async () => {
+      if (cancelled) return
+      if (notifRealtimeReadyRef.current) {
+        void playNotificationSound()
+      }
+      await syncReal()
+    }).then((fn) => { if (!cancelled) unsub = fn; else fn?.() }).catch(() => {})
+    // avoid sound for initial snapshot noise; enable after first sync tick
+    const readyTimer = setTimeout(() => { notifRealtimeReadyRef.current = true }, 1500)
+    return () => {
+      cancelled = true
+      clearTimeout(readyTimer)
+      off?.()
+      unsub?.()
+    }
   }, [location.pathname])
   // Tema del shell del Hub: 'claro' | 'contraste' (actual) | 'oscuro'. Persistido localmente.
   const [themeMode, setThemeMode] = useState(() => localStorage.getItem('qaway.hubTheme') || 'contraste')

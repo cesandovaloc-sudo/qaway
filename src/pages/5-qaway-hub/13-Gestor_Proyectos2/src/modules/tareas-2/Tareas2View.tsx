@@ -80,6 +80,7 @@ import {
   emitirNotificacionAsignacion,
   emitirNotificacionesVencimiento,
 } from '../../services/gpNotificacionesService';
+import { emitTaskAssignmentHubNotification } from '../../../../14-Librerías/services/hubNotificationService';
 
 type UnidadRemota = { name: string; region: string; unitType: string; status: string };
 
@@ -9980,6 +9981,13 @@ export default function Tareas2View({
               ...(perfilVisible?.tenantId ? { tenantId: perfilVisible.tenantId } : {}),
               notificar: newTask.notifyAssignee !== false,
             });
+            if (newTask.notifyAssignee !== false) {
+              void emitTaskAssignmentHubNotification({
+                task: newTask,
+                tenantId: perfilVisible?.tenantId,
+                directorio: perfilVisible?.contactos ?? [],
+              }).catch((err) => console.warn('[hub-notif] asignación tarea:', err));
+            }
             notify(`Tarea "${newTask.title}" asignada con éxito a ${newTask.owner}`);
           }}
         />

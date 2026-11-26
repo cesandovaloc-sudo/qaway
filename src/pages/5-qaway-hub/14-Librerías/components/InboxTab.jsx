@@ -9,6 +9,7 @@ import {
   retryDelivery,
   setTaskResponse,
 } from '../services/notificationEngine'
+import { markHubRecipientRead, markAllMyHubNotificationsRead } from '../services/hubNotificationService'
 import { TASK_RESPONSE_STATUSES } from '../services/seed'
 import { formatDateTime, relativeTime } from '../services/storage'
 
@@ -210,7 +211,9 @@ export default function InboxTab({ notifications, profiles, stats, onRefresh }) 
               type="button"
               className="cnp-btn"
               disabled={!filtered.some((item) => !item.is_read)}
-              onClick={() => {
+              onClick={async () => {
+                const hasReal = filtered.some((item) => !item.is_read && /^[0-9a-f-]{36}$/i.test(item.id))
+                if (hasReal) await markAllMyHubNotificationsRead()
                 markAllRead(activeFilters)
                 onRefresh()
               }}
@@ -233,10 +236,11 @@ export default function InboxTab({ notifications, profiles, stats, onRefresh }) 
                   className="cnp-item"
                   data-unread={!notification.is_read}
                   data-selected={selected?.id === notification.id}
-                  onClick={() => {
+                  onClick={async () => {
                     setSelectedId(notification.id)
                     if (!notification.is_read) {
-                      markRead(notification.id, true)
+                      if (/^[0-9a-f-]{36}$/i.test(notification.id)) await markHubRecipientRead(notification.id, true)
+                      else markRead(notification.id, true)
                       onRefresh()
                     }
                   }}
@@ -382,8 +386,9 @@ export default function InboxTab({ notifications, profiles, stats, onRefresh }) 
                 <button
                   type="button"
                   className="cnp-btn"
-                  onClick={() => {
-                    markRead(selected.id, !selected.is_read)
+                  onClick={async () => {
+                    if (/^[0-9a-f-]{36}$/i.test(selected.id)) await markHubRecipientRead(selected.id, !selected.is_read)
+                    else markRead(selected.id, !selected.is_read)
                     onRefresh()
                   }}
                 >
@@ -396,6 +401,10 @@ export default function InboxTab({ notifications, profiles, stats, onRefresh }) 
                   type="button"
                   className="cnp-btn cnp-btn-danger"
                   onClick={() => {
+                    if (/^[0-9a-f-]{36}$/i.test(selected.id)) {
+                      setFeedback('Las notificaciones reales se ocultan al marcarlas como leídas en esta fase.')
+                      return
+                    }
                     removeNotification(selected.id)
                     setSelectedId('')
                     onRefresh()
