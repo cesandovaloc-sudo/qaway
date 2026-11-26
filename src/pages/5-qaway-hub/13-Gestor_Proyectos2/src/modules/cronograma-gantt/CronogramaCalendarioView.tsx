@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   EVENTO_PARAMS_CRONOGRAMA,
   getParametrosCronograma,
@@ -60,6 +60,7 @@ interface CronogramaCalendarioViewProps {
   onNavNext: () => void;
   onNavToday: () => void;
   onSubViewChange: (view: 'Mes' | 'Semana' | 'Día' | 'Agenda') => void;
+  onSelectCalDate?: (year: number, month: number, day: number, openDayView?: boolean) => void;
   typeFilter?: string;
   tab?: string;
   stateFilter?: string;
@@ -69,6 +70,8 @@ interface CronogramaCalendarioViewProps {
   showBarLabels?: boolean;
   showBaseline?: boolean;
   showBarAvatars?: boolean;
+  hideNonWorkingDays?: boolean;
+  onToggleHideNonWorking?: () => void;
 }
 
 const WEEK_DAY_LABELS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
@@ -119,8 +122,20 @@ export default function CronogramaCalendarioView({
   showBarLabels = true,
   showBaseline = true,
   showBarAvatars = false,
+  hideNonWorkingDays = false,
+  onToggleHideNonWorking,
 }: CronogramaCalendarioViewProps) {
   const [cronoParams, setCronoParams] = useState(() => getParametrosCronograma());
+
+  const visibleColIndices = useMemo(() => {
+    const all = [0, 1, 2, 3, 4, 5, 6];
+    if (!hideNonWorkingDays) return all;
+    const filtered = all.filter((idx) =>
+      isDowLaboral((idx + 1) % 7, cronoParams.semanaLaboral, cronoParams.diasLaboralesCustom),
+    );
+    return filtered.length > 0 ? filtered : all;
+  }, [hideNonWorkingDays, cronoParams]);
+  const visibleColCount = visibleColIndices.length;
 
   useEffect(() => {
     const onParams = () => setCronoParams(getParametrosCronograma());
@@ -362,11 +377,75 @@ export default function CronogramaCalendarioView({
     return matchingItems.filter((it) => it.start <= endMonthIso && it.end >= startMonthIso).length;
   }, [matchingItems, calYear, calMonth]);
 
-  // Próximos entregables reales calculados a partir de la WBS
+  // Próximos entregables reales calculados a partir de la WBS (excluye completados y filtra desde hoy en el mes actual)
+  const todayIso = useMemo(() => {
+    const t = new Date();
+    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  }, []);
+
+  const selectedIso = useMemo(
+    () => `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(calDay).padStart(2, '0')}`,
+    [calYear, calMonth, calDay],
+  );
+
+  const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
+    if (typeof window === 'undefined') return 320;
+    const saved = Number(window.localStorage.getItem('qaway-cal-sidebar-w') || 320);
+    return Number.isFinite(saved) ? Math.min(520, Math.max(240, saved)) : 320;
+  });
+  const [isResizingSidebar, setIsResizingSidebar] = useState(false);
+  const lastMiniClickRef = useRef<{ iso: string; ts: number } | null>(null);
+
+  const startSidebarResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = sidebarWidth;
+    setIsResizingSidebar(true);
+    const onMove = (mv: MouseEvent) => {
+      const delta = startX - mv.clientX;
+      const next = Math.min(520, Math.max(240, startW + delta));
+      setSidebarWidth(next);
+      try {
+        window.localStorage.setItem('qaway-cal-sidebar-w', String(next));
+      } catch {
+        // noop
+      }
+    };
+    const onUp = () => {
+      setIsResizingSidebar(false);
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
+
   const upcomingDeliverables = useMemo(() => {
-    const curIso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-01`;
-    const sorted = [...matchingItems]
-      .filter((it) => it.end >= curIso)
+    const monthStartIso = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-01`;
+    const isCurrentMonth =
+      todayIso.slice(0, 7) === `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
+    const minIso = isCurrentMonth ? todayIso : monthStartIso;
+    const parentIds = new Set(
+      items.map((it) => it.parentId).filter((pid): pid is string => Boolean(pid)),
+    );
+    const sorted = [...items]
+      .filter((it) => {
+        if (it.name.startsWith('UGEL') || it.name.startsWith('DRE Junín (Sede')) return false;
+        if (it.kind === 'hito' || parentIds.has(it.id)) return false;
+        if (!it.end || it.end < minIso) return false;
+        if (it.status === 'Completado' || it.status === 'Cumple' || it.progress >= 100) return false;
+        if (stateFilter && stateFilter !== 'Todos' && it.status !== stateFilter) return false;
+        if (selectedRegions && selectedRegions.length > 0) {
+          if (it.region !== 'Todas' && it.region !== 'Todas las Regiones' && !selectedRegions.includes(it.region ?? '')) return false;
+        } else if (regionFilter && regionFilter !== 'Todas') {
+          if (it.region !== 'Todas' && it.region !== 'Todas las Regiones' && it.region !== regionFilter) return false;
+        }
+        if (search && search.trim()) {
+          const q = search.trim().toLowerCase();
+          if (!`${it.code} ${it.name}`.toLowerCase().includes(q)) return false;
+        }
+        return true;
+      })
       .sort((a, b) => a.end.localeCompare(b.end))
       .slice(0, 8);
 
@@ -391,7 +470,7 @@ export default function CronogramaCalendarioView({
         rawItem: it,
       };
     });
-  }, [matchingItems, calYear, calMonth]);
+  }, [matchingItems, calYear, calMonth, todayIso]);
 
   // Mini-calendario: celdas del mes visible (Lunes a Domingo), sincronizadas con calYear/calMonth
   const miniCalCells = useMemo(() => {
@@ -411,10 +490,10 @@ export default function CronogramaCalendarioView({
   // Días con entregables reales (fecha de fin) para marcarlos en el mini-calendario
   const deliverableDays = useMemo(() => new Set(matchingItems.map((it) => it.end)), [matchingItems]);
 
-  const todayIso = useMemo(() => {
-    const t = new Date();
-    return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
-  }, []);
+  const dayViewItems = useMemo(
+    () => matchingItems.filter((it) => it.start <= selectedIso && it.end >= selectedIso),
+    [matchingItems, selectedIso],
+  );
 
   return (
     <div className="cronograma-cal-container cal-master-layout">
@@ -425,20 +504,40 @@ export default function CronogramaCalendarioView({
           <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
             <CalendarDays size={18} color="#0066ff" />
             <h2 className="cal-clean-title" style={{ margin: 0, fontSize: '17px', fontWeight: 750, color: '#0f172a' }}>
-              {CAL_MONTH_NAMES[calMonth]} {calYear}
+              {calSubView === 'Día'
+                ? `${calDay} de ${CAL_MONTH_NAMES[calMonth]} ${calYear}`
+                : `${CAL_MONTH_NAMES[calMonth]} ${calYear}`}
             </h2>
           </div>
-          <span className="cal-total-count-badge">
-            {totalMonthActivities} {totalMonthActivities === 1 ? 'actividad programada' : 'actividades programadas'}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {onToggleHideNonWorking && (
+              <button
+                type="button"
+                className={`btn secondary ${hideNonWorkingDays ? 'active' : ''}`}
+                style={{ fontSize: '12px', padding: '5px 10px', height: '30px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                onClick={onToggleHideNonWorking}
+                title={hideNonWorkingDays ? 'Mostrar sábados y domingos' : 'Ocultar días no laborales'}
+              >
+                <CalendarDays size={13} />
+                <span>{hideNonWorkingDays ? 'Mostrar no laborales' : 'Ocultar no laborales'}</span>
+              </button>
+            )}
+            <span className="cal-total-count-badge">
+              {totalMonthActivities} {totalMonthActivities === 1 ? 'actividad programada' : 'actividades programadas'}
+            </span>
+          </div>
         </div>
 
         {/* 1. SUB-VISTA: MES (Cuadrícula Dinámica con Barras de Gantt) */}
         {calSubView === 'Mes' && (
           <div className="cal-month-canvas">
             {/* Cabecera de Días de la Semana */}
-            <div className="cal-weekdays-header">
-              {WEEK_DAY_LABELS.map((dayLabel, idx) => {
+            <div
+              className="cal-weekdays-header"
+              style={{ gridTemplateColumns: `repeat(${visibleColCount}, minmax(0, 1fr))` }}
+            >
+              {visibleColIndices.map((idx) => {
+                const dayLabel = WEEK_DAY_LABELS[idx];
                 const dow = (idx + 1) % 7;
                 const laboral = isDowLaboral(dow, cronoParams.semanaLaboral, cronoParams.diasLaboralesCustom);
                 return (
@@ -464,19 +563,33 @@ export default function CronogramaCalendarioView({
                 <div
                   key={week.weekIndex}
                   className="cal-week-row-grid"
-                  style={{ minHeight: `${dynamicMinHeight}px` }}
+                  style={{
+                    minHeight: `${dynamicMinHeight}px`,
+                    gridTemplateColumns: `repeat(${visibleColCount}, minmax(0, 1fr))`,
+                  }}
                 >
                   {/* Celdas de fondo con número de día */}
-                  {week.days.map((day, idx) => {
+                  {visibleColIndices.map((idx) => {
+                    const day = week.days[idx];
+                    if (!day) return null;
                     const dow = (idx + 1) % 7;
                     const laboral = isDowLaboral(dow, cronoParams.semanaLaboral, cronoParams.diasLaboralesCustom);
+                    const isSelectedDay = day.iso === selectedIso;
                     return (
                       <div
                         key={idx}
-                        className={`cal-day-bg-cell ${!day.isCurrentMonth ? 'outside' : ''}`}
-                        style={laboral ? undefined : { background: '#f1f5f9' }}
+                        className={`cal-day-bg-cell ${!day.isCurrentMonth ? 'outside' : ''}${isSelectedDay ? ' cal-day-selected' : ''}`}
+                        style={laboral || isSelectedDay ? undefined : { background: '#f1f5f9' }}
+                        onClick={() => {
+                          const [yy, mm, dd] = day.iso.split('-').map(Number);
+                          if (yy && mm && dd) onSelectCalDate?.(yy, mm - 1, dd, false);
+                        }}
+                        onDoubleClick={() => {
+                          const [yy, mm, dd] = day.iso.split('-').map(Number);
+                          if (yy && mm && dd) onSelectCalDate?.(yy, mm - 1, dd, true);
+                        }}
                       >
-                        <span className="cal-num" style={laboral ? undefined : { color: '#94a3b8' }}>
+                        <span className="cal-num" style={laboral || isSelectedDay ? undefined : { color: '#94a3b8' }}>
                           {day.dayNumber}
                         </span>
                       </div>
@@ -484,8 +597,21 @@ export default function CronogramaCalendarioView({
                   })}
 
                   {/* Capa de Barras de Calendario con colores oficiales Gantt y sombra de Línea Base */}
-                  <div className="cal-week-events-overlay">
+                  <div
+                    className="cal-week-events-overlay"
+                    style={{ gridTemplateColumns: `repeat(${visibleColCount}, minmax(0, 1fr))` }}
+                  >
                     {evs.map((ev) => {
+                      let renderColStart = ev.colStart;
+                      let renderColSpan = ev.colSpan;
+                      if (hideNonWorkingDays) {
+                        const start0 = ev.colStart - 1;
+                        const end0 = start0 + ev.colSpan - 1;
+                        const matched = visibleColIndices.filter((ci) => ci >= start0 && ci <= end0);
+                        if (matched.length === 0) return null;
+                        renderColStart = visibleColIndices.indexOf(matched[0]) + 1;
+                        renderColSpan = matched.length;
+                      }
                       const isMajor = ev.kind === 'hito';
                       const isComplete = ev.status === 'Completado' || ev.status === 'Cumple';
                       const isProgress = ev.status === 'En proceso' || ev.status === 'En curso';
@@ -509,7 +635,7 @@ export default function CronogramaCalendarioView({
                           key={ev.id}
                           className="cal-event-slot-wrap"
                           style={{
-                            gridColumn: `${ev.colStart} / span ${ev.colSpan}`,
+                            gridColumn: `${renderColStart} / span ${renderColSpan}`,
                             gridRow: ev.row,
                           }}
                         >
@@ -559,6 +685,47 @@ export default function CronogramaCalendarioView({
                                 <span className="cal-gantt-pct">{ev.progress}%</span>
                               )}
                             </div>
+
+                            {/* Capa blanca recortada exactamente al % de avance (alto contraste sobre azul/naranja/rojo) */}
+                            {ev.progress > 0 && (
+                              <div
+                                className="cal-gantt-content cal-gantt-content--fill"
+                                aria-hidden="true"
+                                style={{
+                                  clipPath: `inset(0 ${100 - Math.min(100, Math.max(0, ev.progress))}% 0 0)`,
+                                }}
+                              >
+                                {isMajor ? (
+                                  <span className="cal-gantt-diamond-badge">
+                                    <span className="cal-diamond-shape" />
+                                  </span>
+                                ) : isComplete ? (
+                                  <Check size={11} strokeWidth={3} className="cal-gantt-check-icon" />
+                                ) : (
+                                  <FileText size={11} className="cal-gantt-check-icon" />
+                                )}
+                                <strong className="cal-gantt-code">{ev.code}</strong>
+                                <span className="cal-gantt-name">{ev.name}</span>
+                                {showBarAvatars && (
+                                  <span
+                                    className="cal-gantt-pct"
+                                    style={{
+                                      background: getGestorBadge(ev.gestor).bg,
+                                      color: getGestorBadge(ev.gestor).color,
+                                      borderRadius: '999px',
+                                      padding: '1px 5px',
+                                      fontSize: '9.5px',
+                                      fontWeight: 800,
+                                    }}
+                                  >
+                                    {getGestorBadge(ev.gestor).initials}
+                                  </span>
+                                )}
+                                {showBarLabels && (
+                                  <span className="cal-gantt-pct">{ev.progress}%</span>
+                                )}
+                              </div>
+                            )}
                           </div>
                           {/* Sombra de Línea Base idéntica a la vista Gantt */}
                           {showBaseline && (
@@ -632,40 +799,89 @@ export default function CronogramaCalendarioView({
         {calSubView === 'Día' && (
           <div className="cal-subview-dia">
             <div className="cal-dia-head-row">
-              <h3>
-                {WEEK_DAY_LABELS[(new Date(calYear, calMonth, calDay).getDay() + 6) % 7]} {calDay} de {CAL_MONTH_NAMES[calMonth]}, {calYear}
-              </h3>
-              <span className="cal-dia-tag">Corte Oficial</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  style={{ padding: '4px 10px', fontSize: '12px' }}
+                  onClick={() => onSubViewChange('Mes')}
+                >
+                  ← Mes
+                </button>
+                <h3 style={{ margin: 0 }}>
+                  {WEEK_DAY_LABELS[(new Date(calYear, calMonth, calDay).getDay() + 6) % 7]} {calDay} de {CAL_MONTH_NAMES[calMonth]}, {calYear}
+                </h3>
+              </div>
+              <span className="cal-dia-tag">
+                {dayViewItems.length} {dayViewItems.length === 1 ? 'actividad en fecha' : 'actividades en fecha'}
+              </span>
             </div>
-            <div className="cal-dia-schedule">
-              {['08:00', '10:00', '12:00', '14:00', '16:00'].map((h, i) => (
-                <div key={h} className="cal-dia-slot-row">
-                  <span className="cal-dia-hour">{h}</span>
-                  <div className="cal-dia-event-box">
-                    {matchingItems[i] && (
-                      <div
-                        className="cal-gantt-bar bar-progress"
-                        onClick={() => { const target = matchingItems[i]; if (target) onSelectItem(target); }}
-                        style={{ height: '30px' }}
-                      >
-                        <div className="cal-gantt-progress-fill" style={{ width: `${matchingItems[i].progress}%` }} />
-                        <div className="cal-gantt-content">
-                          <strong className="cal-gantt-code">{matchingItems[i].code}</strong>
-                          <span className="cal-gantt-name">{matchingItems[i].name}</span>
-                          <span className="cal-gantt-pct">{matchingItems[i].progress}%</span>
-                        </div>
-                      </div>
-                    )}
-                  </div>
+            <div className="cal-dia-schedule" style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px 0' }}>
+              {dayViewItems.length === 0 ? (
+                <div style={{ padding: '32px', textAlign: 'center', color: '#64748b', fontSize: '13px', border: '1px dashed #cbd5e1', borderRadius: '8px' }}>
+                  No hay actividades ni entregables programados para esta fecha.
                 </div>
-              ))}
+              ) : (
+                dayViewItems.map((it) => {
+                  const isMajor = it.kind === 'hito';
+                  const isComplete = it.status === 'Completado' || it.status === 'Cumple';
+                  const isProgress = it.status === 'En proceso' || it.status === 'En curso';
+                  const isLate = it.status === 'Con retraso';
+                  const barColorClass = isMajor
+                    ? 'bar-major'
+                    : isComplete
+                    ? 'bar-complete'
+                    : isProgress
+                    ? 'bar-progress'
+                    : isLate
+                    ? 'bar-late'
+                    : 'bar-pending';
+                  return (
+                    <div
+                      key={it.id}
+                      className={`cal-gantt-bar ${barColorClass}`}
+                      onClick={() => onSelectItem(it)}
+                      style={{ height: '32px' }}
+                    >
+                      <div className="cal-gantt-progress-fill" style={{ width: `${Math.min(100, Math.max(0, it.progress))}%` }} />
+                      <div className="cal-gantt-content">
+                        <strong className="cal-gantt-code">{it.code}</strong>
+                        <span className="cal-gantt-name">{it.name}</span>
+                        <span className="cal-gantt-pct">{it.progress}% · Fin: {formatDatePE(it.end)}</span>
+                      </div>
+                      {it.progress > 0 && (
+                        <div
+                          className="cal-gantt-content cal-gantt-content--fill"
+                          aria-hidden="true"
+                          style={{ clipPath: `inset(0 ${100 - Math.min(100, Math.max(0, it.progress))}% 0 0)` }}
+                        >
+                          <strong className="cal-gantt-code">{it.code}</strong>
+                          <span className="cal-gantt-name">{it.name}</span>
+                          <span className="cal-gantt-pct">{it.progress}% · Fin: {formatDatePE(it.end)}</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         )}
       </div>
 
+      {/* Separador arrastrable para agrandar o disminuir la columna lateral */}
+      <div
+        className={`cal-sidebar-resizer${isResizingSidebar ? ' resizing' : ''}`}
+        onMouseDown={startSidebarResize}
+        onDoubleClick={() => {
+          setSidebarWidth(320);
+          try { window.localStorage.setItem('qaway-cal-sidebar-w', '320'); } catch { /* noop */ }
+        }}
+        title="Arrastra para ajustar el ancho (doble clic para restablecer)"
+      />
+
       {/* Barra Lateral Derecha Institucional: Mini-calendario, Próximos Entregables y Leyenda */}
-      <aside className="cal-sidebar-clean">
+      <aside className="cal-sidebar-clean" style={{ width: `${sidebarWidth}px` }}>
         {/* Sección: Mini-calendario mensual sincronizado con el lienzo principal */}
         <div className="cal-sidebar-section cal-minical">
           <div className="cal-minical-head">
@@ -683,15 +899,34 @@ export default function CronogramaCalendarioView({
             {MINI_WEEKDAYS.map((w) => (
               <span key={w} className="cal-minical-wd">{w}</span>
             ))}
-            {miniCalCells.map((c) => (
-              <span
-                key={c.iso}
-                className={`cal-minical-day${c.isCurrentMonth ? '' : ' outside'}${c.iso === todayIso ? ' today' : ''}${deliverableDays.has(c.iso) ? ' has-event' : ''}`}
-                title={deliverableDays.has(c.iso) ? 'Entregable programado' : undefined}
-              >
-                {c.dayNumber}
-              </span>
-            ))}
+            {miniCalCells.map((c) => {
+              const isSelected = c.iso === selectedIso;
+              return (
+                <span
+                  key={c.iso}
+                  className={`cal-minical-day${c.isCurrentMonth ? '' : ' outside'}${c.iso === todayIso ? ' today' : ''}${isSelected ? ' selected' : ''}${deliverableDays.has(c.iso) ? ' has-event' : ''}`}
+                  title={deliverableDays.has(c.iso) ? 'Entregable programado · Clic para marcar, doble clic para ver solo este día' : 'Clic para marcar, doble clic para ver solo este día'}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const [yy, mm, dd] = c.iso.split('-').map(Number);
+                    if (!yy || !mm || !dd) return;
+                    const now = Date.now();
+                    const isDbl =
+                      e.detail >= 2 ||
+                      (lastMiniClickRef.current?.iso === c.iso && now - lastMiniClickRef.current.ts < 700);
+                    lastMiniClickRef.current = { iso: c.iso, ts: now };
+                    onSelectCalDate?.(yy, mm - 1, dd, isDbl);
+                  }}
+                  onDoubleClick={(e) => {
+                    e.stopPropagation();
+                    const [yy, mm, dd] = c.iso.split('-').map(Number);
+                    if (yy && mm && dd) onSelectCalDate?.(yy, mm - 1, dd, true);
+                  }}
+                >
+                  {c.dayNumber}
+                </span>
+              );
+            })}
           </div>
         </div>
 
@@ -722,10 +957,12 @@ export default function CronogramaCalendarioView({
                   <div className="cal-upcoming-main-title">
                     <span
                       className={`cal-status-pill-mini ${
-                        ev.status === 'Completado'
+                        ev.status === 'Completado' || ev.status === 'Cumple'
                           ? 'pill-complete'
-                          : ev.status === 'En proceso'
+                          : ev.status === 'En proceso' || ev.status === 'En curso'
                           ? 'pill-progress'
+                          : ev.status === 'Con retraso'
+                          ? 'pill-late'
                           : 'pill-pending'
                       }`}
                     >

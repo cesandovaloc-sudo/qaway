@@ -3341,9 +3341,9 @@ export default function CronogramaGanttView({
   const fileRef = useRef<HTMLInputElement>(null);
 
   // --- Estado y Navegación para Vista Calendario Institucional ---
-  const [calYear, setCalYear] = useState(2026);
-  const [calMonth, setCalMonth] = useState(9); // 0-indexed: 9 = Octubre
-  const [calDay, setCalDay] = useState(27);
+  const [calYear, setCalYear] = useState(() => new Date().getFullYear());
+  const [calMonth, setCalMonth] = useState(() => new Date().getMonth());
+  const [calDay, setCalDay] = useState(() => new Date().getDate());
   const [calSubView, setCalSubView] = useState<'Mes' | 'Semana' | 'Día' | 'Agenda'>('Mes');
 
   const CAL_MONTH_NAMES = [

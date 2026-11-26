@@ -418,3 +418,339 @@ body:has(.qm-root) {
   z-index: 25 !important;
 }
 
+/* ==========================================================================
+   Centro de Notificaciones (Topbar · Diseño institucional Qaway Lab)
+   ========================================================================== */
+.qm-notif-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 3px rgba(220, 38, 38, 0.35);
+}
+
+.qm-notif-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(408px, calc(100vw - 24px));
+  max-height: min(520px, calc(100vh - 88px));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 18px 40px -10px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.06);
+  z-index: 80;
+  animation: qmNotifIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes qmNotifIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.qm-notif-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  background: #ffffff;
+  border-bottom: 1px solid #f1f5f9;
+  flex-shrink: 0;
+}
+
+.qm-notif-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qm-notif-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+
+.qm-notif-count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.qm-notif-mark-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #2563eb;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s cubic-bezier(0.16, 1, 0.3, 1), color 0.16s ease;
+}
+
+.qm-notif-mark-all:hover:not(:disabled) {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.qm-notif-mark-all:disabled {
+  color: #94a3b8;
+  cursor: default;
+}
+
+.qm-notif-mark-all:focus-visible,
+.qm-notif-tab:focus-visible,
+.qm-notif-item:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+
+.qm-notif-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+.qm-notif-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748b;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.qm-notif-tab:hover {
+  color: #0f172a;
+  background: #e2e8f0;
+}
+
+.qm-notif-tab.active {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.qm-notif-tab-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.qm-notif-tab.active .qm-notif-tab-badge {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.qm-notif-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.qm-notif-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.qm-notif-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.qm-notif-body::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+.qm-notif-body::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.qm-notif-group-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 16px;
+  background: #f8fafc;
+  border-bottom: 1px solid #eef2f7;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.qm-notif-group-count {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+}
+
+.qm-notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
+  cursor: pointer;
+  transition: background 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.qm-notif-item.unread {
+  background: #f8fbff;
+}
+
+.qm-notif-item:hover {
+  background: #f1f5f9;
+}
+
+.qm-notif-item:last-child {
+  border-bottom: 0;
+}
+
+.qm-notif-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.qm-notif-icon.critical {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.qm-notif-icon.preventive {
+  background: #fffbeb;
+  color: #d97706;
+}
+
+.qm-notif-icon.info {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.qm-notif-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.qm-notif-row-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.qm-notif-item-title {
+  font-size: 14px;
+  line-height: 1.35;
+  color: #0f172a;
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.qm-notif-item.unread .qm-notif-item-title {
+  font-weight: 700;
+}
+
+.qm-notif-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2563eb;
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+
+.qm-notif-item-desc {
+  display: block;
+  margin-top: 4px;
+  font-size: 13.5px;
+  line-height: 1.42;
+  color: #475569;
+  word-break: break-word;
+}
+
+.qm-notif-item-time {
+  display: inline-block;
+  margin-top: 5px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.qm-notif-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 36px 20px;
+  text-align: center;
+  color: #64748b;
+  font-size: 14px;
+}
+

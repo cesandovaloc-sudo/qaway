@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell } from 'lucide-react';
+import { AlertTriangle, Bell, BellOff, CheckCheck, Clock, Info } from 'lucide-react';
 import { getScheduleAlertState } from '../modules/cronograma-core/scheduleMetrics';
 import { getParametrosCronograma, workingDaysBetween } from '../services/gpCronogramaConfigService';
 import {
@@ -9,10 +9,26 @@ import {
 } from '../types';
 
 const PRIORITY_ORDER: NotificationPriority[] = ['CRITICAL', 'PREVENTIVE', 'INFO'];
-const PRIORITY_META: Record<NotificationPriority, { label: string; color: string }> = {
-  CRITICAL: { label: 'Críticas', color: '#dc2626' },
-  PREVENTIVE: { label: 'Preventivas', color: '#d97706' },
-  INFO: { label: 'Informativas', color: '#64748b' },
+const PRIORITY_META: Record<NotificationPriority, { label: string; color: string; tone: 'critical' | 'preventive' | 'info' }> = {
+  CRITICAL: { label: 'Críticas', color: '#dc2626', tone: 'critical' },
+  PREVENTIVE: { label: 'Preventivas', color: '#d97706', tone: 'preventive' },
+  INFO: { label: 'Informativas', color: '#2563eb', tone: 'info' },
+};
+
+type FilterTab = 'all' | 'unread' | 'critical';
+
+const formatRelativeTime = (iso?: string): string => {
+  if (!iso) return '';
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return '';
+  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  if (diffMin < 1) return 'Ahora';
+  if (diffMin < 60) return `Hace ${diffMin} min`;
+  const diffHrs = Math.floor(diffMin / 60);
+  if (diffHrs < 24) return `Hace ${diffHrs} h`;
+  const diffDays = Math.floor(diffHrs / 24);
+  if (diffDays < 7) return `Hace ${diffDays} d`;
+  return new Date(ts).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' });
 };
 
 /** Semilla inicial (equivale a las 3 alertas preventivas que mostraba el Topbar estático). */
@@ -139,6 +155,7 @@ interface NotificationPopoverProps {
 export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onSelectNotification, tenantId }) => {
   const [items, setItems] = useState<AppNotification[]>(load);
   const [open, setOpen] = useState(false);
+  const [filterTab, setFilterTab] = useState<FilterTab>('all');
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -177,6 +194,12 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onSele
   );
   const visibles = items.filter(esDelTenant);
   const unread = visibles.filter((n) => !n.read).length;
+  const criticalCount = visibles.filter((n) => n.priority === 'CRITICAL').length;
+  const filtradas = visibles.filter((n) => {
+    if (filterTab === 'unread') return !n.read;
+    if (filterTab === 'critical') return n.priority === 'CRITICAL';
+    return true;
+  });
   const markAll = useCallback(
     () => setItems((p) => p.map((n) => (esDelTenant(n) ? { ...n, read: true } : n))),
     [esDelTenant]
@@ -189,6 +212,7 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onSele
   return (
     <div ref={ref} style={{ position: 'relative', display: 'inline-flex' }}>
       <button
+        type="button"
         className="qm-topbar-btn"
         style={{ position: 'relative' }}
         aria-label={`Notificaciones${unread ? `, ${unread} sin leer` : ''}`}
@@ -198,23 +222,7 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onSele
       >
         <Bell size={18} />
         {unread > 0 && (
-          <span
-            style={{
-              position: 'absolute',
-              top: '-3px',
-              right: '-3px',
-              minWidth: '15px',
-              height: '15px',
-              padding: '0 3px',
-              borderRadius: '999px',
-              background: '#dc2626',
-              color: 'white',
-              fontSize: '9px',
-              fontWeight: 800,
-              display: 'grid',
-              placeItems: 'center',
-            }}
-          >
+          <span className="qm-notif-badge">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -224,60 +232,111 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onSele
         <div
           role="dialog"
           aria-label="Centro de notificaciones"
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 8px)',
-            right: 0,
-            width: 340,
-            maxWidth: 'calc(100vw - 24px)',
-            maxHeight: 420,
-            overflowY: 'auto',
-            background: '#fff',
-            border: '1px solid #e2e8f0',
-            borderRadius: 12,
-            boxShadow: '0 12px 32px rgba(15,23,42,.14)',
-            zIndex: 60,
-            animation: 'none',
-          }}
+          className="qm-notif-panel"
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', borderBottom: '1px solid #e2e8f0' }}>
-            <b style={{ fontSize: 14, color: '#0f172a' }}>Notificaciones</b>
+          <div className="qm-notif-header">
+            <div className="qm-notif-title-wrap">
+              <h3 className="qm-notif-title">Notificaciones</h3>
+              {unread > 0 && <span className="qm-notif-count-pill">{unread}</span>}
+            </div>
             <button
+              type="button"
               onClick={markAll}
               disabled={unread === 0}
-              style={{ fontSize: 13, color: unread ? '#1d4ed8' : '#94a3b8', background: 'none', border: 0, cursor: unread ? 'pointer' : 'default' }}
+              className="qm-notif-mark-all"
             >
-              Marcar todo como leído
+              <CheckCheck size={14} aria-hidden="true" />
+              <span>Marcar todo como leído</span>
             </button>
           </div>
 
-          {visibles.length === 0 && (
-            <p style={{ padding: 16, fontSize: 14, color: '#64748b', margin: 0 }}>Sin notificaciones.</p>
-          )}
+          <div className="qm-notif-tabs" role="tablist" aria-label="Filtrar notificaciones">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={filterTab === 'all'}
+              className={`qm-notif-tab ${filterTab === 'all' ? 'active' : ''}`}
+              onClick={() => setFilterTab('all')}
+            >
+              <span>Todas</span>
+              <span className="qm-notif-tab-badge">{visibles.length}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={filterTab === 'unread'}
+              className={`qm-notif-tab ${filterTab === 'unread' ? 'active' : ''}`}
+              onClick={() => setFilterTab('unread')}
+            >
+              <span>Sin leer</span>
+              <span className="qm-notif-tab-badge">{unread}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={filterTab === 'critical'}
+              className={`qm-notif-tab ${filterTab === 'critical' ? 'active' : ''}`}
+              onClick={() => setFilterTab('critical')}
+            >
+              <span>Críticas</span>
+              <span className="qm-notif-tab-badge">{criticalCount}</span>
+            </button>
+          </div>
 
-          {PRIORITY_ORDER.map((p) => {
-            const group = visibles.filter((n) => n.priority === p);
-            if (!group.length) return null;
-            return (
-              <div key={p}>
-                <div style={{ padding: '8px 14px', fontSize: 12, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: PRIORITY_META[p].color, background: '#f8fafc' }}>
-                  {PRIORITY_META[p].label}
-                </div>
-                {group.map((n) => (
-                  <button
-                    key={n.id}
-                     onClick={() => markOne(n)}
-                    style={{ display: 'block', width: '100%', textAlign: 'left', padding: '10px 14px', border: 0, borderBottom: '1px solid #f1f5f9', background: n.read ? '#fff' : '#f1f5f9', cursor: 'pointer' }}
-                  >
-                    <span style={{ display: 'block', fontSize: 14, fontWeight: n.read ? 500 : 700, color: '#0f172a' }}>{n.title}</span>
-                    {n.description && (
-                      <span style={{ display: 'block', fontSize: 14, color: '#475569', marginTop: 2 }}>{n.description}</span>
-                    )}
-                  </button>
-                ))}
+          <div className="qm-notif-body">
+            {filtradas.length === 0 ? (
+              <div className="qm-notif-empty">
+                <BellOff size={22} style={{ color: '#94a3b8' }} aria-hidden="true" />
+                <span>
+                  {filterTab === 'unread'
+                    ? 'Estás al día. No hay notificaciones sin leer.'
+                    : filterTab === 'critical'
+                      ? 'Sin alertas críticas pendientes.'
+                      : 'Sin notificaciones.'}
+                </span>
               </div>
-            );
-          })}
+            ) : (
+              PRIORITY_ORDER.map((p) => {
+                const group = filtradas.filter((n) => n.priority === p);
+                if (!group.length) return null;
+                const meta = PRIORITY_META[p];
+                const IconComp = p === 'CRITICAL' ? AlertTriangle : p === 'PREVENTIVE' ? Clock : Info;
+                return (
+                  <div key={p}>
+                    <div className="qm-notif-group-head" style={{ color: meta.color }}>
+                      <span>{meta.label}</span>
+                      <span className="qm-notif-group-count">{group.length}</span>
+                    </div>
+                    {group.map((n) => {
+                      const relTime = formatRelativeTime(n.createdAt);
+                      return (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => markOne(n)}
+                          className={`qm-notif-item ${n.read ? '' : 'unread'}`}
+                        >
+                          <span className={`qm-notif-icon ${meta.tone}`} aria-hidden="true">
+                            <IconComp size={15} />
+                          </span>
+                          <span className="qm-notif-content">
+                            <span className="qm-notif-row-top">
+                              <span className="qm-notif-item-title">{n.title}</span>
+                              {!n.read && <span className="qm-notif-dot" aria-label="Sin leer" />}
+                            </span>
+                            {n.description && (
+                              <span className="qm-notif-item-desc">{n.description}</span>
+                            )}
+                            {relTime && <span className="qm-notif-item-time">{relTime}</span>}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })
+            )}
+          </div>
         </div>
       )}
     </div>

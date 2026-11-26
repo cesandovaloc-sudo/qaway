@@ -7648,6 +7648,28 @@ body.gantt-resizing {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.gantt-v2 .cal-gantt-content.cal-gantt-content--fill,
+.cal-gantt-content.cal-gantt-content--fill {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  color: #ffffff !important;
+}
+.gantt-v2 .cal-gantt-content.cal-gantt-content--fill .cal-gantt-code,
+.gantt-v2 .cal-gantt-content.cal-gantt-content--fill .cal-gantt-name,
+.gantt-v2 .cal-gantt-content.cal-gantt-content--fill .cal-gantt-pct,
+.gantt-v2 .cal-gantt-content.cal-gantt-content--fill .cal-gantt-check-icon,
+.cal-gantt-content.cal-gantt-content--fill .cal-gantt-code,
+.cal-gantt-content.cal-gantt-content--fill .cal-gantt-name,
+.cal-gantt-content.cal-gantt-content--fill .cal-gantt-pct,
+.cal-gantt-content.cal-gantt-content--fill .cal-gantt-check-icon {
+  color: #ffffff !important;
+}
+.gantt-v2 .cal-gantt-bar.bar-pending .cal-gantt-content--fill,
+.cal-gantt-bar.bar-pending .cal-gantt-content--fill {
+  display: none !important;
+}
 .cal-gantt-code {
   font-weight: 650;
   flex-shrink: 0;
@@ -7677,11 +7699,55 @@ body.gantt-resizing {
 }
 
 /* --- Barra Lateral Derecha Limpia (Exacta a Imagen 2) --- */
+.cal-sidebar-resizer {
+  width: 6px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  background: transparent;
+  border-left: 1px solid #e2e8f0;
+  transition: background 0.15s ease, border-color 0.15s ease;
+  position: relative;
+}
+.cal-sidebar-resizer:hover,
+.cal-sidebar-resizer.resizing {
+  background: rgba(37, 99, 235, 0.12);
+  border-left-color: #2563eb;
+}
+
+.cal-day-bg-cell.cal-day-selected {
+  background: #eff6ff !important;
+  box-shadow: inset 0 0 0 1.5px #3b82f6;
+}
+.cal-day-bg-cell.cal-day-selected .cal-num {
+  color: #1d4ed8 !important;
+  font-weight: 800;
+}
+
+.cal-minical-day {
+  cursor: pointer;
+  user-select: none;
+}
+.cal-minical-day.selected {
+  outline: 1.5px solid #2563eb;
+  border-radius: 6px;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+.cal-minical-day.today.selected {
+  background: #0066ff !important;
+  color: #ffffff !important;
+  outline: 2px solid #93c5fd;
+}
+
+.cal-status-pill-mini.pill-late {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
 .cal-sidebar-clean {
   width: 320px;
   flex-shrink: 0;
   min-height: 0;
-  border-left: 1px solid #e2e8f0;
   background: #ffffff;
   padding: 20px 20px;
   display: flex;
@@ -11179,6 +11245,10 @@ body.gantt-resizing {
 
 .cal-minical-day {
   position: relative;
+  z-index: 5;
+  pointer-events: auto !important;
+  cursor: pointer;
+  user-select: none;
   justify-self: center;
   display: grid;
   place-items: center;
@@ -11196,9 +11266,22 @@ body.gantt-resizing {
 }
 
 .cal-minical-day.today {
-  background: #0066ff;
-  color: #ffffff;
-  font-weight: 700;
+  background: #0066ff !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+.cal-minical-day.selected {
+  outline: 1.5px solid #2563eb !important;
+  border-radius: 6px !important;
+  color: #1d4ed8 !important;
+  font-weight: 700 !important;
+}
+
+.cal-minical-day.today.selected {
+  background: #0066ff !important;
+  color: #ffffff !important;
+  outline: 2px solid #93c5fd !important;
 }
 
 .cal-minical-day.has-event::after {

@@ -3033,6 +3033,7 @@ export default function CronogramaGanttView({
   const [showMetaInterna, setShowMetaInterna] = useState(false);
   const [calShowBarLabels, setCalShowBarLabels] = useState(true);
   const [calShowBaseline, setCalShowBaseline] = useState(false);
+  const [calHideNonWorking, setCalHideNonWorking] = useState(false);
   const [showCriticalPath, setShowCriticalPath] = useState(false);
   const [showBarAvatars, setShowBarAvatars] = useState(false);
   const [resizingTaskId, setResizingTaskId] = useState<string | null>(null);
@@ -3637,9 +3638,9 @@ export default function CronogramaGanttView({
   const fileRef = useRef<HTMLInputElement>(null);
 
   // --- Estado y Navegación para Vista Calendario Institucional ---
-  const [calYear, setCalYear] = useState(2026);
-  const [calMonth, setCalMonth] = useState(9); // 0-indexed: 9 = Octubre
-  const [calDay, setCalDay] = useState(27);
+  const [calYear, setCalYear] = useState(() => new Date().getFullYear());
+  const [calMonth, setCalMonth] = useState(() => new Date().getMonth());
+  const [calDay, setCalDay] = useState(() => new Date().getDate());
   const [calSubView, setCalSubView] = useState<'Mes' | 'Semana' | 'Día' | 'Agenda'>('Mes');
 
   const CAL_MONTH_NAMES = [
@@ -9826,6 +9827,25 @@ export default function CronogramaGanttView({
               )}
             </button>
 
+            {viewMode === 'calendario' && (
+              <>
+                <div className="filter-group-divider" aria-hidden="true" />
+                <button
+                  type="button"
+                  className={'btn secondary qm-btn-icon ' + (calHideNonWorking ? 'active' : '')}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCalHideNonWorking((v) => !v);
+                    notify(!calHideNonWorking ? 'Días no laborales ocultos en calendario' : 'Días no laborales visibles');
+                  }}
+                  data-tooltip={calHideNonWorking ? 'Mostrar días no laborales' : 'Ocultar días no laborales'}
+                  aria-label="Mostrar u ocultar días no laborales en calendario"
+                >
+                  <CalendarDays size={15} />
+                </button>
+              </>
+            )}
+
             {(viewMode === 'gantt' || viewMode === 'lista') && (
               <>
                 <div className="filter-dropdown-wrap cols-dropdown-wrap" style={{ position: 'relative' }}>
@@ -11960,6 +11980,12 @@ export default function CronogramaGanttView({
               onNavNext={handleNextCalPeriod}
               onNavToday={handleTodayCal}
               onSubViewChange={setCalSubView}
+              onSelectCalDate={(y, m, d, openDayView) => {
+                setCalYear(y);
+                setCalMonth(m);
+                setCalDay(d);
+                if (openDayView) setCalSubView('Día');
+              }}
               typeFilter={typeFilter}
               tab={tab}
               stateFilter={stateFilter}
@@ -11968,6 +11994,11 @@ export default function CronogramaGanttView({
               showBarLabels={calShowBarLabels}
               showBaseline={calShowBaseline}
               showBarAvatars={showBarAvatars}
+              hideNonWorkingDays={calHideNonWorking}
+              onToggleHideNonWorking={() => {
+                setCalHideNonWorking((v) => !v);
+                notify(!calHideNonWorking ? 'Días no laborales ocultos en calendario' : 'Días no laborales visibles');
+              }}
             />
           )}
 
