@@ -1730,14 +1730,14 @@ export default function CronogramaGanttView({
         lastSyncedSnapshotRef.current = nextSnap;
         setPendingChangesCount(0);
         if (manualTrigger) {
-          notify('Cambios guardados definitivamente en Supabase');
+          notify('Cambios guardados correctamente');
         }
         return true;
       }
       notify(
         !delRes.ok
-          ? delRes.error || 'No se pudieron eliminar algunos registros en Supabase.'
-          : 'No se pudieron guardar algunos cambios en Supabase. Siguen pendientes localmente.',
+          ? delRes.error || 'No se pudieron eliminar algunos registros.'
+          : 'No se pudieron guardar algunos cambios. Siguen pendientes localmente.',
         'warn'
       );
       return false;
@@ -3017,6 +3017,7 @@ export default function CronogramaGanttView({
     x: number;
     y: number;
   } | null>(null);
+  const [hoveredCellTip, setHoveredCellTip] = useState<{ text: string; hint?: string; x: number; y: number } | null>(null);
   const [inlineDraftCreatedId, setInlineDraftCreatedId] = useState<string | null>(null);
   inlineDraftCreatedIdRef.current = inlineDraftCreatedId;
   const depHoverTimeoutRef = useRef<any>(null);
@@ -3131,7 +3132,7 @@ export default function CronogramaGanttView({
   const [colFilterOpen, setColFilterOpen] = useState<ColKey | null>(null);
   const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false);
   const [customRules, setCustomRules] = useState<Array<{ id: string; field: string; op: string; val: string }>>([]);
-  const [afDatePreset, setAfDatePreset] = useState<'all' | 'month' | '30d' | 'custom'>('custom');
+  const [afDatePreset, setAfDatePreset] = useState<'all' | 'month' | '30d' | 'custom'>('all');
   const [afOnlyDeadlines, setAfOnlyDeadlines] = useState(false);
   const [afPersonSearch, setAfPersonSearch] = useState('');
   const [afShowAllPersons, setAfShowAllPersons] = useState(false);
@@ -5083,29 +5084,34 @@ export default function CronogramaGanttView({
       const matchSede = !matchingSedeIds || matchingSedeIds.has(x.id);
       const matchEdt = !matchingEdtIds || matchingEdtIds.has(x.id);
 
-      // Solapamiento de fechas con el período oficial consultado
+      // Filtro por fecha de fin / vencimiento en el período consultado
       let matchRange = true;
-      if (isRangeActive) {
-        if (x.kind === 'hito') {
-          // El hito coincide si su propio rango se solapa O si cualquiera de sus subprocesos se solapa
-          const selfOverlaps = x.start <= rangeTo && x.end >= rangeFrom;
-          const anyChildOverlaps = (childrenByParent.get(x.id) ?? []).some(
-            (c) => c.start <= rangeTo && c.end >= rangeFrom
-          );
-          matchRange = selfOverlaps || anyChildOverlaps;
+      if (isRangeActive || afOnlyDeadlines) {
+        const hasDescendantDue = (parentId: string): boolean => {
+          const kids = childrenByParent.get(parentId) ?? [];
+          return kids.some((c) => {
+            const cKids = childrenByParent.get(c.id) ?? [];
+            if (cKids.length > 0) return hasDescendantDue(c.id);
+            return Boolean(c.end) && c.end >= rangeFrom && c.end <= rangeTo;
+          });
+        };
+        const directKids = childrenByParent.get(x.id) ?? [];
+        if (directKids.length > 0) {
+          matchRange = hasDescendantDue(x.id) || (!afOnlyDeadlines && Boolean(x.end) && x.end >= rangeFrom && x.end <= rangeTo);
         } else {
-          // El subproceso coincide si sus fechas se solapan con el período
-          matchRange = afOnlyDeadlines
-            ? x.end >= rangeFrom && x.end <= rangeTo
-            : x.start <= rangeTo && x.end >= rangeFrom;
+          matchRange = Boolean(x.end) && x.end >= rangeFrom && x.end <= rangeTo;
         }
-      } else if (afOnlyDeadlines) {
-        matchRange = x.end >= rangeFrom && x.end <= rangeTo;
       }
 
       // Ocultar si cualquiera de sus ancestros en la jerarquía (padre, abuelo, etc.) está colapsado (independiente por vista)
       let notCollapsed = true;
-      if (isExplicitSedeMatch || (matchingEdtIds && matchingEdtIds.has(x.id))) {
+      if (
+        isExplicitSedeMatch ||
+        (matchingEdtIds && matchingEdtIds.has(x.id)) ||
+        (viewMode === 'lista' && listaTemporalFilter !== 'Todos') ||
+        isRangeActive ||
+        afOnlyDeadlines
+      ) {
         notCollapsed = true;
       } else {
         let currParentId = x.parentId;
@@ -5236,18 +5242,17 @@ export default function CronogramaGanttView({
           const curr = new Date(targetIso + 'T12:00:00');
           if (isNaN(curr.getTime())) return true;
 
-          // Helper de solapamiento: la tarea o hito está activa/vigente dentro del rango [fStart, fEnd]
-          const isOverlapping = (itemStart: string, itemEnd: string, fStart: string, fEnd: string) => {
-            return itemStart <= fEnd && itemEnd >= fStart;
+          // Helper de vencimiento: filtra por fecha de fin dentro del rango [fStart, fEnd]
+          const isDueInRange = (itemEnd: string, fStart: string, fEnd: string) => {
+            return Boolean(itemEnd) && itemEnd >= fStart && itemEnd <= fEnd;
           };
 
-          const checkItemMatch = (item: Item, fStart: string, fEnd: string) => {
-            const selfMatch = isOverlapping(item.start, item.end, fStart, fEnd);
-            if (selfMatch) return true;
-            if (item.kind === 'hito') {
-              return (childrenByParent.get(item.id) ?? []).some((c) => isOverlapping(c.start, c.end, fStart, fEnd));
+          const checkItemMatch = (item: Item, fStart: string, fEnd: string): boolean => {
+            const kids = childrenByParent.get(item.id) ?? [];
+            if (kids.length > 0) {
+              return kids.some((c) => checkItemMatch(c, fStart, fEnd));
             }
-            return false;
+            return isDueInRange(item.end, fStart, fEnd);
           };
 
           if (listaTemporalFilter === 'Hoy') {
@@ -5644,7 +5649,7 @@ export default function CronogramaGanttView({
       setDrawerDraft(null);
       setSelectedId(null);
       setPanelOpen(false);
-      notify('Eliminación en borrador. Pulsa "Guardar" para aplicar en Supabase (puedes deshacer antes de guardar).');
+      notify('Eliminación en borrador. Pulsa "Guardar" para confirmar los cambios (puedes deshacer antes de guardar).');
       return;
     }
 
@@ -5653,7 +5658,7 @@ export default function CronogramaGanttView({
       const res = await deleteCronogramaItemsVerified(projectId, Array.from(idsToDelete));
       if (!res.ok) {
         notify(
-          res.error || 'No se pudo eliminar el registro en Supabase. Verifica tus permisos antes de reintentar.',
+          res.error || 'No se pudo eliminar el registro. Verifica tus permisos antes de reintentar.',
           'warn'
         );
         return;
@@ -5666,7 +5671,7 @@ export default function CronogramaGanttView({
       setDrawerDraft(null);
       setSelectedId(null);
       setPanelOpen(false);
-      notify('Elemento y sus dependientes eliminados definitivamente de Supabase y del cronograma');
+      notify('Elemento y sus dependientes eliminados definitivamente del cronograma');
     } finally {
       setIsDeletingItem(false);
     }
@@ -5691,12 +5696,12 @@ export default function CronogramaGanttView({
     if (modoSync === 'manual' && perspective === 'maestro') {
       commitChange((prev) => prev.filter((item) => !idsToDelete.has(item.id)));
       setSelectedRowIds(new Set());
-      notify(`${idsToDelete.size} registro(s) marcados para eliminar. Pulsa "Guardar" para aplicar en Supabase.`);
+      notify(`${idsToDelete.size} registro(s) marcados para eliminar. Pulsa "Guardar" para confirmar.`);
       return;
     }
 
     const ok = window.confirm(
-      `¿Eliminar definitivamente ${idsToDelete.size} registro(s) (incluyendo dependientes) de Supabase y del cronograma?`
+      `¿Eliminar definitivamente ${idsToDelete.size} registro(s) (incluyendo dependientes) del cronograma?`
     );
     if (!ok) return;
 
@@ -5704,13 +5709,13 @@ export default function CronogramaGanttView({
     try {
       const res = await deleteCronogramaItemsVerified(projectId, Array.from(idsToDelete));
       if (!res.ok) {
-        notify(res.error || 'No se pudo completar la eliminación masiva en Supabase.', 'warn');
+        notify(res.error || 'No se pudo completar la eliminación masiva.', 'warn');
         return;
       }
       idsToDelete.forEach((id) => lastSyncedSnapshotRef.current.delete(id));
       commitChange((prev) => prev.filter((item) => !idsToDelete.has(item.id)));
       setSelectedRowIds(new Set());
-      notify(`${idsToDelete.size} registro(s) eliminados definitivamente de Supabase y del cronograma`);
+      notify(`${idsToDelete.size} registro(s) eliminados definitivamente del cronograma`);
     } finally {
       setIsDeletingItem(false);
     }
@@ -6034,9 +6039,19 @@ export default function CronogramaGanttView({
           ) : (
             <span
               className="name"
-              title="Clic para editar nombre · Doble clic para detalle"
+              onMouseEnter={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                setHoveredCellTip({
+                  text: x.name,
+                  hint: 'Clic para editar',
+                  x: Math.min(window.innerWidth - 360, e.clientX + 18),
+                  y: Math.min(window.innerHeight - 40, rect.bottom + 8),
+                });
+              }}
+              onMouseLeave={() => setHoveredCellTip(null)}
               onClick={(e) => {
                 e.stopPropagation();
+                setHoveredCellTip(null);
                 setSelectedId(x.id);
                 toggleEdit(x, 'name');
               }}
@@ -8390,7 +8405,7 @@ export default function CronogramaGanttView({
                 type="button"
                 className={`btn secondary qm-btn-icon ${showSecondaryFilters ? 'active' : ''}`}
                 onClick={() => setShowSecondaryFilters((v) => !v)}
-                title={showSecondaryFilters ? 'Ocultar segunda fila de filtros' : 'Mostrar segunda fila de filtros'}
+                data-tooltip={showSecondaryFilters ? 'Ocultar segunda fila de filtros' : 'Mostrar segunda fila de filtros'}
                 aria-label="Alternar segunda fila de filtros"
               >
                 <SlidersHorizontal size={15} />
@@ -8400,63 +8415,75 @@ export default function CronogramaGanttView({
                 type="button"
                 className={`btn secondary qm-btn-icon ${isFullscreen ? 'active' : ''}`}
                 onClick={toggleFullscreen}
-                title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+                data-tooltip={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
                 aria-label="Alternar modo pantalla completa"
               >
                 {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
               </button>
               <div className="filter-group-divider" aria-hidden="true" />
-              <button
-                type="button"
-                className={`btn secondary qm-btn-icon ${history.length === 0 ? 'disabled' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleUndo();
-                }}
-                disabled={history.length === 0}
-                title={history.length > 0 ? 'Retroceder / Deshacer (Ctrl+Z)' : 'Sin cambios para retroceder'}
-                aria-label="Retroceder o deshacer último cambio"
+              <span
+                style={{ display: 'inline-flex' }}
+                data-tooltip={history.length > 0 ? 'Retroceder / Deshacer (Ctrl+Z)' : 'Sin cambios para retroceder'}
               >
-                <Undo2 size={14} />
-              </button>
-              <button
-                type="button"
-                className={`btn secondary qm-btn-icon ${redoHistory.length === 0 ? 'disabled' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleRedo();
-                }}
-                disabled={redoHistory.length === 0}
-                title={redoHistory.length > 0 ? 'Adelantar / Rehacer (Ctrl+Y)' : 'Sin cambios para adelantar'}
-                aria-label="Adelantar o rehacer último cambio"
-              >
-                <Redo2 size={14} />
-              </button>
-              {perspective === 'maestro' && modoSync === 'manual' && (
                 <button
                   type="button"
-                  className={`btn ${pendingChangesCount > 0 ? 'primary' : 'secondary'}`}
-                  style={{ height: '32px', padding: '0 12px', fontSize: '12px', fontWeight: 650, gap: '6px' }}
-                  disabled={isSavingToSupabase || pendingChangesCount === 0}
+                  className={`btn secondary qm-btn-icon ${history.length === 0 ? 'disabled' : ''}`}
                   onClick={(e) => {
                     e.stopPropagation();
-                    void sincronizarCambiosConSupabase(true);
+                    handleUndo();
                   }}
-                  title={
+                  disabled={history.length === 0}
+                  aria-label="Retroceder o deshacer último cambio"
+                >
+                  <Undo2 size={14} />
+                </button>
+              </span>
+              <span
+                style={{ display: 'inline-flex' }}
+                data-tooltip={redoHistory.length > 0 ? 'Adelantar / Rehacer (Ctrl+Y)' : 'Sin cambios para adelantar'}
+              >
+                <button
+                  type="button"
+                  className={`btn secondary qm-btn-icon ${redoHistory.length === 0 ? 'disabled' : ''}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRedo();
+                  }}
+                  disabled={redoHistory.length === 0}
+                  aria-label="Adelantar o rehacer último cambio"
+                >
+                  <Redo2 size={14} />
+                </button>
+              </span>
+              {perspective === 'maestro' && modoSync === 'manual' && (
+                <span
+                  style={{ display: 'inline-flex' }}
+                  data-tooltip={
                     pendingChangesCount > 0
-                      ? `Guardar ${pendingChangesCount} cambio(s) pendiente(s) en Supabase`
-                      : 'Todo sincronizado con Supabase'
+                      ? `Guardar ${pendingChangesCount} cambio(s) pendiente(s)`
+                      : 'Todos los cambios están guardados'
                   }
                 >
-                  <Save size={14} />
-                  <span>
-                    {isSavingToSupabase
-                      ? 'Guardando...'
-                      : pendingChangesCount > 0
-                      ? `Guardar (${pendingChangesCount})`
-                      : 'Guardado'}
-                  </span>
-                </button>
+                  <button
+                    type="button"
+                    className={`btn ${pendingChangesCount > 0 ? 'primary' : 'secondary'}`}
+                    style={{ height: '32px', padding: '0 12px', fontSize: '12px', fontWeight: 650, gap: '6px' }}
+                    disabled={isSavingToSupabase || pendingChangesCount === 0}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void sincronizarCambiosConSupabase(true);
+                    }}
+                  >
+                    <Save size={14} />
+                    <span>
+                      {isSavingToSupabase
+                        ? 'Guardando...'
+                        : pendingChangesCount > 0
+                        ? `Guardar (${pendingChangesCount})`
+                        : 'Guardado'}
+                    </span>
+                  </button>
+                </span>
               )}
               <div className="filter-group-divider" aria-hidden="true" />
               <button
@@ -9171,14 +9198,14 @@ export default function CronogramaGanttView({
                   onClick={() => {
                     const next = listaTemporalFilter === 'Hoy' ? 'Todos' : 'Hoy';
                     setListaTemporalFilter(next);
-                    notify(next === 'Hoy' ? 'Filtrando actividades de Hoy' : 'Mostrando todas las actividades');
+                    notify(next === 'Hoy' ? 'Mostrando actividades que vencen hoy' : 'Mostrando todas las actividades');
                   }}
-                  title={listaTemporalFilter === 'Hoy' ? 'Quitar filtro de Hoy' : `Actividades en curso hoy (${formatDatePE(currentTodayIso)})`}
+                  data-tooltip={listaTemporalFilter === 'Hoy' ? 'Quitar filtro de Hoy' : `Vencimientos de hoy (${formatDatePE(currentTodayIso)})`}
                 >
                   Hoy
                 </button>
 
-                <div className="zoom" title="Filtrar actividades por período de corte">
+                <div className="zoom" data-tooltip="Filtrar actividades por fecha de fin">
                   {(['Todos', 'Semana', 'Mes', 'Trimestre'] as const).map((x) => (
                     <button
                       type="button"
@@ -10142,20 +10169,24 @@ export default function CronogramaGanttView({
             };
             const applyPresetDates = (preset: 'all' | 'month' | '30d' | 'custom') => {
               setAfDatePreset(preset);
+              const baseToday = new Date(`${currentTodayIso}T12:00:00`);
+              const safeToday = isNaN(baseToday.getTime()) ? new Date() : baseToday;
               if (preset === 'all') {
                 setRangeFrom(RANGE_MIN);
                 setRangeTo(RANGE_MAX);
               } else if (preset === 'month') {
-                const now = new Date();
-                const y = now.getFullYear();
-                const m = String(now.getMonth() + 1).padStart(2, '0');
-                const lastDay = new Date(y, now.getMonth() + 1, 0).getDate();
-                setRangeFrom(`${y}-${m}-01`);
+                const y = safeToday.getFullYear();
+                const m = String(safeToday.getMonth() + 1).padStart(2, '0');
+                const lastDay = new Date(y, safeToday.getMonth() + 1, 0).getDate();
+                setRangeFrom(currentTodayIso);
                 setRangeTo(`${y}-${m}-${String(lastDay).padStart(2, '0')}`);
               } else if (preset === '30d') {
-                const now = new Date();
-                const end = new Date(now.getTime() + 30 * 86400000);
-                setRangeFrom(now.toISOString().slice(0, 10));
+                const end = new Date(safeToday.getTime() + 30 * 86400000);
+                setRangeFrom(currentTodayIso);
+                setRangeTo(end.toISOString().slice(0, 10));
+              } else if (preset === 'custom' && rangeFrom === RANGE_MIN && rangeTo === RANGE_MAX) {
+                const end = new Date(safeToday.getTime() + 30 * 86400000);
+                setRangeFrom(currentTodayIso);
                 setRangeTo(end.toISOString().slice(0, 10));
               }
             };
@@ -10312,7 +10343,13 @@ export default function CronogramaGanttView({
                     <button
                       type="button"
                       className="af-check-row af-check-subtle"
-                      onClick={() => setAfOnlyDeadlines((v) => !v)}
+                      onClick={() => {
+                        const next = !afOnlyDeadlines;
+                        setAfOnlyDeadlines(next);
+                        if (next && afDatePreset === 'all') {
+                          applyPresetDates('30d');
+                        }
+                      }}
                     >
                       <span className={`filter-checkbox ${afOnlyDeadlines ? 'checked' : ''}`}>
                         {afOnlyDeadlines && <Check size={10} strokeWidth={3} />}
@@ -11836,7 +11873,7 @@ export default function CronogramaGanttView({
                     style={{ color: '#b91c1c', background: '#fef2f2', borderColor: '#fecaca' }}
                     disabled={isDeletingItem}
                     onClick={handleBulkDelete}
-                    title="Eliminar definitivamente los registros seleccionados de Supabase"
+                    data-tooltip="Eliminar registros seleccionados"
                   >
                     <Trash2 size={13} />
                     <span>{isDeletingItem ? 'Eliminando...' : 'Eliminar'}</span>
@@ -12256,7 +12293,7 @@ export default function CronogramaGanttView({
                   onClick={handleConfirmDelete}
                 >
                   <Trash2 size={14} />
-                  <span>{isDeletingItem ? 'Eliminando en Supabase...' : 'Eliminar definitivamente'}</span>
+                  <span>{isDeletingItem ? 'Eliminando...' : 'Eliminar definitivamente'}</span>
                 </button>
               </div>
             </div>
@@ -12922,6 +12959,37 @@ export default function CronogramaGanttView({
                 </button>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* Flotante institucional sutil de texto completo para celdas truncadas */}
+        {hoveredCellTip && (
+          <div
+            style={{
+              position: 'fixed',
+              left: `${hoveredCellTip.x}px`,
+              top: `${hoveredCellTip.y}px`,
+              background: '#ffffff',
+              color: '#0f172a',
+              border: '1px solid #cbd5e1',
+              borderRadius: '6px',
+              padding: '3px 8px',
+              fontSize: '11px',
+              fontWeight: 500,
+              lineHeight: 1.25,
+              maxWidth: '560px',
+              whiteSpace: 'normal',
+              pointerEvents: 'none',
+              zIndex: 99999,
+              boxShadow: '0 4px 12px -2px rgba(15, 23, 42, 0.10)',
+            }}
+          >
+            <span style={{ color: '#0f172a', fontWeight: 500 }}>{hoveredCellTip.text}</span>
+            {hoveredCellTip.hint && (
+              <span style={{ color: '#64748b', fontSize: '10.5px', fontWeight: 400 }}>
+                {' '}— {hoveredCellTip.hint}
+              </span>
+            )}
           </div>
         )}
 
