@@ -2,6 +2,7 @@ import { claveTareasLocal, esTenantMineduPrincipal } from '../../services/gestor
 import { GanttEditorDrawer } from './GanttEditorDrawer';
 import InlineDatePopover from './InlineDatePopover';
 import DeliverableCellPopover from '../../components/DeliverableCellPopover';
+import { AgendaCorteModal } from './AgendaCorteModal';
 // @ts-nocheck
 import React, { useMemo, useRef, useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router';
@@ -649,7 +650,7 @@ const PROJECT_MONTHS = [
 const RANGE_MIN = '2026-09-01';
 const RANGE_MAX = '2027-04-30';
 
-const CANONICAL_COLS: ColKey[] = ['code', 'name', 'kind', 'faseId', 'subfase', 'deliverable', 'parent', 'start', 'end', 'duration', 'progress', 'deviation', 'status', 'dependencies', 'successors', 'gestor', 'region', 'entidadResponsable', 'observaciones', 'actualEnd', 'metaInternaEnd', 'reportType', 'actions'];
+const CANONICAL_COLS: ColKey[] = ['code', 'name', 'kind', 'faseId', 'subfase', 'deliverable', 'parent', 'start', 'end', 'duration', 'progress', 'deviation', 'status', 'dependencies', 'successors', 'gestor', 'region', 'entidadResponsable', 'observaciones', 'pautasCumplimiento', 'actualEnd', 'metaInternaEnd', 'reportType', 'actions'];
 
 const DEFAULT_COLS: Record<ColKey, number> = {
   code: 80,
@@ -670,6 +671,7 @@ const DEFAULT_COLS: Record<ColKey, number> = {
   region: 140,
   entidadResponsable: 155,
   observaciones: 220,
+  pautasCumplimiento: 240,
   deviation: 120,
   actualEnd: 130,
   metaInternaEnd: 135,
@@ -698,6 +700,7 @@ const MIN_COLS: Record<ColKey, number> = {
   region: 95,
   entidadResponsable: 90,
   observaciones: 120,
+  pautasCumplimiento: 140,
   deviation: 90,
   actualEnd: 100,
   metaInternaEnd: 105,
@@ -727,6 +730,7 @@ const ALL_COL_META: { key: ColKey; label: string; fixed?: boolean }[] = [
   { key: 'region', label: 'Ámbito' },
   { key: 'entidadResponsable', label: 'Entidad Referencial' },
   { key: 'observaciones', label: 'Observaciones' },
+  { key: 'pautasCumplimiento', label: 'Pautas para el cumplimiento' },
   { key: 'actualEnd', label: 'Fecha real' },
   { key: 'metaInternaEnd', label: 'Meta interna' },
   { key: 'reportType', label: 'Formato de Reporte' },
@@ -784,6 +788,7 @@ const GANTT_COLUMNS: ColumnDef<Item>[] = [
   { id: 'region', label: 'Región', type: 'select', accessor: (r) => r?.region },
   { id: 'entidadResponsable', label: 'Entidad Referencial', type: 'select', accessor: (r) => r?.entidadResponsable || '' },
   { id: 'observaciones', label: 'Observaciones', type: 'text', accessor: (r) => (r as any)?.observaciones || '' },
+  { id: 'pautasCumplimiento', label: 'Pautas para el cumplimiento', type: 'text', accessor: (r) => (r as any)?.pautasCumplimiento || '' },
   { id: 'distrito', label: 'Distrito', type: 'select', accessor: (r) => r?.distrito },
   { id: 'sede', label: 'Sede', type: 'select', accessor: (r) => r?.sede },
   { id: 'code', label: 'Código', type: 'text', accessor: (r) => r?.code ?? '' },
@@ -1505,6 +1510,7 @@ export default function CronogramaGanttView({
             if ((cloud as any).metaInternaEnd) (updated as any).metaInternaEnd = (cloud as any).metaInternaEnd;
             if ((cloud as any).entidadResponsable) updated.entidadResponsable = (cloud as any).entidadResponsable;
             if (typeof (cloud as any).observaciones === 'string') (updated as any).observaciones = (cloud as any).observaciones;
+            if (typeof (cloud as any).pautasCumplimiento === 'string') (updated as any).pautasCumplimiento = (cloud as any).pautasCumplimiento;
             if ((cloud as any).customFields) (updated as any).customFields = (cloud as any).customFields;
             // Contenido y responsables: la base manda. La plantilla solo cubre filas ausentes en BD.
             if (typeof cloud.name === 'string' && cloud.name.trim()) updated.name = cloud.name;
@@ -3055,6 +3061,8 @@ export default function CronogramaGanttView({
     };
   }, []);
   const [newMenu, setNewMenu] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [agendaCorteOpen, setAgendaCorteOpen] = useState(false);
   const [showSecondaryFilters, setShowSecondaryFilters] = useState(false);
   const [kanbanResetSignal, setKanbanResetSignal] = useState(0);
   const [kanbanFitColumns, setKanbanFitColumns] = useState(false);
@@ -4465,6 +4473,7 @@ export default function CronogramaGanttView({
       if (!t) return;
       if (!t.closest('.menu-wrap')) {
         setNewMenu(false);
+        setExportMenuOpen(false);
       }
       if (!t.closest('.cell-editor, .col-resizer, .editable, .cell-pop')) {
         // Dispara .blur() antes de desmontar para que onBlur descarte borradores sin nombre en lugar de guardarlos.
@@ -5534,7 +5543,7 @@ export default function CronogramaGanttView({
     .kpi { border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 10px; background: #f8fafc; font-size: 10.5px; }
     .kpi b { color: #0f172a; font-size: 12px; }
     table { width: 100%; border-collapse: collapse; table-layout: auto; }
-    th { background: #e4eeff; color: #1e293b; text-align: left; padding: 6px 7px; font-size: 10px; font-weight: 700; border: 1px solid #cbd5e1; white-space: nowrap; }
+    th { background: #ffffff; color: #0f172a; text-align: left; padding: 6px 7px; font-size: 10px; font-weight: 700; border: 1px solid #cbd5e1; border-bottom: 2px solid #0f172a; white-space: nowrap; }
     td { padding: 5px 7px; border: 1px solid #e2e8f0; vertical-align: top; line-height: 1.3; }
     @media print {
       body { padding: 0; }
@@ -6469,7 +6478,39 @@ export default function CronogramaGanttView({
       );
     }
 
+    const renderSinFechaDot = (tipText: string) => (
+      <span
+        onMouseEnter={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          setHoveredCellTip({
+            text: tipText,
+            x: Math.min(window.innerWidth - 320, e.clientX + 14),
+            y: Math.min(window.innerHeight - 40, rect.bottom + 6),
+          });
+        }}
+        onMouseLeave={() => setHoveredCellTip(null)}
+        style={{
+          width: 6,
+          height: 6,
+          borderRadius: '999px',
+          background: '#8b5cf6',
+          display: 'inline-block',
+          flexShrink: 0,
+          cursor: 'help',
+        }}
+        aria-label={tipText}
+      />
+    );
+
     if (colKey === 'start') {
+      const obsLow = typeof (x as any).observaciones === 'string' ? ((x as any).observaciones as string).toLowerCase() : '';
+      const sinFechaInicio =
+        !x.start ||
+        obsLow.includes('sin fecha de inicio') ||
+        obsLow.includes('sin fecha oficial de inicio') ||
+        obsLow.includes('inicio ni fin') ||
+        obsLow.includes('inicio por definir') ||
+        obsLow.includes('inicio: -');
       return (
         <div
           key="start"
@@ -6477,10 +6518,14 @@ export default function CronogramaGanttView({
           style={{ position: 'relative' }}
           onClick={(e) => {
             e.stopPropagation();
+            setHoveredCellTip(null);
             toggleEdit(x, 'start');
           }}
         >
-          <span className="cell-text">{formatDatePE(x.start)}</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <span className="cell-text">{formatDatePE(x.start)}</span>
+            {sinFechaInicio && renderSinFechaDot('Sin fecha de inicio asignada — revisa este dato')}
+          </span>
           {isEditing(x, 'start') && (
             <InlineDatePopover
               value={x.start}
@@ -6493,6 +6538,10 @@ export default function CronogramaGanttView({
     }
 
     if (colKey === 'end') {
+      const obsLow = typeof (x as any).observaciones === 'string' ? ((x as any).observaciones as string).toLowerCase() : '';
+      const sinFechaFin =
+        obsLow.includes('sin fecha') ||
+        (!x.baselineEnd && x.kind !== 'hito' && !(childrenByParent.get(x.id)?.length));
       return (
         <div
           key="end"
@@ -6500,6 +6549,7 @@ export default function CronogramaGanttView({
           style={{ position: 'relative', overflow: 'visible' }}
           onClick={(e) => {
             e.stopPropagation();
+            setHoveredCellTip(null);
             toggleEdit(x, 'end');
           }}
         >
@@ -6547,6 +6597,7 @@ export default function CronogramaGanttView({
                 ) : (
                   <span className="cell-text" title={badgeTitle}>{formatDatePE(x.end)}</span>
                 )}
+                {sinFechaFin && renderSinFechaDot('Sin fecha oficial de fin asignada — revisa este dato')}
                 {endThresholdBadge && hasThreshold && (
                   <span
                     title={badgeTitle}
@@ -7336,6 +7387,53 @@ export default function CronogramaGanttView({
       );
     }
 
+    if (colKey === 'pautasCumplimiento') {
+      const pautasVal = ((x as any).pautasCumplimiento as string) || '';
+      const pautasCount = pautasVal
+        ? pautasVal.split(/\r?\n/).filter((l) => l.trim()).length
+        : 0;
+      return (
+        <div
+          key="pautasCumplimiento"
+          className="region-cell editable"
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleEdit(x, 'pautasCumplimiento');
+          }}
+        >
+          {isEditing(x, 'pautasCumplimiento') ? (
+            <textarea
+              className="cell-editor"
+              autoFocus
+              rows={3}
+              defaultValue={pautasVal}
+              placeholder="Una pauta por línea (Título: descripción)..."
+              style={{ width: '100%', fontSize: 11.5, lineHeight: 1.3, padding: '4px 6px', resize: 'vertical' }}
+              onClick={(e) => e.stopPropagation()}
+              onBlur={(e) => {
+                const val = e.target.value.trim();
+                commitChange((old) =>
+                  old.map((it) => (it.id === x.id ? ({ ...it, pautasCumplimiento: val } as Item) : it)),
+                );
+                setEdit(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setEdit(null);
+              }}
+            />
+          ) : (
+            <span
+              className="truncate"
+              style={{ color: pautasVal ? '#0f172a' : '#94a3b8' }}
+              title={pautasVal || undefined}
+            >
+              {pautasCount > 0 ? `${pautasCount} pauta(s): ${pautasVal.replace(/\r?\n/g, ' · ')}` : '—'}
+            </span>
+          )}
+        </div>
+      );
+    }
+
     if (colKey === 'reportType') {
       const isHeaderLevel = !x.parentId || x.wbsNodeType === 'COMPONENTE' || x.wbsNodeType === 'PRODUCTO' || x.kind === 'hito';
       return (
@@ -7568,27 +7666,60 @@ export default function CronogramaGanttView({
               <button
                 className="btn secondary"
                 onClick={() => setShowSummaryCards((visible) => !visible)}
-                title={showSummaryCards ? 'Ocultar tarjetas superiores' : 'Mostrar tarjetas superiores'}
+                data-tooltip={showSummaryCards ? 'Ocultar tarjetas superiores' : 'Mostrar tarjetas superiores'}
                 aria-label={showSummaryCards ? 'Ocultar tarjetas superiores' : 'Mostrar tarjetas superiores'}
               >
                 {showSummaryCards ? <Eye size={15} /> : <EyeOff size={15} />}
               </button>
-              <button
-                className="btn secondary"
-                onClick={exportExcelTemplate}
-                data-tooltip="Descargar plantilla de cronograma para Excel"
-              >
-                <FileSpreadsheet size={15} />
-                <span>Plantilla Excel</span>
-              </button>
-              <button
-                className="btn secondary"
-                onClick={exportPdfCronograma}
-                data-tooltip="Imprimir o guardar cronograma en PDF"
-              >
-                <Printer size={15} />
-                <span>Imprimir PDF</span>
-              </button>
+              <div className="menu-wrap">
+                <button
+                  type="button"
+                  className="btn secondary"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setNewMenu(false);
+                    setExportMenuOpen((v) => !v);
+                  }}
+                >
+                  <Download size={15} />
+                  <span>Exportar</span>
+                  <ChevronDown size={14} />
+                </button>
+                {exportMenuOpen && (
+                  <div className="menu" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        exportExcelTemplate();
+                      }}
+                    >
+                      <FileSpreadsheet size={15} />
+                      <span>Exportar a Excel</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        exportPdfCronograma();
+                      }}
+                    >
+                      <Printer size={15} />
+                      <span>Imprimir / Exportar PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        setAgendaCorteOpen(true);
+                      }}
+                    >
+                      <CalendarRange size={15} />
+                      <span>Emitir Agenda de Corte</span>
+                    </button>
+                  </div>
+                )}
+              </div>
               <button
                 className="btn secondary"
                 onClick={() => {
@@ -8563,16 +8694,6 @@ export default function CronogramaGanttView({
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginLeft: '4px', marginRight: '8px' }}>
               <button
                 type="button"
-                className={`btn secondary qm-btn-icon ${showSecondaryFilters ? 'active' : ''}`}
-                onClick={() => setShowSecondaryFilters((v) => !v)}
-                data-tooltip={showSecondaryFilters ? 'Ocultar segunda fila de filtros' : 'Mostrar segunda fila de filtros'}
-                aria-label="Alternar segunda fila de filtros"
-              >
-                <SlidersHorizontal size={15} />
-              </button>
-              <div className="filter-group-divider" aria-hidden="true" />
-              <button
-                type="button"
                 className={`btn secondary qm-btn-icon ${isFullscreen ? 'active' : ''}`}
                 onClick={toggleFullscreen}
                 data-tooltip={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
@@ -8616,36 +8737,47 @@ export default function CronogramaGanttView({
                 </button>
               </span>
               {perspective === 'maestro' && modoSync === 'manual' && (
-                <span
-                  style={{ display: 'inline-flex' }}
-                  data-tooltip={
-                    pendingChangesCount > 0
-                      ? `Guardar ${pendingChangesCount} cambio(s) pendiente(s)`
-                      : 'Todos los cambios están guardados'
-                  }
-                >
-                  <button
-                    type="button"
-                    className={`btn ${pendingChangesCount > 0 ? 'primary' : 'secondary'}`}
-                    style={{ height: '32px', padding: '0 12px', fontSize: '12px', fontWeight: 650, gap: '6px' }}
-                    disabled={isSavingToSupabase || pendingChangesCount === 0}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void sincronizarCambiosConSupabase(true);
-                    }}
-                  >
-                    <Save size={14} />
-                    <span>
-                      {isSavingToSupabase
-                        ? 'Guardando...'
+                <>
+                  <div className="filter-group-divider" aria-hidden="true" />
+                  <span
+                    style={{ display: 'inline-flex' }}
+                    data-tooltip={
+                      isSavingToSupabase
+                        ? 'Guardando cambios...'
                         : pendingChangesCount > 0
-                        ? `Guardar (${pendingChangesCount})`
-                        : 'Guardado'}
-                    </span>
-                  </button>
-                </span>
+                        ? `Guardar ${pendingChangesCount} cambio(s) pendiente(s)`
+                        : 'Todos los cambios están guardados'
+                    }
+                  >
+                    <button
+                      type="button"
+                      className={`btn ${pendingChangesCount > 0 ? 'primary' : 'secondary'} qm-btn-icon`}
+                      style={{ position: 'relative' }}
+                      disabled={isSavingToSupabase || pendingChangesCount === 0}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void sincronizarCambiosConSupabase(true);
+                      }}
+                      aria-label="Guardar cambios"
+                    >
+                      <Save size={15} />
+                      {pendingChangesCount > 0 && (
+                        <span className="custom-filter-counter-badge">{pendingChangesCount}</span>
+                      )}
+                    </button>
+                  </span>
+                </>
               )}
               <div className="filter-group-divider" aria-hidden="true" />
+              <button
+                type="button"
+                className={`btn secondary qm-btn-icon ${showSecondaryFilters ? 'active' : ''}`}
+                onClick={() => setShowSecondaryFilters((v) => !v)}
+                data-tooltip={showSecondaryFilters ? 'Ocultar segunda fila de filtros' : 'Mostrar segunda fila de filtros'}
+                aria-label="Alternar segunda fila de filtros"
+              >
+                <SlidersHorizontal size={15} />
+              </button>
               <button
                 type="button"
                 className="btn secondary clear-btn qm-btn-icon"
@@ -8696,7 +8828,7 @@ export default function CronogramaGanttView({
                   }
                   notify('Todos los filtros restablecidos');
                 }}
-                title="Restablecer todos los filtros"
+                data-tooltip="Restablecer todos los filtros"
                 aria-label="Restablecer todos los filtros y limpiar vista"
               >
                 <RotateCcw size={15} />
@@ -8812,14 +8944,14 @@ export default function CronogramaGanttView({
           {showSecondaryFilters && (
           <ProjectShellFilters>
               {/* Filtro Universal 1: Estructura WBS (Doble Sección: Profundidad y Rol PM4R / BID) */}
-              <div className="filter-dropdown-wrap wbs-filter-wrap tabs-filter-wrap">
+              <div className="filter-dropdown-wrap wbs-filter-wrap contextual-filter-wrap">
                 <button
                   type="button"
                   className={`filter-card-btn wbs-card-btn ${activeMenu === 'wbsLevel' ? 'active' : ''} ${
                     wbsDepthFilter !== 'todos' || wbsRoleFilter !== 'todos' || wbsLevelFilter !== 'todos' ? 'filtered' : ''
                   }`}
                   onClick={() => toggleMenu('wbsLevel')}
-                  title="Filtrar por estructura WBS (profundidad jerárquica y rol metodológico PM4R)"
+                  data-tooltip="Filtrar por estructura WBS"
                 >
                   <div className="filter-card-copy">
                     <small>Nivel</small>
@@ -8844,7 +8976,7 @@ export default function CronogramaGanttView({
                         const rStr = roleLabels[wbsRoleFilter];
 
                         if (wbsDepthFilter === 'todos' && wbsRoleFilter === 'todos') {
-                          return `Todos los niveles (${perspective === 'territorial' ? countTerritorial : items.length})`;
+                          return 'Todos los niveles';
                         }
                         if (wbsDepthFilter !== 'todos' && wbsRoleFilter === 'todos') {
                           return dStr;
@@ -9653,20 +9785,6 @@ export default function CronogramaGanttView({
             {/* Separador vertical: Capas y Visualización | Pantalla y Ajuste */}
             <div className="filter-group-divider" aria-hidden="true" />
 
-            {/* Botón directo: Filtros avanzados (junto a los demás controles) */}
-            <button
-              type="button"
-              className={`btn secondary custom-filter-trigger-btn qm-btn-icon ${advancedFiltersOpen || customRules.length > 0 ? "active" : ""}`}
-              onClick={() => setAdvancedFiltersOpen((v) => !v)}
-              data-tooltip="Filtros avanzados"
-              aria-label="Condiciones de filtrado avanzado"
-            >
-              <SlidersHorizontal size={15} />
-              {customRules.length > 0 && (
-                <span className="custom-filter-counter-badge">{customRules.length}</span>
-              )}
-            </button>
-
             {/* Botón directo: Ajustar anchos de columnas al contenido / pantalla */}
             <button
               type="button"
@@ -9692,9 +9810,24 @@ export default function CronogramaGanttView({
               <ArrowLeftRight size={14} />
             </button>
 
+            <div className="filter-group-divider" aria-hidden="true" />
+
+            {/* Botón directo: Filtros avanzados (penúltimo botón de la fila 2) */}
+            <button
+              type="button"
+              className={`btn secondary custom-filter-trigger-btn qm-btn-icon ${advancedFiltersOpen || customRules.length > 0 ? "active" : ""}`}
+              onClick={() => setAdvancedFiltersOpen((v) => !v)}
+              data-tooltip="Filtros avanzados"
+              aria-label="Condiciones de filtrado avanzado"
+            >
+              <SlidersHorizontal size={15} />
+              {customRules.length > 0 && (
+                <span className="custom-filter-counter-badge">{customRules.length}</span>
+              )}
+            </button>
+
             {(viewMode === 'gantt' || viewMode === 'lista') && (
               <>
-                <div className="filter-group-divider" aria-hidden="true" />
                 <div className="filter-dropdown-wrap cols-dropdown-wrap" style={{ position: 'relative' }}>
                   <button
                     type="button"
@@ -13121,6 +13254,16 @@ export default function CronogramaGanttView({
             </div>
           </div>
         )}
+
+        <AgendaCorteModal
+          open={agendaCorteOpen}
+          onClose={() => setAgendaCorteOpen(false)}
+          tenantKey={tenantKey}
+          projectId={projectId}
+          projectName={activeProject?.name}
+          items={items}
+          onNotify={(text, tone) => showToast(text, tone)}
+        />
 
         {/* Flotante institucional sutil de texto completo para celdas truncadas */}
         {hoveredCellTip && (

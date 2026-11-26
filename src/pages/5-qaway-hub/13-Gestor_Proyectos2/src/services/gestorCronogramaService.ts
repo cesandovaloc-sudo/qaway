@@ -53,6 +53,8 @@ export interface GanttItemData {
   entidadResponsable?: string;
   /** Columna de observaciones operativas. */
   observaciones?: string;
+  /** Pautas para el cumplimiento (una viñeta por línea, soporta "Título: descripción"). */
+  pautasCumplimiento?: string;
   /** Valores de columnas dinámicas estilo Notion aisladas por tenant/proyecto. */
   customFields?: Record<string, any>;
   /** Tipo oficial de tarea (Reunión, Asistencia técnica, Informe, etc.) e icono Lucide */
@@ -91,6 +93,7 @@ const toSupabaseRow = (projectId: string, item: GanttItemData, tenantId?: string
   meta_interna_end: item.metaInternaEnd || null,
   entidad_responsable: item.entidadResponsable || null,
   observaciones: item.observaciones || '',
+  pautas_cumplimiento: item.pautasCumplimiento || '',
   custom_fields: item.customFields || {},
   fase_id: item.faseId || null,
   subfase: item.subfase || null,
@@ -132,6 +135,7 @@ const fromSupabaseRow = (row: any): GanttItemData => ({
   metaInternaEnd: row.meta_interna_end || undefined,
   entidadResponsable: row.entidad_responsable || undefined,
   observaciones: typeof row.observaciones === 'string' ? row.observaciones : undefined,
+  pautasCumplimiento: typeof row.pautas_cumplimiento === 'string' ? row.pautas_cumplimiento : undefined,
   customFields: row.custom_fields && typeof row.custom_fields === 'object' ? row.custom_fields : undefined,
   faseId: row.fase_id || undefined,
   subfase: row.subfase || undefined,
@@ -140,8 +144,8 @@ const fromSupabaseRow = (row: any): GanttItemData => ({
 });
 
 /* Columnas de la Fase 1 (supabase/02_gestor_cronograma_linea_base.sql) y Tipo/Icono. */
-const SCHEDULE_COLUMNS = ['baseline_start', 'baseline_end', 'actual_start', 'actual_end', 'meta_interna_end', 'entidad_responsable', 'observaciones', 'custom_fields', 'fase_id', 'subfase', 'task_type', 'icon', 'edt_type', 'dependencies'] as const;
-const SCHEDULE_FIELDS = ['baselineStart', 'baselineEnd', 'actualStart', 'actualEnd', 'metaInternaEnd', 'entidadResponsable', 'observaciones', 'customFields', 'faseId', 'subfase', 'phase', 'taskType', 'icon', 'edtType', 'dependencies'] as const;
+const SCHEDULE_COLUMNS = ['baseline_start', 'baseline_end', 'actual_start', 'actual_end', 'meta_interna_end', 'entidad_responsable', 'observaciones', 'pautas_cumplimiento', 'custom_fields', 'fase_id', 'subfase', 'task_type', 'icon', 'edt_type', 'dependencies'] as const;
+const SCHEDULE_FIELDS = ['baselineStart', 'baselineEnd', 'actualStart', 'actualEnd', 'metaInternaEnd', 'entidadResponsable', 'observaciones', 'pautasCumplimiento', 'customFields', 'faseId', 'subfase', 'phase', 'taskType', 'icon', 'edtType', 'dependencies'] as const;
 
 /**
  * Estado del esquema del cronograma en esta sesión.
@@ -158,6 +162,7 @@ const ETIQUETA_COLUMNA: Record<string, { label: string; script: string }> = {
   icon: { label: 'Icono', script: '04' },
   edt_type: { label: 'Tipo EDT', script: '05' },
   dependencies: { label: 'Predecesores', script: '05' },
+  pautas_cumplimiento: { label: 'Pautas para el cumplimiento', script: '10' },
 };
 
 const columnasAusentes = new Set<string>();
@@ -267,7 +272,7 @@ async function upsertRows(rows: Record<string, any>[]): Promise<{ message: strin
 
 /* P2 (gstack 08): columnas explícitas de la lectura (superset exacto de los campos que mapea fromSupabaseRow). */
 const CRONOGRAMA_SELECT =
-  'id,code,name,kind,parent_id,start_date,end_date,progress,status,expanded,description,deliverable,deliverables,attachments,report_type,region,gestor,gestores,tasks,done,baseline_start,baseline_end,actual_start,actual_end,meta_interna_end,entidad_responsable,observaciones,custom_fields,fase_id,subfase,task_type,icon,edt_type,dependencies';
+  'id,code,name,kind,parent_id,start_date,end_date,progress,status,expanded,description,deliverable,deliverables,attachments,report_type,region,gestor,gestores,tasks,done,baseline_start,baseline_end,actual_start,actual_end,meta_interna_end,entidad_responsable,observaciones,pautas_cumplimiento,custom_fields,fase_id,subfase,task_type,icon,edt_type,dependencies';
 
 /**
  * P1 (gstack 08): dedup de promesas en vuelo por proyecto — evita la doble lectura del gantt
