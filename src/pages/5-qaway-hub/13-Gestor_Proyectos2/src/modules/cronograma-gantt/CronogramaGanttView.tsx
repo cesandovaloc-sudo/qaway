@@ -4112,23 +4112,65 @@ export default function CronogramaGanttView({
 
   /* ---------- Selección masiva en lote (Modo Lista) ---------- */
   const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(new Set());
+  const lastSelectedRowIdRef = useRef<string | null>(null);
+  const shiftKeySelectRef = useRef<boolean>(false);
 
-  const toggleSelectRow = useCallback((id: string) => {
-    setSelectedRowIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  }, []);
+  const toggleSelectRow = useCallback(
+    (id: string, shownItems: Item[], withShift = false) => {
+      setSelectedRowIds((prev) => {
+        const next = new Set(prev);
+        const shownIds = new Set(shownItems.map((it) => it.id));
+
+        if (withShift && lastSelectedRowIdRef.current && shownIds.has(lastSelectedRowIdRef.current)) {
+          const idxA = shownItems.findIndex((it) => it.id === lastSelectedRowIdRef.current);
+          const idxB = shownItems.findIndex((it) => it.id === id);
+          if (idxA >= 0 && idxB >= 0) {
+            const startIdx = Math.min(idxA, idxB);
+            const endIdx = Math.max(idxA, idxB);
+            const shouldSelect = !prev.has(id);
+            for (let i = startIdx; i <= endIdx; i++) {
+              const row = shownItems[i];
+              if (!row) continue;
+              if (shouldSelect) next.add(row.id);
+              else next.delete(row.id);
+            }
+            lastSelectedRowIdRef.current = id;
+            return next;
+          }
+        }
+
+        const collectShownDescendants = (parentId: string, out: Set<string>) => {
+          shownItems.forEach((child) => {
+            if (child.parentId === parentId && !out.has(child.id)) {
+              out.add(child.id);
+              collectShownDescendants(child.id, out);
+            }
+          });
+        };
+
+        const descendants = new Set<string>();
+        collectShownDescendants(id, descendants);
+
+        if (next.has(id)) {
+          next.delete(id);
+          descendants.forEach((dId) => next.delete(dId));
+        } else {
+          next.add(id);
+          descendants.forEach((dId) => next.add(dId));
+        }
+
+        lastSelectedRowIdRef.current = id;
+        return next;
+      });
+    },
+    [items]
+  );
 
   const toggleSelectAllShown = useCallback((shownItems: Item[]) => {
     setSelectedRowIds((prev) => {
       const allShownSelected = shownItems.length > 0 && shownItems.every((it) => prev.has(it.id));
       if (allShownSelected) {
+        lastSelectedRowIdRef.current = null;
         return new Set();
       } else {
         return new Set(shownItems.map((it) => it.id));
@@ -4137,6 +4179,7 @@ export default function CronogramaGanttView({
   }, []);
 
   const clearSelection = useCallback(() => {
+    lastSelectedRowIdRef.current = null;
     setSelectedRowIds(new Set());
   }, []);
 
@@ -5843,9 +5886,18 @@ export default function CronogramaGanttView({
             type="checkbox"
             checked={selectedRowIds.has(x.id)}
             aria-label={`Seleccionar ${x.code} ${x.name}`}
+            onMouseDown={(e) => {
+              e.stopPropagation();
+              shiftKeySelectRef.current = e.shiftKey;
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+            }}
             onChange={(e) => {
               e.stopPropagation();
-              toggleSelectRow(x.id);
+              const withShift = shiftKeySelectRef.current;
+              shiftKeySelectRef.current = false;
+              toggleSelectRow(x.id, shown, withShift);
             }}
           />
           <span className="code-num">{x.code || (x.sede ? (x.name.startsWith('DRE') || x.name.startsWith('GRE') ? 'DRE' : 'UGEL') : '')}</span>

@@ -12811,8 +12811,16 @@ body.gantt-resizing {
    ========================================================================== */
 
 /* Fila seleccionada en lote */
-.gantt-v2 .row.batch-selected-row {
-  background: #f0f7ff !important;
+.gantt-v2 .row.batch-selected-row,
+.gantt-v2 .row.batch-selected-row .fixed-cols,
+.gantt-v2 .row.batch-selected-row .timeline-cells {
+  background: #f3f7ff !important;
+}
+
+.gantt-v2 .row.batch-selected-row:hover,
+.gantt-v2 .row.batch-selected-row:hover .fixed-cols,
+.gantt-v2 .row.batch-selected-row:hover .timeline-cells {
+  background: #eaf1ff !important;
 }
 
 .gantt-v2 .row.batch-selected-row .code-cell-col {
