@@ -2876,93 +2876,170 @@ export default function CronogramaGanttView({
     return `${prefix}${formatted}`;
   }, []);
 
-  const edtComponentsWithProducts = useMemo(() => {
-    const components = items.filter((x) => !x.parentId && (x.kind === 'hito' || x.edtType === 'COMPONENTE'));
-    return components.map((comp) => {
-      const products = items.filter(
-        (p) => p.parentId === comp.id && (p.edtType === 'PRODUCTO' || p.edtType === 'PAQUETE_TRABAJO' || (p.code && p.code.includes('.')))
-      );
-      return { comp, products };
+  const edtTreeData = useMemo(() => {
+    const childrenByParent = new Map<string, any[]>();
+    const itemById = new Map<string, any>();
+    items.forEach((it) => {
+      itemById.set(it.id, it);
+      if (it.parentId) {
+        if (!childrenByParent.has(it.parentId)) childrenByParent.set(it.parentId, []);
+        childrenByParent.get(it.parentId)!.push(it);
+      }
     });
+
+    const roots = items.filter((x) => !x.parentId && (x.kind === 'hito' || x.edtType === 'COMPONENTE'));
+
+    const subtreeCountMap = new Map<string, number>();
+    const countSubtree = (id: string, visiting = new Set<string>()): number => {
+      if (subtreeCountMap.has(id)) return subtreeCountMap.get(id)!;
+      if (visiting.has(id)) return 1;
+      visiting.add(id);
+      const children = childrenByParent.get(id) || [];
+      let total = 1;
+      for (const ch of children) {
+        total += countSubtree(ch.id, visiting);
+      }
+      visiting.delete(id);
+      subtreeCountMap.set(id, total);
+      return total;
+    };
+    roots.forEach((r) => countSubtree(r.id));
+
+    return { childrenByParent, itemById, roots, subtreeCountMap };
   }, [items]);
 
-  const getCompSelectionState = useCallback(
-    (comp: any, products: any[]): 'checked' | 'indeterminate' | 'unchecked' => {
-      if (selectedEdtCodes.length === 0) return 'checked';
-      const isCompExplicit = selectedEdtCodes.includes(comp.id) || selectedEdtCodes.includes(comp.code);
-      if (isCompExplicit) return 'checked';
+  const edtComponentsWithProducts = useMemo(() => {
+    return edtTreeData.roots.map((comp) => ({
+      comp,
+      products: edtTreeData.childrenByParent.get(comp.id) || [],
+    }));
+  }, [edtTreeData]);
 
-      if (!products || products.length === 0) return 'unchecked';
+  const getNodeSelectionState = useCallback(
+    (node: any, codes: string[] = selectedEdtCodes, isAncestorSelected = false): 'checked' | 'indeterminate' | 'unchecked' => {
+      if (codes.length === 0) return 'checked';
+      if (codes.includes('__NONE__') && codes.length === 1) return 'unchecked';
+      const isExplicit = isAncestorSelected || codes.includes(node.id) || (node.code ? codes.includes(node.code) : false);
+      if (isExplicit) return 'checked';
 
-      const selectedCount = products.filter(
-        (p) => selectedEdtCodes.includes(p.id) || selectedEdtCodes.includes(p.code)
-      ).length;
+      const children = edtTreeData.childrenByParent.get(node.id) || [];
+      if (children.length === 0) return 'unchecked';
 
-      if (selectedCount === products.length) return 'checked';
-      if (selectedCount > 0) return 'indeterminate';
+      let checkedCount = 0;
+      let hasIndeterminate = false;
+      for (const child of children) {
+        const st = getNodeSelectionState(child, codes, false);
+        if (st === 'checked') checkedCount++;
+        else if (st === 'indeterminate') hasIndeterminate = true;
+      }
+
+      if (checkedCount === children.length) return 'checked';
+      if (checkedCount > 0 || hasIndeterminate) return 'indeterminate';
       return 'unchecked';
     },
-    [selectedEdtCodes]
+    [selectedEdtCodes, edtTreeData]
   );
 
-  const toggleComponentSelection = useCallback(
-    (comp: any, products: any[]) => {
-      const currentState = getCompSelectionState(comp, products);
-      const compKeys = [comp.id, comp.code].filter(Boolean);
-      const prodKeys = (products || []).flatMap((p) => [p.id, p.code].filter(Boolean));
-      const allSubKeys = new Set([...compKeys, ...prodKeys]);
+  const toggleEdtNodeSelection = useCallback(
+    (targetNode: any) => {
+      const { childrenByParent, itemById, roots } = edtTreeData;
+
+      const collectSubtreeKeys = (node: any, acc: Set<string>) => {
+        if (node.id) acc.add(node.id);
+        if (node.code) acc.add(node.code);
+        const children = childrenByParent.get(node.id) || [];
+        children.forEach((ch) => collectSubtreeKeys(ch, acc));
+      };
+
+      const getAncestorChain = (node: any): any[] => {
+        const chain: any[] = [];
+        let curr = node;
+        const seen = new Set<string>();
+        while (curr && curr.parentId && !seen.has(curr.id)) {
+          seen.add(curr.id);
+          const parent = itemById.get(curr.parentId);
+          if (!parent) break;
+          chain.unshift(parent);
+          curr = parent;
+        }
+        return chain;
+      };
 
       setSelectedEdtCodes((prev) => {
-        if (prev.length === 0) {
-          return edtComponentsWithProducts.filter((c) => c.comp.id !== comp.id).map((c) => c.comp.id);
-        }
-        const next =
-          currentState === 'checked' || currentState === 'indeterminate'
-            ? prev.filter((k) => k !== '__NONE__' && !allSubKeys.has(k))
-            : [...prev.filter((k) => k !== '__NONE__' && !allSubKeys.has(k)), comp.id];
-        const allCompsSelected =
-          edtComponentsWithProducts.length > 0 &&
-          edtComponentsWithProducts.every((c) => next.includes(c.comp.id) || next.includes(c.comp.code));
-        return allCompsSelected ? [] : next;
-      });
-    },
-    [getCompSelectionState]
-  );
+        const currentState = getNodeSelectionState(targetNode, prev);
 
-  const toggleProductSelection = useCallback(
-    (comp: any, prod: any, products: any[]) => {
-      const compKeys = [comp.id, comp.code].filter(Boolean);
-      const isCompExplicit = selectedEdtCodes.some((k) => compKeys.includes(k));
-      const isProdChecked =
-        isCompExplicit || selectedEdtCodes.includes(prod.id) || selectedEdtCodes.includes(prod.code);
-
-      setSelectedEdtCodes((prev) => {
+        // Si estaba en "Ver todo" ([]), expandir todos los demás caminos excepto targetNode
         if (prev.length === 0) {
-          const otherComps = edtComponentsWithProducts.filter((c) => c.comp.id !== comp.id).map((c) => c.comp.id);
-          const otherProds = (products || []).filter((p) => p.id !== prod.id && p.code !== prod.id).map((p) => p.id);
-          return [...otherComps, ...otherProds];
+          const ancestors = getAncestorChain(targetNode);
+          const pathIds = new Set<string>([...ancestors.map((a) => a.id), targetNode.id]);
+          const nextIds: string[] = [];
+
+          roots.forEach((r) => {
+            if (!pathIds.has(r.id)) nextIds.push(r.id);
+          });
+
+          ancestors.forEach((anc) => {
+            const siblings = childrenByParent.get(anc.id) || [];
+            siblings.forEach((sib) => {
+              if (!pathIds.has(sib.id)) nextIds.push(sib.id);
+            });
+          });
+
+          return nextIds.length === 0 ? ['__NONE__'] : nextIds;
         }
-        if (isCompExplicit) {
-          const otherProdIds = (products || [])
-            .filter((p) => p.id !== prod.id && p.code !== prod.id)
-            .map((p) => p.id);
-          return [...prev.filter((k) => !compKeys.includes(k)), ...otherProdIds];
-        } else if (isProdChecked) {
-          return prev.filter((k) => k !== prod.id && k !== prod.code);
-        } else {
-          const next = [...prev.filter((k) => k !== '__NONE__'), prod.id];
-          const allSelected = (products || []).every(
-            (p) => p.id === prod.id || next.includes(p.id) || next.includes(p.code)
-          );
-          if (allSelected) {
-            const prodKeys = (products || []).flatMap((p) => [p.id, p.code].filter(Boolean));
-            return [...next.filter((k) => !prodKeys.includes(k)), comp.id];
+
+        if (currentState === 'checked' || currentState === 'indeterminate') {
+          const subKeys = new Set<string>();
+          collectSubtreeKeys(targetNode, subKeys);
+          let next = prev.filter((k) => k !== '__NONE__' && !subKeys.has(k));
+
+          // Si algún ancestro estaba seleccionado explícitamente, desdoblar sus hijos excepto la rama de targetNode
+          const ancestors = getAncestorChain(targetNode);
+          const pathIds = new Set<string>([...ancestors.map((a) => a.id), targetNode.id]);
+
+          for (const anc of ancestors) {
+            const ancKeys = [anc.id, anc.code].filter(Boolean);
+            const wasAncExplicit = next.some((k) => ancKeys.includes(k));
+            if (wasAncExplicit) {
+              next = next.filter((k) => !ancKeys.includes(k));
+              const siblings = childrenByParent.get(anc.id) || [];
+              siblings.forEach((sib) => {
+                if (!pathIds.has(sib.id) && !next.includes(sib.id)) {
+                  next.push(sib.id);
+                }
+              });
+            }
           }
-          return next;
+
+          return next.length === 0 ? ['__NONE__'] : next;
         }
+
+        // Si estaba desmarcado, marcar targetNode y consolidar hacia arriba si se completan padres
+        const subKeys = new Set<string>();
+        collectSubtreeKeys(targetNode, subKeys);
+        let next = [...prev.filter((k) => k !== '__NONE__' && !subKeys.has(k)), targetNode.id];
+
+        const ancestors = getAncestorChain(targetNode);
+        for (let i = ancestors.length - 1; i >= 0; i--) {
+          const anc = ancestors[i];
+          const children = childrenByParent.get(anc.id) || [];
+          const allChildrenChecked =
+            children.length > 0 && children.every((ch) => getNodeSelectionState(ch, next) === 'checked');
+          if (allChildrenChecked) {
+            const childKeys = new Set<string>();
+            children.forEach((ch) => collectSubtreeKeys(ch, childKeys));
+            next = [...next.filter((k) => !childKeys.has(k)), anc.id];
+          } else {
+            break;
+          }
+        }
+
+        const allRootsChecked =
+          roots.length > 0 && roots.every((r) => getNodeSelectionState(r, next) === 'checked');
+        return allRootsChecked ? [] : next;
       });
     },
-    [selectedEdtCodes]
+    [edtTreeData, getNodeSelectionState]
   );
 
   const edtButtonText = useMemo(() => {
@@ -8338,15 +8415,118 @@ export default function CronogramaGanttView({
                         <span>Componentes Rectores EDT</span>
                       </div>
 
-                      {/* Grupos de Componentes con Chevrones para Desplegar/Colapsar (Colapsados por defecto) */}
+                      {/* Grupos de Componentes con Chevrones para Desplegar/Colapsar en todos los niveles */}
                       {edtComponentsWithProducts.map(({ comp, products }) => {
-                        const selectionState = getCompSelectionState(comp, products);
+                        const selectionState = getNodeSelectionState(comp);
                         const isCompChecked = selectionState === 'checked' || selectionState === 'indeterminate';
                         const isExpanded = Boolean(expandedCompIds[comp.id]);
-                        const compTotalItems = items.filter(
-                          (x) => x.id === comp.id || x.parentId === comp.id || items.some((p) => p.id === x.parentId && p.parentId === comp.id)
-                        ).length;
+                        const compTotalItems = edtTreeData.subtreeCountMap.get(comp.id) ?? 1;
                         const compLabel = formatEdtLabel(comp.code, comp.name);
+
+                        const renderEdtChildNode = (node: any, depth: number, ancestorChecked: boolean): React.ReactNode => {
+                          const nodeChildren = edtTreeData.childrenByParent.get(node.id) || [];
+                          const hasChildren = nodeChildren.length > 0;
+                          const nodeSelectionState = getNodeSelectionState(node, selectedEdtCodes, ancestorChecked);
+                          const isNodeChecked = nodeSelectionState === 'checked';
+                          const isNodeIndeterminate = nodeSelectionState === 'indeterminate';
+                          const isNodeExpanded = Boolean(expandedCompIds[node.id]);
+                          const nodeLabel = formatEdtLabel(node.code, node.name);
+                          const nodeDisplayLabel = getTruncatedLabel(nodeLabel, compPopoverWidth, true);
+
+                          return (
+                            <React.Fragment key={node.id}>
+                              <div
+                                className={`filter-item-btn filter-item-check ${isNodeChecked || isNodeIndeterminate ? 'selected' : ''}`}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  padding: '8px 8px',
+                                  borderRadius: '6px',
+                                  cursor: 'pointer',
+                                  background: 'transparent',
+                                }}
+                                onClick={() => toggleEdtNodeSelection(node)}
+                                title={nodeLabel}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
+                                  {/* Sangría estructural proporcional a la profundidad */}
+                                  <div style={{ width: 24 * (hasChildren ? depth : depth + 1), flexShrink: 0 }} aria-hidden="true" />
+                                  {hasChildren && (
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setExpandedCompIds((prev) => ({ ...prev, [node.id]: !prev[node.id] }));
+                                      }}
+                                      style={{
+                                        background: 'none',
+                                        border: 'none',
+                                        padding: '2px',
+                                        margin: '0',
+                                        cursor: 'pointer',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        color: '#64748b',
+                                        borderRadius: '4px',
+                                        flexShrink: 0,
+                                        lineHeight: 1,
+                                      }}
+                                      title={isNodeExpanded ? 'Colapsar subniveles' : 'Desplegar subniveles'}
+                                      aria-expanded={isNodeExpanded}
+                                    >
+                                      {isNodeExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                    </button>
+                                  )}
+                                  <span
+                                    className={`filter-checkbox ${isNodeChecked ? 'checked' : isNodeIndeterminate ? 'indeterminate' : ''}`}
+                                    style={{
+                                      flexShrink: 0,
+                                      ...(isNodeIndeterminate ? { background: '#0066ff', borderColor: '#0066ff' } : {}),
+                                    }}
+                                  >
+                                    {isNodeChecked && <Check size={10} strokeWidth={3} />}
+                                    {isNodeIndeterminate && <Minus size={10} strokeWidth={3} color="#ffffff" />}
+                                  </span>
+                                  <span
+                                    className="filter-item-text"
+                                    style={{
+                                      whiteSpace: 'nowrap',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      flex: 1,
+                                      minWidth: 0,
+                                    }}
+                                  >
+                                    <span
+                                      style={{
+                                        fontSize: '13px',
+                                        lineHeight: 1.35,
+                                        color: '#1e293b',
+                                        fontWeight: isNodeChecked || isNodeIndeterminate ? 600 : 500,
+                                        whiteSpace: 'nowrap',
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        display: 'block',
+                                      }}
+                                    >
+                                      {nodeDisplayLabel}
+                                    </span>
+                                  </span>
+                                </div>
+                                {hasChildren && (
+                                  <span className="wbs-level-badge" style={{ marginLeft: 6, flexShrink: 0 }}>
+                                    {nodeChildren.length}
+                                  </span>
+                                )}
+                              </div>
+                              {hasChildren &&
+                                isNodeExpanded &&
+                                nodeChildren.map((child) => renderEdtChildNode(child, depth + 1, isNodeChecked))}
+                            </React.Fragment>
+                          );
+                        };
 
                         return (
                           <React.Fragment key={comp.id}>
@@ -8398,7 +8578,7 @@ export default function CronogramaGanttView({
                                     minWidth: 0,
                                     cursor: 'pointer',
                                   }}
-                                  onClick={() => toggleComponentSelection(comp, products)}
+                                  onClick={() => toggleEdtNodeSelection(comp)}
                                   title={compLabel}
                                 >
                                   <span
@@ -8442,72 +8622,11 @@ export default function CronogramaGanttView({
                               </span>
                             </div>
 
-                            {/* Productos hijos desplegables: sangría alineada a la derecha, color sólido y una sola fila */}
-                            {isExpanded && products.map((prod) => {
-                              const isProdChecked =
-                                selectionState === 'checked' ||
-                                selectedEdtCodes.includes(prod.id) ||
-                                selectedEdtCodes.includes(prod.code);
-                              const prodSedesCount = items.filter((x) => x.parentId === prod.id).length;
-                              const prodLabel = formatEdtLabel(prod.code, prod.name);
-                              const prodDisplayLabel = getTruncatedLabel(prodLabel, compPopoverWidth, true);
-
-                              return (
-                                <div
-                                  key={prod.id}
-                                  className={`filter-item-btn filter-item-check ${isProdChecked ? 'selected' : ''}`}
-                                  style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    padding: '8px 8px',
-                                    borderRadius: '6px',
-                                    cursor: 'pointer',
-                                    background: 'transparent',
-                                  }}
-                                  onClick={() => toggleProductSelection(comp, prod, products)}
-                                  title={prodLabel}
-                                >
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
-                                    {/* Sangría estructural que desplaza el checkbox 24px a la derecha del padre */}
-                                    <div style={{ width: 24, flexShrink: 0 }} aria-hidden="true" />
-                                    <span className={`filter-checkbox ${isProdChecked ? 'checked' : ''}`} style={{ flexShrink: 0 }}>
-                                      {isProdChecked && <Check size={10} strokeWidth={3} />}
-                                    </span>
-                                    <span
-                                      className="filter-item-text"
-                                      style={{
-                                        whiteSpace: 'nowrap',
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        flex: 1,
-                                        minWidth: 0,
-                                      }}
-                                    >
-                                      <span
-                                        style={{
-                                          fontSize: '13px',
-                                          lineHeight: 1.35,
-                                          color: '#1e293b',
-                                          fontWeight: isProdChecked ? 600 : 500,
-                                          whiteSpace: 'nowrap',
-                                          overflow: 'hidden',
-                                          textOverflow: 'ellipsis',
-                                          display: 'block',
-                                        }}
-                                      >
-                                        {prodDisplayLabel}
-                                      </span>
-                                    </span>
-                                  </div>
-                                  {prodSedesCount > 0 && (
-                                    <span className="wbs-level-badge" style={{ marginLeft: 6, flexShrink: 0 }}>
-                                      {prodSedesCount}
-                                    </span>
-                                  )}
-                                </div>
-                              );
-                            })}
+                            {/* Hijos desplegables recursivos */}
+                            {isExpanded &&
+                              products.map((prod) =>
+                                renderEdtChildNode(prod, 1, selectionState === 'checked')
+                              )}
                           </React.Fragment>
                         );
                       })}

@@ -34,7 +34,10 @@
 
 * No hagas reset, ni reviertas commits, ni ninguna acción destructiva.
 * Commits globales: cuando pidas commit, se incluye y rastrea todo el proyecto sin crear backups ni archivos/carpetas duplicadas innecesarias.
-* Nomenclatura commit para entregar: numero commit_hora y fecha_ motivo.
+* Nomenclatura commit: Conventional Commits. Formato: `tipo(scope): descripción corta en imperativo`.
+* Tipos: `feat`, `fix`, `docs`, `refactor`, `chore`, `test`, `style`, `perf`, `ci`.
+* Ejemplo: `feat(notificaciones): agrega notificaciones in-app realtime en GP2`.
+* No incluir timestamp en el título; Git ya guarda fecha/hora. Si se necesita trazabilidad extra, ponerla en el body del commit.
 * Se ejecuta solo commit cuando el cambio es proporcionado, no por cambios menores.
 * Nunca hagas push, eso lo hace un agente específico.
 

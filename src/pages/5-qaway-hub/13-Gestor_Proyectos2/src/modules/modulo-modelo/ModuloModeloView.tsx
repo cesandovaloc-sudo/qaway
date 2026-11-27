@@ -1,12 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import {
   AlertTriangle,
   ArrowLeftRight,
   CalendarDays,
+  CalendarRange,
   ChartNoAxesColumnIncreasing,
+  Check,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
+  Clock,
   Clock3,
   Download,
   Eye,
@@ -18,10 +22,12 @@ import {
   MapPin,
   Maximize2,
   Minimize2,
+  Minus,
   PanelRightOpen,
   Plus,
   Redo2,
   RotateCcw,
+  Search,
   SlidersHorizontal,
   Tag,
   Undo2,
@@ -31,6 +37,13 @@ import {
 } from 'lucide-react';
 import { ProjectShellFilters, ProjectShellHeader, ProjectShellWorkspace } from '../../shared/project-shell';
 import '../../shared/workspace.css';
+import {
+  getRegionCoordinador,
+  MACROREGIONES_NACIONAL,
+  normalizeRegionKey,
+} from '../../shared/cronograma-core/regionalCoordinationModel';
+import { DRE_JUNIN_DOTACION_2027_EDT } from '../../shared/cronograma-core/edtPmbokModel';
+import { ALL_SEDES_EDT_ITEMS } from '../../shared/cronograma-core/sedesCatalogSeeds';
 
 interface ModuloModeloViewProps {
   activeProject?: {
@@ -54,6 +67,88 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
   const [showSecondaryFilters, setShowSecondaryFilters] = useState(false);
   const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [activeMenu, setActiveMenu] = useState<'estado' | 'comp' | 'region' | null>(null);
+  const [selectedStates, setSelectedStates] = useState<string[]>([]);
+  const [vencimientosFilter, setVencimientosFilter] = useState<string>('todos');
+  const [selectedEdtCodes, setSelectedEdtCodes] = useState<string[]>([]);
+  const [expandedCompIds, setExpandedCompIds] = useState<Record<string, boolean>>({});
+  const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
+  const [regionSearch, setRegionSearch] = useState('');
+  const [expandedMacroIds, setExpandedMacroIds] = useState<Record<string, boolean>>({});
+
+  const edtComponentsWithProducts = useMemo(
+    () =>
+      DRE_JUNIN_DOTACION_2027_EDT.filter((it) => !it.parentId).map((comp) => ({
+        comp,
+        products: DRE_JUNIN_DOTACION_2027_EDT.filter((it) => it.parentId === comp.id),
+      })),
+    []
+  );
+
+  const toggleState = (id: string) => {
+    setSelectedStates((prev) => {
+      if (prev.length === 0 || prev.includes('__NONE__')) return [id];
+      return prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
+    });
+  };
+
+  const toggleEdtCode = (code: string) => {
+    setSelectedEdtCodes((prev) => {
+      if (prev.length === 0 || prev.includes('__NONE__')) return [code];
+      return prev.includes(code) ? prev.filter((x) => x !== code) : [...prev, code];
+    });
+  };
+
+  const toggleRegion = (reg: string) => {
+    setSelectedRegions((prev) => {
+      if (prev.includes('__NONE__')) return [reg];
+      return prev.includes(reg) ? prev.filter((r) => r !== reg) : [...prev, reg];
+    });
+  };
+
+  const toggleMacroRegions = (regs: string[]) => {
+    setSelectedRegions((prev) => {
+      const cleanPrev = prev.filter((r) => r !== '__NONE__');
+      const allIn = regs.every((r) => cleanPrev.includes(r));
+      if (allIn) return cleanPrev.filter((r) => !regs.includes(r));
+      return Array.from(new Set([...cleanPrev, ...regs]));
+    });
+  };
+
+  const formatMacroName = useCallback((name: string): string => {
+    if (!name) return '';
+    return name
+      .toLowerCase()
+      .split(' ')
+      .map((w) => (w.length > 0 ? w.charAt(0).toUpperCase() + w.slice(1) : ''))
+      .join(' ');
+  }, []);
+
+  const sedesPorRegion = useMemo(() => {
+    const counts = new Map<string, number>();
+    const seenByRegion = new Map<string, Set<string>>();
+    ALL_SEDES_EDT_ITEMS.forEach((u) => {
+      const region = normalizeRegionKey(u.region);
+      const sedeName = u.sede || u.name;
+      if (!region || !sedeName) return;
+      if (!seenByRegion.has(region)) seenByRegion.set(region, new Set());
+      seenByRegion.get(region)!.add(sedeName);
+    });
+    seenByRegion.forEach((set, reg) => counts.set(reg, set.size));
+    return counts;
+  }, []);
+
+  const totalSedesCount = useMemo(
+    () => Array.from(sedesPorRegion.values()).reduce((a, b) => a + b, 0),
+    [sedesPorRegion]
+  );
+
+  useEffect(() => {
+    if (!activeMenu) return;
+    const close = () => setActiveMenu(null);
+    window.addEventListener('click', close);
+    return () => window.removeEventListener('click', close);
+  }, [activeMenu]);
 
   useEffect(() => {
     onActions?.({
@@ -199,34 +294,553 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
                 Todos <span>(0)</span>
               </button>
 
-              <div className="filter-dropdown-wrap estado-filter-wrap tabs-filter-wrap">
-                <button type="button" className="filter-card-btn estado-card-btn">
+              {/* Filtro 1: Estado de avance + Plazos de vencimiento (estructura idéntica a Cronograma) */}
+              <div className="filter-dropdown-wrap estado-filter-wrap tabs-filter-wrap" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className={`filter-card-btn estado-card-btn ${activeMenu === 'estado' ? 'active' : ''} ${
+                    selectedStates.length > 0 || vencimientosFilter !== 'todos' ? 'filtered' : ''
+                  }`}
+                  onClick={() => setActiveMenu((m) => (m === 'estado' ? null : 'estado'))}
+                  title="Filtrar por estado de avance y plazos de vencimiento"
+                >
                   <div className="filter-card-copy">
                     <small>Estado</small>
-                    <span>Todos los estados</span>
+                    <span>
+                      {selectedStates.includes('__NONE__')
+                        ? 'Ninguno'
+                        : selectedStates.length === 0
+                          ? 'Todos los estados'
+                          : selectedStates.length === 1
+                            ? selectedStates[0]
+                            : `${selectedStates.length} seleccionados`}
+                    </span>
                   </div>
                   <ChevronDown size={14} className="filter-chevron" />
                 </button>
+                {activeMenu === 'estado' && (
+                  <div className="filter-card-popover" style={{ minWidth: 300 }} onClick={(e) => e.stopPropagation()}>
+                    <div className="filter-popover-title filter-popover-title-row">
+                      <span>Estado de avance</span>
+                      {(selectedStates.length > 0 || vencimientosFilter !== 'todos') && (
+                        <button
+                          type="button"
+                          className="filter-reset-link"
+                          onClick={() => {
+                            setSelectedStates([]);
+                            setVencimientosFilter('todos');
+                          }}
+                        >
+                          Restablecer
+                        </button>
+                      )}
+                    </div>
+                    <div className="filter-popover-list">
+                      <button
+                        type="button"
+                        className={`filter-item-btn filter-item-check ${selectedStates.length === 0 ? 'selected' : ''}`}
+                        onClick={() => setSelectedStates((prev) => (prev.length === 0 ? ['__NONE__'] : []))}
+                      >
+                        <span className="filter-item-main">
+                          <span className={`filter-checkbox ${selectedStates.length === 0 ? 'checked' : ''}`}>
+                            {selectedStates.length === 0 && <Check size={10} strokeWidth={3} />}
+                          </span>
+                          <span className="filter-item-text">
+                            <strong>Ver todo</strong>
+                          </span>
+                        </span>
+                        <span className="wbs-level-badge">{DRE_JUNIN_DOTACION_2027_EDT.length}</span>
+                      </button>
+
+                      {[
+                        { id: 'Completados', label: 'Completados', dotColor: '#16a34a', badgeClass: 'badge-cumple' },
+                        { id: 'En proceso', label: 'En proceso', dotColor: '#0284c7', badgeClass: 'badge-enproceso' },
+                        { id: 'Con retraso', label: 'Con retraso', dotColor: '#dc2626', badgeClass: 'badge-retraso' },
+                        { id: 'Pendiente', label: 'Pendientes', dotColor: '#94a3b8', badgeClass: 'badge-pendiente' },
+                      ].map((opt) => {
+                        const isChecked = selectedStates.length === 0 || selectedStates.includes(opt.id);
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            className={`filter-item-btn filter-item-check ${isChecked ? 'selected' : ''}`}
+                            onClick={() => toggleState(opt.id)}
+                          >
+                            <span className="filter-item-main">
+                              <span className={`filter-checkbox ${isChecked ? 'checked' : ''}`}>
+                                {isChecked && <Check size={10} strokeWidth={3} />}
+                              </span>
+                              <span className="filter-status-dot" style={{ background: opt.dotColor }} />
+                              <span className="filter-item-text">
+                                <strong>{opt.label}</strong>
+                              </span>
+                            </span>
+                            <span className={`wbs-level-badge ${opt.badgeClass}`}>0</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="filter-popover-title filter-popover-subtitle">
+                      <span>Plazos de vencimiento</span>
+                    </div>
+                    <div className="filter-popover-list">
+                      {[
+                        { id: 'todos', label: 'Todos los plazos', icon: CalendarDays },
+                        { id: 'hoy', label: 'Vencen hoy', icon: Clock },
+                        { id: 'semana', label: 'Vencen esta semana', icon: Clock3 },
+                        { id: 'mes', label: 'Vencen este mes', icon: CalendarRange },
+                        { id: 'trimestre', label: 'Vencen este trimestre', icon: CalendarRange },
+                        { id: 'retraso', label: 'Con retraso crítico', icon: AlertTriangle },
+                      ].map((opt) => {
+                        const isSelected = vencimientosFilter === opt.id;
+                        const IconComponent = opt.icon;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            className={`filter-item-btn filter-item-check ${isSelected ? 'selected' : ''}`}
+                            onClick={() => setVencimientosFilter(opt.id)}
+                          >
+                            <span className="filter-item-main">
+                              <span className={`filter-radio ${isSelected ? 'checked' : ''}`}>
+                                {isSelected && <span className="filter-radio-dot" />}
+                              </span>
+                              <IconComponent size={13} style={{ color: '#64748b', flexShrink: 0 }} />
+                              <span className="filter-item-text">
+                                <strong>{opt.label}</strong>
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="filter-dropdown-wrap comp-filter-wrap tabs-filter-wrap">
-                <button type="button" className="filter-card-btn">
+              {/* Filtro 2: Componente / Producto (estructura jerárquica idéntica a Cronograma) */}
+              <div className="filter-dropdown-wrap comp-filter-wrap tabs-filter-wrap" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className={`filter-card-btn ${activeMenu === 'comp' ? 'active' : ''} ${
+                    selectedEdtCodes.length > 0 ? 'filtered' : ''
+                  }`}
+                  onClick={() => setActiveMenu((m) => (m === 'comp' ? null : 'comp'))}
+                >
                   <div className="filter-card-copy">
                     <small>Componente / Producto</small>
-                    <span>Todos los componentes</span>
+                    <span>
+                      {selectedEdtCodes.includes('__NONE__')
+                        ? 'Ninguno'
+                        : selectedEdtCodes.length === 0
+                          ? 'Todos los componentes'
+                          : `${selectedEdtCodes.length} seleccionado(s)`}
+                    </span>
                   </div>
                   <ChevronDown size={14} className="filter-chevron" />
                 </button>
+                {activeMenu === 'comp' && (
+                  <div className="filter-card-popover" style={{ minWidth: 330 }} onClick={(e) => e.stopPropagation()}>
+                    <div className="filter-popover-title filter-popover-title-row">
+                      <span>Componentes y Productos</span>
+                      {selectedEdtCodes.length > 0 && (
+                        <button type="button" className="filter-reset-link" onClick={() => setSelectedEdtCodes([])}>
+                          Restablecer ({selectedEdtCodes.length})
+                        </button>
+                      )}
+                    </div>
+                    <div className="filter-popover-list" style={{ maxHeight: 380, overflowX: 'hidden' }}>
+                      {(() => {
+                        const isAll = selectedEdtCodes.length === 0;
+                        return (
+                          <button
+                            type="button"
+                            className={`filter-item-btn filter-item-check ${isAll ? 'selected' : ''}`}
+                            onClick={() => setSelectedEdtCodes((prev) => (prev.length === 0 ? ['__NONE__'] : []))}
+                          >
+                            <span className="filter-item-main">
+                              <span className={`filter-checkbox ${isAll ? 'checked' : ''}`}>
+                                {isAll && <Check size={10} strokeWidth={3} />}
+                              </span>
+                              <span className="filter-item-text">
+                                <strong>Ver todo</strong>
+                              </span>
+                            </span>
+                            <span className="wbs-level-badge">{DRE_JUNIN_DOTACION_2027_EDT.length}</span>
+                          </button>
+                        );
+                      })()}
+
+                      <div className="filter-popover-group-label" style={{ marginTop: 6 }}>
+                        <span>Componentes Rectores EDT</span>
+                      </div>
+
+                      {edtComponentsWithProducts.map(({ comp, products }) => {
+                        const isAll = selectedEdtCodes.length === 0;
+                        const compIds = [comp.id, ...products.map((p) => p.id)];
+                        const checkedCount = isAll ? compIds.length : compIds.filter((id) => selectedEdtCodes.includes(id)).length;
+                        const isChecked = checkedCount === compIds.length;
+                        const isIndeterminate = checkedCount > 0 && checkedCount < compIds.length;
+                        const isExpanded = Boolean(expandedCompIds[comp.id]);
+
+                        return (
+                          <div key={comp.id}>
+                            <div
+                              className={`filter-item-btn filter-item-check ${isChecked || isIndeterminate ? 'selected' : ''}`}
+                              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 8px' }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setExpandedCompIds((prev) => ({ ...prev, [comp.id]: !prev[comp.id] }));
+                                  }}
+                                  style={{ background: 'none', border: 'none', padding: 2, cursor: 'pointer', color: '#64748b', display: 'inline-flex', flexShrink: 0 }}
+                                >
+                                  {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                </button>
+                                <div
+                                  style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, cursor: 'pointer' }}
+                                  onClick={() => toggleEdtCode(comp.id)}
+                                >
+                                  <span
+                                    className={`filter-checkbox ${isChecked ? 'checked' : isIndeterminate ? 'indeterminate' : ''}`}
+                                    style={{ flexShrink: 0, ...(isIndeterminate ? { background: '#0066ff', borderColor: '#0066ff' } : {}) }}
+                                  >
+                                    {isChecked && <Check size={10} strokeWidth={3} />}
+                                    {isIndeterminate && <Minus size={10} strokeWidth={3} color="#ffffff" />}
+                                  </span>
+                                  <span className="filter-item-text" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>
+                                    <strong style={{ fontWeight: 600, fontSize: 13, color: '#0f172a' }}>
+                                      {comp.code}. {comp.name}
+                                    </strong>
+                                  </span>
+                                </div>
+                              </div>
+                              <span className="wbs-level-badge" style={{ marginLeft: 6, flexShrink: 0 }}>
+                                {products.length + 1}
+                              </span>
+                            </div>
+
+                            {isExpanded &&
+                              products.map((prod) => {
+                                const isProdChecked = isAll || selectedEdtCodes.includes(prod.id);
+                                return (
+                                  <button
+                                    key={prod.id}
+                                    type="button"
+                                    className={`filter-item-btn filter-item-check ${isProdChecked ? 'selected' : ''}`}
+                                    style={{ paddingLeft: 28 }}
+                                    onClick={() => toggleEdtCode(prod.id)}
+                                  >
+                                    <span className="filter-item-main">
+                                      <span className={`filter-checkbox ${isProdChecked ? 'checked' : ''}`}>
+                                        {isProdChecked && <Check size={10} strokeWidth={3} />}
+                                      </span>
+                                      <span className="filter-item-text" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                        {prod.code}. {prod.name}
+                                      </span>
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="filter-dropdown-wrap contextual-filter-wrap region-filter-wrap tabs-filter-wrap">
-                <button type="button" className="filter-card-btn">
+              {/* Filtro 3: Región (estructura jerárquica idéntica a Cronograma) */}
+              <div className="filter-dropdown-wrap contextual-filter-wrap region-filter-wrap tabs-filter-wrap" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  className={`filter-card-btn ${activeMenu === 'region' ? 'active' : ''} ${selectedRegions.length > 0 ? 'filtered' : ''}`}
+                  onClick={() => setActiveMenu((m) => (m === 'region' ? null : 'region'))}
+                  title="Filtrar por región (DRE) del proyecto"
+                >
                   <div className="filter-card-copy">
                     <small>Región</small>
-                    <span>Todas las regiones</span>
+                    <span>
+                      {selectedRegions.includes('__NONE__')
+                        ? 'Ninguna'
+                        : selectedRegions.length === 0
+                          ? 'Todas las regiones'
+                          : selectedRegions.length === 1
+                            ? selectedRegions[0]
+                            : `${selectedRegions.length} regiones`}
+                    </span>
                   </div>
                   <ChevronDown size={14} className="filter-chevron" />
                 </button>
+                {activeMenu === 'region' && (
+                  <div
+                    className="filter-card-popover"
+                    onClick={(e) => e.stopPropagation()}
+                    onWheel={(e) => {
+                      e.stopPropagation();
+                      const list = e.currentTarget.querySelector('.filter-popover-list') as HTMLElement | null;
+                      if (list && e.target !== list && !list.contains(e.target as Node)) {
+                        list.scrollTop += e.deltaY;
+                      }
+                    }}
+                    style={{ minWidth: 270 }}
+                  >
+                    <div className="filter-popover-title filter-popover-title-row">
+                      <span>Regiones y sedes</span>
+                      {selectedRegions.length > 0 && (
+                        <button
+                          type="button"
+                          className="filter-reset-link"
+                          onClick={() => setSelectedRegions((prev) => (prev.length === 0 ? ['__NONE__'] : []))}
+                        >
+                          Limpiar ({selectedRegions.length})
+                        </button>
+                      )}
+                    </div>
+                    <div className="excel-filter-search" style={{ margin: '6px 0 8px' }}>
+                      <Search size={13} />
+                      <input
+                        type="text"
+                        placeholder="Buscar región..."
+                        value={regionSearch}
+                        onChange={(e) => setRegionSearch(e.target.value)}
+                        autoFocus
+                      />
+                      {regionSearch && (
+                        <button type="button" onClick={() => setRegionSearch('')} title="Limpiar búsqueda">
+                          <X size={12} />
+                        </button>
+                      )}
+                    </div>
+                    <div className="filter-popover-list" style={{ maxHeight: 320 }}>
+                      <button
+                        type="button"
+                        className={`filter-item-btn ${selectedRegions.length === 0 ? 'selected' : ''}`}
+                        onClick={() => setSelectedRegions((prev) => (prev.length === 0 ? ['__NONE__'] : []))}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '8px 10px',
+                          borderRadius: '6px',
+                          cursor: 'pointer',
+                          background: 'transparent',
+                          border: 'none',
+                          width: '100%',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span className={`filter-checkbox ${selectedRegions.length === 0 ? 'checked' : ''}`}>
+                            {selectedRegions.length === 0 && <Check size={10} strokeWidth={3} />}
+                          </span>
+                          <span className="filter-item-text">
+                            <strong style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>
+                              Todas las regiones
+                            </strong>
+                          </span>
+                        </div>
+                        <span className="wbs-level-badge">{totalSedesCount}</span>
+                      </button>
+
+                      <div className="filter-popover-group-label" style={{ marginTop: 6 }}>
+                        <span>Macro-regiones y sedes</span>
+                      </div>
+
+                      {(() => {
+                        const q = regionSearch.trim().toLowerCase();
+                        const visibleMacros = MACROREGIONES_NACIONAL.map((macro) => {
+                          if (!q) return { macro, regiones: macro.regiones };
+                          const macroMatch = formatMacroName(macro.name).toLowerCase().includes(q);
+                          const matchedRegiones = macroMatch
+                            ? macro.regiones
+                            : macro.regiones.filter((r) => r.toLowerCase().includes(q));
+                          return { macro, regiones: matchedRegiones };
+                        }).filter((item) => item.regiones.length > 0);
+
+                        if (q && visibleMacros.length === 0) {
+                          return <div className="excel-filter-empty">Sin resultados para "{regionSearch}"</div>;
+                        }
+
+                        return visibleMacros.map(({ macro, regiones: visibleRegiones }) => {
+                        const totalSedesMacro = macro.regiones.reduce(
+                          (acc, reg) => acc + (sedesPorRegion.get(normalizeRegionKey(reg)) || 0),
+                          0
+                        );
+                        const selectedCountInMacro =
+                          selectedRegions.length === 0
+                            ? macro.regiones.length
+                            : macro.regiones.filter((r) => selectedRegions.includes(r)).length;
+                        const isAllMacroSelected = macro.regiones.length > 0 && selectedCountInMacro === macro.regiones.length;
+                        const isMacroIndeterminate = selectedCountInMacro > 0 && selectedCountInMacro < macro.regiones.length;
+                        const isCompChecked = isAllMacroSelected || isMacroIndeterminate;
+                        const isExpanded = Boolean(q) || Boolean(expandedMacroIds[macro.id]);
+
+                        return (
+                          <div key={macro.id}>
+                            <div
+                              className={`filter-item-btn filter-item-check ${isCompChecked ? 'selected' : ''}`}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                padding: '7px 8px',
+                                borderRadius: '6px',
+                                cursor: 'pointer',
+                                background: 'transparent',
+                                transition: 'background 0.12s ease',
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setExpandedMacroIds((p) => ({ ...p, [macro.id]: !p[macro.id] }));
+                                  }}
+                                  style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    padding: '2px',
+                                    margin: '0',
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    color: '#64748b',
+                                    borderRadius: '4px',
+                                    flexShrink: 0,
+                                    lineHeight: 1,
+                                  }}
+                                  title={isExpanded ? 'Colapsar macro-región' : 'Desplegar macro-región'}
+                                  aria-expanded={isExpanded}
+                                >
+                                  {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                </button>
+                                <div
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 8,
+                                    flex: 1,
+                                    minWidth: 0,
+                                    cursor: 'pointer',
+                                  }}
+                                  onClick={() => toggleMacroRegions(macro.regiones)}
+                                  title={formatMacroName(macro.name)}
+                                >
+                                  <span
+                                    className={`filter-checkbox ${isAllMacroSelected ? 'checked' : isMacroIndeterminate ? 'indeterminate' : ''}`}
+                                    style={{
+                                      flexShrink: 0,
+                                      ...(isMacroIndeterminate ? { background: '#0066ff', borderColor: '#0066ff' } : {}),
+                                    }}
+                                  >
+                                    {isAllMacroSelected && <Check size={10} strokeWidth={3} />}
+                                    {isMacroIndeterminate && <Minus size={10} strokeWidth={3} color="#ffffff" />}
+                                  </span>
+                                  <span
+                                    className="filter-item-text"
+                                    style={{
+                                      whiteSpace: 'nowrap',
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                      flex: 1,
+                                      minWidth: 0,
+                                    }}
+                                  >
+                                    <strong
+                                      style={{
+                                        fontWeight: 600,
+                                        fontSize: '13px',
+                                        color: '#0f172a',
+                                        whiteSpace: 'nowrap',
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        display: 'block',
+                                      }}
+                                    >
+                                      {formatMacroName(macro.name)}
+                                    </strong>
+                                  </span>
+                                </div>
+                              </div>
+                              <span className="wbs-level-badge" style={{ marginLeft: 6, flexShrink: 0 }}>
+                                {totalSedesMacro}
+                              </span>
+                            </div>
+
+                            {isExpanded &&
+                              visibleRegiones.map((regName) => {
+                                const isChecked = selectedRegions.includes(regName);
+                                const numSedes = sedesPorRegion.get(normalizeRegionKey(regName)) || 0;
+                                const coordinador = getRegionCoordinador(regName);
+
+                                return (
+                                  <div
+                                    key={regName}
+                                    className={`filter-item-btn filter-item-check ${isChecked ? 'selected' : ''}`}
+                                    style={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'space-between',
+                                      padding: '8px 8px',
+                                      borderRadius: '6px',
+                                      cursor: 'pointer',
+                                      background: 'transparent',
+                                    }}
+                                    onClick={() => toggleRegion(regName)}
+                                    title={`${regName} (${numSedes} sedes)${coordinador ? ` · Coord. regional: ${coordinador}` : ''}`}
+                                  >
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+                                      <div style={{ width: 24, flexShrink: 0 }} aria-hidden="true" />
+                                      <span className={`filter-checkbox ${isChecked ? 'checked' : ''}`} style={{ flexShrink: 0 }}>
+                                        {isChecked && <Check size={10} strokeWidth={3} />}
+                                      </span>
+                                      <span
+                                        className="filter-item-text"
+                                        style={{
+                                          whiteSpace: 'nowrap',
+                                          overflow: 'hidden',
+                                          textOverflow: 'ellipsis',
+                                          flex: 1,
+                                          minWidth: 0,
+                                        }}
+                                      >
+                                        <span
+                                          style={{
+                                            fontSize: '13px',
+                                            lineHeight: 1.35,
+                                            color: '#1e293b',
+                                            fontWeight: isChecked ? 600 : 500,
+                                            whiteSpace: 'nowrap',
+                                            overflow: 'hidden',
+                                            textOverflow: 'ellipsis',
+                                            display: 'block',
+                                          }}
+                                        >
+                                          {regName}
+                                        </span>
+                                      </span>
+                                    </div>
+                                    {numSedes > 0 && (
+                                      <span className="wbs-level-badge" style={{ marginLeft: 6, flexShrink: 0 }}>
+                                        {numSedes}
+                                      </span>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                          </div>
+                        );
+                      });
+                      })()}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -263,6 +877,11 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
                 onClick={() => {
                   setShowSecondaryFilters(false);
                   setAdvancedFiltersOpen(false);
+                  setSelectedStates([]);
+                  setVencimientosFilter('todos');
+                  setSelectedEdtCodes([]);
+                  setSelectedRegions([]);
+                  setActiveMenu(null);
                 }}
                 aria-label="Restablecer filtros"
               >

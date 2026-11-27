@@ -18,7 +18,7 @@ import { GestorRouteLoading } from '../../../../router/GestorRouteLoading';
 const ResumenView = lazy(() => import('./modules/resumen/CronogramaGanttView'));
 const Tareas2View = lazy(() => import('./modules/tareas/Tareas2View'));
 const Reuniones2View = lazy(() => import('./modules/agenda/Reuniones2View'));
-const Reportes2View = lazy(() => import('./modules/reportes/Reportes2View'));
+const Reportes2View = lazy(() => import('./modules/reportes-modelo/ModuloModeloView'));
 const SedesView = lazy(() => import('./modules/sedes/SedesView'));
 const CronogramaGanttView = lazy(() => import('./modules/cronograma/CronogramaGanttView'));
 const GanttElementDetailView = lazy(() => import('./modules/cronograma/GanttElementDetailView'));
