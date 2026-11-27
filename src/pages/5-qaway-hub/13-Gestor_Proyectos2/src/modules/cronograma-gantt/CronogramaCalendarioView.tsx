@@ -43,6 +43,9 @@ export interface DynamicCalendarEvent {
   colStart: number;
   colSpan: number;
   row: number;
+  continuesFromPrev: boolean;
+  continuesToNext: boolean;
+  endsInWeek: boolean;
   gestor: string;
   region: string;
   item: Item;
@@ -69,9 +72,11 @@ interface CronogramaCalendarioViewProps {
   search?: string;
   showBarLabels?: boolean;
   showBaseline?: boolean;
+  showMetaInterna?: boolean;
   showBarAvatars?: boolean;
   hideNonWorkingDays?: boolean;
   onToggleHideNonWorking?: () => void;
+  sidebarResetSignal?: number;
 }
 
 const WEEK_DAY_LABELS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
@@ -122,9 +127,11 @@ export default function CronogramaCalendarioView({
   search = '',
   showBarLabels = true,
   showBaseline = true,
+  showMetaInterna = false,
   showBarAvatars = false,
   hideNonWorkingDays = false,
   onToggleHideNonWorking,
+  sidebarResetSignal = 0,
 }: CronogramaCalendarioViewProps) {
   const [cronoParams, setCronoParams] = useState(() => getParametrosCronograma());
 
@@ -214,7 +221,8 @@ export default function CronogramaCalendarioView({
     });
   }, [items, typeFilter, tab, stateFilter, selectedRegions, regionFilter, search]);
 
-  // Proyección de entregables en el calendario mensual como bloques discretos de calendario (2 a 4 días por hito de corte, sin repetir barras de 138 días en todas las semanas)
+  // Proyección en vista Mes: cada actividad aparece en su semana real de vencimiento (end),
+  // anclada a su fecha de corte con una ventana de cierre de hasta 3 días (sin inventar posiciones).
   const weekEvents = useMemo(() => {
     const map: Record<number, DynamicCalendarEvent[]> = {};
     monthWeeks.forEach((w) => {
@@ -222,145 +230,67 @@ export default function CronogramaCalendarioView({
     });
     if (monthWeeks.length === 0) return map;
 
-    const monthStartIso = monthWeeks[0]?.startDateIso ?? '';
-    const monthEndIso = monthWeeks[monthWeeks.length - 1]?.endDateIso ?? '';
-
-    // 1. Priorizar paquetes cuya fecha de entrega (end) o inicio (start) cae dentro de las semanas visibles del mes
-    const inMonthCutoffs = matchingItems.filter(
-      (it) =>
-        (it.end >= monthStartIso && it.end <= monthEndIso) ||
-        (it.start >= monthStartIso && it.start <= monthEndIso)
-    );
-
-    // 2. Si hay pocos cortes puntuales en este mes, completar con los paquetes activos en el mes (sin repetir el mismo paquete en múltiples semanas)
-    const activeFallback = matchingItems.filter(
-      (it) =>
-        it.start <= monthEndIso &&
-        it.end >= monthStartIso &&
-        !inMonthCutoffs.some((c) => c.id === it.id)
-    );
-
-    const candidates = [...inMonthCutoffs, ...activeFallback].slice(0, 9);
-
-    // Plantillas de ventanas limpias estilo Calendario (colStart 1..7, colSpan 2..4, row 1..2) por semana
-    const weekSlots: Record<number, { colStart: number; colSpan: number; row: number }[]> = {
-      0: [
-        { colStart: 4, colSpan: 3, row: 1 },
-        { colStart: 1, colSpan: 3, row: 2 },
-      ],
-      1: [
-        { colStart: 2, colSpan: 2, row: 1 },
-        { colStart: 5, colSpan: 2, row: 1 },
-        { colStart: 1, colSpan: 5, row: 2 },
-      ],
-      2: [
-        { colStart: 3, colSpan: 3, row: 1 },
-        { colStart: 5, colSpan: 3, row: 2 },
-      ],
-      3: [
-        { colStart: 3, colSpan: 3, row: 1 },
-        { colStart: 6, colSpan: 2, row: 2 },
-      ],
-      4: [
-        { colStart: 2, colSpan: 2, row: 1 },
-        { colStart: 5, colSpan: 2, row: 1 },
-        { colStart: 6, colSpan: 2, row: 2 },
-      ],
-      5: [
-        { colStart: 2, colSpan: 3, row: 1 },
-      ],
+    const dayIndexInWeek = (week: CalendarWeek, iso: string, fallbackIdx: number): number => {
+      const exact = week.days.findIndex((d) => d.iso === iso);
+      if (exact !== -1) return exact;
+      const diff = Math.round(
+        (new Date(iso + 'T12:00:00').getTime() - new Date(week.startDateIso + 'T12:00:00').getTime()) /
+          86400000,
+      );
+      return Number.isFinite(diff) ? Math.max(0, Math.min(6, diff)) : fallbackIdx;
     };
 
-    const weekCursor: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    monthWeeks.forEach((week) => {
+      const weekEventsList = map[week.weekIndex];
+      if (!weekEventsList) return;
 
-    candidates.forEach((it, idx) => {
-      // Determinar en qué semana cae su fecha de corte (end) o inicio (start)
-      let targetWeekIdx = monthWeeks.findIndex(
-        (w) => it.end >= w.startDateIso && it.end <= w.endDateIso
-      );
-      if (targetWeekIdx === -1) {
-        targetWeekIdx = monthWeeks.findIndex(
-          (w) => it.start >= w.startDateIso && it.start <= w.endDateIso
-        );
-      }
-      if (targetWeekIdx === -1) {
-        targetWeekIdx = idx % monthWeeks.length;
-      }
+      const endingInWeek = matchingItems
+        .filter((it) => Boolean(it.start) && Boolean(it.end) && it.end >= week.startDateIso && it.end <= week.endDateIso)
+        .sort((a, b) => {
+          const aMeta = a as Item & { edtType?: string; wbsNodeType?: string };
+          const bMeta = b as Item & { edtType?: string; wbsNodeType?: string };
+          const aIsPkg = aMeta.edtType === 'PAQUETE_TRABAJO' || aMeta.wbsNodeType === 'PAQUETE_TRABAJO' ? 0 : 1;
+          const bIsPkg = bMeta.edtType === 'PAQUETE_TRABAJO' || bMeta.wbsNodeType === 'PAQUETE_TRABAJO' ? 0 : 1;
+          if (aIsPkg !== bIsPkg) return aIsPkg - bIsPkg;
+          return a.end.localeCompare(b.end) || a.start.localeCompare(b.start);
+        });
 
-      // Si la semana elegida ya llenó sus slots, buscar la siguiente semana con espacio libre
-      let finalWeekIdx = targetWeekIdx;
-      for (let step = 0; step < monthWeeks.length; step++) {
-        const tryIdx = (targetWeekIdx + step) % monthWeeks.length;
-        const slots = weekSlots[tryIdx] || weekSlots[0] || [];
-        if ((weekCursor[tryIdx] || 0) < slots.length) {
-          finalWeekIdx = tryIdx;
-          break;
+      endingInWeek.forEach((it) => {
+        const endIdx = dayIndexInWeek(week, it.end, 6);
+        const startIdx = it.start >= week.startDateIso ? dayIndexInWeek(week, it.start, 0) : 0;
+        const colStart = startIdx + 1;
+        const colSpan = Math.max(1, endIdx - startIdx + 1);
+        const windowStartIso = week.days[startIdx]?.iso ?? week.startDateIso;
+
+        let targetRow = 1;
+        while (
+          weekEventsList
+            .filter((e) => e.row === targetRow)
+            .some((e) => !(colStart + colSpan - 1 < e.colStart || colStart > e.colStart + e.colSpan - 1))
+        ) {
+          targetRow += 1;
         }
-      }
 
-      const slots = weekSlots[finalWeekIdx] || weekSlots[0] || [];
-      const slotIdx = weekCursor[finalWeekIdx] || 0;
-      if (slotIdx >= slots.length) return;
-      weekCursor[finalWeekIdx] = slotIdx + 1;
-
-      const slot = slots[slotIdx];
-      const weekEventsList = map[finalWeekIdx];
-      if (!slot || !weekEventsList) return;
-      let colStart = slot.colStart;
-      let colSpan = slot.colSpan;
-      let targetRow = slot.row;
-
-      // Si la fecha de fin del paquete cae exactamente en esta semana, anclar la barra a su día real con máximo 3-4 días de ancho
-      const weekObj = monthWeeks[finalWeekIdx];
-      if (weekObj && it.end >= weekObj.startDateIso && it.end <= weekObj.endDateIso) {
-        const endDayIdx = Math.max(
-          0,
-          Math.min(
-            6,
-            Math.round(
-              (new Date(it.end + 'T12:00:00').getTime() -
-                new Date(weekObj.startDateIso + 'T12:00:00').getTime()) /
-                86400000
-            )
-          )
-        );
-        const span = Math.min(3, endDayIdx + 1);
-        const computedStart = Math.max(1, endDayIdx + 2 - span);
-        const existingInRow = weekEventsList.filter((e) => e.row === targetRow);
-        const collides = existingInRow.some(
-          (e) => !(computedStart + span - 1 < e.colStart || computedStart > e.colStart + e.colSpan - 1)
-        );
-        if (!collides && span >= 2) {
-          colStart = computedStart;
-          colSpan = span;
-        }
-      }
-
-      // Garantizar cero colisión horizontal en la fila asignada (si el slot por defecto choca con una barra previa movida, bajar a la siguiente fila libre)
-      while (
-        weekEventsList
-          .filter((e) => e.row === targetRow)
-          .some((e) => !(colStart + colSpan - 1 < e.colStart || colStart > e.colStart + e.colSpan - 1))
-      ) {
-        targetRow += 1;
-      }
-
-      weekEventsList.push({
-        id: `${it.id}-w${finalWeekIdx}`,
-        code: it.code,
-        name: it.name,
-        kind: it.kind,
-        status: it.status,
-        progress: it.progress,
-        start: it.start,
-        end: it.end,
-        weekIndex: finalWeekIdx,
-        colStart,
-        colSpan,
-        row: targetRow,
-        gestor: it.gestor || 'Carlos Sandoval',
-        region: it.region || 'Junín',
-        item: it,
+        weekEventsList.push({
+          id: `${it.id}-w${week.weekIndex}`,
+          code: it.code,
+          name: it.name,
+          kind: it.kind,
+          status: it.status,
+          progress: it.progress,
+          start: it.start,
+          end: it.end,
+          weekIndex: week.weekIndex,
+          colStart,
+          colSpan,
+          row: targetRow,
+          continuesFromPrev: it.start < windowStartIso,
+          continuesToNext: false,
+          endsInWeek: true,
+          gestor: it.gestor || 'Carlos Sandoval',
+          region: it.region || 'Junín',
+          item: it,
+        });
       });
     });
 
@@ -386,12 +316,24 @@ export default function CronogramaCalendarioView({
     [calYear, calMonth, calDay],
   );
 
+  const DEFAULT_CAL_SIDEBAR_WIDTH = 371;
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
-    if (typeof window === 'undefined') return 320;
-    const saved = Number(window.localStorage.getItem('qaway-cal-sidebar-w') || 320);
-    return Number.isFinite(saved) ? Math.min(520, Math.max(240, saved)) : 320;
+    if (typeof window === 'undefined') return DEFAULT_CAL_SIDEBAR_WIDTH;
+    const saved = Number(window.localStorage.getItem('qaway-cal-sidebar-w') || DEFAULT_CAL_SIDEBAR_WIDTH);
+    return Number.isFinite(saved) ? Math.min(520, Math.max(240, saved)) : DEFAULT_CAL_SIDEBAR_WIDTH;
   });
   const [isResizingSidebar, setIsResizingSidebar] = useState(false);
+
+  useEffect(() => {
+    if (sidebarResetSignal > 0) {
+      setSidebarWidth(DEFAULT_CAL_SIDEBAR_WIDTH);
+      try {
+        window.localStorage.setItem('qaway-cal-sidebar-w', String(DEFAULT_CAL_SIDEBAR_WIDTH));
+      } catch {
+        // noop
+      }
+    }
+  }, [sidebarResetSignal]);
 
   const startSidebarResize = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -503,7 +445,37 @@ export default function CronogramaCalendarioView({
         <div className="cal-title-header-clean">
           <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
             <CalendarDays size={18} color="#0066ff" />
-            <h2 className="cal-clean-title" style={{ margin: 0, fontSize: '17px', fontWeight: 750, color: '#0f172a' }}>
+            <div className="cal-title-nav-group">
+              <button
+                type="button"
+                className="cal-minical-nav"
+                onClick={onNavPrev}
+                title="Período anterior"
+                aria-label="Período anterior"
+              >
+                <ChevronLeft size={15} />
+              </button>
+              <button
+                type="button"
+                className="cal-minical-nav"
+                onClick={onNavNext}
+                title="Período siguiente"
+                aria-label="Período siguiente"
+              >
+                <ChevronRight size={15} />
+              </button>
+            </div>
+            <h2
+              className="cal-clean-title"
+              style={{
+                margin: 0,
+                fontSize: '17px',
+                fontWeight: 750,
+                color: '#0f172a',
+                minWidth: calSubView === 'Día' ? '245px' : '165px',
+                whiteSpace: 'nowrap',
+              }}
+            >
               {calSubView === 'Día'
                 ? `${calDay} de ${CAL_MONTH_NAMES[calMonth]} ${calYear}`
                 : `${CAL_MONTH_NAMES[calMonth]} ${calYear}`}
@@ -545,8 +517,14 @@ export default function CronogramaCalendarioView({
             <div className="cal-grid-body">
               {monthWeeks.map((week) => {
                 const evs = weekEvents[week.weekIndex] || [];
-                const maxRow = evs.reduce((acc, e) => Math.max(acc, e.row), 0);
-                const dynamicMinHeight = Math.max(126, 42 + maxRow * 32);
+                const MAX_VISIBLE_ROWS = 3;
+                const visibleEvs = evs.filter((e) => e.row <= MAX_VISIBLE_ROWS);
+                const hiddenCount = evs.length - visibleEvs.length;
+                const maxVisibleRow = visibleEvs.reduce((acc, e) => Math.max(acc, e.row), 0);
+                const dynamicMinHeight = Math.max(
+                  126,
+                  44 + maxVisibleRow * 38 + (hiddenCount > 0 ? 24 : 0),
+                );
                 return (
                 <div
                   key={week.weekIndex}
@@ -589,7 +567,7 @@ export default function CronogramaCalendarioView({
                     className="cal-week-events-overlay"
                     style={{ gridTemplateColumns: `repeat(${visibleColCount}, minmax(0, 1fr))` }}
                   >
-                    {evs.map((ev) => {
+                    {visibleEvs.map((ev) => {
                       let renderColStart = ev.colStart;
                       let renderColSpan = ev.colSpan;
                       if (hideNonWorkingDays) {
@@ -597,7 +575,7 @@ export default function CronogramaCalendarioView({
                         const end0 = start0 + ev.colSpan - 1;
                         const matched = visibleColIndices.filter((ci) => ci >= start0 && ci <= end0);
                         if (matched.length === 0) return null;
-                        renderColStart = visibleColIndices.indexOf(matched[0]) + 1;
+                        renderColStart = visibleColIndices.indexOf(matched[0] ?? 0) + 1;
                         renderColSpan = matched.length;
                       }
                       const isMajor = ev.kind === 'hito';
@@ -615,6 +593,10 @@ export default function CronogramaCalendarioView({
                         ? 'bar-late'
                         : 'bar-pending';
 
+                      const barEdgeClass = `${ev.continuesFromPrev ? ' cal-bar-from-prev' : ''}${
+                        ev.endsInWeek ? ' cal-bar-cutoff' : ''
+                      }`;
+
                       const bStart = ev.item.baselineStart || ev.start;
                       const bEnd = ev.item.baselineEnd || ev.end;
 
@@ -628,9 +610,9 @@ export default function CronogramaCalendarioView({
                           }}
                         >
                           <div
-                            className={`cal-gantt-bar ${barColorClass}`}
+                            className={`cal-gantt-bar ${barColorClass}${barEdgeClass}`}
                             onClick={() => onSelectItem(ev.item)}
-                            title={`${ev.code} · ${ev.name} (${ev.progress}% · ${ev.status}) | Línea Base: ${formatDatePE(bStart)} – ${formatDatePE(bEnd)}`}
+                            title={`${ev.code} · ${ev.name} (${ev.progress}% · ${ev.status}) | Vigencia: ${formatDatePE(ev.start)} – ${formatDatePE(ev.end)} | Línea Base: ${formatDatePE(bStart)} – ${formatDatePE(bEnd)}`}
                           >
                             {/* Barra de avance interior con física y color Gantt */}
                             <div
@@ -642,6 +624,11 @@ export default function CronogramaCalendarioView({
 
                             {/* Contenido legible del entregable con alto contraste */}
                             <div className="cal-gantt-content">
+                              {ev.continuesFromPrev && (
+                                <span className="cal-bar-cont-arrow" title={`Viene desde ${formatDatePE(ev.start)}`}>
+                                  <ChevronLeft size={10} strokeWidth={2.2} />
+                                </span>
+                              )}
                               {isMajor ? (
                                 <span className="cal-gantt-diamond-badge" title="Hito Principal">
                                   <span className="cal-diamond-shape" />
@@ -683,6 +670,11 @@ export default function CronogramaCalendarioView({
                                   clipPath: `inset(0 ${100 - Math.min(100, Math.max(0, ev.progress))}% 0 0)`,
                                 }}
                               >
+                                {ev.continuesFromPrev && (
+                                  <span className="cal-bar-cont-arrow">
+                                    <ChevronLeft size={10} strokeWidth={2.2} />
+                                  </span>
+                                )}
                                 {isMajor ? (
                                   <span className="cal-gantt-diamond-badge">
                                     <span className="cal-diamond-shape" />
@@ -714,6 +706,60 @@ export default function CronogramaCalendarioView({
                                 )}
                               </div>
                             )}
+                            {/* Tope visual de Meta Interna para Admin (raya inferior + corte vertical) */}
+                            {showMetaInterna && (ev.item as any).metaInternaEnd && (() => {
+                              const mEnd = (ev.item as any).metaInternaEnd as string;
+                              const segStartIso = week.days[ev.colStart - 1]?.iso ?? week.startDateIso;
+                              const segEndIso = week.days[ev.colStart + ev.colSpan - 2]?.iso ?? ev.end;
+                              if (mEnd < segStartIso) return null;
+                              const clampedMetaEnd = mEnd > segEndIso ? segEndIso : mEnd;
+                              const totalSegDays = Math.max(1, ev.colSpan);
+                              const metaDayOffset = Math.max(
+                                1,
+                                Math.min(
+                                  totalSegDays,
+                                  Math.round(
+                                    (new Date(clampedMetaEnd + 'T12:00:00').getTime() -
+                                      new Date(segStartIso + 'T12:00:00').getTime()) /
+                                      86400000,
+                                  ) + 1,
+                                ),
+                              );
+                              const pct = (metaDayOffset / totalSegDays) * 100;
+                              const hasCutoffHere = mEnd <= segEndIso;
+                              return (
+                                <>
+                                  <div
+                                    style={{
+                                      position: 'absolute',
+                                      left: 0,
+                                      width: `${pct}%`,
+                                      bottom: 0,
+                                      height: 3,
+                                      background: '#dc2626',
+                                      zIndex: 5,
+                                      pointerEvents: 'none',
+                                    }}
+                                    title={`Meta interna: ${formatDatePE(mEnd)}`}
+                                  />
+                                  {hasCutoffHere && (
+                                    <div
+                                      style={{
+                                        position: 'absolute',
+                                        left: `calc(${pct}% - 2px)`,
+                                        top: 0,
+                                        bottom: 0,
+                                        width: 2,
+                                        background: '#dc2626',
+                                        zIndex: 6,
+                                        pointerEvents: 'none',
+                                      }}
+                                      title={`Tope de meta interna: ${formatDatePE(mEnd)}`}
+                                    />
+                                  )}
+                                </>
+                              );
+                            })()}
                           </div>
                           {/* Sombra de Línea Base idéntica a la vista Gantt */}
                           {showBaseline && (
@@ -726,6 +772,23 @@ export default function CronogramaCalendarioView({
                       );
                     })}
                   </div>
+                  {hiddenCount > 0 && (
+                    <button
+                      type="button"
+                      className="cal-week-more-pill"
+                      onClick={() => {
+                        const midDay = week.days[3] || week.days[0];
+                        if (midDay) {
+                          const [yy, mm, dd] = midDay.iso.split('-').map(Number);
+                          if (yy && mm && dd) onSelectCalDate?.(yy, mm - 1, dd, false);
+                        }
+                        onSubViewChange('Semana');
+                      }}
+                      title={`Ver ${hiddenCount} ${hiddenCount === 1 ? 'actividad más' : 'actividades más'} de esta semana`}
+                    >
+                      +{hiddenCount} más
+                    </button>
+                  )}
                 </div>
                 );
               })}
@@ -878,8 +941,8 @@ export default function CronogramaCalendarioView({
         className={`cal-sidebar-resizer${isResizingSidebar ? ' resizing' : ''}`}
         onMouseDown={startSidebarResize}
         onDoubleClick={() => {
-          setSidebarWidth(320);
-          try { window.localStorage.setItem('qaway-cal-sidebar-w', '320'); } catch { /* noop */ }
+          setSidebarWidth(DEFAULT_CAL_SIDEBAR_WIDTH);
+          try { window.localStorage.setItem('qaway-cal-sidebar-w', String(DEFAULT_CAL_SIDEBAR_WIDTH)); } catch { /* noop */ }
         }}
         title="Arrastra para ajustar el ancho (doble clic para restablecer)"
       />
@@ -929,7 +992,7 @@ export default function CronogramaCalendarioView({
         </div>
 
         {/* Sección: Próximos Entregables Dinámicos */}
-        <div className="cal-sidebar-section">
+        <div className="cal-sidebar-section cal-upcoming-section">
           <div className="cal-sidebar-head">
             <h3 className="cal-sidebar-title">Próximos entregables</h3>
             <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
@@ -1018,9 +1081,8 @@ export default function CronogramaCalendarioView({
           </div>
         </div>
 
-        {/* Sección: Leyenda Oficial (Colores Gantt + Línea Base, sin Hitos) */}
+        {/* Sección: Leyenda Oficial compacta (sin título para dar más espacio a Próximos entregables) */}
         <div className="cal-sidebar-section cal-legend-section">
-          <h3 className="cal-sidebar-title">Leyenda</h3>
           <div className="cal-clean-legend-grid">
             <div className="cal-legend-row" title="Paquete de trabajo en ejecución activa">
               <span className="cal-legend-box box-progress" />

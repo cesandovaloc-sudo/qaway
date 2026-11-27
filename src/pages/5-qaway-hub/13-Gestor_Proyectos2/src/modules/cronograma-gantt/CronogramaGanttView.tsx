@@ -3034,6 +3034,7 @@ export default function CronogramaGanttView({
   const [calShowBarLabels, setCalShowBarLabels] = useState(true);
   const [calShowBaseline, setCalShowBaseline] = useState(false);
   const [calHideNonWorking, setCalHideNonWorking] = useState(false);
+  const [calSidebarResetSignal, setCalSidebarResetSignal] = useState(0);
   const [showCriticalPath, setShowCriticalPath] = useState(false);
   const [showBarAvatars, setShowBarAvatars] = useState(false);
   const [resizingTaskId, setResizingTaskId] = useState<string | null>(null);
@@ -9769,19 +9770,21 @@ export default function CronogramaGanttView({
                   </button>
 
                   {/* [ ☍ ] Conmutar Líneas de Dependencia y Ruta Crítica */}
-                  <button
-                    type="button"
-                    className={'btn secondary qm-btn-icon ' + (showCriticalPath ? 'active' : '')}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setShowCriticalPath((v) => !v);
-                      notify(!showCriticalPath ? 'Líneas de dependencia visibles' : 'Líneas de dependencia ocultas');
-                    }}
-                    data-tooltip={showCriticalPath ? 'Ocultar dependencias' : 'Mostrar dependencias'}
-                    aria-label="Conmutar líneas de dependencia y prelación entre tareas"
-                  >
-                    <Link2 size={15} />
-                  </button>
+                  {viewMode !== 'calendario' && (
+                    <button
+                      type="button"
+                      className={'btn secondary qm-btn-icon ' + (showCriticalPath ? 'active' : '')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowCriticalPath((v) => !v);
+                        notify(!showCriticalPath ? 'Líneas de dependencia visibles' : 'Líneas de dependencia ocultas');
+                      }}
+                      data-tooltip={showCriticalPath ? 'Ocultar dependencias' : 'Mostrar dependencias'}
+                      aria-label="Conmutar líneas de dependencia y prelación entre tareas"
+                    >
+                      <Link2 size={15} />
+                    </button>
+                  )}
 
                   {/* [ 👤 ] Conmutar Avatares de Responsables en Barras */}
                   <button
@@ -9819,12 +9822,27 @@ export default function CronogramaGanttView({
                     return next;
                   });
                   notify('Columnas del tablero ordenadas y ajustadas a pantalla');
+                } else if (viewMode === 'calendario') {
+                  setCalSidebarResetSignal((n) => n + 1);
+                  notify('Ancho del panel lateral del calendario restablecido');
                 } else {
                   resetColWidths();
                 }
               }}
-              data-tooltip={viewMode === 'kanban' ? 'Ordenar y ajustar columnas a pantalla' : 'Ajustar anchos de columnas automáticamente'}
-              aria-label={viewMode === 'kanban' ? 'Ordenar y ajustar columnas del tablero a pantalla' : 'Ajustar anchos de columnas al contenido'}
+              data-tooltip={
+                viewMode === 'kanban'
+                  ? 'Ordenar y ajustar columnas a pantalla'
+                  : viewMode === 'calendario'
+                  ? 'Restablecer ancho del panel lateral'
+                  : 'Ajustar anchos de columnas automáticamente'
+              }
+              aria-label={
+                viewMode === 'kanban'
+                  ? 'Ordenar y ajustar columnas del tablero a pantalla'
+                  : viewMode === 'calendario'
+                  ? 'Restablecer ancho del panel lateral del calendario'
+                  : 'Ajustar anchos de columnas al contenido'
+              }
             >
               <ArrowLeftRight size={14} />
             </button>
@@ -11449,20 +11467,36 @@ export default function CronogramaGanttView({
                       const mLeft = getDatePixelOffset(x.start);
                       const mWidth = Math.max(8, getDatePixelOffset(shiftDays(mEnd, 1)) - mLeft);
                       return (
-                        <div
-                          style={{
-                            position: 'absolute',
-                            left: `${mLeft}px`,
-                            width: `${mWidth}px`,
-                            bottom: 2,
-                            height: 3,
-                            borderRadius: 999,
-                            background: '#dc2626',
-                            pointerEvents: 'auto',
-                            zIndex: 4,
-                          }}
-                          title={`Meta interna asignada al equipo: ${formatDatePE(x.start)} – ${formatDatePE(mEnd)} (solo ajuste manual o cumplimiento)`}
-                        />
+                        <>
+                          <div
+                            style={{
+                              position: 'absolute',
+                              left: `${mLeft}px`,
+                              width: `${mWidth}px`,
+                              bottom: 2,
+                              height: 3,
+                              borderRadius: 999,
+                              background: '#dc2626',
+                              pointerEvents: 'auto',
+                              zIndex: 4,
+                            }}
+                            title={`Meta interna asignada al equipo: ${formatDatePE(x.start)} – ${formatDatePE(mEnd)} (solo ajuste manual o cumplimiento)`}
+                          />
+                          <div
+                            style={{
+                              position: 'absolute',
+                              left: `${mLeft + mWidth - 1}px`,
+                              top: 2,
+                              bottom: 2,
+                              width: 2,
+                              borderRadius: 1,
+                              background: '#dc2626',
+                              pointerEvents: 'auto',
+                              zIndex: 6,
+                            }}
+                            title={`Tope de meta interna: ${formatDatePE(mEnd)}`}
+                          />
+                        </>
                       );
                     })()}
                     {(() => {
@@ -12014,8 +12048,10 @@ export default function CronogramaGanttView({
               search={search}
               showBarLabels={calShowBarLabels}
               showBaseline={calShowBaseline}
+              showMetaInterna={showMetaInterna && !ocultarOficialNoAdmin}
               showBarAvatars={showBarAvatars}
               hideNonWorkingDays={calHideNonWorking}
+              sidebarResetSignal={calSidebarResetSignal}
               onToggleHideNonWorking={() => {
                 setCalHideNonWorking((v) => !v);
                 notify(!calHideNonWorking ? 'Días no laborales ocultos en calendario' : 'Días no laborales visibles');

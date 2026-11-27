@@ -36,12 +36,13 @@ import {
   Tag,
   Layers,
 } from 'lucide-react';
-import type {
-  Item,
-  Status,
-  DeliverableItem,
-  AttachmentItem,
-  DeliverableFormat,
+import {
+  isSedeItem,
+  type Item,
+  type Status,
+  type DeliverableItem,
+  type AttachmentItem,
+  type DeliverableFormat,
 } from './CronogramaGanttView';
 import { getDeviationDays } from './scheduleMetrics';
 import TablaPorConectar from '../../components/TablaPorConectar';
@@ -2153,10 +2154,13 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
 
                 {/* 6. Avance */}
                 {(() => {
+                  const nonSedeChildren = activeChildItems.filter((c) => !isSedeItem(c));
+                  const nodeType = resolveEdtNodeType(activeItem, items);
                   const hasRealChildren = Boolean(
-                    (activeItem.children && activeItem.children.length > 0) ||
-                    activeChildItems.length > 0 ||
-                    resolveEdtNodeType(activeItem, items) === 'COMPONENTE'
+                    nodeType === 'COMPONENTE' ||
+                    (nodeType !== 'PAQUETE_TRABAJO' &&
+                      ((activeItem.children && activeItem.children.some((c) => !isSedeItem(c))) ||
+                        nonSedeChildren.length > 0))
                   );
                   const linkedTaskSummary = !hasRealChildren ? getLinkedTasksSummary(activeItem, rawTasks) : null;
 
