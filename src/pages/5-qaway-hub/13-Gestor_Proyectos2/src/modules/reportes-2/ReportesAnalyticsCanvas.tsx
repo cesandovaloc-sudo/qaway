@@ -30,7 +30,7 @@ import {
 import { TerritoryReporterV2Tab } from './territory-reporter/TerritoryReporterV2View';
 import { usePerfilGp } from '../../services/gpPermisosService';
 import { esTenantMineduPrincipal } from '../../services/gestorTareasLocalService';
-import './reportesAnalytics.css';
+import '../../shared/reportesAnalytics.css';
 
 type Sub = {
   id: string;

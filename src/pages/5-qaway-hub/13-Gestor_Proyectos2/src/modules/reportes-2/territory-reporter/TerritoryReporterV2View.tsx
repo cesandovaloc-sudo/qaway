@@ -875,7 +875,7 @@ export function TerritoryReporterV2Tab({
 }) {
   useEffect(() => {
     if (!onRegisterPrintAction) return
-    onRegisterPrintAction(() => () => setReportModalOpen(true))
+    onRegisterPrintAction(() => setReportModalOpen(true))
     return () => onRegisterPrintAction(null)
   }, [onRegisterPrintAction])
   const { perfil: visible } = usePerfilVisible()
@@ -1929,14 +1929,14 @@ export function TerritoryReporterV2Tab({
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs min-h-[340px]">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
             <div>
-              <h3 className="text-[15.5px] font-bold text-slate-900 tracking-tight leading-snug">
+              <h3 className="rep-card-title">
                 {is51a
                   ? `Avance de 2 Criterios por ${isPasco ? 'Unidad' : 'UGEL'}`
                   : is171
                     ? `Avance de 3 Criterios por ${isPasco ? 'Unidad' : 'UGEL'}`
                     : `Avance de 3 Fases por ${isPasco ? 'Unidad' : 'UGEL'}`}
               </h3>
-              <p className="text-[12px] font-normal text-slate-500 mt-0.5 leading-normal">
+              <p className="rep-card-subtitle">
                 {is51a
                   ? `Distribución de las ${ugelStats.total} ${isPasco ? 'unidades' : 'UGEL'} en Oficio y Sustento Drive`
                   : is171
@@ -2017,7 +2017,7 @@ export function TerritoryReporterV2Tab({
             ).map((f) => (
               <div key={f.label} className="flex items-center gap-3">
                 <div className="w-20 shrink-0 text-left">
-                  <span className="block text-[12.5px] font-bold text-slate-800 leading-none">
+                  <span className="block rep-chart-label leading-none">
                     {f.label}
                   </span>
                   <span className="block text-[11px] font-normal text-slate-500 leading-tight mt-1">
@@ -2059,10 +2059,10 @@ export function TerritoryReporterV2Tab({
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs min-h-[340px]">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
             <div>
-              <h3 className="text-[15.5px] font-bold text-slate-900 tracking-tight leading-snug">
+              <h3 className="rep-card-title">
                 {is51a ? 'Consolidado Global Hito 5.1a' : is171 ? 'Consolidado Global Hito 1.7.1' : 'Consolidado Global de 3 Fases'}
               </h3>
-              <p className="text-[12px] font-normal text-slate-500 mt-0.5 leading-normal">
+              <p className="rep-card-subtitle">
                 Cumplimiento regional integrado de las {ugelStats.total} {isPasco ? 'unidades' : 'UGEL'}
               </p>
             </div>
@@ -2119,17 +2119,17 @@ export function TerritoryReporterV2Tab({
             <div className="space-y-2.5 text-[12.5px]">
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: '#10b981' }} />
-                <span className="font-bold text-slate-800 text-[12.5px]">Completado ({ugelStats.completed})</span>
+                <span className="rep-chart-label">Completado ({ugelStats.completed})</span>
                 <span className="text-slate-500 font-semibold text-[12.5px]">— {ugelStats.completedPct}%</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: '#f59e0b' }} />
-                <span className="font-bold text-slate-800 text-[12.5px]">En proceso ({ugelStats.inProgress})</span>
+                <span className="rep-chart-label">En proceso ({ugelStats.inProgress})</span>
                 <span className="text-slate-500 font-semibold text-[12.5px]">— {ugelStats.inProgressPct}%</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: '#ef4444' }} />
-                <span className="font-bold text-slate-800 text-[12.5px]">Pendiente ({ugelStats.pending})</span>
+                <span className="rep-chart-label">Pendiente ({ugelStats.pending})</span>
                 <span className="text-slate-500 font-semibold text-[12.5px]">— {ugelStats.pendingPct}%</span>
               </div>
             </div>
@@ -2144,10 +2144,10 @@ export function TerritoryReporterV2Tab({
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs min-h-[340px]">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
             <div>
-              <h3 className="text-[15.5px] font-bold text-slate-900 tracking-tight leading-snug">
+              <h3 className="rep-card-title">
                 {(is51a || is171) ? 'Brecha y Diagnóstico Operativo' : 'Avance por Direcciones en 3 Fases'}
               </h3>
-              <p className="text-[12px] font-normal text-slate-500 mt-0.5 leading-normal">
+              <p className="rep-card-subtitle">
                 {is51a
                   ? 'Estado combinado de los 2 criterios exigidos'
                   : is171
@@ -2280,7 +2280,7 @@ export function TerritoryReporterV2Tab({
             ) : (
               ugelStats.directionStats.map((d) => (
                 <div key={d.code} className="flex items-center gap-2.5 text-xs">
-                  <span className="w-13 font-bold text-slate-800 text-[12.5px]">{d.code}</span>
+                  <span className="w-13 rep-chart-label">{d.code}</span>
                   <div className="relative flex-1">
                     <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100">
                       <div

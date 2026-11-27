@@ -14,7 +14,7 @@ import {
   hasBaseline,
 } from './scheduleMetrics';
 import './gantt.css';
-import '../reportes-2/reportesAnalytics.css';
+import '../../shared/reportesAnalytics.css';
 import {
   Bar,
   BarChart,

@@ -111,6 +111,7 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
   const [exporting, setExporting] = useState<'pdf' | 'png' | null>(null);
 
   const slideRef = useRef<HTMLDivElement | null>(null);
+  const logoDataUrl = useMemo(() => loadAgendaCorteConfig().logoDataUrl || '', [open]);
 
   useEffect(() => {
     if (!open) return;
