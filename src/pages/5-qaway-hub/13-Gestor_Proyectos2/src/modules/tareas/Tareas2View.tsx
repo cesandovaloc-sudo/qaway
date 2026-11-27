@@ -28,12 +28,12 @@ import CronogramaListaView from './CronogramaListaView';
 import CronogramaCalendarioView from './CronogramaCalendarioView';
 import MapaTerritorialView, { type TerritorialSubView } from '../sedes/MapaTerritorialView';
 import { CronogramaArbolView } from './CronogramaArbolView';
-import EquipoSedesView from '../equipo/EquipoSedesView';
-import EquipoCargaView from '../equipo/EquipoCargaView';
-import type { AsignacionViva, UnidadOrganizacional } from '../equipo/types';
-import EquipoDrawer from '../equipo/EquipoDrawer';
-import EquipoExpedienteModal from '../equipo/EquipoExpedienteModal';
-import EquipoNuevoModal from '../equipo/EquipoNuevoModal';
+import EquipoSedesView from '../../shared/equipos/EquipoSedesView';
+import EquipoCargaView from '../../shared/equipos/EquipoCargaView';
+import type { AsignacionViva, UnidadOrganizacional } from '../../shared/equipos/types';
+import EquipoDrawer from '../../shared/equipos/EquipoDrawer';
+import EquipoExpedienteModal from '../../shared/equipos/EquipoExpedienteModal';
+import EquipoNuevoModal from '../../shared/equipos/EquipoNuevoModal';
 import TareaNuevaModal, { type TaskNature } from './TareaNuevaModal';
 import type { DeliverableFormat, DeliverableType } from '../../shared/deliverableTypes';
 import {

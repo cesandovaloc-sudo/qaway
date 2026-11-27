@@ -21,11 +21,11 @@ import CronogramaCalendarioView from './CronogramaCalendarioView';
 import MapaTerritorialView, { type TerritorialSubView } from '../sedes/MapaTerritorialView';
 import { CronogramaArbolView } from './CronogramaArbolView';
 import ReportesAnalyticsCanvas from './ReportesAnalyticsCanvas';
-import EquipoSedesView from '../equipo/EquipoSedesView';
-import EquipoCargaView from '../equipo/EquipoCargaView';
-import EquipoDrawer from '../equipo/EquipoDrawer';
-import EquipoExpedienteModal from '../equipo/EquipoExpedienteModal';
-import EquipoNuevoModal from '../equipo/EquipoNuevoModal';
+import EquipoSedesView from '../../shared/equipos/EquipoSedesView';
+import EquipoCargaView from '../../shared/equipos/EquipoCargaView';
+import EquipoDrawer from '../../shared/equipos/EquipoDrawer';
+import EquipoExpedienteModal from '../../shared/equipos/EquipoExpedienteModal';
+import EquipoNuevoModal from '../../shared/equipos/EquipoNuevoModal';
 import {
   fetchEquipoIntegrantesFromSupabase,
   fetchEquipoSedesFromSupabase,

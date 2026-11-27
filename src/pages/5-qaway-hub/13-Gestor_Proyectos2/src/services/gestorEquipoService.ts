@@ -1,4 +1,4 @@
-import type { Integrante, SedeFrente } from '../modules/equipo/types';
+import type { Integrante, SedeFrente } from '../shared/equipos/types';
 import { listGestorUnits } from './gestorOrganizacionService';
 import type { GestorUnit } from './gestorOrganizacionService';
 

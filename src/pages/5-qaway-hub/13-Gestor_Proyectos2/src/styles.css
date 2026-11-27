@@ -79,6 +79,175 @@ body:has(.qm-root) {
   background: #dbeafe;
   color: #0f172a;
 }
+
+/* Base del Sidebar persistente (.qt-v2), antes cargada por efecto secundario de tareas.css */
+.qm-side.qt-v2 {
+  --navy: #19283b;
+  --blue: #3c519e;
+  --line: #e2e7ed;
+  --muted: #778496;
+  color: #d1dbe6;
+}
+.qt-v2,
+.qt-v2 * {
+  box-sizing: border-box;
+}
+.qt-v2 button,
+.qt-v2 input,
+.qt-v2 select,
+.qt-v2 textarea {
+  font: inherit;
+}
+.qt-v2 button {
+  cursor: pointer;
+}
+.qt-v2 .sidebar {
+  width: 238px;
+  flex-shrink: 0;
+  background: var(--navy);
+  color: #d1dbe6;
+  padding: 20px 12px 12px;
+  display: flex;
+  flex-direction: column;
+}
+.qt-v2 .brand {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 2px 10px 27px;
+}
+.qt-v2 .brand-mark {
+  height: 30px;
+  width: 30px;
+  border-radius: 7px;
+  background: #f3f5fa;
+  color: #19283b;
+  display: grid;
+  place-items: center;
+  font-size: 23px;
+  font-weight: 800;
+}
+.qt-v2 .brand b {
+  display: block;
+  font-size: 19px;
+  color: white;
+  letter-spacing: -0.7px;
+}
+.qt-v2 .brand small {
+  display: block;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: #aab8c9;
+  margin-top: 3px;
+}
+.qt-v2 .side-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #8f9fb2;
+  padding: 0 11px;
+  margin: 0 0 8px;
+}
+.qt-v2 .side-label.space {
+  margin-top: 20px;
+}
+.qt-v2 .side-link {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #cbd4df;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  padding: 10px 11px;
+  margin-bottom: 3px;
+  font-size: 12px;
+}
+.qt-v2 .side-link:hover {
+  background: #26384d;
+}
+.qt-v2 .side-link.active {
+  background: var(--project-blue-bar);
+  color: #fff;
+  font-weight: 650;
+}
+.qt-v2 .side-link em {
+  font-style: normal;
+  margin-left: auto;
+  background: #5366ad;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: var(--fs-meta-sm);
+  font-weight: 600;
+}
+.qt-v2 .project {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 10px;
+  background: #202f43;
+  border: 1px solid #35465a;
+  border-radius: 7px;
+  margin-bottom: 19px;
+}
+.qt-v2 .project > i {
+  width: 8px;
+  height: 8px;
+  background: #7388e2;
+  border-radius: 2px;
+}
+.qt-v2 .project div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.qt-v2 .project b {
+  font-size: 12px;
+  color: white;
+}
+.qt-v2 .project small,
+.qt-v2 .profile small {
+  font-size: var(--fs-meta-sm);
+  color: #a6b4c5;
+}
+.qt-v2 .profile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-top: 1px solid #35465a;
+  padding: 14px 5px 4px;
+  margin-top: auto;
+}
+.qt-v2 .profile > div:nth-child(2) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.qt-v2 .profile b {
+  font-size: var(--fs-meta);
+  color: white;
+}
+.qt-v2 .avatar {
+  height: 29px;
+  width: 29px;
+  border-radius: 50%;
+  background: #e8ecf8;
+  color: #40539b;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.qt-v2 .avatar.dark {
+  background: #35485f;
+  color: white;
+}
+
 .qm-side,
 .qm-side.qt-v2 {
   width: 238px;

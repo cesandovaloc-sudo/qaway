@@ -29,19 +29,19 @@ import CronogramaKanbanView, {
   type CardDensity as KanbanCardDensity,
 } from './CronogramaKanbanView';
 import CronogramaListaView from './CronogramaListaView';
-import { PERSON_AVATARS } from '../tareas-2/TareasSideCards';
+import { PERSON_AVATARS } from '../../shared/personAvatars';
 import CronogramaCalendarioView from './CronogramaCalendarioView';
 import type { TerritorialSubView } from '../sedes/MapaTerritorialView';
 const MapaTerritorialView = lazy(() => import('../sedes/MapaTerritorialView'));
 const SedesCaratulaView = lazy(() => import('../sedes/SedesCaratulaView'));
 import { CronogramaArbolView } from './CronogramaArbolView';
 import { CronogramaOrganigramaView } from './CronogramaOrganigramaView';
-import EquipoOrganigramaFlowView from '../equipo/EquipoOrganigramaFlowView';
-import EquipoSedesView from '../equipo/EquipoSedesView';
-import EquipoCargaView from '../equipo/EquipoCargaView';
-import EquipoDrawer from '../equipo/EquipoDrawer';
-import EquipoExpedienteModal from '../equipo/EquipoExpedienteModal';
-import EquipoNuevoModal from '../equipo/EquipoNuevoModal';
+import EquipoOrganigramaFlowView from '../../shared/equipos/EquipoOrganigramaFlowView';
+import EquipoSedesView from '../../shared/equipos/EquipoSedesView';
+import EquipoCargaView from '../../shared/equipos/EquipoCargaView';
+import EquipoDrawer from '../../shared/equipos/EquipoDrawer';
+import EquipoExpedienteModal from '../../shared/equipos/EquipoExpedienteModal';
+import EquipoNuevoModal from '../../shared/equipos/EquipoNuevoModal';
 import SedeNuevaModal from '../sedes/SedeNuevaModal';
 import {
   fetchEquipoIntegrantesFromSupabase,

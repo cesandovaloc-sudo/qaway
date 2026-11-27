@@ -80,7 +80,7 @@ const getEquipoIntegrantesCached = (): Promise<Integrante[]> => {
   }
   return cachedEquipoIntegrantesPromise;
 };
-import type { Integrante } from '../equipo/types';
+import type { Integrante } from '../../shared/equipos/types';
 
 import {
   REGIONES_PROYECTO,
