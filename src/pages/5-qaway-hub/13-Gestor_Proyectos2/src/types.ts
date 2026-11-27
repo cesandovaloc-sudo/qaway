@@ -1,5 +1,5 @@
 // Tipos compartidos del shell maestro.
-export type ModuleKey = 'resumen' | 'cronograma' | 'sedes' | 'tareas' | 'tareas2' | 'hitos' | 'reuniones' | 'reuniones2' | 'reportes' | 'reportes2' | 'usuarios' | 'actas' | 'pruebas' | 'configuracion';
+export type ModuleKey = 'resumen' | 'cronograma' | 'sedes' | 'tareas' | 'tareas2' | 'hitos' | 'reuniones' | 'reuniones2' | 'reportes' | 'reportes2' | 'usuarios' | 'actas' | 'pruebas' | 'moduloModelo' | 'configuracion';
 
 export interface ConfigurableModuleInfo {
   key: string;
@@ -18,6 +18,7 @@ export const CONFIGURABLE_MODULES: ConfigurableModuleInfo[] = [
   { key: 'reuniones2', name: 'Reuniones 2', defaultSubtitle: 'Segunda perspectiva de coordinación y actas.' },
   { key: 'reportes', name: 'Reportes', defaultSubtitle: 'Consolidado de informes territoriales.' },
   { key: 'reportes2', name: 'Reportes', defaultSubtitle: 'Consolidado de informes territoriales y analítica.' },
+  { key: 'moduloModelo', name: 'Módulo Modelo', defaultSubtitle: 'Plantilla base vacía lista para construir nuevos módulos manteniendo el diseño oficial.' },
 ];
 
 // Ruta pública canónica del Gestor de Proyectos dentro del sistema:
@@ -39,6 +40,7 @@ export const MODULE_SLUGS: Record<ModuleKey, string> = {
   usuarios: `${BASE_PATH}/equipo`,
   actas: `${BASE_PATH}/actas`,
   pruebas: `${BASE_PATH}/pruebas`,
+  moduloModelo: `${BASE_PATH}/modulo-modelo`,
   configuracion: `${BASE_PATH}/configuracion`,
 };
 
@@ -64,6 +66,7 @@ export const SLUG_TO_MODULE: Record<string, ModuleKey> = {
   [`${BASE_PATH}/actas-y-acuerdos`]: 'actas',
   [`${BASE_PATH}/configuracion`]: 'configuracion',
   [`${BASE_PATH}/pruebas`]: 'pruebas',
+  [`${BASE_PATH}/modulo-modelo`]: 'moduloModelo',
 
   // Rutas directas sin prefijo (compatibilidad interna)
   '/proyecto': 'cronograma',

@@ -523,7 +523,7 @@ export default function CronogramaCalendarioView({
                 const maxVisibleRow = visibleEvs.reduce((acc, e) => Math.max(acc, e.row), 0);
                 const dynamicMinHeight = Math.max(
                   126,
-                  44 + maxVisibleRow * 38 + (hiddenCount > 0 ? 24 : 0),
+                  44 + maxVisibleRow * 44 + (hiddenCount > 0 ? 24 : 0),
                 );
                 return (
                 <div

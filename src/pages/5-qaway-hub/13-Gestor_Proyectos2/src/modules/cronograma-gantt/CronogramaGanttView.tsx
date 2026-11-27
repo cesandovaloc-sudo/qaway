@@ -6103,35 +6103,91 @@ export default function CronogramaGanttView({
             <span className="expand-spacer" style={{ width: 16, height: 20, display: 'inline-block', flexShrink: 0 }} />
           )}
           {nodeType === 'COMPONENTE' ? (
-            <span className="gantt-row-icon componente" title="Componente rector">
+            <span
+              className="gantt-row-icon componente"
+              title="Componente rector · Doble clic para abrir panel"
+              style={{ cursor: 'pointer' }}
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                openEditorForItem(x);
+              }}
+            >
               <Layers size={14} />
             </span>
           ) : isSedeItem(x) && getSedeType(x) === 'dre' ? (
-            <span className="gantt-row-icon dre" title="Sede Regional Matriz (DRE / GRE)">
+            <span
+              className="gantt-row-icon dre"
+              title="Sede Regional Matriz (DRE / GRE) · Doble clic para abrir panel"
+              style={{ cursor: 'pointer' }}
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                openEditorForItem(x);
+              }}
+            >
               <Building2 size={13} style={{ color: '#1e40af' }} />
             </span>
           ) : isSedeItem(x) && getSedeType(x) === 'ugel' ? (
-            <span className="gantt-row-icon ugel" title="Unidad Territorial Operativa (UGEL)">
+            <span
+              className="gantt-row-icon ugel"
+              title="Unidad Territorial Operativa (UGEL) · Doble clic para abrir panel"
+              style={{ cursor: 'pointer' }}
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                openEditorForItem(x);
+              }}
+            >
               <Building size={13} style={{ color: '#0284c7' }} />
             </span>
           ) : isSedeItem(x) && getSedeType(x) === 'central' ? (
-            <span className="gantt-row-icon central" title="Sede Central Matriz">
+            <span
+              className="gantt-row-icon central"
+              title="Sede Central Matriz · Doble clic para abrir panel"
+              style={{ cursor: 'pointer' }}
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                openEditorForItem(x);
+              }}
+            >
               <Building2 size={13} style={{ color: '#0f172a' }} />
             </span>
           ) : (
             <>
               {nodeType === 'PRODUCTO' && (
-                <span className="gantt-row-icon producto" title="Producto entregable">
+                <span
+                  className="gantt-row-icon producto"
+                  title="Producto entregable · Doble clic para abrir panel"
+                  style={{ cursor: 'pointer' }}
+                  onDoubleClick={(e) => {
+                    e.stopPropagation();
+                    openEditorForItem(x);
+                  }}
+                >
                   <Package size={13} />
                 </span>
               )}
               {nodeType === 'HITO' && (
-                <span className="gantt-row-icon hito" title="Hito clave">
+                <span
+                  className="gantt-row-icon hito"
+                  title="Hito clave · Doble clic para abrir panel"
+                  style={{ cursor: 'pointer' }}
+                  onDoubleClick={(e) => {
+                    e.stopPropagation();
+                    openEditorForItem(x);
+                  }}
+                >
                   <Flag size={13} />
                 </span>
               )}
               {nodeType === 'PAQUETE_TRABAJO' && (
-                <span className="gantt-row-icon paquete" title="Paquete de trabajo / Entregable">
+                <span
+                  className="gantt-row-icon paquete"
+                  title="Paquete de trabajo / Entregable · Doble clic para abrir panel"
+                  style={{ cursor: 'pointer' }}
+                  onDoubleClick={(e) => {
+                    e.stopPropagation();
+                    openEditorForItem(x);
+                  }}
+                >
                   <ListChecks size={13} />
                 </span>
               )}

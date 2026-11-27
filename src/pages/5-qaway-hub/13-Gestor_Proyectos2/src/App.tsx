@@ -15,7 +15,7 @@ import { obtenerUsuarioSesion } from './services/contextoSesion';
 import { usePerfilGp, capacidadesDe } from './services/gpPermisosService';
 import { usePerfilVisible } from './services/perfilVisibleService';
 import { GestorRouteLoading } from '../../../../router/GestorRouteLoading';
-const ResumenCopiaView = lazy(() => import('./modules/resumen-2/CronogramaGanttView'));
+const ResumenView = lazy(() => import('./modules/resumen/CronogramaGanttView'));
 import TareasView from './modules/tareas/TareasView';
 const Tareas2View = lazy(() => import('./modules/tareas-2/Tareas2View'));
 const Reuniones2View = lazy(() => import('./modules/reuniones-2/Reuniones2View'));
@@ -30,6 +30,7 @@ const HitosView = lazy(() => import('./modules/hitos/HitosView'));
 const ActasAcuerdosView = lazy(() => import('./modules/actas/ActasAcuerdosView'));
 const ConfiguracionView = lazy(() => import('./modules/configuracion/ConfiguracionView'));
 const PruebasView = lazy(() => import('./modules/pruebas/PruebasView'));
+const ModuloModeloView = lazy(() => import('./modules/modulo-modelo/ModuloModeloView'));
 import FloatingChatAssistant from './components/FloatingChatAssistant';
 import { deleteGestorProject, listGestorProjects, upsertGestorProject } from './services/gestorProjectService';
 
@@ -61,7 +62,7 @@ const readStoredModule = (): ModuleKey => {
   try {
     const saved = localStorage.getItem(MODULE_STORAGE_KEY) as ModuleKey;
     if (saved === 'tareas') return 'tareas2';
-    const validModules: ModuleKey[] = ['resumen', 'cronograma', 'sedes', 'tareas2', 'reuniones', 'reuniones2', 'reportes2', 'usuarios', 'configuracion'];
+    const validModules: ModuleKey[] = ['resumen', 'cronograma', 'sedes', 'tareas2', 'reuniones', 'reuniones2', 'reportes2', 'usuarios', 'moduloModelo', 'configuracion'];
     if (validModules.includes(saved)) return saved;
     return 'cronograma';
   } catch {
@@ -627,7 +628,7 @@ function GestorProyectosApp() {
            {visitedModules.has('resumen') && (
              <Suspense fallback={<ModuleLoadingFallback text="Cargando Resumen…" />}>
                <div className={active === 'resumen' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
-                 <ResumenCopiaView
+                 <ResumenView
                    activeProject={activeProject}
                    isActive={active === 'resumen'}
                    onActions={(h) => { binds.current['resumen'] = h; }}
@@ -710,6 +711,17 @@ function GestorProyectosApp() {
               </Suspense>
             )}
           </div>
+          {visitedModules.has('moduloModelo') && (
+            <Suspense fallback={<ModuleLoadingFallback text="Cargando Módulo Modelo…" />}>
+              <div className={active === 'moduloModelo' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
+                <ModuloModeloView
+                  activeProject={activeProject}
+                  isActive={active === 'moduloModelo'}
+                  onActions={(h) => { binds.current['moduloModelo'] = h; }}
+                />
+              </div>
+            </Suspense>
+          )}
            {visitedModules.has('configuracion') && <Suspense fallback={<ModuleLoadingFallback text="Cargando configuración…" />}><div className={active === 'configuracion' ? 'cfg-v1 qm-pane-active' : 'cfg-v1 qm-pane'}>
             <ConfiguracionView
               projects={projects}

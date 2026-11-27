@@ -35,6 +35,7 @@ import {
   Users,
   Tag,
   Layers,
+  Pencil,
 } from 'lucide-react';
 import {
   isSedeItem,
@@ -949,29 +950,35 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
                 </div>
               </div>
               {onOpenFullDetail && (
-                <button
-                  type="button"
-                  onClick={() => onOpenFullDetail(activeItem)}
-                  title="Ir a la página completa de este elemento"
+                <a
+                  href={`/hub/gestor_proyectos/proyecto/gantt/elemento/${encodeURIComponent(activeItem.id)}`}
+                  onClick={(e) => {
+                    if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
+                      e.preventDefault();
+                      onOpenFullDetail(activeItem);
+                    }
+                  }}
+                  title="Abrir ficha completa (Ctrl+Clic para nueva pestaña)"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
-                    gap: 5,
-                    padding: '5px 10px',
-                    borderRadius: '7px',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
-                    color: '#1e293b',
-                    fontSize: '12px',
+                    gap: 6,
+                    padding: '7px 14px',
+                    borderRadius: '8px',
+                    border: '1px solid #bfdbfe',
+                    background: '#f0f7ff',
+                    color: '#0066ff',
+                    fontSize: '12.5px',
                     fontWeight: 600,
+                    textDecoration: 'none',
                     cursor: 'pointer',
-                    marginRight: 6,
+                    marginRight: 8,
                     flexShrink: 0,
                   }}
                 >
-                  <ExternalLink size={13} />
-                  <span>Vista completa</span>
-                </button>
+                  <ExternalLink size={14} />
+                  <span>Abrir ficha</span>
+                </a>
               )}
               <button
                 type="button"
@@ -999,8 +1006,8 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
                 <span
                   style={{
                     fontSize: '11px',
-                    fontWeight: 700,
-                    color: '#475569',
+                    fontWeight: 600,
+                    color: '#64748b',
                     textTransform: 'uppercase',
                     letterSpacing: '0.04em',
                     whiteSpace: 'nowrap',
@@ -1009,58 +1016,87 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
                   Componente:
                 </span>
                 <div className="filter-dropdown-wrap" style={{ flex: 1, minWidth: 0, position: 'relative' }}>
-                  <button
-                    type="button"
-                    className={`filter-card-btn ${editorHitoSelectOpen ? 'active' : ''}`}
+                  <div
                     style={{
                       width: '100%',
                       height: '32px',
-                      background: '#ffffff',
-                      border: '1px solid #cbd5e1',
+                      background: !isNewDraft && !editorHitoSelectOpen ? '#f1f5f9' : '#ffffff',
+                      border: `1px solid ${editorHitoSelectOpen ? '#0066ff' : '#e2e8f0'}`,
                       borderRadius: '6px',
-                      padding: '0 10px',
+                      padding: '0 8px 0 10px',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      cursor: 'pointer',
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setEditorCalOpen(null);
-                      setEditorStatusOpen(false);
-                      setEditorReportTypeOpen(false);
-                      setEditorHitoSelectOpen((v) => !v);
+                      gap: '6px',
+                      boxSizing: 'border-box',
                     }}
                   >
                     <span
                       style={{
-                        fontSize: '12px',
-                        fontWeight: 650,
-                        color: '#0f172a',
+                        fontSize: '12.5px',
+                        fontWeight: 500,
+                        color: !isNewDraft && !editorHitoSelectOpen ? '#475569' : '#0f172a',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
                         whiteSpace: 'nowrap',
                         textAlign: 'left',
                       }}
                     >
-                      {isNewDraft
-                        ? `${activeItem.code ? `${activeItem.code} ` : ''}${activeItem.name || 'Nuevo componente'}`
-                        : activeItem.kind === 'hito'
-                        ? `${activeItem.code} ${activeItem.name}`
-                        : `${hitos.find((h) => h.id === activeItem.parentId)?.code || ''} ${hitos.find((h) => h.id === activeItem.parentId)?.name || 'Componente padre'}`}
+                      {(() => {
+                        if (isNewDraft) {
+                          return `${activeItem.code ? `${activeItem.code} ` : ''}${activeItem.name || 'Nuevo componente'}`;
+                        }
+                        if (activeItem.kind === 'hito') {
+                          return `${activeItem.code} ${activeItem.name}`;
+                        }
+                        let cursorId = activeItem.parentId;
+                        let guard = 0;
+                        let rootComp: Item | undefined;
+                        while (cursorId && guard < 6) {
+                          guard += 1;
+                          const directHito = hitos.find((h) => h.id === cursorId);
+                          if (directHito) {
+                            rootComp = directHito;
+                            break;
+                          }
+                          const parentObj = items.find((it) => it.id === cursorId);
+                          if (!parentObj) break;
+                          rootComp = parentObj;
+                          cursorId = parentObj.parentId;
+                        }
+                        return rootComp
+                          ? `${rootComp.code ? `${rootComp.code} ` : ''}${rootComp.name}`
+                          : 'Componente padre';
+                      })()}
                     </span>
-                    <ChevronDown
-                      size={14}
-                      className="filter-chevron"
-                      style={{
-                        transform: editorHitoSelectOpen ? 'rotate(180deg)' : 'none',
-                        transition: 'transform 0.15s ease',
-                        color: '#64748b',
-                        flexShrink: 0,
-                        marginLeft: 6,
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditorCalOpen(null);
+                        setEditorStatusOpen(false);
+                        setEditorReportTypeOpen(false);
+                        setEditorHitoSelectOpen((v) => !v);
                       }}
-                    />
-                  </button>
+                      title="Cambiar componente"
+                      aria-label="Cambiar componente"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: '22px',
+                        height: '22px',
+                        borderRadius: '5px',
+                        border: 'none',
+                        background: editorHitoSelectOpen ? '#eff6ff' : 'transparent',
+                        color: editorHitoSelectOpen ? '#0066ff' : '#64748b',
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Pencil size={13} />
+                    </button>
+                  </div>
                   {editorHitoSelectOpen && (
                     <div
                       className="filter-card-popover"
@@ -1107,79 +1143,346 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
               </div>
             )}
 
-            <div className="editor-tabs">
-              <button
-                type="button"
-                className={editorTab === 'info' ? 'active' : ''}
-                onClick={() => setEditorTab('info')}
-              >
-                General
-              </button>
-              <button
-                type="button"
-                className={editorTab === 'subprocesos' ? 'active' : ''}
-                onClick={() => setEditorTab('subprocesos')}
-              >
-                Paquetes de trabajo / Elementos EDT
-              </button>
-              <button
-                type="button"
-                className={editorTab === 'dependencias' ? 'active' : ''}
-                onClick={() => setEditorTab('dependencias')}
-              >
-                Dependencias
-              </button>
-            </div>
-
             {editorTab === 'info' && (
               <div className="editor-body">
-                {/* Resumen ejecutivo minimalista: lo relevante en el panel lateral; lo demás va hacia la Ficha completa */}
-                {!isNewDraft && (
-                  <div className="drawer-summary-card">
-                    <div className="drawer-summary-title">
-                      <span className="drawer-summary-icon"><Folder size={17} /></span>
-                      <div className="drawer-summary-heading">
-                        <b>{getEdtNodeDisplayLabel(activeItem, items)}</b>
-                        <span>{activeItem.code || 'Elemento del cronograma'}</span>
-                      </div>
-                      <span className={`status ${STATUS_CLASS[activeItem.status]}`}>{activeItem.status}</span>
-                    </div>
-                    {activeItem.description && (
-                      <p className="drawer-summary-description">{activeItem.description}</p>
-                    )}
-                    <div className="drawer-summary-context">
-                      <div><span>Fase</span><b>{activeItem.phase || 'Sin fase definida'}</b></div>
-                      <div><span>Entidad responsable</span><b>{activeItem.entidadResponsable || activeItem.region || 'Gestión del proyecto'}</b></div>
-                      <div><span>Elementos asociados</span><b>{activeChildItems.length}</b></div>
-                      <div><span>Tareas vinculadas</span><b>{activeItem.tasks ?? 0}</b></div>
-                    </div>
-                    <div className="drawer-summary-grid">
-                      <div><span>Periodo</span><b>{formatDatePE(activeItem.start)} – {formatDatePE(activeItem.end)}</b></div>
-                      <div><span>Duración</span><b>{Math.max(1, Math.ceil((new Date(`${activeItem.end}T12:00:00`).getTime() - new Date(`${activeItem.start}T12:00:00`).getTime()) / 86400000) + 1)} días</b></div>
-                      <div><span>Responsable</span><b>{activeItem.gestor || 'Sin asignar'}</b></div>
-                      <div><span>Avance</span><b>{activeItem.progress}%</b></div>
-                    </div>
-                    <div className="drawer-summary-progress"><span style={{ width: `${Math.max(0, Math.min(100, activeItem.progress))}%` }} /></div>
-                    {activeItem.deliverable && (
-                      <div className="drawer-summary-deliverable"><FileText size={15} /><div><span>Entregable principal</span><b>{activeItem.deliverable}</b></div></div>
-                    )}
-                    <div className="drawer-summary-meta">
-                      <span>{activeItem.deliverables?.length || 0} entregables registrados</span>
-                      <span>{activeItem.attachments?.length || 0} documentos adjuntos</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="drawer-summary-detail-action"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onOpenFullDetail?.(activeItem);
+                {/* Resumen ejecutivo editable en línea: sin duplicar campos; lo extendido va hacia Abrir ficha */}
+                {!isNewDraft && (() => {
+                  const nonSedeChildren = activeChildItems.filter((c) => !isSedeItem(c));
+                  const nodeType = resolveEdtNodeType(activeItem, items);
+                  const isRollupNode = Boolean(
+                    nodeType === 'COMPONENTE' ||
+                    (nodeType !== 'PAQUETE_TRABAJO' &&
+                      ((activeItem.children && activeItem.children.some((c) => !isSedeItem(c))) ||
+                        nonSedeChildren.length > 0))
+                  );
+                  const fullDetailHref = `/hub/gestor_proyectos/proyecto/gantt/elemento/${encodeURIComponent(activeItem.id)}`;
+                  return (
+                    <div
+                      className="drawer-summary-card"
+                      onClick={() => {
+                        setEditorStatusOpen(false);
+                        setEditorCalOpen(null);
+                        setNewDraftRespSelectOpen(false);
                       }}
                     >
-                      Ver componente completo
-                      <ArrowUpRight size={15} />
-                    </button>
-                  </div>
-                )}
+                      <div className="drawer-summary-title">
+                        <span className="drawer-summary-icon"><Folder size={19} /></span>
+                        <div className="drawer-summary-heading">
+                          <b>
+                            {activeItem.code ? `${activeItem.code} · ` : ''}
+                            {getEdtNodeDisplayLabel(activeItem, items)}
+                          </b>
+                        </div>
+                        <div style={{ position: 'relative', flexShrink: 0 }}>
+                          <button
+                            type="button"
+                            className={`status-pill-solid ${STATUS_CLASS[activeItem.status]}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditorCalOpen(null);
+                              setEditorHitoSelectOpen(false);
+                              setNewDraftRespSelectOpen(false);
+                              setEditorStatusOpen((v) => !v);
+                            }}
+                            style={{
+                              border: 'none',
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 6,
+                              padding: '6px 14px',
+                              fontSize: '12.5px',
+                              fontWeight: 700,
+                              boxShadow: '0 2px 6px rgba(15, 23, 42, 0.14)',
+                            }}
+                            title="Cambiar estado"
+                          >
+                            <span>{activeItem.status}</span>
+                            <ChevronDown size={13} strokeWidth={2.5} />
+                          </button>
+                          {editorStatusOpen && (
+                            <div
+                              className="filter-card-popover popover-align-right"
+                              style={{ minWidth: '175px', zIndex: 9999 }}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <div className="filter-popover-title">Estado</div>
+                              {supabaseEstadoOptions.map((st) => (
+                                <button
+                                  key={st}
+                                  type="button"
+                                  className={`filter-item-btn ${activeItem.status === st ? 'selected' : ''}`}
+                                  onClick={() => {
+                                    setDraftStatus(st);
+                                    setEditorStatusOpen(false);
+                                  }}
+                                >
+                                  <span className={`status-pill-solid ${STATUS_CLASS[st]}`}>
+                                    <span>{st}</span>
+                                  </span>
+                                  {activeItem.status === st && <Check size={14} className="item-check" />}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', marginTop: 14 }}>
+                        <label
+                          htmlFor="drawer-edit-node-name"
+                          style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155' }}
+                        >
+                          Nombre del {getEdtNodeDisplayLabel(activeItem, items)}
+                        </label>
+                        <input
+                          id="drawer-edit-node-name"
+                          type="text"
+                          value={activeItem.name}
+                          onChange={(e) => updateDraft({ name: e.target.value })}
+                          style={{
+                            width: '100%',
+                            height: '36px',
+                            borderRadius: '8px',
+                            border: '1px solid #cbd5e1',
+                            padding: '0 11px',
+                            fontSize: '13px',
+                            fontWeight: 500,
+                            color: '#0f172a',
+                            background: '#ffffff',
+                            boxSizing: 'border-box',
+                          }}
+                        />
+                      </div>
+                      {activeItem.description &&
+                        (!activeItem.deliverable ||
+                          !activeItem.description
+                            .toLowerCase()
+                            .includes(activeItem.deliverable.toLowerCase())) && (
+                        <p className="drawer-summary-description">{activeItem.description}</p>
+                      )}
+                      <div className="drawer-summary-context">
+                        <div><span>Fase</span><b>{activeItem.phase || 'Sin fase definida'}</b></div>
+                        <div><span>Entidad responsable</span><b>{activeItem.entidadResponsable || activeItem.region || 'Gestión del proyecto'}</b></div>
+                        <div><span>Elementos asociados</span><b>{activeChildItems.length}</b></div>
+                        <div><span>Tareas vinculadas</span><b>{activeItem.tasks ?? 0}</b></div>
+                      </div>
+                      <div className="drawer-summary-grid" style={{ gap: '14px 16px' }}>
+                        <div style={{ gridColumn: '1 / -1' }}>
+                          <span>Periodo</span>
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 2 }}>
+                            <div className="field relative" style={{ margin: 0, minWidth: 0 }}>
+                              <button
+                                type="button"
+                                className={`custom-date-btn ${editorCalOpen === 'start' ? 'active' : ''}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEditorStatusOpen(false);
+                                  setNewDraftRespSelectOpen(false);
+                                  setEditorCalOpen((p) => (p === 'start' ? null : 'start'));
+                                }}
+                                style={{
+                                  width: '100%',
+                                  height: '36px',
+                                  borderRadius: '8px',
+                                  border: '1px solid #cbd5e1',
+                                  background: '#ffffff',
+                                  padding: '0 10px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  fontSize: '13px',
+                                  fontWeight: 500,
+                                  color: '#0f172a',
+                                }}
+                              >
+                                <span>{formatDatePE(activeItem.start)}</span>
+                                <Calendar size={14} color="#334155" />
+                              </button>
+                              {editorCalOpen === 'start' && (
+                                <MiniCalendar
+                                  value={activeItem.start}
+                                  max={activeItem.end}
+                                  onChange={(newDate) => {
+                                    setDraftStart(newDate);
+                                    setEditorCalOpen(null);
+                                  }}
+                                  onClose={() => setEditorCalOpen(null)}
+                                  align="left"
+                                />
+                              )}
+                            </div>
+                            <div className="field relative" style={{ margin: 0, minWidth: 0 }}>
+                              <button
+                                type="button"
+                                className={`custom-date-btn ${editorCalOpen === 'end' ? 'active' : ''}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEditorStatusOpen(false);
+                                  setNewDraftRespSelectOpen(false);
+                                  setEditorCalOpen((p) => (p === 'end' ? null : 'end'));
+                                }}
+                                style={{
+                                  width: '100%',
+                                  height: '36px',
+                                  borderRadius: '8px',
+                                  border: '1px solid #cbd5e1',
+                                  background: '#ffffff',
+                                  padding: '0 10px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  fontSize: '13px',
+                                  fontWeight: 500,
+                                  color: '#0f172a',
+                                }}
+                              >
+                                <span>{formatDatePE(activeItem.end)}</span>
+                                <Calendar size={14} color="#334155" />
+                              </button>
+                              {editorCalOpen === 'end' && (
+                                <MiniCalendar
+                                  value={activeItem.end}
+                                  min={activeItem.start}
+                                  onChange={(newDate) => {
+                                    setDraftEnd(newDate);
+                                    setEditorCalOpen(null);
+                                  }}
+                                  onClose={() => setEditorCalOpen(null)}
+                                  align="right"
+                                />
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <div>
+                          <span>Duración</span>
+                          <b>{Math.max(1, Math.ceil((new Date(`${activeItem.end}T12:00:00`).getTime() - new Date(`${activeItem.start}T12:00:00`).getTime()) / 86400000) + 1)} días</b>
+                        </div>
+                        <div>
+                          <span>Avance</span>
+                          <b>{activeItem.progress}%</b>
+                        </div>
+                      </div>
+                      {isRollupNode ? (
+                        <div className="drawer-summary-progress" title="Calculado por rollup de subelementos">
+                          <span style={{ width: `${Math.max(0, Math.min(100, activeItem.progress))}%` }} />
+                        </div>
+                      ) : (
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={5}
+                          value={activeItem.progress}
+                          onChange={(e) => setDraftProgress(+e.target.value)}
+                          aria-label="Porcentaje de avance"
+                          className="drawer-progress-range"
+                          style={{
+                            background: `linear-gradient(to right, #2563eb ${Math.max(0, Math.min(100, activeItem.progress))}%, #e2e8f0 ${Math.max(0, Math.min(100, activeItem.progress))}%)`,
+                          }}
+                        />
+                      )}
+                      <div style={{ marginTop: 14, position: 'relative' }}>
+                        <div style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155', marginBottom: 5 }}>
+                          Responsable
+                        </div>
+                        <button
+                          type="button"
+                          className={`filter-card-btn ${newDraftRespSelectOpen ? 'active' : ''}`}
+                          style={{
+                            width: '100%',
+                            height: '36px',
+                            borderRadius: '8px',
+                            border: '1px solid #cbd5e1',
+                            padding: '0 11px',
+                            background: '#ffffff',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            fontSize: '13px',
+                            fontWeight: 500,
+                            color: '#0f172a',
+                            cursor: 'pointer',
+                          }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditorStatusOpen(false);
+                            setEditorCalOpen(null);
+                            setNewDraftRespSelectOpen((v) => !v);
+                          }}
+                        >
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <Users size={14} color="#334155" />
+                            <span>{activeItem.gestor || 'Sin asignar'}</span>
+                          </span>
+                          <ChevronDown size={14} style={{ flexShrink: 0, color: '#334155', transform: newDraftRespSelectOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }} />
+                        </button>
+                        {newDraftRespSelectOpen && (
+                          <div
+                            className="filter-card-popover"
+                            style={{ width: '100%', maxHeight: '210px', overflowY: 'auto', zIndex: 9999 }}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div className="filter-popover-title">Integrantes del equipo</div>
+                            <button
+                              type="button"
+                              className={`filter-item-btn ${(!activeItem.gestor || activeItem.gestor === 'Sin asignar') ? 'selected' : ''}`}
+                              onClick={() => {
+                                updateDraft({ gestor: 'Sin asignar', gestores: [] });
+                                setNewDraftRespSelectOpen(false);
+                              }}
+                            >
+                              <span>Sin asignar</span>
+                              {(!activeItem.gestor || activeItem.gestor === 'Sin asignar') && <Check size={14} className="item-check" />}
+                            </button>
+                            {Array.from(
+                              new Map(availableGestores.map((g) => [g.name.trim().toLowerCase(), g])).values()
+                            ).map((g) => {
+                              const selected = activeItem.gestor === g.name;
+                              return (
+                                <button
+                                  key={g.name}
+                                  type="button"
+                                  className={`filter-item-btn ${selected ? 'selected' : ''}`}
+                                  onClick={() => {
+                                    updateDraft({ gestor: g.name, gestores: [g.name] });
+                                    setNewDraftRespSelectOpen(false);
+                                  }}
+                                >
+                                  <span>{g.name}</span>
+                                  {selected && <Check size={14} className="item-check" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                      {activeItem.deliverable && (
+                        <div className="drawer-summary-deliverable"><FileText size={15} /><div><span>Entregable principal</span><b>{activeItem.deliverable}</b></div></div>
+                      )}
+                      <div className="drawer-summary-meta">
+                        <span>{activeItem.deliverables?.length || 0} entregables registrados</span>
+                        <span>{activeItem.attachments?.length || 0} documentos adjuntos</span>
+                      </div>
+                      <a
+                        href={fullDetailHref}
+                        className="drawer-summary-detail-action"
+                        style={{ textDecoration: 'none' }}
+                        title="Abrir ficha completa (Ctrl+Clic para nueva pestaña)"
+                        onClick={(event) => {
+                          if (!event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            onOpenFullDetail?.(activeItem);
+                          }
+                        }}
+                      >
+                        Abrir ficha
+                        <ArrowUpRight size={15} />
+                      </a>
+                    </div>
+                  );
+                })()}
                 {isNewDraft && (
                   <div
                     style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}

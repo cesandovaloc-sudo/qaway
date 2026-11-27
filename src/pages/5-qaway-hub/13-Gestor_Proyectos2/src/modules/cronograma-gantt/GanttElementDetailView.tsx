@@ -94,15 +94,24 @@ export default function GanttElementDetailView() {
   }, [location.pathname]);
 
   const { item, allEntries, projectId } = useMemo(() => {
-    // Sin proyecto del tenant no hay catálogo: NUNCA se cae al EDT de DIGERE.
     const fallbackCatalog: Item[] = [];
-    let pid = '';
+    const queryPid = new URLSearchParams(location.search).get('projectId') || '';
     const flatten = (entries: Item[]): Item[] => entries.flatMap((entry) => [entry, ...(entry.children ? flatten(entry.children) : [])]);
     try {
-      const candidateKeys = [
-        `qaway-gantt-items-${pid}-maestro`,
-        `qaway-gantt-items-${pid}`,
-      ];
+      const candidateKeys: string[] = [];
+      if (queryPid) {
+        candidateKeys.push(`qaway-gantt-items-${queryPid}-maestro`, `qaway-gantt-items-${queryPid}`);
+      }
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('qaway-gantt-items-') && !candidateKeys.includes(k)) {
+          if (k.endsWith('-maestro')) {
+            candidateKeys.unshift(k);
+          } else {
+            candidateKeys.push(k);
+          }
+        }
+      }
       for (const key of candidateKeys) {
         const raw = localStorage.getItem(key);
         if (!raw) continue;
@@ -110,7 +119,10 @@ export default function GanttElementDetailView() {
         if (Array.isArray(parsed) && parsed.length > 0) {
           const flat = flatten(parsed as Item[]);
           const match = flat.find((entry: Item) => String(entry.id) === String(elementoId));
-          if (match) return { item: match, allEntries: flat, projectId: pid };
+          if (match) {
+            const derivedPid = key.replace(/^qaway-gantt-items-/, '').replace(/-maestro$/, '');
+            return { item: match, allEntries: flat, projectId: queryPid || derivedPid };
+          }
         }
       }
     } catch {
@@ -118,8 +130,8 @@ export default function GanttElementDetailView() {
     }
     const flatFallback = flatten(fallbackCatalog as Item[]);
     const match = flatFallback.find((entry: Item) => String(entry.id) === String(elementoId));
-    return { item: match, allEntries: flatFallback, projectId: pid };
-  }, [elementoId]);
+    return { item: match, allEntries: flatFallback, projectId: queryPid };
+  }, [elementoId, location.search]);
 
   /* Pestañas derivadas de la configuración REAL del elemento */
   const [tab, setTab] = useState<'config' | 'paquetes' | 'entregables' | 'evidencias' | 'dependencias' | 'tareas'>('config');
@@ -226,10 +238,13 @@ export default function GanttElementDetailView() {
   const persistItems = (mutate: (list: Item[]) => Item[]) => {
     try {
       const pid = projectId;
-      const raw = localStorage.getItem(`qaway-gantt-items-${pid}`);
+      const maestroKey = `qaway-gantt-items-${pid}-maestro`;
+      const baseKey = `qaway-gantt-items-${pid}`;
+      const targetKey = localStorage.getItem(maestroKey) ? maestroKey : baseKey;
+      const raw = localStorage.getItem(targetKey);
       const current = raw && Array.isArray(JSON.parse(raw)) && JSON.parse(raw).length > 0 ? (JSON.parse(raw) as Item[]) : [];
       const next = mutate(current.map((x) => ({ ...x })));
-      localStorage.setItem(`qaway-gantt-items-${pid}`, JSON.stringify(next));
+      localStorage.setItem(targetKey, JSON.stringify(next));
       window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
       return true;
     } catch {
@@ -488,23 +503,116 @@ export default function GanttElementDetailView() {
       </div>
     )}
 
-    {tab === 'dependencias' && (
-      <div className="gantt-element-list">
-        {dependencies.length === 0
-          ? emptyBox('dependencias')
-          : dependencies.map((d) => {
-            const dep = allEntries.find((x) => String(x.id) === String(d.id));
-            const tipoCod = (item as any)?.dependencyType || 'FS';
-            const tipoAlias = tiposDepMap[tipoCod] || 'Fin a comienzo';
-            return (
-              <article key={d.id} className="gantt-element-row-item" onClick={() => openChild(d.id)}>
-                <div><b><Link2 size={15} /> {d.code ? `${d.code} ` : ''}{d.name || d.id}</b><span>Predecesor requerido · Tipo: {tipoCod} ({tipoAlias})</span></div>
-                {dep && <span className={`status ${statusClass(dep.status)}`}>{dep.status}</span>}
+    {tab === 'dependencias' && (() => {
+      const currentPredId = item.dependencies?.[0] || '';
+      const currentDepType = (item as any)?.dependencyType || 'FS';
+      const successors = allEntries.filter((x) => x.id !== item.id && x.dependencies?.includes(item.id));
+      const candidates = allEntries.filter((x) => x.id !== item.id && Boolean(x.code));
+      return (
+        <div className="gantt-element-list" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 16, display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: 12.5, fontWeight: 600, color: '#334155' }}>Predecesor requerido</label>
+              <select
+                value={currentPredId}
+                onChange={(e) => {
+                  const nextPred = e.target.value;
+                  persistItems((list) =>
+                    list.map((x) => (String(x.id) === String(item.id) ? { ...x, dependencies: nextPred ? [nextPred] : [] } : x)),
+                  );
+                }}
+                style={{ height: 38, borderRadius: 8, border: '1px solid #cbd5e1', padding: '0 10px', fontSize: 13, color: '#0f172a', background: '#ffffff' }}
+              >
+                <option value="">Sin predecesor (Actividad inicial)</option>
+                {candidates.map((c) => (
+                  <option key={c.id} value={c.id}>{c.code} · {c.name}</option>
+                ))}
+              </select>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: 12.5, fontWeight: 600, color: '#334155' }}>Tipo de dependencia</label>
+              <select
+                value={currentDepType}
+                onChange={(e) => {
+                  const nextType = e.target.value;
+                  persistItems((list) =>
+                    list.map((x) => (String(x.id) === String(item.id) ? ({ ...x, dependencyType: nextType } as Item) : x)),
+                  );
+                }}
+                style={{ height: 38, borderRadius: 8, border: '1px solid #cbd5e1', padding: '0 10px', fontSize: 13, color: '#0f172a', background: '#ffffff' }}
+              >
+                {Object.entries(tiposDepMap).map(([cod, alias]) => (
+                  <option key={cod} value={cod}>{cod} · {alias}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {dependencies.length > 0 && (
+            <div>
+              <h4 style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Predecesores vinculados</h4>
+              {dependencies.map((d) => {
+                const dep = allEntries.find((x) => String(x.id) === String(d.id));
+                const tipoAlias = tiposDepMap[currentDepType] || 'Fin a comienzo';
+                return (
+                  <article key={d.id} className="gantt-element-row-item" onClick={() => openChild(d.id)}>
+                    <div><b><Link2 size={15} /> {d.code ? `${d.code} ` : ''}{d.name || d.id}</b><span>Predecesor requerido · Tipo: {currentDepType} ({tipoAlias})</span></div>
+                    {dep && <span className={`status ${statusClass(dep.status)}`}>{dep.status}</span>}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <h4 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>Actividades sucesoras ({successors.length})</h4>
+              <select
+                value=""
+                onChange={(e) => {
+                  const succId = e.target.value;
+                  if (!succId) return;
+                  persistItems((list) =>
+                    list.map((x) => {
+                      if (String(x.id) !== succId) return x;
+                      const deps = new Set(x.dependencies || []);
+                      deps.add(item.id);
+                      return { ...x, dependencies: Array.from(deps) };
+                    }),
+                  );
+                }}
+                style={{ height: 34, borderRadius: 8, border: '1px solid #cbd5e1', padding: '0 10px', fontSize: 12.5, color: '#0f172a', background: '#ffffff', maxWidth: 280 }}
+              >
+                <option value="">+ Vincular sucesora...</option>
+                {candidates.filter((c) => !successors.some((s) => s.id === c.id)).map((c) => (
+                  <option key={c.id} value={c.id}>{c.code} · {c.name}</option>
+                ))}
+              </select>
+            </div>
+            {successors.length === 0 ? emptyBox('sucesoras') : successors.map((s) => (
+              <article key={s.id} className="gantt-element-row-item" style={{ marginBottom: 6 }}>
+                <div onClick={() => openChild(s.id)} style={{ cursor: 'pointer', flex: 1 }}>
+                  <b><Link2 size={15} /> {s.code ? `${s.code} ` : ''}{s.name}</b>
+                  <span>Inicia después de este elemento</span>
+                </div>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  style={{ padding: '4px 10px', fontSize: 12 }}
+                  onClick={() => {
+                    persistItems((list) =>
+                      list.map((x) => (String(x.id) === String(s.id) ? { ...x, dependencies: (x.dependencies || []).filter((d) => d !== item.id) } : x)),
+                    );
+                  }}
+                >
+                  Quitar
+                </button>
               </article>
-            );
-          })}
-      </div>
-    )}
+            ))}
+          </div>
+        </div>
+      );
+    })()}
 
     {tab === 'tareas' && (
       <div className="gantt-element-list">

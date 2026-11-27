@@ -52,6 +52,7 @@ const MODULE_LABELS: Record<ModuleKey, string> = {
   usuarios: 'Equipo del proyecto',
   actas: 'Actas y acuerdos',
   pruebas: 'PRUEBAS',
+  moduloModelo: 'Módulo Modelo',
   configuracion: 'Configuración del sistema',
 };
 

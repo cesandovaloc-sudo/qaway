@@ -362,6 +362,16 @@ export default function Sidebar({
         <span>Reportes</span>
       </a>
 
+      <a
+        href={MODULE_SLUGS.moduloModelo}
+        className={active === 'moduloModelo' ? 'side-link active' : 'side-link'}
+        style={{ textDecoration: 'none' }}
+        onClick={(e) => onLinkClick(e, 'moduloModelo')}
+      >
+        <FileText size={18} />
+        <span>Módulo Modelo</span>
+      </a>
+
       {/* PRUEBAS queda oculto temporalmente para no cargar sus librerías experimentales. */}
 
       {/* Espacio flexible para empujar la configuración al fondo */}
