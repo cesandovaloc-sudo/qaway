@@ -21,9 +21,8 @@ const Tareas2View = lazy(() => import('./modules/tareas-2/Tareas2View'));
 const Reuniones2View = lazy(() => import('./modules/reuniones-2/Reuniones2View'));
 const Reportes2View = lazy(() => import('./modules/reportes-2/Reportes2View'));
 const SedesView = lazy(() => import('./modules/sedes/SedesView'));
-const CronogramaView = lazy(() => import('./modules/cronograma/CronogramaView'));
-const CronogramaGanttView = lazy(() => import('./modules/cronograma-gantt/CronogramaGanttView'));
-const GanttElementDetailView = lazy(() => import('./modules/cronograma-gantt/GanttElementDetailView'));
+const CronogramaGanttView = lazy(() => import('./modules/cronograma/CronogramaGanttView'));
+const GanttElementDetailView = lazy(() => import('./modules/cronograma/GanttElementDetailView'));
 const ReunionesView = lazy(() => import('./modules/reuniones/ReunionesView'));
 const EquipoView = lazy(() => import('./modules/equipo/EquipoView'));
 const HitosView = lazy(() => import('./modules/hitos/HitosView'));
@@ -671,23 +670,6 @@ function GestorProyectosApp() {
               onActions={(h) => { binds.current['sedes'] = h; }}
             />
            </div></Suspense>}
-           {visitedModules.has('cronograma') && cronogramaPerspective === 'territorial' && (
-             <Suspense fallback={<ModuleLoadingFallback text="Cargando vista territorial…" />}>
-               <div
-                 className={
-                   active === 'cronograma' && cronogramaPerspective === 'territorial'
-                     ? 'qc-v1 qm-pane-active'
-                     : 'qc-v1 qm-pane'
-                 }
-               >
-                 <CronogramaView
-                   activeProject={activeProject}
-                   onSwitchPerspective={setCronogramaPerspective}
-                   onActions={(h) => { binds.current['cronograma'] = h; }}
-                 />
-               </div>
-             </Suspense>
-           )}
            {visitedModules.has('hitos') && <Suspense fallback={<ModuleLoadingFallback text="Cargando componentes rectores…" />}><div className={active === 'hitos' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
             <HitosView onActions={(h) => { binds.current['hitos'] = h; }} />
            </div></Suspense>}

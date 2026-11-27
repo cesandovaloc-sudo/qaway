@@ -23,7 +23,7 @@ import type { AttachmentItem, DeliverableItem, Item, Status } from './Cronograma
 import { OFFICIAL_WBS_DEPENDENCIES } from './CronogramaGanttView';
 import { PROJECT_PHASES_CATALOG } from './edtPmbokModel';
 import { listarTiposDependenciaGestor, listarEstadosEntregableGestor } from '../../services/gpCatalogosService';
-import './gantt.css';
+import '../../shared/workspace.css';
 
 /* Tipos que viven solo en CronogramaGanttView: se replican aquí para no importar
    módulo pesado. El matching de tareas es compatible con getLinkedTasksSummary. */

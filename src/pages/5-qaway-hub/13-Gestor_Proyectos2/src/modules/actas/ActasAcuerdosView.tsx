@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React, { useMemo, useState, useEffect } from 'react';
-import '../cronograma-gantt/gantt.css';
+import '../../shared/workspace.css';
 import './actas.css';
 import { useTableEngine, ColumnHeader, TableEngineStatus, type ColumnDef } from '../../shared/table-engine';
 import {

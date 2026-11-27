@@ -1,5 +1,5 @@
 import React from 'react';
-import CronogramaGanttView from '../cronograma-gantt/CronogramaGanttView';
+import CronogramaGanttView from '../cronograma/CronogramaGanttView';
 
 export default function EquipoView({
   activeProject,

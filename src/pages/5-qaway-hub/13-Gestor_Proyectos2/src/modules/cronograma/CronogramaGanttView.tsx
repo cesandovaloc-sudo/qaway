@@ -16,7 +16,7 @@ import {
   getScheduleAlertState,
   hasBaseline,
 } from './scheduleMetrics';
-import './gantt.css';
+import '../../shared/workspace.css';
 import { ProjectShellHeader, ProjectShellWorkspace, ProjectShellFilters } from '../../shared/project-shell';
 import CronogramaKanbanView, {
   STATUS_COLUMNS,

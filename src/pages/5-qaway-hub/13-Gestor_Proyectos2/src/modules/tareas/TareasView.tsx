@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { claveTareasLocal } from '../../services/gestorTareasLocalService';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import '../cronograma-gantt/gantt.css';
+import '../../shared/workspace.css';
 import './tareas.css';
 import { useTableEngine, ColumnHeader, TableEngineStatus, type ColumnDef } from '../../shared/table-engine';
 import {

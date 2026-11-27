@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useEffect, useMemo, useState } from 'react';
-import '../cronograma-gantt/gantt.css';
+import '../../shared/workspace.css';
 import './reuniones.css';
 import { generateGoogleCalendarUrl, downloadIcsFile } from './calendarExport';
 import { useTableEngine, ColumnHeader, TableEngineStatus, type ColumnDef } from '../../shared/table-engine';

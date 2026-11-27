@@ -4,7 +4,7 @@
  */
 import { supabase } from './supabaseClient';
 import { cargarPerfilGp } from './gpPermisosService';
-import { isLegacyCronogramaItem, sortWbsHierarchy } from '../modules/cronograma-gantt/edtPmbokModel';
+import { isLegacyCronogramaItem, sortWbsHierarchy } from '../modules/cronograma/edtPmbokModel';
 
 /** Re-export del catálogo único de tipos de nodo EDT (no redefinir aquí). */
 export type { EdtNodeType, Fase } from '../modules/cronograma-core/edtPmbokModel';

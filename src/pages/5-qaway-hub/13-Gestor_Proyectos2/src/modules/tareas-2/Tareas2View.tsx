@@ -15,7 +15,7 @@ import {
 } from './scheduleMetrics';
 import { getScheduleAlertState } from '../cronograma-core/scheduleMetrics';
 import { EVENTO_PARAMS_CRONOGRAMA, getParametrosCronograma } from '../../services/gpCronogramaConfigService';
-import '../cronograma-gantt/gantt.css';
+import '../../shared/workspace.css';
 import {
   Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from 'recharts';

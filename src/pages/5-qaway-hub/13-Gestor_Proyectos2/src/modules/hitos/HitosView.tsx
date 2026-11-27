@@ -3,7 +3,7 @@ import { claveTareasLocal } from '../../services/gestorTareasLocalService';
 import React, { useMemo, useState, useEffect } from 'react';
 import { usePerfilVisible } from '../../services/perfilVisibleService';
 import { linkWhatsApp, telefonoDeContacto } from '../../services/comunicacionesService';
-import '../cronograma-gantt/gantt.css';
+import '../../shared/workspace.css';
 import './hitos.css';
 import {
   AlertTriangle,

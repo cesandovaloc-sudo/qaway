@@ -13,7 +13,7 @@ import {
   getDeviationTone,
   hasBaseline,
 } from './scheduleMetrics';
-import '../cronograma-gantt/gantt.css';
+import '../../shared/workspace.css';
 import { ProjectShellHeader, ProjectShellWorkspace, ProjectShellFilters } from '../../shared/project-shell';
 import CronogramaKanbanView from './CronogramaKanbanView';
 import CronogramaListaView from './CronogramaListaView';
