@@ -31,24 +31,10 @@ import {
   YAxis,
 } from 'recharts';
 import { ProjectShellHeader, ProjectShellWorkspace, ProjectShellFilters } from '../../shared/project-shell';
-import CronogramaKanbanView, {
-  STATUS_COLUMNS,
-  KANBAN_DEFAULT_WIP_LIMITS,
-  DEFAULT_KANBAN_BOARD_PREFS,
-  type KanbanBoardPrefs,
-  type ColumnConfig as KanbanColumnConfig,
-  type CardTheme as KanbanCardTheme,
-  type ColorByMode as KanbanColorByMode,
-  type CardDensity as KanbanCardDensity,
-} from './CronogramaKanbanView';
-import CronogramaListaView from './CronogramaListaView';
 import { PERSON_AVATARS } from '../../shared/personAvatars';
-import CronogramaCalendarioView from './CronogramaCalendarioView';
 import type { TerritorialSubView } from '../sedes/MapaTerritorialView';
 const MapaTerritorialView = lazy(() => import('../sedes/MapaTerritorialView'));
 const SedesCaratulaView = lazy(() => import('../sedes/SedesCaratulaView'));
-import { CronogramaArbolView } from './CronogramaArbolView';
-import { CronogramaOrganigramaView } from './CronogramaOrganigramaView';
 import EquipoOrganigramaFlowView from '../../shared/equipos/EquipoOrganigramaFlowView';
 import EquipoSedesView from '../../shared/equipos/EquipoSedesView';
 import EquipoCargaView from '../../shared/equipos/EquipoCargaView';
@@ -1248,7 +1234,7 @@ const CustomSelect = ({
   );
 };
 
-export default function CronogramaGanttView({
+export default function ResumenView({
   onActions,
   onSwitchPerspective,
   activeProject,
@@ -2789,68 +2775,6 @@ export default function CronogramaGanttView({
   }, []);
   const [newMenu, setNewMenu] = useState(false);
   const [showSecondaryFilters, setShowSecondaryFilters] = useState(false);
-  const [kanbanResetSignal, setKanbanResetSignal] = useState(0);
-  const [kanbanFitColumns, setKanbanFitColumns] = useState(false);
-  const [kanbanFitSignal, setKanbanFitSignal] = useState(0);
-  const [kanbanToolbarMenu, setKanbanToolbarMenu] = useState<'color' | 'view' | 'board' | null>(null);
-  const [kanbanCardTheme, setKanbanCardTheme] = useState<KanbanCardTheme>(() => {
-    try {
-      return (localStorage.getItem('qaway-kanban-card-theme-v1') as KanbanCardTheme | null) || 'border';
-    } catch {
-      return 'border';
-    }
-  });
-  const [kanbanColorBy, setKanbanColorBy] = useState<KanbanColorByMode>(() => {
-    try {
-      return (localStorage.getItem('qaway-kanban-color-mode-v1') as KanbanColorByMode | null) || 'status';
-    } catch {
-      return 'status';
-    }
-  });
-  const [kanbanDensity, setKanbanDensity] = useState<KanbanCardDensity>('detailed');
-  const [kanbanBoardPrefs, setKanbanBoardPrefs] = useState<KanbanBoardPrefs>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('qaway-kanban-board-prefs-v1') || 'null');
-      return saved && typeof saved === 'object' ? { ...DEFAULT_KANBAN_BOARD_PREFS, ...saved } : DEFAULT_KANBAN_BOARD_PREFS;
-    } catch {
-      return DEFAULT_KANBAN_BOARD_PREFS;
-    }
-  });
-  const updateKanbanPref = <K extends keyof KanbanBoardPrefs>(key: K, value: KanbanBoardPrefs[K]) => {
-    setKanbanBoardPrefs((prev) => {
-      const next = { ...prev, [key]: value };
-      try { localStorage.setItem('qaway-kanban-board-prefs-v1', JSON.stringify(next)); } catch {}
-      return next;
-    });
-  };
-  const [kanbanStatusColumns, setKanbanStatusColumns] = useState<KanbanColumnConfig[]>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('qaway-kanban-columns-v1') || 'null');
-      return Array.isArray(saved) && saved.length > 0 ? saved : STATUS_COLUMNS;
-    } catch {
-      return STATUS_COLUMNS;
-    }
-  });
-  const [kanbanWipLimits, setKanbanWipLimits] = useState<Record<string, number>>(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('qaway-kanban-wip-v1') || 'null');
-      return saved && typeof saved === 'object' ? { ...KANBAN_DEFAULT_WIP_LIMITS, ...saved } : KANBAN_DEFAULT_WIP_LIMITS;
-    } catch {
-      return KANBAN_DEFAULT_WIP_LIMITS;
-    }
-  });
-  const [kanbanNewColTitle, setKanbanNewColTitle] = useState('');
-
-  const handleKanbanSaveWip = (colId: string, val: number) => {
-    const clean = Math.max(0, Math.floor(Number.isFinite(val) ? val : 0));
-    setKanbanWipLimits((prev) => {
-      const next = { ...prev, [colId]: clean };
-      try {
-        localStorage.setItem('qaway-kanban-wip-v1', JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-  };
   const [importOpen, setImportOpen] = useState(false);
   const [attachment, setAttachment] = useState('');
   const [pickedFile, setPickedFile] = useState('');
@@ -6770,14 +6694,14 @@ export default function CronogramaGanttView({
               ? `Equipo del Proyecto · ${activeProject?.name || 'Proyecto'}`
               : perspective === 'territorial'
               ? `Sedes · ${activeProject?.name || 'Gestión del Proyecto'}`
-              : `Cronograma · ${activeProject?.name || 'Gestión del Proyecto'}`
+              : `Resumen · ${activeProject?.name || 'Gestión del Proyecto'}`
           }
           description={
             perspective === 'equipo'
               ? (activeProject?.moduleDescriptions?.['usuarios'] || 'Padrón operativo y frentes territoriales.')
               : perspective === 'territorial'
               ? (activeProject?.moduleDescriptions?.['sedes'] || activeProject?.descSedes || 'Seguimiento territorial de DRE y UGEL en tiempo real.')
-              : (activeProject?.moduleDescriptions?.['cronograma'] || activeProject?.descProyecto || 'Línea de tiempo oficial y calibración de entregables.')
+              : (activeProject?.moduleDescriptions?.['resumen'] || 'Visión ejecutiva consolidada de avance, hitos y estado territorial.')
           }
           actions={
             <>

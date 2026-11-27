@@ -42,7 +42,7 @@ import type {
   DeliverableItem,
   AttachmentItem,
   DeliverableFormat,
-} from './CronogramaGanttView';
+} from './ResumenView';
 import { getDeviationDays } from './scheduleMetrics';
 import TablaPorConectar from '../../components/TablaPorConectar';
 import { usePermisosGpModulo } from '../../services/gpPermisosService';

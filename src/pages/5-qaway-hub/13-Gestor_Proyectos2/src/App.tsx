@@ -15,7 +15,7 @@ import { obtenerUsuarioSesion } from './services/contextoSesion';
 import { usePerfilGp, capacidadesDe } from './services/gpPermisosService';
 import { usePerfilVisible } from './services/perfilVisibleService';
 import { GestorRouteLoading } from '../../../../router/GestorRouteLoading';
-const ResumenView = lazy(() => import('./modules/resumen/CronogramaGanttView'));
+const ResumenView = lazy(() => import('./modules/resumen/ResumenView'));
 const Tareas2View = lazy(() => import('./modules/tareas/Tareas2View'));
 const Reuniones2View = lazy(() => import('./modules/agenda/Reuniones2View'));
 const Reportes2View = lazy(() => import('./modules/reportes-modelo/ModuloModeloView'));
