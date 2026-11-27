@@ -96,7 +96,11 @@ export default function Sidebar({
     BASE_PREFIXES.find((prefix) => pathname.startsWith(prefix)) ?? ''
 
   const getHref = (to: string) => {
-    return to.startsWith('/') ? to : `/${to}`
+    const normalized = to.startsWith('/') ? to : `/${to}`
+    const basePrefix = detectBase(location.pathname)
+    if (!basePrefix || normalized.startsWith(basePrefix)) return normalized
+    if (normalized === '/') return basePrefix
+    return `${basePrefix}${normalized}`
   }
 
   const location = useLocation()
@@ -212,7 +216,7 @@ export default function Sidebar({
 
   const currentUrl = `${location.pathname}${location.search}`
   const isHrefActive = (to: string) => {
-    const current = location.pathname.replace(/\/+$/, '') || '/'
+    const current = modulePath.replace(/\/+$/, '') || '/'
     const target = to.replace(/\/+$/, '') || '/'
     if (target === current) return true
     if (target === '/gestor_proyectos0/resumen' && (current === '/' || current === '/resumen' || current === '/gestor_proyectos0')) {

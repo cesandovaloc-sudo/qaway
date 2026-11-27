@@ -145,6 +145,7 @@ import {
   Percent,
   Plus,
   Presentation,
+  Printer,
   RefreshCw,
   RotateCcw,
   Save,
@@ -1995,6 +1996,7 @@ export default function Reportes2View({
   const [equipoEstadoCuentaFilter, setEquipoEstadoCuentaFilter] = useState('todos');
   const [equipoAreaFilter, setEquipoAreaFilter] = useState('todas');
   const [equipoPill, setEquipoPill] = useState('Todos');
+  const [emitirReporteAction, setEmitirReporteAction] = useState<(() => void) | null>(null);
 
   // Carga reactiva de integrantes y sedes directamente desde Supabase (cero fallbacks locales)
   useEffect(() => {
@@ -5853,6 +5855,16 @@ export default function Reportes2View({
               >
                 {showSummaryCards ? <Eye size={15} /> : <EyeOff size={15} />}
               </button>
+              {emitirReporteAction && (
+                <button
+                  className="btn primary"
+                  onClick={emitirReporteAction}
+                  title="Emitir Reporte Territorial (PDF / PNG)"
+                >
+                  <Printer size={15} />
+                  <span>Emitir Reporte (PDF / PNG)</span>
+                </button>
+              )}
               <button
                 className="btn secondary"
                 onClick={exportExcelTemplate}
@@ -7994,6 +8006,8 @@ export default function Reportes2View({
               notify={notify}
               activeView={viewMode === 'sedes' ? 'analitica' : 'reportes'}
               onViewChange={(v) => setViewMode(v === 'analitica' ? 'sedes' : 'gantt')}
+              selectedRegions={selectedRegions}
+              onRegisterPrintAction={setEmitirReporteAction}
             />
           )}
 

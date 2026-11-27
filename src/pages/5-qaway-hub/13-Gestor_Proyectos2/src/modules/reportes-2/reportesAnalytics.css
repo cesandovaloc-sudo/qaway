@@ -152,11 +152,11 @@
   min-width: 860px;
 }
 
-.rep-analytics-canvas thead {
+.rep-analytics-canvas table:not(.trv2-matrix-table) thead {
   background: #f8fafc;
 }
 
-.rep-analytics-canvas th {
+.rep-analytics-canvas table:not(.trv2-matrix-table) th {
   font-size: 11.5px;
   font-weight: 700;
   color: #64748b;
@@ -167,7 +167,7 @@
   border-bottom: 1px solid #e2e8f0;
 }
 
-.rep-analytics-canvas td {
+.rep-analytics-canvas table:not(.trv2-matrix-table) td {
   border-bottom: 1px solid #f1f5f9;
   padding: 12px 14px;
   font-size: 13.5px;

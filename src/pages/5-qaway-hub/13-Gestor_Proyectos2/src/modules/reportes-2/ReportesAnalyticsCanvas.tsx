@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   ChevronDown,
@@ -81,6 +81,19 @@ const initialMilestones: Milestone[] = [
     ],
   },
   {
+    id: '1.7',
+    name: 'Comunicaciones y capacitación a II.EE. (Directores y COGECO)',
+    description: 'Difusión de pautas y capacitación para recepción y resguardo',
+    dates: '02 nov. – 04 dic. 2026',
+    progress: 25,
+    status: 'En proceso',
+    presentation: 'Matriz de entregables',
+    children: [
+      { id: '1.7.1', name: 'Comunicación a las II.EE. (Directores y COGECO) sobre pautas y distribución del ME Dotación 2027', dates: '02–27 nov. 2026', progress: 50, status: 'En proceso' },
+      { id: '1.7.2', name: 'Capacitación a directores e integrantes de COGECO sobre pautas de recepción, verificación y resguardo', dates: '23 nov.–04 dic. 2026', progress: 0, status: 'Pendiente' },
+    ],
+  },
+  {
     id: '2.1',
     name: 'Gestión de Almacenes y Recepción RAR / NEA',
     description: 'Control de recepción física y pecosas de materiales',
@@ -121,15 +134,15 @@ const initialMilestones: Milestone[] = [
   },
   {
     id: '5.1',
-    name: 'Cierre y Liquidación del Proceso',
-    description: 'Informe final regional y rendición documental',
-    dates: '01 abr. – 30 abr. 2027',
+    name: 'Solicitud y remisión del padrón de personal de apoyo en II.EE.',
+    description: 'Oficio de solicitud UGEL y remisión de respuestas de las II.EE.',
+    dates: '01 oct. – 27 nov. 2026',
     progress: 0,
     status: 'Pendiente',
-    presentation: 'Resumen ejecutivo',
+    presentation: 'Matriz de entregables',
     children: [
-      { id: '5.1.1', name: 'Elaboración del informe de cierre', dates: '01–20 abr. 2027', progress: 0, status: 'Pendiente' },
-      { id: '5.1.2', name: 'Remisión formal del informe final', dates: '21–30 abr. 2027', progress: 0, status: 'Pendiente' },
+      { id: '5.1.1', name: 'Envío de oficio de UGEL solicitando el listado de personal de apoyo a COGECO en II.EE.', dates: '01–30 oct. 2026', progress: 0, status: 'Pendiente' },
+      { id: '5.1.2', name: 'Remisión de respuesta con el listado de personal de apoyo por parte de las II.EE. a la UGEL', dates: '02–27 nov. 2026', progress: 0, status: 'Pendiente' },
     ],
   },
 ];
@@ -163,14 +176,18 @@ export default function ReportesAnalyticsCanvas({
   notify,
   activeView = 'reportes',
   onViewChange,
+  selectedRegions = [],
+  onRegisterPrintAction,
 }: {
   notify?: (m: string) => void;
   activeView?: 'reportes' | 'analitica';
   onViewChange?: (view: 'reportes' | 'analitica') => void;
+  selectedRegions?: string[];
+  onRegisterPrintAction?: (fn: (() => void) | null) => void;
 }) {
   const { perfil, cargando: cargandoPerfilGp } = usePerfilGp();
   const esDigerePrincipal = esTenantMineduPrincipal(perfil?.tenantId);
-  const [activeReportHito, setActiveReportHito] = useState<string | null>(null);
+  const [activeReportItem, setActiveReportItem] = useState<{ id: string; name: string } | null>(null);
   const milestones = useMemo<Milestone[]>(
     () => (esDigerePrincipal ? initialMilestones : []),
     [esDigerePrincipal]
@@ -192,11 +209,19 @@ export default function ReportesAnalyticsCanvas({
     setExpanded((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
-  const handleOpenReport = (m: Milestone) => {
-    setActiveReportHito(m.id);
+  const handleOpenReport = (item: { id: string; name: string }) => {
+    setActiveReportItem(item);
     onViewChange?.('analitica');
-    notify?.(`Abriendo reporte territorial: Hito ${m.id} · ${m.name}`);
+    notify?.(`Abriendo reporte territorial: Hito ${item.id} · ${item.name}`);
   };
+
+  const showAnalitica = activeView === 'analitica' || activeReportItem !== null;
+
+  useEffect(() => {
+    if (!showAnalitica) {
+      onRegisterPrintAction?.(null);
+    }
+  }, [showAnalitica, onRegisterPrintAction]);
 
   if (cargandoPerfilGp) {
     return (
@@ -206,18 +231,20 @@ export default function ReportesAnalyticsCanvas({
     );
   }
 
-  const showAnalitica = activeView === 'analitica' || activeReportHito !== null;
-
   if (showAnalitica) {
     return (
       <div className="rep-analytics-canvas">
         <TerritoryReporterV2Tab
-          initialHito={activeReportHito || '1.6'}
+          key={activeReportItem?.id || '1.6'}
+          initialHito={activeReportItem?.id || '1.6'}
+          reportTitle={activeReportItem?.name}
+          selectedRegions={selectedRegions}
           onBack={() => {
-            setActiveReportHito(null);
+            setActiveReportItem(null);
             onViewChange?.('reportes');
           }}
           notify={notify}
+          onRegisterPrintAction={onRegisterPrintAction}
         />
       </div>
     );
@@ -241,10 +268,11 @@ export default function ReportesAnalyticsCanvas({
                     ? [
                         { id: '1.4', name: 'Preparación', v: 100 },
                         { id: '1.6', name: 'CDL SIGA', v: 67 },
+                        { id: '1.7', name: 'Comunicaciones', v: 25 },
                         { id: '2.1', name: 'Recepción', v: 42 },
                         { id: '3.1', name: 'Distribución', v: 18 },
                         { id: '4.1', name: 'Cierre', v: 0 },
-                        { id: '5.1', name: 'Informe', v: 0 },
+                        { id: '5.1', name: 'Personal apoyo', v: 0 },
                       ]
                     : []
                 }
@@ -516,8 +544,19 @@ export default function ReportesAnalyticsCanvas({
                         <td>
                           <span className={`status ${colorFor(sub.status)}`} style={{ fontSize: '11px', padding: '2px 8px' }}>{sub.status}</span>
                         </td>
-                        <td colSpan={2}>
+                        <td>
                           <small style={{ color: '#94a3b8', fontSize: '11.5px' }}>Subproceso operativo territorial</small>
+                        </td>
+                        <td style={{ textAlign: 'right', paddingRight: '20px' }}>
+                          <button
+                            type="button"
+                            className="btn secondary"
+                            style={{ padding: '5px 10px', fontSize: '12px', gap: '4px' }}
+                            onClick={() => handleOpenReport(sub)}
+                          >
+                            <span>Abrir reporte</span>
+                            <ChevronRight size={12} />
+                          </button>
                         </td>
                       </tr>
                     ))}

@@ -142,7 +142,7 @@ const INITIAL_APPS = [
   },
   {
     id: "gestor_proyectos",
-    name: "Gestor de Proyectos 2",
+    name: "Gestor de Proyectos",
     slug: "gestor_proyectos",
     route: "/gestor_proyectos",
     description: "Gestión territorial de proyectos, cronograma Gantt y sedes.",

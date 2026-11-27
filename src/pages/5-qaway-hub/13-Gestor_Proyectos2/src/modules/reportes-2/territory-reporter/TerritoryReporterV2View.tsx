@@ -31,6 +31,7 @@ import {
   Tooltip,
 } from 'recharts'
 import { territoryMonitoringService } from './territoryMonitoringService'
+import { ReporteAvanceUgelModal } from './ReporteAvanceUgelModal'
 import { usePerfilVisible } from '../../../services/perfilVisibleService'
 import { normalizarTelefono, telefonoDeContacto } from '../../../services/comunicacionesService'
 
@@ -821,7 +822,7 @@ export function computeUgelDirectionStatus(row: UgelMonitoringV2Row): {
   return { pct, status, okCount, totalDirs }
 }
 
-function computeUgelGeneralStatusV2(row: UgelMonitoringV2Row, is51a?: boolean): TerritoryStatus {
+function computeUgelGeneralStatusV2(row: UgelMonitoringV2Row, is51a?: boolean, is171?: boolean): TerritoryStatus {
   if (is51a) {
     const hasOficio = row.phase1Files >= 1
     const hasDifusion = row.driveStatus === 'completado'
@@ -832,6 +833,13 @@ function computeUgelGeneralStatusV2(row: UgelMonitoringV2Row, is51a?: boolean): 
 
   const isP1Done = row.phase1Files >= row.phase1Total
   const isP2Done = row.phase2Files >= row.phase2Total
+  if (is171) {
+    const dr = row.driveStatus
+    if (isP1Done && dr === 'completado' && isP2Done) return 'completado'
+    if (isP1Done || dr === 'completado' || dr === 'en_proceso' || isP2Done) return 'en_proceso'
+    return 'pendiente'
+  }
+
   const dirStatus = computeUgelDirectionStatus(row).status
 
   // 1. Completado: Completa las 3 etapas al 100% (Fase 1 + Drive regional + Fase 2)
@@ -852,13 +860,24 @@ function computeUgelGeneralStatusV2(row: UgelMonitoringV2Row, is51a?: boolean): 
 
 export function TerritoryReporterV2Tab({
   initialHito = '1.6',
+  reportTitle,
+  selectedRegions = [],
   onBack,
   notify,
+  onRegisterPrintAction,
 }: {
   initialHito?: string
+  reportTitle?: string
+  selectedRegions?: string[]
   onBack?: () => void
   notify?: (m: string) => void
+  onRegisterPrintAction?: (fn: (() => void) | null) => void
 }) {
+  useEffect(() => {
+    if (!onRegisterPrintAction) return
+    onRegisterPrintAction(() => () => setReportModalOpen(true))
+    return () => onRegisterPrintAction(null)
+  }, [onRegisterPrintAction])
   const { perfil: visible } = usePerfilVisible()
   // Todo número de persona sale de users.phone. El dato gestorPhone del
   // monitoreo es sólo referencia heredada; nunca se usa para abrir WhatsApp.
@@ -885,13 +904,68 @@ export function TerritoryReporterV2Tab({
   }
 
   const is51a = selectedHito === '5.1a'
+  const is51b = initialHito === '5.1.2'
   const is17 = selectedHito === '1.7'
+  const is171 = initialHito === '1.7.1'
+
+  const stageMeta = is51b
+    ? {
+        e1Title: 'Consolidado de respuestas',
+        e1Sub: 'Subir Excel consolidado a Drive',
+        e2Title: 'Excel de consolidación',
+        e2Sub: 'Completar Excel en Drive',
+        e3Title: '',
+        e3Sub: '',
+      }
+    : is51a
+    ? {
+        e1Title: 'Oficio Múltiple',
+        e1Sub: 'A directores de II.EE.',
+        e2Title: 'Sustento Difusión',
+        e2Sub: 'Redes / WhatsApp / Web',
+        e3Title: '',
+        e3Sub: '',
+      }
+    : is171
+    ? {
+        e1Title: 'Oficio múltiple emitido',
+        e1Sub: 'Subir a carpeta DRIVE regional',
+        e2Title: 'Evidencias de difusión',
+        e2Sub: 'Subir a carpeta DRIVE regional',
+        e3Title: 'Completar Excel en Drive',
+        e3Sub: 'Fecha de capacitación',
+      }
+    : {
+        e1Title: 'Fase 1',
+        e1Sub: 'Registro MC SIGA',
+        e2Title: 'Drive',
+        e2Sub: 'Evidencia declarativa',
+        e3Title: 'Fase 2',
+        e3Sub: 'RAR oficial',
+      }
   const [selectedMacrorregion, setSelectedMacrorregion] = useState('Centro')
-  const [selectedRegion, setSelectedRegion] = useState('Región Junín (13 UGEL)')
+  const [selectedRegion, setSelectedRegion] = useState(() => {
+    const hasPasco = selectedRegions.some((r) => r.toLowerCase().includes('pasco'))
+    const hasJunin = selectedRegions.some((r) => r.toLowerCase().includes('jun'))
+    if (hasPasco && !hasJunin) return 'Región Pasco (3 UGEL)'
+    return 'Región Junín (13 UGEL)'
+  })
+
+  useEffect(() => {
+    const hasPasco = selectedRegions.some((r) => r.toLowerCase().includes('pasco'))
+    const hasJunin = selectedRegions.some((r) => r.toLowerCase().includes('jun'))
+    if (hasPasco && !hasJunin) {
+      setSelectedRegion('Región Pasco (3 UGEL)')
+    } else if (hasJunin || selectedRegions.length === 0) {
+      setSelectedRegion('Región Junín (13 UGEL)')
+    }
+  }, [selectedRegions])
   const [selectedGestorFilter, setSelectedGestorFilter] = useState('todos')
   const [selectedUgelFilter, setSelectedUgelFilter] = useState('todas')
 
   const isPasco = selectedRegion.includes('Pasco')
+  const activeRegionName = isPasco ? 'Pasco' : 'Junín'
+  const activeMilestoneCode = `H${initialHito || selectedHito}`
 
   // DATASET HITO 1.6 - JUNIN
   const [juninUgels16, setJuninUgels16] = useState<UgelMonitoringV2Row[]>(() => {
@@ -1008,10 +1082,21 @@ export function TerritoryReporterV2Tab({
     }
   }, [pascoUgels16])
 
-  // Datos reactivos según Hito y Región
-  const ugels = isPasco
+  // Datos reactivos según Hito y Región (en 1.7 y 5.1 Pasco excluye DRE Pasco: solo 4 UGEL)
+  const rawUgels = isPasco
     ? (is51a ? pascoUgels51a : is17 ? pascoUgels17 : pascoUgels16)
     : (is51a ? juninUgels51a : is17 ? juninUgels17 : juninUgels16)
+
+  const excludeDrePasco = isPasco && (is51a || is17)
+  const ugels = useMemo(
+    () =>
+      excludeDrePasco
+        ? rawUgels
+            .filter((u) => !u.id.includes('dre') && !u.name.toUpperCase().includes('DRE'))
+            .map((u, idx) => ({ ...u, number: idx + 1 }))
+        : rawUgels,
+    [rawUgels, excludeDrePasco],
+  )
 
   const activeDirectionCodes = isPasco ? PASCO_DIRECTION_CODES : JUNIN_DIRECTION_CODES
 
@@ -1037,19 +1122,22 @@ export function TerritoryReporterV2Tab({
     }
   }
 
-  // Sincronización inicial y reactiva desde Supabase (Exclusiva para Junín Hito 1.6)
+  // Sincronización inicial y reactiva desde Supabase para cualquier Hito/Numeral y Región
   useEffect(() => {
     let isMounted = true
     territoryMonitoringService
-      .fetchJuninUgels()
+      .fetchUgelsByMilestoneAndRegion(activeMilestoneCode, activeRegionName)
       .then((remoteUgels) => {
         if (isMounted && remoteUgels.length > 0) {
-          setJuninUgels16(remoteUgels)
-          try {
-            localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(remoteUgels))
-          } catch {
-            // ignore
-          }
+          setUgels((prev) => {
+            const byId = new Map<string, UgelMonitoringV2Row>()
+            for (const r of remoteUgels) {
+              const baseId = r.id.replace(/_h[a-z0-9]+$/i, '')
+              byId.set(r.id, { ...r, id: baseId })
+              byId.set(baseId, { ...r, id: baseId })
+            }
+            return prev.map((canon) => byId.get(canon.id) || canon)
+          })
         }
       })
       .catch((err) => {
@@ -1058,7 +1146,7 @@ export function TerritoryReporterV2Tab({
     return () => {
       isMounted = false
     }
-  }, [])
+  }, [activeMilestoneCode, activeRegionName])
 
   // Persistencia reactiva local para cada dataset por separado
   useEffect(() => {
@@ -1114,6 +1202,7 @@ export function TerritoryReporterV2Tab({
   const [filterStatus, setFilterStatus] = useState<'Todos' | 'Completado' | 'En proceso' | 'Pendiente'>('Todos')
 
   const [inspectedUgel, setInspectedUgel] = useState<UgelMonitoringV2Row | null>(null)
+  const [reportModalOpen, setReportModalOpen] = useState(false)
   const [newTaskTitle, setNewTaskTitle] = useState('')
 
   // Estado para el modal de fecha y hora de entrega en Drive
@@ -1193,7 +1282,7 @@ export function TerritoryReporterV2Tab({
     let p2Pending = 0
 
     for (const u of ugels) {
-      const gen = computeUgelGeneralStatusV2(u, is51a)
+      const gen = computeUgelGeneralStatusV2(u, is51a, is171)
       if (gen === 'completado') completed++
       else if (gen === 'en_proceso') inProgress++
       else pending++
@@ -1211,7 +1300,7 @@ export function TerritoryReporterV2Tab({
         if (isP1Done) p1Completed++
         else p1Pending++
 
-        const dirStatus = computeUgelDirectionStatus(u).status
+        const dirStatus = is171 ? u.driveStatus : computeUgelDirectionStatus(u).status
         if (dirStatus === 'completado') driveCompleted++
         else if (dirStatus === 'en_proceso') driveInProgress++
         else drivePending++
@@ -1307,34 +1396,43 @@ export function TerritoryReporterV2Tab({
     })
   }, [ugels, searchQuery, filterStatus, filterDirection, selectedUgelFilter, selectedGestorFilter, is51a])
 
-  // Alternador binario en Fase 1 y Fase 2 (2 opciones: o cumplen o no)
+  // Ciclador de 3 estados en Fase 1 y Fase 2: Pendiente (0) -> En proceso (1) -> Completado (total)
   const handleCycleUgelFiles = (ugelId: string, phase: 1 | 2) => {
     setUgels((prev) =>
       prev.map((u) => {
         if (u.id !== ugelId) return u
         let updated: UgelMonitoringV2Row
         if (phase === 1) {
-          const isDone = u.phase1Files >= (is51a ? 1 : u.phase1Total)
-          const nextFiles = isDone ? 0 : (is51a ? 1 : u.phase1Total)
+          const total = Math.max(2, u.phase1Total || 2)
+          const nextFiles = u.phase1Files === 0 ? 1 : u.phase1Files < total ? total : 0
           updated = {
             ...u,
             phase1Files: nextFiles,
-            phase1Total: is51a ? 1 : u.phase1Total,
-            phase1Date: nextFiles > 0 ? (is51a ? 'Oficio emitido y en Drive' : 'Actualizado hoy') : (is51a ? 'Pendiente de emisión' : 'Sin carga'),
+            phase1Total: total,
+            phase1Date:
+              nextFiles >= total
+                ? (is51a ? 'Oficio emitido y en Drive' : 'Actualizado hoy')
+                : nextFiles > 0
+                ? 'En proceso'
+                : (is51a ? 'Pendiente de emisión' : 'Sin carga'),
           }
         } else {
-          const isDone = u.phase2Files >= u.phase2Total
-          const nextFiles = isDone ? 0 : u.phase2Total
+          const total = Math.max(2, u.phase2Total || 2)
+          const nextFiles = u.phase2Files === 0 ? 1 : u.phase2Files < total ? total : 0
           updated = {
             ...u,
             phase2Files: nextFiles,
-            phase2Date: nextFiles > 0 ? 'Actualizado hoy' : 'En plazo técnico',
+            phase2Total: total,
+            phase2Date:
+              nextFiles >= total
+                ? 'Actualizado hoy'
+                : nextFiles > 0
+                ? 'En proceso'
+                : 'Sin evidencia',
           }
         }
-        // Persistir a Supabase solo para Junín en Hito 1.6
-        if (!isPasco && !is17 && !is51a) {
-          territoryMonitoringService.updateUgel(updated).catch(console.error)
-        }
+        // Persistir en Supabase para el numeral y región activos
+        territoryMonitoringService.upsertUgel(updated, activeMilestoneCode, activeRegionName).catch(console.error)
         return updated
       }),
     )
@@ -1345,13 +1443,12 @@ export function TerritoryReporterV2Tab({
     setUgels((prev) =>
       prev.map((u) => {
         if (u.id !== ugelId) return u
-        const nextStatus: TerritoryStatus = is51a
-          ? (u.driveStatus === 'completado' ? 'pendiente' : 'completado')
-          : (u.driveStatus === 'completado'
-            ? 'pendiente'
-            : u.driveStatus === 'pendiente'
-              ? 'en_proceso'
-              : 'completado')
+        const nextStatus: TerritoryStatus =
+          u.driveStatus === 'pendiente'
+            ? 'en_proceso'
+            : u.driveStatus === 'en_proceso'
+            ? 'completado'
+            : 'pendiente'
 
         const updated: UgelMonitoringV2Row = {
           ...u,
@@ -1362,10 +1459,8 @@ export function TerritoryReporterV2Tab({
               ? (is51a ? 'Difusión acreditada en Drive' : 'Evidencia cargada')
               : (is51a ? 'Sin evidencia de difusión' : nextStatus === 'en_proceso' ? 'En proceso' : 'Sin evidencia'),
         }
-        // Persistir a Supabase solo para Junín en Hito 1.6
-        if (!isPasco && !is17 && !is51a) {
-          territoryMonitoringService.updateUgel(updated).catch(console.error)
-        }
+        // Persistir en Supabase para el numeral y región activos
+        territoryMonitoringService.upsertUgel(updated, activeMilestoneCode, activeRegionName).catch(console.error)
         return updated
       }),
     )
@@ -1395,10 +1490,8 @@ export function TerritoryReporterV2Tab({
           driveStatus: nextDriveStatus,
           driveFiles: nextDriveStatus === 'completado' ? 1 : 0,
         }
-        // Persistir a Supabase solo para Junín en Hito 1.6
-        if (!isPasco && !is17 && !is51a) {
-          territoryMonitoringService.updateUgel(updated).catch(console.error)
-        }
+        // Persistir en Supabase para el numeral y región activos
+        territoryMonitoringService.upsertUgel(updated, activeMilestoneCode, activeRegionName).catch(console.error)
         return updated
       }),
     )
@@ -1418,10 +1511,8 @@ export function TerritoryReporterV2Tab({
           driveStatus: st,
           driveFiles: st === 'completado' ? 1 : 0,
         }
-        // Persistir a Supabase solo para Junín en Hito 1.6
-        if (!isPasco && !is17 && !is51a) {
-          territoryMonitoringService.updateUgel(updated).catch(console.error)
-        }
+        // Persistir en Supabase para el numeral y región activos
+        territoryMonitoringService.upsertUgel(updated, activeMilestoneCode, activeRegionName).catch(console.error)
         return updated
       }),
     )
@@ -1454,31 +1545,43 @@ export function TerritoryReporterV2Tab({
                 OPERACIONES TERRITORIALES REGIONALES
               </span>
             </div>
-            <h2 className="text-2xl font-black text-slate-900 tracking-tight mt-1">
+            <h2 className="text-[17px] font-bold text-slate-900 tracking-tight mt-0.5">
               Reporte regional de cumplimiento
             </h2>
-            <p className="text-[13px] font-semibold text-slate-600 mt-0.5">
-              DRE {isPasco ? 'Pasco' : 'Junín'} – {is51a ? 'Solicitud de Personal de Apoyo a COGECO en II.EE. (Hito 5.1a - Oficio Múltiple)' : is17 ? 'Acondicionamiento de Almacenes y Contratos de Transporte (Actividad 1.7)' : 'Elaboración del CDL en MC SIGA (Actividad 1.6)'}
+            <p className="text-[12.5px] font-medium text-slate-500 mt-0.5">
+              DRE {isPasco ? 'Pasco' : 'Junín'} – {reportTitle ? `${reportTitle} (Numeral ${initialHito})` : (is51a ? 'Solicitud de Personal de Apoyo a COGECO en II.EE. (Hito 5.1a - Oficio Múltiple)' : is17 ? 'Acondicionamiento de Almacenes y Contratos de Transporte (Actividad 1.7)' : 'Elaboración del CDL en MC SIGA (Actividad 1.6)')}
             </p>
           </div>
 
-          <div className="text-right text-[11px] text-slate-400 font-medium">
-            <span>Última actualización: </span>
-            <strong className="text-slate-700 font-bold">{is51a ? '30 oct. 2026' : is17 ? '15 nov. 2026' : '22 oct. 2026'}</strong>
+          <div className="flex items-center gap-3">
+            <div className="text-right text-[11px] text-slate-400 font-medium">
+              <span>Última actualización: </span>
+              <strong className="text-slate-700 font-bold">{is51a ? '30 oct. 2026' : is17 ? '15 nov. 2026' : '22 oct. 2026'}</strong>
+            </div>
+            {!onRegisterPrintAction && (
+              <button
+                type="button"
+                onClick={() => setReportModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] px-3 py-1.5 text-[12px] font-bold text-white shadow-xs transition-colors cursor-pointer"
+              >
+                <Printer size={14} />
+                <span>Emitir Reporte (PDF / PNG)</span>
+              </button>
+            )}
           </div>
         </div>
 
         {/* Hito Banner sutil */}
         <div className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-100/70 border border-slate-200/80 px-3 py-2 text-[12px]">
           <span className="inline-flex items-center rounded-md bg-slate-900 px-2 py-0.5 text-[11px] font-black text-white">
-            {is51a ? 'HITO 5.1a' : is17 ? 'HITO 1.7' : 'HITO 1.6'}
+            {reportTitle ? `HITO ${initialHito}` : (is51a ? 'HITO 5.1a' : is17 ? 'HITO 1.7' : 'HITO 1.6')}
           </span>
           <span className="font-bold text-slate-800">
-            {is51a
+            {reportTitle || (is51a
               ? 'Envío de oficio de UGEL solicitando listado de personal de apoyo a COGECO en II.EE. (Periodo Vacacional)'
               : is17
                 ? 'Acondicionamiento de Almacenes y Contratos de Transporte'
-                : 'Elaboración del Cuadro de Distribución Local en el MC SIGA'}
+                : 'Elaboración del Cuadro de Distribución Local en el MC SIGA')}
           </span>
           <span className="hidden sm:inline text-slate-300">|</span>
           <span className="text-slate-600 font-medium text-[11.5px]">
@@ -1507,18 +1610,18 @@ export function TerritoryReporterV2Tab({
           ════════════════════════════════════════════════════════════════════════ */}
       <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
         <div className="overflow-x-auto rounded-xl border border-slate-200 [scrollbar-width:thin]">
-          <table className={`w-full ${ugels.length <= 6 ? 'min-w-[780px]' : 'min-w-[1360px]'} border-collapse text-center table-fixed`}>
+          <table className={`trv2-matrix-table w-full ${ugels.length <= 6 ? 'min-w-[780px]' : 'min-w-[1360px]'} border-collapse text-center table-fixed`}>
             <thead>
               <tr className="border-b border-slate-200 text-xs">
-                <th className={`bg-[#142d54] text-white font-black text-[15px] py-4 px-4 text-left ${ugels.length <= 6 ? 'w-80 min-w-[320px] max-w-[340px]' : 'w-56 min-w-[210px] max-w-[230px]'}`}>
-                  Etapa
+                <th className={`bg-[#142d54] text-white font-bold text-[13.5px] py-3 px-3 text-left ${ugels.length <= 6 ? 'w-80 min-w-[280px] max-w-[320px]' : 'w-56 min-w-[210px] max-w-[230px]'}`}>
+                  {(is171 || is51a) ? 'Criterio' : 'Etapa'}
                 </th>
                 {ugels.map((u) => {
                   const shortName = formatUgelDisplayName(u.name)
                   return (
                     <th
                       key={u.id}
-                      className={`bg-[#f0f4f9] text-slate-900 font-black text-[15px] py-3.5 px-2 border-l border-white text-center ${ugels.length <= 6 ? 'w-52 min-w-[170px]' : 'w-[92px] min-w-[92px] max-w-[92px]'} truncate tracking-tight`}
+                      className={`bg-[#f0f4f9] text-slate-900 font-bold text-[13px] py-3 px-2 border-l border-white text-center ${ugels.length <= 6 ? 'w-52 min-w-[160px]' : 'w-[92px] min-w-[92px] max-w-[92px]'} truncate`}
                       title={u.name}
                     >
                       {shortName}
@@ -1534,31 +1637,36 @@ export function TerritoryReporterV2Tab({
                   <tr className="hover:bg-slate-50/70 transition-colors">
                     <td className={`bg-[#f8fafc] px-3.5 py-4 text-left border-r border-slate-100 ${ugels.length <= 6 ? 'w-80 min-w-[280px] max-w-[320px]' : 'w-56 min-w-[210px] max-w-[230px]'}`}>
                       <div className="flex items-center gap-3">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-black text-[14px] shadow-2xs">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[12px]">
                           1
                         </span>
                         <div className="min-w-0">
-                          <span className="block text-[15.5px] font-black text-slate-900 leading-snug whitespace-nowrap">Oficio Múltiple</span>
-                          <span className="block text-[12.5px] font-bold text-slate-600 leading-snug whitespace-nowrap mt-0.5">
-                            A directores de II.EE.
+                          <span className="block text-[14px] font-bold text-slate-900 leading-snug whitespace-nowrap">{stageMeta.e1Title}</span>
+                          <span className="block text-[11.5px] font-normal text-slate-500 leading-snug whitespace-nowrap mt-0.5">
+                            {stageMeta.e1Sub}
                           </span>
                         </div>
                       </div>
                     </td>
                     {ugels.map((u) => {
-                      const hasOficio = u.phase1Files >= 1
+                      const st1: TerritoryStatus =
+                        u.phase1Files >= (u.phase1Total || 1) && u.phase1Files > 0
+                          ? 'completado'
+                          : u.phase1Files > 0
+                          ? 'en_proceso'
+                          : 'pendiente'
                       return (
                         <td key={`om-${u.id}`} className={`py-3.5 px-1 text-center border-l border-slate-100 ${ugels.length <= 6 ? 'w-52 min-w-[170px]' : 'w-[92px] min-w-[92px] max-w-[92px]'}`}>
                           <button
                             type="button"
                             onClick={() => handleCycleUgelFiles(u.id, 1)}
                             className="mx-auto flex items-center justify-center p-1 rounded-2xl hover:bg-slate-100/90 transition-all cursor-pointer group"
-                            title={`Oficio Múltiple: ${u.name} · ${hasOficio ? 'Oficio emitido y subido (SÍ)' : 'Pendiente de emisión (NO)'} (Clic para alternar)`}
+                            title={`${stageMeta.e1Title}: ${u.name} · ${st1 === 'completado' ? 'Completado' : st1 === 'en_proceso' ? 'En proceso' : 'Pendiente'} (Clic para cambiar)`}
                           >
-                            <span className={`grid h-9 w-9 place-items-center rounded-full transition-transform group-hover:scale-105 shadow-2xs ${
-                              hasOficio ? 'bg-emerald-50 text-emerald-600 border border-emerald-300' : 'bg-rose-50 text-rose-600 border border-rose-300'
+                            <span className={`grid h-9 w-9 place-items-center rounded-full transition-transform group-hover:scale-105 shadow-xs ${
+                              st1 === 'completado' ? 'bg-emerald-600 text-white' : st1 === 'en_proceso' ? 'bg-amber-500 text-white' : 'bg-rose-500 text-white'
                             }`}>
-                              {hasOficio ? <Check size={18} strokeWidth={2.6} /> : <X size={18} strokeWidth={2.6} />}
+                              {st1 === 'completado' ? <Check size={18} strokeWidth={2.6} /> : st1 === 'en_proceso' ? <Clock size={17} strokeWidth={2.4} /> : <X size={18} strokeWidth={2.6} />}
                             </span>
                           </button>
                         </td>
@@ -1570,31 +1678,31 @@ export function TerritoryReporterV2Tab({
                   <tr className="hover:bg-slate-50/70 transition-colors">
                     <td className={`bg-[#f8fafc] px-3.5 py-4 text-left border-r border-slate-100 ${ugels.length <= 6 ? 'w-80 min-w-[280px] max-w-[320px]' : 'w-56 min-w-[210px] max-w-[230px]'}`}>
                       <div className="flex items-center gap-3">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-black text-[14px] shadow-2xs">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[12px]">
                           2
                         </span>
                         <div className="min-w-0">
-                          <span className="block text-[15.5px] font-black text-slate-900 leading-snug whitespace-nowrap">Sustento Difusión</span>
-                          <span className="block text-[12.5px] font-bold text-slate-600 leading-snug whitespace-nowrap mt-0.5">
-                            Redes / WhatsApp / Web
+                          <span className="block text-[14px] font-bold text-slate-900 leading-snug whitespace-nowrap">{stageMeta.e2Title}</span>
+                          <span className="block text-[11.5px] font-normal text-slate-500 leading-snug whitespace-nowrap mt-0.5">
+                            {stageMeta.e2Sub}
                           </span>
                         </div>
                       </div>
                     </td>
                     {ugels.map((u) => {
-                      const hasDifusion = u.driveStatus === 'completado'
+                      const st2 = u.driveStatus
                       return (
                         <td key={`dif-${u.id}`} className={`py-3.5 px-1 text-center border-l border-slate-100 ${ugels.length <= 6 ? 'w-52 min-w-[170px]' : 'w-[92px] min-w-[92px] max-w-[92px]'}`}>
                           <button
                             type="button"
                             onClick={() => handleCycleDriveStatus(u.id)}
                             className="mx-auto flex items-center justify-center p-1 rounded-2xl hover:bg-slate-100/90 transition-all cursor-pointer group"
-                            title={`Sustento Difusión: ${u.name} · ${hasDifusion ? 'Difusión acreditada en Drive (SÍ)' : 'Sin evidencia en Drive (NO)'} (Clic para alternar)`}
+                            title={`${stageMeta.e2Title}: ${u.name} · ${st2 === 'completado' ? 'Completado' : st2 === 'en_proceso' ? 'En proceso' : 'Pendiente'} (Clic para cambiar)`}
                           >
-                            <span className={`grid h-9 w-9 place-items-center rounded-full transition-transform group-hover:scale-105 shadow-2xs ${
-                              hasDifusion ? 'bg-emerald-50 text-emerald-600 border border-emerald-300' : 'bg-rose-50 text-rose-600 border border-rose-300'
+                            <span className={`grid h-9 w-9 place-items-center rounded-full transition-transform group-hover:scale-105 shadow-xs ${
+                              st2 === 'completado' ? 'bg-emerald-600 text-white' : st2 === 'en_proceso' ? 'bg-amber-500 text-white' : 'bg-rose-500 text-white'
                             }`}>
-                              {hasDifusion ? <Check size={18} strokeWidth={2.6} /> : <X size={18} strokeWidth={2.6} />}
+                              {st2 === 'completado' ? <Check size={18} strokeWidth={2.6} /> : st2 === 'en_proceso' ? <Clock size={17} strokeWidth={2.4} /> : <X size={18} strokeWidth={2.6} />}
                             </span>
                           </button>
                         </td>
@@ -1608,29 +1716,34 @@ export function TerritoryReporterV2Tab({
                   <tr className="hover:bg-slate-50/70 transition-colors">
                     <td className={`bg-[#f8fafc] px-3.5 py-4 text-left border-r border-slate-100 ${ugels.length <= 6 ? 'w-80 min-w-[280px] max-w-[320px]' : 'w-56 min-w-[210px] max-w-[230px]'}`}>
                       <div className="flex items-center gap-3">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-black text-[14px] shadow-2xs">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[12px]">
                           1
                         </span>
                         <div className="min-w-0">
-                          <span className="block text-[16px] font-black text-slate-900 leading-tight">Fase 1</span>
-                          <span className="block text-[12.5px] font-bold text-slate-600 leading-tight mt-0.5 truncate">Registro MC SIGA</span>
+                          <span className="block text-[14px] font-bold text-slate-900 leading-tight">{stageMeta.e1Title}</span>
+                          <span className="block text-[11.5px] font-normal text-slate-500 leading-tight mt-0.5 truncate">{stageMeta.e1Sub}</span>
                         </div>
                       </div>
                     </td>
                     {ugels.map((u) => {
-                      const isDone = u.phase1Files >= u.phase1Total
+                      const st1: TerritoryStatus =
+                        u.phase1Files >= (u.phase1Total || 1) && u.phase1Files > 0
+                          ? 'completado'
+                          : u.phase1Files > 0
+                          ? 'en_proceso'
+                          : 'pendiente'
                       return (
                         <td key={`f1-${u.id}`} className={`py-3.5 px-1 text-center border-l border-slate-100 ${ugels.length <= 6 ? 'w-52 min-w-[170px]' : 'w-[92px] min-w-[92px] max-w-[92px]'}`}>
                           <button
                             type="button"
                             onClick={() => handleCycleUgelFiles(u.id, 1)}
                             className="mx-auto flex items-center justify-center p-1 rounded-2xl hover:bg-slate-100/90 transition-all cursor-pointer group"
-                            title={`Fase 1: ${u.name} · ${isDone ? 'Carga inicial completada' : 'Pendiente de carga'} (Clic para alternar)`}
+                            title={`${stageMeta.e1Title}: ${u.name} · ${st1 === 'completado' ? 'Completado' : st1 === 'en_proceso' ? 'En proceso' : 'Pendiente'} (Clic para cambiar)`}
                           >
-                            <span className={`grid h-9 w-9 place-items-center rounded-full transition-transform group-hover:scale-105 shadow-2xs ${
-                              isDone ? 'bg-emerald-50 text-emerald-600 border border-emerald-300' : 'bg-rose-50 text-rose-600 border border-rose-300'
+                            <span className={`grid h-9 w-9 place-items-center rounded-full transition-transform group-hover:scale-105 shadow-xs ${
+                              st1 === 'completado' ? 'bg-emerald-600 text-white' : st1 === 'en_proceso' ? 'bg-amber-500 text-white' : 'bg-rose-500 text-white'
                             }`}>
-                              {isDone ? <Check size={18} strokeWidth={2.6} /> : <X size={18} strokeWidth={2.6} />}
+                              {st1 === 'completado' ? <Check size={18} strokeWidth={2.6} /> : st1 === 'en_proceso' ? <Clock size={17} strokeWidth={2.4} /> : <X size={18} strokeWidth={2.6} />}
                             </span>
                           </button>
                         </td>
@@ -1642,16 +1755,36 @@ export function TerritoryReporterV2Tab({
                   <tr className="hover:bg-slate-50/70 transition-colors">
                     <td className={`bg-[#f8fafc] px-3.5 py-4 text-left border-r border-slate-100 ${ugels.length <= 6 ? 'w-80 min-w-[280px] max-w-[320px]' : 'w-56 min-w-[210px] max-w-[230px]'}`}>
                       <div className="flex items-center gap-3">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-black text-[14px] shadow-2xs">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[12px]">
                           2
                         </span>
                         <div className="min-w-0">
-                          <span className="block text-[16px] font-black text-slate-900 leading-tight">Drive</span>
-                          <span className="block text-[12.5px] font-bold text-slate-600 leading-tight mt-0.5 truncate">Evidencia declarativa</span>
+                          <span className="block text-[14px] font-bold text-slate-900 leading-tight">{stageMeta.e2Title}</span>
+                          <span className="block text-[11.5px] font-normal text-slate-500 leading-tight mt-0.5 truncate">{stageMeta.e2Sub}</span>
                         </div>
                       </div>
                     </td>
                     {ugels.map((u) => {
+                      if (is171) {
+                        const st = u.driveStatus
+                        const ratioText = st === 'completado' ? 'Completado' : st === 'en_proceso' ? 'En proceso' : 'Pendiente'
+                        return (
+                          <td key={`dr-${u.id}`} className={`py-3.5 px-1 text-center border-l border-slate-100 ${ugels.length <= 6 ? 'w-52 min-w-[170px]' : 'w-[92px] min-w-[92px] max-w-[92px]'}`}>
+                            <button
+                              type="button"
+                              onClick={() => handleCycleDriveStatus(u.id)}
+                              className="mx-auto flex items-center justify-center p-1 rounded-2xl hover:bg-slate-100/90 transition-all cursor-pointer group"
+                              title={`${stageMeta.e2Title}: ${u.name} · ${ratioText} (Clic para cambiar)`}
+                            >
+                              <span className={`grid h-9 w-9 place-items-center rounded-full transition-transform group-hover:scale-105 shadow-xs ${
+                                st === 'completado' ? 'bg-emerald-600 text-white' : st === 'en_proceso' ? 'bg-amber-500 text-white' : 'bg-rose-500 text-white'
+                              }`}>
+                                {st === 'completado' ? <Check size={18} strokeWidth={2.6} /> : st === 'en_proceso' ? <Clock size={17} strokeWidth={2.4} /> : <X size={18} strokeWidth={2.6} />}
+                              </span>
+                            </button>
+                          </td>
+                        )
+                      }
                       const dirInfo = computeUgelDirectionStatus(u)
                       const st = dirInfo.status
                       const ratioText = st === 'completado' ? 'Completado' : st === 'en_proceso' ? 'En proceso' : 'Pendiente'
@@ -1661,8 +1794,8 @@ export function TerritoryReporterV2Tab({
                             className="mx-auto flex items-center justify-center p-1"
                             title={`Drive: ${u.name} · ${ratioText} (${dirInfo.pct}% de direcciones)`}
                           >
-                            <span className={`grid h-9 w-9 place-items-center rounded-full shadow-2xs ${
-                              st === 'completado' ? 'bg-emerald-50 text-emerald-600 border border-emerald-300' : st === 'en_proceso' ? 'bg-amber-50 text-amber-600 border border-amber-300' : 'bg-rose-50 text-rose-600 border border-rose-300'
+                            <span className={`grid h-9 w-9 place-items-center rounded-full shadow-xs ${
+                              st === 'completado' ? 'bg-emerald-600 text-white' : st === 'en_proceso' ? 'bg-amber-500 text-white' : 'bg-rose-500 text-white'
                             }`}>
                               {st === 'completado' ? <Check size={18} strokeWidth={2.6} /> : st === 'en_proceso' ? <Clock size={17} strokeWidth={2.4} /> : <X size={18} strokeWidth={2.6} />}
                             </span>
@@ -1676,29 +1809,34 @@ export function TerritoryReporterV2Tab({
                   <tr className="hover:bg-slate-50/70 transition-colors">
                     <td className={`bg-[#f8fafc] px-3.5 py-4 text-left border-r border-slate-100 ${ugels.length <= 6 ? 'w-80 min-w-[280px] max-w-[320px]' : 'w-56 min-w-[210px] max-w-[230px]'}`}>
                       <div className="flex items-center gap-3">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 border border-blue-200 font-black text-[14px] shadow-2xs">
+                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[12px]">
                           3
                         </span>
                         <div className="min-w-0">
-                          <span className="block text-[16px] font-black text-slate-900 leading-tight">Fase 2</span>
-                          <span className="block text-[12.5px] font-bold text-slate-600 leading-tight mt-0.5 truncate">RAR oficial</span>
+                          <span className="block text-[14px] font-bold text-slate-900 leading-tight">{stageMeta.e3Title}</span>
+                          <span className="block text-[11.5px] font-normal text-slate-500 leading-tight mt-0.5 truncate">{stageMeta.e3Sub}</span>
                         </div>
                       </div>
                     </td>
                     {ugels.map((u) => {
-                      const isDone = u.phase2Files >= u.phase2Total
+                      const st3: TerritoryStatus =
+                        u.phase2Files >= (u.phase2Total || 1) && u.phase2Files > 0
+                          ? 'completado'
+                          : u.phase2Files > 0
+                          ? 'en_proceso'
+                          : 'pendiente'
                       return (
                         <td key={`f2-${u.id}`} className={`py-3.5 px-1 text-center border-l border-slate-100 ${ugels.length <= 6 ? 'w-52 min-w-[170px]' : 'w-[92px] min-w-[92px] max-w-[92px]'}`}>
                           <button
                             type="button"
                             onClick={() => handleCycleUgelFiles(u.id, 2)}
                             className="mx-auto flex items-center justify-center p-1 rounded-2xl hover:bg-slate-100/90 transition-all cursor-pointer group"
-                            title={`Fase 2 RAR: ${u.name} · ${isDone ? 'Culminado' : 'En plazo técnico'} (Clic para cambiar)`}
+                            title={`${stageMeta.e3Title}: ${u.name} · ${st3 === 'completado' ? 'Completado' : st3 === 'en_proceso' ? 'En proceso' : 'Pendiente'} (Clic para cambiar)`}
                           >
-                            <span className={`grid h-9 w-9 place-items-center rounded-full transition-transform group-hover:scale-105 shadow-2xs ${
-                              isDone ? 'bg-emerald-50 text-emerald-600 border border-emerald-300' : 'bg-slate-100 text-slate-500 border border-slate-200'
+                            <span className={`grid h-9 w-9 place-items-center rounded-full transition-transform group-hover:scale-105 shadow-xs ${
+                              st3 === 'completado' ? 'bg-emerald-600 text-white' : st3 === 'en_proceso' ? 'bg-amber-500 text-white' : 'bg-rose-500 text-white'
                             }`}>
-                              {isDone ? <Check size={18} strokeWidth={2.6} /> : <Clock size={17} strokeWidth={2.4} />}
+                              {st3 === 'completado' ? <Check size={18} strokeWidth={2.6} /> : st3 === 'en_proceso' ? <Clock size={17} strokeWidth={2.4} /> : <X size={18} strokeWidth={2.6} />}
                             </span>
                           </button>
                         </td>
@@ -1717,69 +1855,69 @@ export function TerritoryReporterV2Tab({
           ════════════════════════════════════════════════════════════════════════ */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 print:gap-2">
         {/* TOTAL DE UGEL (Azul #0066ff) */}
-        <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4.5 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="grid h-12 w-12 place-items-center rounded-xl bg-blue-50" style={{ color: '#0066ff' }}>
-            <Building2 size={22} />
+        <div className="flex items-center gap-3 rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-2xs hover:shadow-xs transition-shadow">
+          <div className="grid h-9 w-9 place-items-center rounded-lg bg-blue-50" style={{ color: '#0066ff' }}>
+            <Building2 size={18} />
           </div>
           <div>
-            <span className="text-[11.5px] font-bold uppercase tracking-wider text-slate-500">TOTAL DE {isPasco ? 'UNIDADES' : 'UGEL'}</span>
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">TOTAL DE {isPasco ? 'UNIDADES' : 'UGEL'}</span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-slate-900 tabular-nums">{ugelStats.total}</span>
-              <span className="text-[13px] font-semibold text-slate-500">Región {isPasco ? 'Pasco' : 'Junín'}</span>
+              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">{ugelStats.total}</span>
+              <span className="text-[12px] font-medium text-slate-500">Región {isPasco ? 'Pasco' : 'Junín'}</span>
             </div>
           </div>
         </div>
 
         {/* UGEL QUE COMPLETAN LAS ETAPAS (Verde #10b981) */}
-        <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4.5 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="grid h-12 w-12 place-items-center rounded-full bg-emerald-50 text-emerald-600">
-            <span className="grid h-8 w-8 place-items-center rounded-full text-white" style={{ background: '#10b981' }}>
-              <Check size={16} strokeWidth={3} />
+        <div className="flex items-center gap-3 rounded-xl border border-emerald-200/90 bg-[#f4fbf7] p-3.5 shadow-2xs hover:shadow-xs transition-shadow">
+          <div className="grid h-9 w-9 place-items-center rounded-full bg-emerald-100 text-emerald-700">
+            <span className="grid h-6 w-6 place-items-center rounded-full text-white" style={{ background: '#10b981' }}>
+              <Check size={13} strokeWidth={3} />
             </span>
           </div>
           <div>
-            <span className="text-[11.5px] font-bold uppercase tracking-wider text-slate-700">
-              {is51a ? 'UGEL QUE COMPLETAN LAS 2 ETAPAS' : 'UGEL QUE COMPLETAN LAS 3 ETAPAS'}
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
+              {is51a ? 'UGEL QUE COMPLETAN LAS 2 ETAPAS' : is171 ? `${isPasco ? 'UNIDADES' : 'UGEL'} QUE COMPLETAN LOS 3 CRITERIOS` : 'UGEL QUE COMPLETAN LAS 3 ETAPAS'}
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-slate-900 tabular-nums">{ugelStats.completed}</span>
-              <span className="text-[13px] font-bold" style={{ color: '#10b981' }}>{ugelStats.completedPct}% del total</span>
+              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">{ugelStats.completed}</span>
+              <span className="text-[12px] font-semibold" style={{ color: '#10b981' }}>{ugelStats.completedPct}% del total</span>
             </div>
           </div>
         </div>
 
         {/* UGEL EN PROCESO (Ámbar #f59e0b) */}
-        <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4.5 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="grid h-12 w-12 place-items-center rounded-full bg-amber-50 text-amber-600">
-            <span className="grid h-8 w-8 place-items-center rounded-full text-white" style={{ background: '#f59e0b' }}>
-              <Clock size={16} strokeWidth={2.6} />
+        <div className="flex items-center gap-3 rounded-xl border border-amber-200/90 bg-[#fefbf3] p-3.5 shadow-2xs hover:shadow-xs transition-shadow">
+          <div className="grid h-9 w-9 place-items-center rounded-full bg-amber-100 text-amber-700">
+            <span className="grid h-6 w-6 place-items-center rounded-full text-white" style={{ background: '#f59e0b' }}>
+              <Clock size={13} strokeWidth={2.6} />
             </span>
           </div>
           <div>
-            <span className="text-[11.5px] font-bold uppercase tracking-wider text-slate-700">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">
               {is51a ? 'UGEL EN PROCESO (1 DE 2)' : 'UGEL EN PROCESO'}
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-slate-900 tabular-nums">{ugelStats.inProgress}</span>
-              <span className="text-[13px] font-bold" style={{ color: '#f59e0b' }}>{ugelStats.inProgressPct}% del total</span>
+              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">{ugelStats.inProgress}</span>
+              <span className="text-[12px] font-semibold" style={{ color: '#f59e0b' }}>{ugelStats.inProgressPct}% del total</span>
             </div>
           </div>
         </div>
 
         {/* UGEL PENDIENTES (Rojo #ef4444) */}
-        <div className="flex items-center gap-3.5 rounded-2xl border border-slate-200/90 bg-white p-4.5 shadow-2xs hover:shadow-xs transition-shadow">
-          <div className="grid h-12 w-12 place-items-center rounded-full bg-rose-50 text-rose-600">
-            <span className="grid h-8 w-8 place-items-center rounded-full text-white" style={{ background: '#ef4444' }}>
-              <X size={16} strokeWidth={3} />
+        <div className="flex items-center gap-3 rounded-xl border border-rose-200/90 bg-[#fef5f5] p-3.5 shadow-2xs hover:shadow-xs transition-shadow">
+          <div className="grid h-9 w-9 place-items-center rounded-full bg-rose-100 text-rose-700">
+            <span className="grid h-6 w-6 place-items-center rounded-full text-white" style={{ background: '#ef4444' }}>
+              <X size={13} strokeWidth={3} />
             </span>
           </div>
           <div>
-            <span className="text-[11.5px] font-bold uppercase tracking-wider text-slate-700">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-rose-800">
               {is51a ? 'UGEL PENDIENTES (0 DE 2)' : 'UGEL PENDIENTES'}
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-black text-slate-900 tabular-nums">{ugelStats.pending}</span>
-              <span className="text-[13px] font-bold" style={{ color: '#ef4444' }}>{ugelStats.pendingPct}% del total</span>
+              <span className="text-2xl font-extrabold text-slate-900 tabular-nums">{ugelStats.pending}</span>
+              <span className="text-[12px] font-semibold" style={{ color: '#ef4444' }}>{ugelStats.pendingPct}% del total</span>
             </div>
           </div>
         </div>
@@ -1791,17 +1929,23 @@ export function TerritoryReporterV2Tab({
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs min-h-[340px]">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
             <div>
-              <h3 className="text-[16px] font-black text-slate-900 tracking-tight leading-snug">
-                {is51a ? `Avance de 2 Criterios por ${isPasco ? 'Unidad' : 'UGEL'}` : `Avance de 3 Fases por ${isPasco ? 'Unidad' : 'UGEL'}`}
+              <h3 className="text-[15.5px] font-bold text-slate-900 tracking-tight leading-snug">
+                {is51a
+                  ? `Avance de 2 Criterios por ${isPasco ? 'Unidad' : 'UGEL'}`
+                  : is171
+                    ? `Avance de 3 Criterios por ${isPasco ? 'Unidad' : 'UGEL'}`
+                    : `Avance de 3 Fases por ${isPasco ? 'Unidad' : 'UGEL'}`}
               </h3>
-              <p className="text-[13px] font-semibold text-slate-500 mt-0.5 leading-normal">
+              <p className="text-[12px] font-normal text-slate-500 mt-0.5 leading-normal">
                 {is51a
                   ? `Distribución de las ${ugelStats.total} ${isPasco ? 'unidades' : 'UGEL'} en Oficio y Sustento Drive`
-                  : `Distribución de las ${ugelStats.total} ${isPasco ? 'unidades' : 'UGEL'} en Fase 1, Drive y Fase 2`}
+                  : is171
+                    ? `Distribución de las ${ugelStats.total} ${isPasco ? 'unidades' : 'UGEL'} en Oficio, Difusión y Capacitación`
+                    : `Distribución de las ${ugelStats.total} ${isPasco ? 'unidades' : 'UGEL'} en Fase 1, Drive y Fase 2`}
               </p>
             </div>
-            <span className="rounded-md bg-blue-100 px-2.5 py-1 text-[11px] font-black text-blue-700 shrink-0">
-              {is51a ? '2 Criterios Hito 5.1a' : '3 Fases de Control'}
+            <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold text-slate-600 shrink-0">
+              {is51a ? '2 Criterios Hito 5.1a' : is171 ? '3 Criterios Hito 1.7.1' : '3 Fases de Control'}
             </span>
           </div>
 
@@ -1823,6 +1967,30 @@ export function TerritoryReporterV2Tab({
                     pend: ugelStats.drivePending,
                   },
                 ]
+              : is171
+                ? [
+                    {
+                      label: 'Oficio M.',
+                      sublabel: 'Carpeta Drive',
+                      ok: ugelStats.p1Completed,
+                      prog: ugelStats.p1InProgress,
+                      pend: ugelStats.p1Pending,
+                    },
+                    {
+                      label: 'Difusión',
+                      sublabel: 'Evidencias Drive',
+                      ok: ugelStats.driveCompleted,
+                      prog: ugelStats.driveInProgress,
+                      pend: ugelStats.drivePending,
+                    },
+                    {
+                      label: 'Capacitación',
+                      sublabel: 'Excel en Drive',
+                      ok: ugelStats.p2Completed,
+                      prog: ugelStats.p2InProgress,
+                      pend: ugelStats.p2Pending,
+                    },
+                  ]
               : [
                   {
                     label: 'Fase 1',
@@ -1849,10 +2017,10 @@ export function TerritoryReporterV2Tab({
             ).map((f) => (
               <div key={f.label} className="flex items-center gap-3">
                 <div className="w-20 shrink-0 text-left">
-                  <span className="block text-[13.5px] font-black text-slate-900 leading-none">
+                  <span className="block text-[12.5px] font-bold text-slate-800 leading-none">
                     {f.label}
                   </span>
-                  <span className="block text-[11.5px] font-semibold text-slate-500 leading-tight mt-1">
+                  <span className="block text-[11px] font-normal text-slate-500 leading-tight mt-1">
                     {f.sublabel}
                   </span>
                 </div>
@@ -1868,7 +2036,7 @@ export function TerritoryReporterV2Tab({
                 </div>
 
                 <div className="w-20 text-right whitespace-nowrap">
-                  <span className="text-[12.5px] font-black text-slate-800 tabular-nums">
+                  <span className="text-[12.5px] font-bold text-slate-800 tabular-nums">
                     {f.ok} de {ugelStats.total}
                   </span>
                   <span className="block text-[10.5px] font-bold text-emerald-600 tabular-nums leading-none mt-0.5">
@@ -1879,7 +2047,7 @@ export function TerritoryReporterV2Tab({
             ))}
           </div>
 
-          <div className="flex items-center gap-4 border-t border-slate-100 pt-3 text-[12px] font-bold text-slate-500">
+          <div className="flex items-center gap-4 border-t border-slate-100 pt-2.5 text-[11.5px] font-semibold text-slate-500">
             <div className="flex items-center gap-1.5">
               <span className="h-2.5 w-2.5 rounded-full" style={{ background: '#10b981' }} />
               <span>Avance de Cumplimiento</span>
@@ -1891,15 +2059,15 @@ export function TerritoryReporterV2Tab({
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs min-h-[340px]">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
             <div>
-              <h3 className="text-[16px] font-black text-slate-900 tracking-tight leading-snug">
-                {is51a ? 'Consolidado Global Hito 5.1a' : 'Consolidado Global de 3 Fases'}
+              <h3 className="text-[15.5px] font-bold text-slate-900 tracking-tight leading-snug">
+                {is51a ? 'Consolidado Global Hito 5.1a' : is171 ? 'Consolidado Global Hito 1.7.1' : 'Consolidado Global de 3 Fases'}
               </h3>
-              <p className="text-[13px] font-semibold text-slate-500 mt-0.5 leading-normal">
+              <p className="text-[12px] font-normal text-slate-500 mt-0.5 leading-normal">
                 Cumplimiento regional integrado de las {ugelStats.total} {isPasco ? 'unidades' : 'UGEL'}
               </p>
             </div>
             <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold text-slate-600 shrink-0">
-              {is51a ? 'Hito 5.1a' : 'Total 3 Fases'}
+              {is51a ? 'Hito 5.1a' : is171 ? 'Total 3 Criterios' : 'Total 3 Fases'}
             </span>
           </div>
 
@@ -1948,26 +2116,26 @@ export function TerritoryReporterV2Tab({
               </div>
             </div>
 
-            <div className="space-y-2.5 text-xs">
+            <div className="space-y-2.5 text-[12.5px]">
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: '#10b981' }} />
                 <span className="font-bold text-slate-800 text-[12.5px]">Completado ({ugelStats.completed})</span>
-                <span className="text-slate-500 font-bold">— {ugelStats.completedPct}%</span>
+                <span className="text-slate-500 font-semibold text-[12.5px]">— {ugelStats.completedPct}%</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: '#f59e0b' }} />
                 <span className="font-bold text-slate-800 text-[12.5px]">En proceso ({ugelStats.inProgress})</span>
-                <span className="text-slate-500 font-bold">— {ugelStats.inProgressPct}%</span>
+                <span className="text-slate-500 font-semibold text-[12.5px]">— {ugelStats.inProgressPct}%</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: '#ef4444' }} />
                 <span className="font-bold text-slate-800 text-[12.5px]">Pendiente ({ugelStats.pending})</span>
-                <span className="text-slate-500 font-bold">— {ugelStats.pendingPct}%</span>
+                <span className="text-slate-500 font-semibold text-[12.5px]">— {ugelStats.pendingPct}%</span>
               </div>
             </div>
           </div>
 
-          <div className="text-center border-t border-slate-100 pt-2.5 text-[11.5px] font-semibold text-slate-400">
+          <div className="text-left border-t border-slate-100 pt-2.5 text-[11.5px] font-semibold text-slate-500">
             Resumen porcentual de cumplimiento
           </div>
         </div>
@@ -1976,17 +2144,19 @@ export function TerritoryReporterV2Tab({
         <div className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs min-h-[340px]">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
             <div>
-              <h3 className="text-[16px] font-black text-slate-900 tracking-tight leading-snug">
-                {is51a ? 'Brecha y Diagnóstico Operativo' : 'Avance por Direcciones en 3 Fases'}
+              <h3 className="text-[15.5px] font-bold text-slate-900 tracking-tight leading-snug">
+                {(is51a || is171) ? 'Brecha y Diagnóstico Operativo' : 'Avance por Direcciones en 3 Fases'}
               </h3>
-              <p className="text-[13px] font-semibold text-slate-500 mt-0.5 leading-normal">
+              <p className="text-[12px] font-normal text-slate-500 mt-0.5 leading-normal">
                 {is51a
                   ? 'Estado combinado de los 2 criterios exigidos'
-                  : `Progreso de las ${ugelStats.directionStats.length} líneas pedagógicas en las 3 fases`}
+                  : is171
+                    ? 'Estado combinado de los 3 criterios exigidos'
+                    : `Progreso de las ${ugelStats.directionStats.length} líneas pedagógicas en las 3 fases`}
               </p>
             </div>
             <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold text-slate-600 shrink-0">
-              {is51a ? 'Diagnóstico · 5.1a' : 'Líneas · 3 Fases'}
+              {is51a ? 'Diagnóstico · 5.1a' : is171 ? 'Diagnóstico · 1.7.1' : 'Líneas · 3 Fases'}
             </span>
           </div>
 
@@ -1994,7 +2164,7 @@ export function TerritoryReporterV2Tab({
             {is51a ? (
               [
                 {
-                  label: 'Ambos Requisitos OK',
+                  label: 'Ambos Requisitos',
                   sub: 'Oficio cursado y difusión acreditada',
                   count: ugels.filter((u) => u.phase1Files >= 1 && u.driveStatus === 'completado').length,
                   barColor: 'bg-emerald-600',
@@ -2035,12 +2205,69 @@ export function TerritoryReporterV2Tab({
                   <div key={item.label} className="space-y-1 text-xs">
                     <div className="flex items-center justify-between font-bold">
                       <div className="flex items-center gap-1.5 truncate">
-                        <span className="text-slate-800 font-extrabold">{item.label}</span>
-                        <span className={`hidden sm:inline-block rounded px-1.5 py-0.2 text-[10px] font-black border ${item.badgeColor}`}>
+                        <span className="text-slate-800 font-bold text-[12.5px]">{item.label}</span>
+                        <span className={`hidden sm:inline-block rounded px-1.5 py-0.2 text-[10px] font-bold border ${item.badgeColor}`}>
                           {item.badge}
                         </span>
                       </div>
-                      <span className="tabular-nums text-slate-900 font-black shrink-0">
+                      <span className="tabular-nums text-slate-800 font-bold text-[12.5px] shrink-0">
+                        {item.count} / {ugels.length} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 shadow-inner">
+                      <div style={{ width: `${pct}%` }} className={`h-full rounded-full transition-all ${item.barColor}`} />
+                    </div>
+                  </div>
+                )
+              })
+            ) : is171 ? (
+              [
+                {
+                  label: '3 de 3 Criterios',
+                  count: ugels.filter((u) => u.phase1Files >= u.phase1Total && u.driveStatus === 'completado' && u.phase2Files >= u.phase2Total).length,
+                  barColor: 'bg-emerald-600',
+                  badge: 'Completado',
+                  badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                },
+                {
+                  label: '2 de 3 Criterios',
+                  count: ugels.filter((u) => {
+                    const okCount = (u.phase1Files >= u.phase1Total ? 1 : 0) + (u.driveStatus === 'completado' ? 1 : 0) + (u.phase2Files >= u.phase2Total ? 1 : 0)
+                    return okCount === 2
+                  }).length,
+                  barColor: 'bg-amber-500',
+                  badge: 'En proceso',
+                  badgeColor: 'bg-amber-50 text-amber-700 border-amber-200',
+                },
+                {
+                  label: '1 de 3 Criterios',
+                  count: ugels.filter((u) => {
+                    const okCount = (u.phase1Files >= u.phase1Total ? 1 : 0) + (u.driveStatus === 'completado' ? 1 : 0) + (u.phase2Files >= u.phase2Total ? 1 : 0)
+                    return okCount === 1
+                  }).length,
+                  barColor: 'bg-sky-500',
+                  badge: 'En proceso',
+                  badgeColor: 'bg-sky-50 text-sky-700 border-sky-200',
+                },
+                {
+                  label: 'Sin Criterios Registrados',
+                  count: ugels.filter((u) => u.phase1Files < u.phase1Total && u.driveStatus !== 'completado' && u.phase2Files < u.phase2Total).length,
+                  barColor: 'bg-rose-600',
+                  badge: 'Pendiente',
+                  badgeColor: 'bg-rose-50 text-rose-700 border-rose-200',
+                },
+              ].map((item) => {
+                const pct = ugels.length > 0 ? Math.round((item.count / ugels.length) * 100) : 0
+                return (
+                  <div key={item.label} className="space-y-1 text-xs">
+                    <div className="flex items-center justify-between font-bold">
+                      <div className="flex items-center gap-1.5 truncate">
+                        <span className="text-slate-800 font-bold text-[12.5px]">{item.label}</span>
+                        <span className={`hidden sm:inline-block rounded px-1.5 py-0.2 text-[10px] font-bold border ${item.badgeColor}`}>
+                          {item.badge}
+                        </span>
+                      </div>
+                      <span className="tabular-nums text-slate-800 font-bold text-[12.5px] shrink-0">
                         {item.count} / {ugels.length} ({pct}%)
                       </span>
                     </div>
@@ -2053,7 +2280,7 @@ export function TerritoryReporterV2Tab({
             ) : (
               ugelStats.directionStats.map((d) => (
                 <div key={d.code} className="flex items-center gap-2.5 text-xs">
-                  <span className="w-13 font-black text-slate-800 text-[12.5px]">{d.code}</span>
+                  <span className="w-13 font-bold text-slate-800 text-[12.5px]">{d.code}</span>
                   <div className="relative flex-1">
                     <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100">
                       <div
@@ -2063,7 +2290,7 @@ export function TerritoryReporterV2Tab({
                       />
                     </div>
                   </div>
-                  <span className="w-11 text-right font-black text-slate-900 tabular-nums text-[12.5px]">
+                  <span className="w-11 text-right font-bold text-slate-800 tabular-nums text-[12.5px]">
                     {d.pct}%
                   </span>
                   <span className="text-[11px] font-semibold text-slate-400 tabular-nums">
@@ -2074,12 +2301,14 @@ export function TerritoryReporterV2Tab({
             )}
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-[12px] text-slate-500 font-bold">
-            <span>{is51a ? 'Cuello de Botella Operativo' : `${ugelStats.directionStats.length} Direcciones evaluadas`}</span>
+          <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11.5px] font-semibold text-slate-500">
+            <span>{(is51a || is171) ? 'Cuello de Botella Operativo' : `${ugelStats.directionStats.length} Direcciones evaluadas`}</span>
             <span>
               {is51a
                 ? `${ugels.filter((u) => u.phase1Files < 1 && u.driveStatus !== 'completado').length} críticas sin avance`
-                : `${ugelStats.total} ${isPasco ? 'unidades Pasco' : 'UGEL Junín'}`}
+                : is171
+                  ? `${ugels.filter((u) => u.phase1Files < u.phase1Total && u.driveStatus !== 'completado' && u.phase2Files < u.phase2Total).length} críticas sin avance`
+                  : `${ugelStats.total} ${isPasco ? 'unidades Pasco' : 'UGEL Junín'}`}
             </span>
           </div>
         </div>
@@ -2909,6 +3138,25 @@ export function TerritoryReporterV2Tab({
           </div>
         </div>
       )}
+      <ReporteAvanceUgelModal
+        open={reportModalOpen}
+        onClose={() => setReportModalOpen(false)}
+        regionName={activeRegionName}
+        hitoCode={initialHito || selectedHito}
+        hitoTitle={
+          reportTitle ||
+          (is51a
+            ? 'SOLICITUD DE PERSONAL DE APOYO'
+            : is17
+              ? 'ACONDICIONAMIENTO DE ALMACENES Y CONTRATOS DE TRANSPORTE'
+              : 'ELABORACIÓN DEL CDL EN MC SIGA')
+        }
+        isTwoStage={is51a}
+        stageLabels={stageMeta}
+        ugels={ugels}
+        computeStatus={(u) => computeUgelGeneralStatusV2(u, is51a)}
+        onNotify={notify}
+      />
     </div>
   )
 }

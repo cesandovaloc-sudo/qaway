@@ -163,7 +163,7 @@ const routes = [
   },
   {
     icon: FolderKanban,
-    title: 'Gestor de Proyectos 2',
+    title: 'Gestor de Proyectos',
     description: 'Seguimiento territorial de proyectos, cronograma Gantt, sedes, tareas y reuniones.',
     path: '/hub/gestor_proyectos',
     access: 'pro',

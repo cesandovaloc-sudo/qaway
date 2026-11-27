@@ -55,7 +55,7 @@ export const APP_ADOPTION = [
   },
   {
     slug: 'gestor_proyectos_2',
-    name: 'Gestor de Proyectos 2',
+    name: 'Gestor de Proyectos',
     role: 'donante de lógica',
     ready: true,
     notes: 'Aporta prioridades, expiración local y respuesta de tareas por WhatsApp.',

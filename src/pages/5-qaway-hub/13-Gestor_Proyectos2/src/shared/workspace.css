@@ -3959,7 +3959,8 @@
   transform: none;
 }
 
-.gantt-v2 .timeline .today {
+.gantt-v2 .timeline .today,
+.gantt-v2 .timeline-grid-overlay .today {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -3969,7 +3970,8 @@
   pointer-events: none;
 }
 
-.gantt-v2 .timeline .today span {
+.gantt-v2 .timeline .today span,
+.gantt-v2 .timeline-grid-overlay .today span {
   position: absolute;
   top: 4px;
   left: 50%;

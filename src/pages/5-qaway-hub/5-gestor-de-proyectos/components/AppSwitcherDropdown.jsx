@@ -43,7 +43,7 @@ export function AppSwitcherDropdown({ isOpen, onClose, allowedAppSlugs = null })
   const ALL_APPS = [
     {
       slug: "gestor-proyectos",
-      name: "Gestor de Proyectos 2",
+      name: "Gestor de Proyectos",
       desc: "Seguimiento territorial, cronograma Gantt y sedes",
       path: "/gestor_proyectos",
       icon: FolderKanban,

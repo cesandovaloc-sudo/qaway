@@ -110,6 +110,7 @@ export const territoryMonitoringService = {
       .from('territory_ugel_monitoring')
       .select('*')
       .eq('region', 'Junín')
+      .eq('milestone_code', 'H1.6')
       .order('number', { ascending: true })
 
     if (error) {
@@ -147,9 +148,10 @@ export const territoryMonitoringService = {
   async upsertUgel(row: UgelMonitoringV2Row, milestoneCode: string = 'H1.6', regionName: string = 'Junín'): Promise<void> {
     if (!supabase) return
     const cleanMilestone = milestoneCode.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
+    const suffix = `_${cleanMilestone}`
     const dbId = milestoneCode === 'H1.6' && regionName === 'Junín'
       ? row.id
-      : `${row.id}_${cleanMilestone}`
+      : (row.id.endsWith(suffix) ? row.id : `${row.id}${suffix}`)
 
     const dbPayload = {
       ...mapUgelRowToDb(row),

@@ -93,7 +93,9 @@ const toSupabaseRow = (projectId: string, item: GanttItemData, tenantId?: string
   meta_interna_end: item.metaInternaEnd || null,
   entidad_responsable: item.entidadResponsable || null,
   observaciones: item.observaciones || '',
-  pautas_cumplimiento: item.pautasCumplimiento || '',
+  ...(typeof item.pautasCumplimiento === 'string'
+    ? { pautas_cumplimiento: item.pautasCumplimiento }
+    : {}),
   custom_fields: item.customFields || {},
   fase_id: item.faseId || null,
   subfase: item.subfase || null,
