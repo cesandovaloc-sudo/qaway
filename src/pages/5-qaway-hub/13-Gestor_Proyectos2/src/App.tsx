@@ -20,7 +20,7 @@ const Tareas2View = lazy(() => import('./modules/tareas/Tareas2View'));
 const Reuniones2View = lazy(() => import('./modules/agenda/Reuniones2View'));
 const Reportes2View = lazy(() => import('./modules/reportes-modelo/ModuloModeloView'));
 const SedesView = lazy(() => import('./modules/sedes/SedesView'));
-const CronogramaGanttView = lazy(() => import('./modules/cronograma/CronogramaGanttView'));
+const CronogramaView = lazy(() => import('./modules/cronograma/CronogramaView'));
 const GanttElementDetailView = lazy(() => import('./modules/cronograma/GanttElementDetailView'));
 const EquipoView = lazy(() => import('./modules/equipos/EquipoView'));
 const ConfiguracionView = lazy(() => import('./modules/configuracion/ConfiguracionView'));
@@ -649,7 +649,7 @@ function GestorProyectosApp() {
                      : 'gantt-v2 qm-pane'
                  }
                >
-                 <CronogramaGanttView
+                 <CronogramaView
                    activeProject={activeProject}
                    isActive={active === 'cronograma' && cronogramaPerspective === 'maestro'}
                    onSwitchPerspective={setCronogramaPerspective}

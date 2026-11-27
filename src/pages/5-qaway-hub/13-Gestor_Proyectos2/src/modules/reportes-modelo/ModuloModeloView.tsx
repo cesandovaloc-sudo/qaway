@@ -45,7 +45,7 @@ import {
   MACROREGIONES_NACIONAL,
   normalizeRegionKey,
 } from '../../shared/cronograma-core/regionalCoordinationModel';
-import { fetchCronogramaFromSupabase, type GanttItemData } from '../../services/gestorCronogramaService';
+import { fetchGpNodosEdt, type GanttItemData } from '../../services/gestorCronogramaService';
 import { listGestorUnits, type GestorUnit } from '../../services/gestorOrganizacionService';
 
 interface ModuloModeloViewProps {
@@ -129,7 +129,7 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
     let active = true;
     const projectId = activeProject?.id;
     Promise.all([
-      projectId ? fetchCronogramaFromSupabase(projectId, { maestroOnly: true }).catch(() => null) : Promise.resolve(null),
+      projectId ? fetchGpNodosEdt(projectId, { maestroOnly: true }).catch(() => null) : Promise.resolve(null),
       listGestorUnits().catch(() => [] as GestorUnit[]),
     ]).then(([cronoItems, units]) => {
       if (!active) return;

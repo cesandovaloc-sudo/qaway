@@ -283,6 +283,97 @@ const CRONOGRAMA_SELECT =
 const inFlightCronograma = new Map<string, Promise<GanttItemData[] | null>>();
 
 /**
+ * Carga los nodos EDT canónicos desde `public.gp_nodos_edt` resolviendo el UUID en `public.gp_proyectos`
+ * (acepta tanto UUID directo como `legacy_source_id`).
+ */
+export async function fetchGpNodosEdt(
+  projectId: string,
+  opts?: { maestroOnly?: boolean },
+): Promise<GanttItemData[] | null> {
+  if (!supabase || !projectId) return null;
+  const db = supabase;
+  const maestroOnly = Boolean(opts?.maestroOnly);
+  const key = maestroOnly ? `gp_nodos:${projectId}:maestro` : `gp_nodos:${projectId}`;
+  const existing = inFlightCronograma.get(key);
+  if (existing) return existing;
+
+  const run = (async (): Promise<GanttItemData[] | null> => {
+    try {
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(projectId);
+      let gpProjectId = isUuid ? projectId : '';
+      if (!gpProjectId) {
+        const { data: projRow } = await db
+          .from('gp_proyectos')
+          .select('id')
+          .eq('legacy_source_id', projectId)
+          .eq('is_deleted', false)
+          .maybeSingle();
+        gpProjectId = projRow?.id ?? '';
+      }
+      if (!gpProjectId) return [];
+
+      let q = db
+        .from('gp_nodos_edt')
+        .select(
+          'id,proyecto_id,nodo_padre_id,fase_id,wbs_code,nombre,descripcion,kind,is_entregable,edt_type_cached,estado,progreso,fecha_inicio,fecha_fin,fecha_inicio_real,fecha_fin_real,region,sede_texto,sede_unidad_id,orden,task_type,icon,legacy_source_id',
+        )
+        .eq('proyecto_id', gpProjectId)
+        .eq('is_deleted', false);
+
+      if (maestroOnly) {
+        q = q.is('sede_unidad_id', null).is('sede_texto', null);
+      }
+
+      const { data, error } = await q.order('orden', { ascending: true, nullsFirst: false });
+      if (error) {
+        console.warn('[Supabase gp_nodos_edt] Error al leer:', error.message);
+        return null;
+      }
+
+      const rows = (data ?? []).filter((r: any) => {
+        if (!maestroOnly) return true;
+        const leg = String(r.legacy_source_id || '');
+        return !leg.includes('-unit-') && !leg.includes('-dre-') && !leg.startsWith('pt-1.6-');
+      });
+
+      const mapped: GanttItemData[] = rows.map((r: any) => ({
+        id: r.id,
+        code: r.wbs_code || '',
+        name: r.nombre || '',
+        kind: r.kind === 'hito' ? 'hito' : 'subproceso',
+        edtType:
+          (r.edt_type_cached as EdtNodeType | null) ||
+          (r.is_entregable ? 'ENTREGABLE' : undefined),
+        faseId: r.fase_id || null,
+        parentId: r.nodo_padre_id || undefined,
+        start: r.fecha_inicio || '',
+        end: r.fecha_fin || '',
+        actualStart: r.fecha_inicio_real || undefined,
+        actualEnd: r.fecha_fin_real || undefined,
+        progress: Number(r.progreso ?? 0),
+        status: r.estado || 'Pendiente',
+        description: r.descripcion || '',
+        region: r.region || undefined,
+        taskType: r.task_type || undefined,
+        icon: r.icon || undefined,
+      }));
+
+      return sortWbsHierarchy(mapped);
+    } catch (err) {
+      console.warn('[Supabase gp_nodos_edt] Excepción al leer:', err);
+      return null;
+    }
+  })();
+
+  inFlightCronograma.set(key, run);
+  try {
+    return await run;
+  } finally {
+    inFlightCronograma.delete(key);
+  }
+}
+
+/**
  * Carga los ítems del cronograma desde Supabase para el proyecto dado.
  * Si la tabla o conexión no está disponible, retorna null para activar el fallback local.
  */

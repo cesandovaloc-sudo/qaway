@@ -19,7 +19,7 @@ import {
   Target,
   Trash2,
 } from 'lucide-react';
-import type { Item, Status } from './CronogramaGanttView';
+import type { Item, Status } from './CronogramaView';
 import { daysBetween, getDeviationDays, formatDeviation, getDeviationTone } from './scheduleMetrics';
 import { getEdtNodeDisplayLabel, resolveEdtNodeType } from './edtPmbokModel';
 

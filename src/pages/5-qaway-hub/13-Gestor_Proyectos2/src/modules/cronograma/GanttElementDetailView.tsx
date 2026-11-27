@@ -19,8 +19,8 @@ import {
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router';
 import { useEffect, useMemo, useState } from 'react';
-import type { AttachmentItem, DeliverableItem, Item, Status } from './CronogramaGanttView';
-import { OFFICIAL_WBS_DEPENDENCIES } from './CronogramaGanttView';
+import type { AttachmentItem, DeliverableItem, Item, Status } from './CronogramaView';
+import { OFFICIAL_WBS_DEPENDENCIES } from './CronogramaView';
 import { PROJECT_PHASES_CATALOG } from './edtPmbokModel';
 import { listarTiposDependenciaGestor, listarEstadosEntregableGestor } from '../../services/gpCatalogosService';
 import '../../shared/workspace.css';

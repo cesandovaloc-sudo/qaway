@@ -8,7 +8,7 @@ import {
   Plus,
   Target
 } from 'lucide-react';
-import type { Item, Status } from '../cronograma/CronogramaGanttView';
+import type { Item, Status } from '../cronograma/CronogramaView';
 
 interface CronogramaKanbanViewProps {
   items: Item[];

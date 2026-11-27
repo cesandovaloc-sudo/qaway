@@ -72,7 +72,6 @@ import {
   MACROREGIONES_NACIONAL,
   normalizeRegionKey,
 } from './regionalCoordinationModel';
-import { ALL_SEDES_EDT_ITEMS } from './sedesCatalogSeeds';
 import { listGestorUnits } from '../../services/gestorOrganizacionService';
 import { usePerfilGp } from '../../services/gpPermisosService';
 import { usePerfilVisible } from '../../services/perfilVisibleService';
@@ -330,37 +329,7 @@ const baseEdtIds = new Set([
   ...REGIONAL_NODE_SEEDS.map((s) => s.row.id),
 ]);
 
-const extraSedesItems: Item[] = ALL_SEDES_EDT_ITEMS.filter((s) => !baseEdtIds.has(s.id)).map((s) => ({
-  id: s.id,
-  code: s.code || '',
-  name: s.name,
-  kind: 'subproceso' as const,
-  edtType: (s.edtType as Item['edtType']) || 'PAQUETE_TRABAJO',
-  faseId: s.faseId || 'FASE-PLANIFICACION',
-  parentId: s.parentId || 'comp-1',
-  start: s.start,
-  end: s.end,
-  dependencies: [],
-  progress: s.progress,
-  status: s.status,
-  expanded: false,
-  description: s.entregableVerificable || `Seguimiento territorial en ${s.name}`,
-  deliverable: s.entregableVerificable || `Entregable verificado - ${s.name}`,
-  deliverables: [{
-    id: `deliv-${s.id}`,
-    name: s.entregableVerificable || `Entregable verificado - ${s.name}`,
-    type: 'spreadsheet' as const,
-  }],
-  region: s.region,
-  sede: s.name,
-  gestor: s.gestor,
-  gestores: [s.gestor],
-  entidadResponsable: s.entidadResponsable,
-  tasks: 0,
-  done: 0,
-  baselineStart: s.start,
-  baselineEnd: s.end,
-}));
+const extraSedesItems: Item[] = [];
 
 // Cronograma Maestro de Proyecto: contiene exclusivamente los Componentes y Paquetes de Trabajo de entregables (cero sedes territoriales)
 export const MASTER_INITIAL_ITEMS: Item[] = computeWbsHierarchy(sortWbsHierarchy(([
@@ -385,32 +354,10 @@ export const MASTER_INITIAL_ITEMS: Item[] = computeWbsHierarchy(sortWbsHierarchy
     dependencies: OFFICIAL_WBS_DEPENDENCIES[r.id] || [],
     progress: regionalSeed
       ? regionalSeed.progress
-      : r.id === 'pt-1.6-chupaca' || r.id === 'pt-1.6-concepcion'
-        ? 100
-        : r.id === 'pt-1.6-dre-junin' || r.id === 'pt-1.6-huancayo'
-        ? 75
-        : r.id === 'pt-1.6-jauja' || r.id === 'pt-1.6-junin'
-        ? 50
-        : r.id === 'pt-1.6-satipo'
-        ? 33
-        : r.id === 'pt-1.6-tarma' || r.id === 'pt-1.6-chanchamayo'
-        ? 20
-        : r.id === 'pt-1.6-yauli'
-        ? 10
-        : r.id.startsWith('pt-1.6-')
-        ? 0
-        : r.kind === 'hito' ? 18 : (r.code === '1.1' || r.code === '2.1' ? 100 : (r.code.startsWith('1.') ? 50 : 0)),
+      : r.kind === 'hito' ? 18 : (r.code === '1.1' || r.code === '2.1' ? 100 : (r.code.startsWith('1.') ? 50 : 0)),
     status: (regionalSeed
       ? regionalSeed.status
-      : r.id === 'pt-1.6-chupaca' || r.id === 'pt-1.6-concepcion'
-        ? 'Cumple'
-        : r.id === 'pt-1.6-dre-junin' || r.id === 'pt-1.6-huancayo' || r.id === 'pt-1.6-jauja' || r.id === 'pt-1.6-junin'
-        ? 'En proceso'
-        : r.id === 'pt-1.6-pangoa'
-        ? 'Pendiente'
-        : r.id.startsWith('pt-1.6-')
-        ? 'Con retraso'
-        : r.code === '1.1' || r.code === '2.1' ? 'Completado' : (r.code.startsWith('1.') ? 'En proceso' : 'Pendiente')) as Status,
+      : r.code === '1.1' || r.code === '2.1' ? 'Completado' : (r.code.startsWith('1.') ? 'En proceso' : 'Pendiente')) as Status,
     expanded: true,
     description: r.entregableVerificable ? `Entregable oficial: ${r.entregableVerificable}` : '',
     deliverable: r.entregableVerificable || '',

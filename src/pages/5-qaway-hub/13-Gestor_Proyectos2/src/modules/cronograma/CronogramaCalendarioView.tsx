@@ -14,7 +14,7 @@ import {
   MoreHorizontal,
   Check,
 } from 'lucide-react';
-import { isSedeItem, type Item, type Status } from './CronogramaGanttView';
+import { isSedeItem, type Item, type Status } from './CronogramaView';
 
 export interface CalendarWeekDay {
   date: Date;

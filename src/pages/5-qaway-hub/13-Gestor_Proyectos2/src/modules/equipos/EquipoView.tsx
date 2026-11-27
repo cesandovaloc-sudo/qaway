@@ -1,5 +1,5 @@
 import React from 'react';
-import CronogramaGanttView from '../cronograma/CronogramaGanttView';
+import CronogramaView from '../cronograma/CronogramaView';
 
 export default function EquipoView({
   activeProject,
@@ -13,7 +13,7 @@ export default function EquipoView({
   [key: string]: any;
 }) {
   return (
-    <CronogramaGanttView
+    <CronogramaView
       perspective="equipo"
       activeProject={activeProject}
       onActions={onActions}

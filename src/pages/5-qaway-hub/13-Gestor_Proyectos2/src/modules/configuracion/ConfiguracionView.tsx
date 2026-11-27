@@ -55,7 +55,7 @@ import PerfilTab from './PerfilTab';
 import PreferenciasTab from './PreferenciasTab';
 import EmpresaTab from './EmpresaTab';
 import SelectEstilizado from './SelectEstilizado';
-import { MiniCalendar, isTerritorialSedeOnlyItem } from '../cronograma/CronogramaGanttView';
+import { MiniCalendar, isTerritorialSedeOnlyItem } from '../cronograma/CronogramaView';
 import {
   DIAS_SEMANA_ORDEN,
   EVENTO_ALERTAS_COLCHON,

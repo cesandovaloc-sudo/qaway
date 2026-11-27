@@ -1,5 +1,5 @@
 import React from 'react';
-import CronogramaGanttView from '../cronograma/CronogramaGanttView';
+import CronogramaView from '../cronograma/CronogramaView';
 
 export default function SedesView({
   activeProject,
@@ -13,7 +13,7 @@ export default function SedesView({
   isActive?: boolean;
 }) {
   return (
-    <CronogramaGanttView
+    <CronogramaView
       activeProject={activeProject}
       perspective="territorial"
       onActions={onActions}

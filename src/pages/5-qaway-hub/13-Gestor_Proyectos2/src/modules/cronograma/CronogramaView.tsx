@@ -34,8 +34,6 @@ import CronogramaCalendarioView from './CronogramaCalendarioView';
 import type { TerritorialSubView } from '../sedes/MapaTerritorialView';
 const MapaTerritorialView = lazy(() => import('../sedes/MapaTerritorialView'));
 const SedesCaratulaView = lazy(() => import('../sedes/SedesCaratulaView'));
-import { CronogramaArbolView } from './CronogramaArbolView';
-import { CronogramaOrganigramaView } from './CronogramaOrganigramaView';
 import EquipoOrganigramaFlowView from '../../shared/equipos/EquipoOrganigramaFlowView';
 import EquipoSedesView from '../../shared/equipos/EquipoSedesView';
 import EquipoCargaView from '../../shared/equipos/EquipoCargaView';
@@ -320,32 +318,10 @@ export const MASTER_INITIAL_ITEMS: Item[] = computeWbsHierarchy(sortWbsHierarchy
     dependencies: OFFICIAL_WBS_DEPENDENCIES[r.id] || [],
     progress: regionalSeed
       ? regionalSeed.progress
-      : r.id === 'pt-1.6-chupaca' || r.id === 'pt-1.6-concepcion'
-        ? 100
-        : r.id === 'pt-1.6-dre-junin' || r.id === 'pt-1.6-huancayo'
-        ? 75
-        : r.id === 'pt-1.6-jauja' || r.id === 'pt-1.6-junin'
-        ? 50
-        : r.id === 'pt-1.6-satipo'
-        ? 33
-        : r.id === 'pt-1.6-tarma' || r.id === 'pt-1.6-chanchamayo'
-        ? 20
-        : r.id === 'pt-1.6-yauli'
-        ? 10
-        : r.id.startsWith('pt-1.6-')
-        ? 0
-        : r.kind === 'hito' ? 18 : (r.code === '1.1' || r.code === '2.1' ? 100 : (r.code.startsWith('1.') ? 50 : 0)),
+      : r.kind === 'hito' ? 18 : (r.code === '1.1' || r.code === '2.1' ? 100 : (r.code.startsWith('1.') ? 50 : 0)),
     status: (regionalSeed
       ? regionalSeed.status
-      : r.id === 'pt-1.6-chupaca' || r.id === 'pt-1.6-concepcion'
-        ? 'Cumple'
-        : r.id === 'pt-1.6-dre-junin' || r.id === 'pt-1.6-huancayo' || r.id === 'pt-1.6-jauja' || r.id === 'pt-1.6-junin'
-        ? 'En proceso'
-        : r.id === 'pt-1.6-pangoa'
-        ? 'Pendiente'
-        : r.id.startsWith('pt-1.6-')
-        ? 'Con retraso'
-        : r.code === '1.1' || r.code === '2.1' ? 'Completado' : (r.code.startsWith('1.') ? 'En proceso' : 'Pendiente')) as Status,
+      : r.code === '1.1' || r.code === '2.1' ? 'Completado' : (r.code.startsWith('1.') ? 'En proceso' : 'Pendiente')) as Status,
     expanded: true,
     description: r.entregableVerificable ? `Entregable oficial: ${r.entregableVerificable}` : '',
     deliverable: r.entregableVerificable || '',
@@ -1274,7 +1250,7 @@ const CustomSelect = ({
   );
 };
 
-export default function CronogramaGanttView({
+export default function CronogramaView({
   onActions,
   onSwitchPerspective,
   activeProject,
@@ -12253,136 +12229,6 @@ export default function CronogramaGanttView({
               unidades={unidades}
               isFullscreen={isFullscreen}
               onToggleFullscreen={toggleFullscreen}
-            />
-          )}
-
-          {/* Presentación 5: Estructura Jerárquica WBS / Árbol (Imagen de referencia 1) */}
-          {viewMode === 'arbol' && (
-            <CronogramaArbolView
-              items={shown}
-              allItems={items}
-              selectedId={selectedId}
-              onSelectItem={openEditorForItem}
-              onAddItem={(kind, pId) => add(kind, pId, true)}
-              formatDatePE={formatDatePE}
-            />
-          )}
-
-          {/* Presentación 6: Vista Organigrama WBS por Niveles (EDT Estructurada - solo fuera de Equipo) */}
-          {perspective !== 'equipo' && viewMode === 'organigrama' && (
-            <CronogramaOrganigramaView
-              items={shown}
-              allItems={items}
-              selectedId={selectedId}
-              projectName={activeProject?.name || 'Proyecto'}
-              zoomLevel={organigramaZoom}
-              onZoomChange={setOrganigramaZoom}
-              fitViewTrigger={organigramaFitTrigger}
-              onSelectItem={openEditorForItem}
-              onAddItem={(kind, pId) => add(kind, pId, true)}
-              formatDatePE={formatDatePE}
-              onMoveNode={(draggedId, targetId, mode) => {
-                commitChange((prev) => {
-                  const dragged = prev.find((x) => x.id === draggedId);
-                  const target = prev.find((x) => x.id === targetId);
-                  if (!dragged || !target || dragged.id === target.id) return prev;
-
-                  // Colectar subárbol completo del elemento arrastrado (en caso sea Componente o Agrupador)
-                  const subtreeIds = new Set<string>([dragged.id]);
-                  const collectDescendants = (pId: string) => {
-                    prev.forEach((it) => {
-                      if (it.parentId === pId && !subtreeIds.has(it.id)) {
-                        subtreeIds.add(it.id);
-                        collectDescendants(it.id);
-                      }
-                    });
-                  };
-                  collectDescendants(dragged.id);
-
-                  // Evitar ciclos: el destino jamás puede estar dentro del subárbol arrastrado
-                  if (subtreeIds.has(target.id)) return prev;
-
-                  const newParentId = mode === 'reparent' ? target.id : target.parentId;
-                  const updatedDragged: Item = {
-                    ...dragged,
-                    parentId: newParentId,
-                    kind: newParentId ? 'subproceso' : 'hito',
-                  };
-
-                  const draggedBlock = prev
-                    .filter((x) => subtreeIds.has(x.id))
-                    .map((x) => (x.id === dragged.id ? updatedDragged : x));
-
-                  const remaining = prev.filter((x) => !subtreeIds.has(x.id));
-
-                  if (mode === 'reparent') {
-                    // Insertar al final de los hijos actuales del contenedor destino
-                    const targetSubtreeIds = new Set<string>([target.id]);
-                    const collectTargetDesc = (pId: string) => {
-                      remaining.forEach((it) => {
-                        if (it.parentId === pId && !targetSubtreeIds.has(it.id)) {
-                          targetSubtreeIds.add(it.id);
-                          collectTargetDesc(it.id);
-                        }
-                      });
-                    };
-                    collectTargetDesc(target.id);
-
-                    let insertIdx = remaining.findIndex((x) => x.id === target.id);
-                    remaining.forEach((it, idx) => {
-                      if (targetSubtreeIds.has(it.id)) insertIdx = idx;
-                    });
-
-                    const nextList = [...remaining];
-                    nextList.splice(insertIdx + 1, 0, ...draggedBlock);
-                    return nextList;
-                  } else {
-                    // Reordenamiento en el mismo nivel junto al elemento objetivo
-                    const origDraggedIdx = prev.findIndex((x) => x.id === dragged.id);
-                    const origTargetIdx = prev.findIndex((x) => x.id === target.id);
-                    const targetIdxInRemaining = remaining.findIndex((x) => x.id === target.id);
-                    if (targetIdxInRemaining === -1) return [...remaining, ...draggedBlock];
-
-                    // Si venía de antes y se suelta sobre un hermano posterior, insertar después del subárbol del hermano
-                    if (origDraggedIdx < origTargetIdx) {
-                      const targetSubtreeIds = new Set<string>([target.id]);
-                      const collectTargetDesc = (pId: string) => {
-                        remaining.forEach((it) => {
-                          if (it.parentId === pId && !targetSubtreeIds.has(it.id)) {
-                            targetSubtreeIds.add(it.id);
-                            collectTargetDesc(it.id);
-                          }
-                        });
-                      };
-                      collectTargetDesc(target.id);
-                      let afterIdx = targetIdxInRemaining;
-                      remaining.forEach((it, idx) => {
-                        if (targetSubtreeIds.has(it.id)) afterIdx = idx;
-                      });
-                      const nextList = [...remaining];
-                      nextList.splice(afterIdx + 1, 0, ...draggedBlock);
-                      return nextList;
-                    } else {
-                      const nextList = [...remaining];
-                      nextList.splice(targetIdxInRemaining, 0, ...draggedBlock);
-                      return nextList;
-                    }
-                  }
-                });
-                const draggedItem = items.find((x) => x.id === draggedId);
-                const targetItem = items.find((x) => x.id === targetId);
-                if (draggedItem && targetItem) {
-                  notify(
-                    mode === 'reparent'
-                      ? `"${draggedItem.code} ${draggedItem.name}" movido dentro de "${targetItem.code} ${targetItem.name}"`
-                      : `"${draggedItem.code} ${draggedItem.name}" reordenado junto a "${targetItem.code} ${targetItem.name}"`
-                  );
-                }
-              }}
-              onAutoSort={() => {
-                commitChange((prev) => sortWbsHierarchy(prev));
-                notify('Diagrama EDT autoordenado según jerarquía y numeración WBS');
-              }}
             />
           )}
 

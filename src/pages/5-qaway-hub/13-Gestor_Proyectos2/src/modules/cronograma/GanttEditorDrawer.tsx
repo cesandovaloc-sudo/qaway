@@ -44,7 +44,7 @@ import {
   type DeliverableItem,
   type AttachmentItem,
   type DeliverableFormat,
-} from './CronogramaGanttView';
+} from './CronogramaView';
 import { getDeviationDays } from './scheduleMetrics';
 import TablaPorConectar from '../../components/TablaPorConectar';
 import { usePermisosGpModulo } from '../../services/gpPermisosService';
