@@ -11,7 +11,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
-import type { DeliverableItem } from '../modules/cronograma-core/types';
+import type { DeliverableItem } from '../shared/cronograma-core/types';
 import TipoEntregableCatalogoSelect from './TipoEntregableCatalogoSelect';
 
 interface Props {

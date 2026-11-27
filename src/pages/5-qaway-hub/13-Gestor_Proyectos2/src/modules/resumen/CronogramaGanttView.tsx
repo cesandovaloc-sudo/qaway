@@ -96,7 +96,7 @@ import { ALL_SEDES_EDT_ITEMS } from './sedesCatalogSeeds';
 import { listGestorUnits } from '../../services/gestorOrganizacionService';
 import { usePermisosGpModulo } from '../../services/gpPermisosService';
 import { EVENTO_PARAMS_CRONOGRAMA, getParametrosCronograma, type FrecuenciaCorte, type ParametrosCronograma } from '../../services/gpCronogramaConfigService';
-import { computeSCurveSeries } from '../cronograma-core/scheduleMetrics';
+import { computeSCurveSeries } from '../../shared/cronograma-core/scheduleMetrics';
 
 type UnidadRemotaGantt = { id?: string; name: string; code?: string | null; region: string; unitType: string; status: string; progress?: number };
 
@@ -220,7 +220,7 @@ import type {
   Kind,
   Status,
   WbsNodeType,
-} from '../cronograma-core/types';
+} from '../../shared/cronograma-core/types';
 import type { DeliverableFormat } from '../../shared/deliverableTypes';
 export type { AttachmentItem, DeliverableItem, DeliverableFormat, Item, Kind, Status, WbsNodeType };
 

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Bell, BellOff, CheckCheck, Clock, Info } from 'lucide-react';
-import { getScheduleAlertState } from '../modules/cronograma-core/scheduleMetrics';
+import { getScheduleAlertState } from '../shared/cronograma-core/scheduleMetrics';
 import { getParametrosCronograma, workingDaysBetween } from '../services/gpCronogramaConfigService';
 import {
   NOTIFICATIONS_STORAGE_KEY,

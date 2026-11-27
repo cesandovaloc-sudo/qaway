@@ -214,7 +214,7 @@ import type {
   Kind,
   Status,
   WbsNodeType,
-} from '../cronograma-core/types';
+} from '../../shared/cronograma-core/types';
 import type { DeliverableFormat } from '../../shared/deliverableTypes';
 export type { AttachmentItem, DeliverableItem, DeliverableFormat, Item, Kind, Status, WbsNodeType };
 

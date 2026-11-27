@@ -49,7 +49,7 @@ import { getDeviationDays } from './scheduleMetrics';
 import TablaPorConectar from '../../components/TablaPorConectar';
 import { usePermisosGpModulo } from '../../services/gpPermisosService';
 import { getEdtNodeDisplayLabel, resolveEdtNodeType, PROJECT_PHASES_CATALOG, EDT_NODE_LABELS, isContainerEdtType, normalizeEdtType, type EdtNodeType } from './edtPmbokModel';
-import { getLinkedTasksSummary } from '../cronograma-core/wbsHierarchy';
+import { getLinkedTasksSummary } from '../../shared/cronograma-core/wbsHierarchy';
 import TipoDependenciaCatalogoSelect from '../../components/TipoDependenciaCatalogoSelect';
 import TipoEntregableCatalogoSelect from '../../components/TipoEntregableCatalogoSelect';
 import EstadoEntregableCatalogoSelect from '../../components/EstadoEntregableCatalogoSelect';

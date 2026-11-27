@@ -13,7 +13,7 @@ import {
   getDeviationTone,
   hasBaseline,
 } from './scheduleMetrics';
-import { getScheduleAlertState } from '../cronograma-core/scheduleMetrics';
+import { getScheduleAlertState } from '../../shared/cronograma-core/scheduleMetrics';
 import { EVENTO_PARAMS_CRONOGRAMA, getParametrosCronograma } from '../../services/gpCronogramaConfigService';
 import '../../shared/workspace.css';
 import {
@@ -200,14 +200,14 @@ import type {
   Kind,
   Status,
   WbsNodeType,
-} from '../cronograma-core/types';
+} from '../../shared/cronograma-core/types';
 export type {
   AttachmentItem,
   DeliverableItem,
   Item,
   Status,
   WbsNodeType,
-} from '../cronograma-core/types';
+} from '../../shared/cronograma-core/types';
 
 const generalTrend = [
   { date: '01 oct.', v: 18 },

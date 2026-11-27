@@ -30,7 +30,7 @@ import {
   X,
 } from 'lucide-react';
 import { ProjectShellFilters, ProjectShellHeader, ProjectShellWorkspace } from '../../shared/project-shell';
-import './gantt.css';
+import '../../shared/workspace.css';
 
 interface ModuloModeloViewProps {
   activeProject?: {

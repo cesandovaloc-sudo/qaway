@@ -40,7 +40,7 @@ interface TopbarProps {
 
 const MODULE_LABELS: Record<ModuleKey, string> = {
   resumen: 'Resumen del proyecto',
-  cronograma: 'Proyecto',
+  cronograma: 'Cronograma',
   sedes: 'Sedes',
   tareas: 'Tareas',
   tareas2: 'Tareas 2',

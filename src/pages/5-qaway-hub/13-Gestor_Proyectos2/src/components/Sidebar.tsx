@@ -301,7 +301,7 @@ export default function Sidebar({
         onClick={(e) => onLinkClick(e, 'cronograma')}
       >
         <CalendarDays size={18} />
-        <span>Proyecto</span>
+        <span>Cronograma</span>
       </a>
 
       <a
@@ -333,15 +333,6 @@ export default function Sidebar({
         <span>Tareas</span>
       </a>
 
-      <a
-        href={MODULE_SLUGS.reuniones}
-        className={active === 'reuniones' ? 'side-link active' : 'side-link'}
-        style={{ textDecoration: 'none' }}
-        onClick={(e) => onLinkClick(e, 'reuniones')}
-      >
-        <Users size={18} />
-        <span>Reuniones</span>
-      </a>
       <a
         href={MODULE_SLUGS.reuniones2}
         className={active === 'reuniones2' ? 'side-link active' : 'side-link'}

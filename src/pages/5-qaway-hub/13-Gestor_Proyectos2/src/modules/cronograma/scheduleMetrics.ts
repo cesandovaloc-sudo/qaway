@@ -1,1 +1,1 @@
-export * from '../cronograma-core/scheduleMetrics';
+export * from '../../shared/cronograma-core/scheduleMetrics';

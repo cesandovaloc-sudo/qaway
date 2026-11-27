@@ -7,8 +7,8 @@ import { cargarPerfilGp } from './gpPermisosService';
 import { isLegacyCronogramaItem, sortWbsHierarchy } from '../modules/cronograma/edtPmbokModel';
 
 /** Re-export del catálogo único de tipos de nodo EDT (no redefinir aquí). */
-export type { EdtNodeType, Fase } from '../modules/cronograma-core/edtPmbokModel';
-import type { EdtNodeType } from '../modules/cronograma-core/edtPmbokModel';
+export type { EdtNodeType, Fase } from '../shared/cronograma-core/edtPmbokModel';
+import type { EdtNodeType } from '../shared/cronograma-core/edtPmbokModel';
 
 export interface GanttItemData {
   id: string;
