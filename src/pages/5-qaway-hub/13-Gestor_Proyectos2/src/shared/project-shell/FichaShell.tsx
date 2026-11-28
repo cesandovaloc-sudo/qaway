@@ -132,19 +132,19 @@ export default function FichaShell({
             <div className="ficha-card ficha-hero-right">
               {safeProgress !== undefined && (
                 <div className="ficha-progress-block">
-                  <div className="ficha-progress-head">
-                    <span>{progressTitle}</span>
+                  <span className="ficha-progress-label">{progressTitle}</span>
+                  <div className="ficha-progress-row">
                     <strong>{safeProgress}%</strong>
-                  </div>
-                  <div
-                    className="ficha-progress-track"
-                    role="progressbar"
-                    aria-valuenow={safeProgress}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label={progressTitle}
-                  >
-                    <span className="ficha-progress-fill" style={{ width: `${safeProgress}%` }} />
+                    <div
+                      className="ficha-progress-track"
+                      role="progressbar"
+                      aria-valuenow={safeProgress}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={progressTitle}
+                    >
+                      <span className="ficha-progress-fill" style={{ width: `${safeProgress}%` }} />
+                    </div>
                   </div>
                 </div>
               )}

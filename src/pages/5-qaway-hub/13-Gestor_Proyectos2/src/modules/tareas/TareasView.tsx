@@ -27,13 +27,7 @@ import CronogramaKanbanView from './CronogramaKanbanView';
 import CronogramaListaView from './CronogramaListaView';
 import CronogramaCalendarioView from './CronogramaCalendarioView';
 import MapaTerritorialView, { type TerritorialSubView } from '../sedes/MapaTerritorialView';
-import { CronogramaArbolView } from './CronogramaArbolView';
-import EquipoSedesView from '../../shared/equipos/EquipoSedesView';
-import EquipoCargaView from '../../shared/equipos/EquipoCargaView';
 import type { AsignacionViva, UnidadOrganizacional } from '../../shared/equipos/types';
-import EquipoDrawer from '../../shared/equipos/EquipoDrawer';
-import EquipoExpedienteModal from '../../shared/equipos/EquipoExpedienteModal';
-import EquipoNuevoModal from '../../shared/equipos/EquipoNuevoModal';
 import TareaNuevaModal, { type TaskNature } from './TareaNuevaModal';
 import type { DeliverableFormat, DeliverableType } from '../../shared/deliverableTypes';
 import {
@@ -1239,7 +1233,7 @@ const CustomSelect = ({
   );
 };
 
-export default function Tareas2View({
+export default function TareasView({
   onActions,
   onSwitchPerspective,
   activeProject,
@@ -7413,56 +7407,15 @@ export default function Tareas2View({
             </div>
 
             <div className="view-mode-switcher" role="tablist" aria-label="Modo de presentación">
-              {perspective === 'equipo' ? (
-                <>
-                  <button
-                    type="button"
-                    className={`view-mode-btn ${viewMode === 'directorio' || viewMode === 'lista' ? 'active' : ''}`}
-                    onClick={() => handleViewModeChange('directorio')}
-                    title="Directorio de Integrantes"
-                  >
-                    <Users size={14} />
-                    <span>Directorio</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`view-mode-btn ${viewMode === 'organigrama' ? 'active' : ''}`}
-                    onClick={() => handleViewModeChange('organigrama')}
-                    title="Organigrama Estructural"
-                  >
-                    <GitBranch size={14} />
-                    <span>Organigrama</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`view-mode-btn ${viewMode === 'sedes' ? 'active' : ''}`}
-                    onClick={() => handleViewModeChange('sedes')}
-                    title="Frentes Territoriales y Sedes"
-                  >
-                    <Building2 size={14} />
-                    <span>Frentes Territoriales</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`view-mode-btn ${viewMode === 'carga' ? 'active' : ''}`}
-                    onClick={() => handleViewModeChange('carga')}
-                    title="Carga de Trabajo Operativa"
-                  >
-                    <Activity size={14} />
-                    <span>Carga de Trabajo</span>
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className={`view-mode-btn ${viewMode === 'dashboard' ? 'active' : ''}`}
-                    onClick={() => handleViewModeChange('dashboard')}
-                    title="Panel y Resumen Ejecutivo de Tareas"
-                  >
-                    <LayoutDashboard size={14} />
-                    <span>Panel</span>
-                  </button>
+              <button
+                type="button"
+                className={`view-mode-btn ${viewMode === 'dashboard' ? 'active' : ''}`}
+                onClick={() => handleViewModeChange('dashboard')}
+                title="Panel y Resumen Ejecutivo de Tareas"
+              >
+                <LayoutDashboard size={14} />
+                <span>General</span>
+              </button>
                   <button
                     type="button"
                     className={`view-mode-btn ${viewMode === 'portada' ? 'active' : ''}`}
@@ -7517,8 +7470,6 @@ export default function Tareas2View({
                     <MapPin size={14} />
                     <span>Mapa</span>
                   </button>
-                </>
-              )}
             </div>
           </nav>
 
@@ -8689,26 +8640,6 @@ export default function Tareas2View({
           )}
 
 
-          {/* Vistas específicas de perspectiva Equipo */}
-          {perspective === 'equipo' && viewMode === 'sedes' && (
-            <EquipoSedesView
-              integrantes={equipoIntegrantes}
-              sedes={equipoSedes}
-              onSelectIntegrante={(id) => setEquipoSelectedId(id)}
-              onUpdateIntegrante={handleUpdateIntegrante}
-              onUpdateSede={handleUpdateSede}
-            />
-          )}
-          {perspective === 'equipo' && viewMode === 'carga' && (
-            <EquipoCargaView
-              integrantes={equipoIntegrantes}
-              asignaciones={equipoAsignaciones}
-              sedes={equipoSedes}
-              onSelectIntegrante={(id) => setEquipoSelectedId(id)}
-              onReasignarTarea={handleReasignarTarea}
-            />
-          )}
-
           {/* Presentación Oficial: Panel Dashboard (Idéntico a Maqueta) */}
           {viewMode === 'dashboard' && (
             <TareasDashboardView
@@ -9694,18 +9625,6 @@ export default function Tareas2View({
             />
           )}
 
-          {/* Presentación 5: Estructura Jerárquica WBS / Árbol (Imagen de referencia 1) */}
-          {viewMode === 'arbol' && (
-            <CronogramaArbolView
-              items={shown}
-              allItems={items}
-              selectedId={selectedId}
-              onSelectItem={openEditorForItem}
-              onAddItem={(kind, pId) => add(kind, pId, true)}
-              formatDatePE={formatDatePE}
-            />
-          )}
-
           {/* Barra Flotante de Acciones en Lote (Modo Lista) */}
           {viewMode === 'lista' && selectedRowIds.size > 0 && (
             <aside className="batch-floating-bar" aria-label="Acciones en lote para registros seleccionados">
@@ -9825,40 +9744,6 @@ export default function Tareas2View({
             </div>
           </footer>
         </ProjectShellWorkspace>
-
-        {/* Modales y Drawer Exclusivos de la Perspectiva Equipo */}
-        {perspective === 'equipo' && (
-          <>
-            {equipoSelectedIntegrante && (
-              <EquipoDrawer
-                integrante={equipoSelectedIntegrante}
-                onClose={() => setEquipoSelectedId(null)}
-                onUpdateIntegrante={handleUpdateIntegrante}
-                onOpenExpediente={(i) => setEquipoExpediente(i)}
-                sedes={equipoSedes}
-                asignaciones={equipoAsignaciones}
-              />
-            )}
-
-            <EquipoExpedienteModal
-              isOpen={Boolean(equipoExpediente)}
-              onClose={() => setEquipoExpediente(null)}
-              integrante={equipoExpediente}
-              onUpdateIntegrante={handleUpdateIntegrante}
-              sedes={equipoSedes}
-              areas={equipoAreas}
-              asignaciones={equipoAsignaciones}
-            />
-
-            <EquipoNuevoModal
-              isOpen={isEquipoNuevoOpen}
-              onClose={() => setIsEquipoNuevoOpen(false)}
-              onSave={handleCreateIntegrante}
-              sedes={equipoSedes}
-              areas={equipoAreas}
-            />
-          </>
-        )}
 
         {/* Modal Oficial: Crear Nueva Tarea (Asociada a EDT u Operativa) */}
         <TareaNuevaModal

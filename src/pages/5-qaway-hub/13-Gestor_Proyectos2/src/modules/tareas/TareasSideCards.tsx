@@ -1,6 +1,6 @@
 import React from 'react';
 import { Target, CalendarDays, ChevronRight } from 'lucide-react';
-import type { Item } from './Tareas2View';
+import type { Item } from './TareasView';
 import { PERSON_AVATARS } from '../../shared/personAvatars';
 
 export { PERSON_AVATARS };

@@ -31,12 +31,6 @@ import CronogramaKanbanView, {
 import CronogramaListaView from './CronogramaListaView';
 import { PERSON_AVATARS } from '../../shared/personAvatars';
 import CronogramaCalendarioView from './CronogramaCalendarioView';
-import EquipoOrganigramaFlowView from '../../shared/equipos/EquipoOrganigramaFlowView';
-import EquipoSedesView from '../../shared/equipos/EquipoSedesView';
-import EquipoCargaView from '../../shared/equipos/EquipoCargaView';
-import EquipoDrawer from '../../shared/equipos/EquipoDrawer';
-import EquipoExpedienteModal from '../../shared/equipos/EquipoExpedienteModal';
-import EquipoNuevoModal from '../../shared/equipos/EquipoNuevoModal';
 import {
   fetchEquipoIntegrantesFromSupabase,
   fetchEquipoSedesFromSupabase,
@@ -9000,85 +8994,42 @@ export default function CronogramaView({
             </div>
 
             <div className="view-mode-switcher" style={{ marginLeft: 'auto' }} role="tablist" aria-label="Modo de presentación">
-              {perspective === 'equipo' ? (
-                <>
-                  <button
-                    type="button"
-                    className={`view-mode-btn ${viewMode === 'organigrama' ? 'active' : ''}`}
-                    onClick={() => handleViewModeChange('organigrama')}
-                    title="Organigrama Interactivo"
-                  >
-                    <Network size={14} />
-                    <span>Organigrama</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`view-mode-btn ${viewMode === 'lista' || viewMode === 'directorio' ? 'active' : ''}`}
-                    onClick={() => handleViewModeChange('lista')}
-                    title="Lista y Cronograma Oficial"
-                  >
-                    <List size={14} />
-                    <span>Lista</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`view-mode-btn ${viewMode === 'sedes' ? 'active' : ''}`}
-                    onClick={() => handleViewModeChange('sedes')}
-                    title="Frentes Territoriales y Sedes"
-                  >
-                    <Building2 size={14} />
-                    <span>Frentes Territoriales</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`view-mode-btn ${viewMode === 'carga' ? 'active' : ''}`}
-                    onClick={() => handleViewModeChange('carga')}
-                    title="Carga de Trabajo Operativa"
-                  >
-                    <Activity size={14} />
-                    <span>Carga de Trabajo</span>
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className={`view-mode-btn ${viewMode === 'gantt' ? 'active' : ''}`}
-                    onClick={() => handleViewModeChange('gantt')}
-                    title="Vista Cronograma Gantt"
-                  >
-                    <FolderKanban size={14} />
-                    <span>General</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`view-mode-btn ${viewMode === 'lista' ? 'active' : ''}`}
-                    onClick={() => handleViewModeChange('lista')}
-                    title="Vista Tabla Analítica"
-                  >
-                    <List size={14} />
-                    <span>Lista</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`view-mode-btn ${viewMode === 'kanban' ? 'active' : ''}`}
-                    onClick={() => handleViewModeChange('kanban')}
-                    title="Vista Tablero Kanban"
-                  >
-                    <LayoutDashboard size={14} />
-                    <span>Kanban</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={`view-mode-btn ${viewMode === 'calendario' ? 'active' : ''}`}
-                    onClick={() => handleViewModeChange('calendario')}
-                    title="Vista Calendario Mensual"
-                  >
-                    <CalendarDays size={14} />
-                    <span>Calendario</span>
-                  </button>
-                </>
-              )}
+              <button
+                type="button"
+                className={`view-mode-btn ${viewMode === 'gantt' ? 'active' : ''}`}
+                onClick={() => handleViewModeChange('gantt')}
+                title="Vista Cronograma Gantt"
+              >
+                <FolderKanban size={14} />
+                <span>General</span>
+              </button>
+              <button
+                type="button"
+                className={`view-mode-btn ${viewMode === 'lista' ? 'active' : ''}`}
+                onClick={() => handleViewModeChange('lista')}
+                title="Vista Tabla Analítica"
+              >
+                <List size={14} />
+                <span>Lista</span>
+              </button>
+              <button
+                type="button"
+                className={`view-mode-btn ${viewMode === 'kanban' ? 'active' : ''}`}
+                onClick={() => handleViewModeChange('kanban')}
+                title="Vista Tablero Kanban"
+              >
+                <LayoutDashboard size={14} />
+                <span>Kanban</span>
+              </button>
+              <button
+                type="button"
+                className={`view-mode-btn ${viewMode === 'calendario' ? 'active' : ''}`}
+                onClick={() => handleViewModeChange('calendario')}
+                title="Vista Calendario Mensual"
+              >
+                <CalendarDays size={14} />
+                <span>Calendario</span>
+              </button>
             </div>
           </nav>
 
@@ -11367,31 +11318,8 @@ export default function CronogramaView({
           })()}
 
 
-          {/* Vistas específicas de perspectiva Equipo */}
-          {perspective === 'equipo' && viewMode === 'organigrama' && (
-            <EquipoOrganigramaFlowView />
-          )}
-          {perspective === 'equipo' && viewMode === 'sedes' && (
-            <EquipoSedesView
-              integrantes={equipoIntegrantes}
-              sedes={equipoSedes}
-              onSelectIntegrante={(id) => setEquipoSelectedId(id)}
-              onUpdateIntegrante={handleUpdateIntegrante}
-              onUpdateSede={handleUpdateSede}
-            />
-          )}
-          {perspective === 'equipo' && viewMode === 'carga' && (
-            <EquipoCargaView
-              integrantes={equipoIntegrantes}
-              asignaciones={equipoAsignaciones}
-              sedes={equipoSedes}
-              onSelectIntegrante={(id) => setEquipoSelectedId(id)}
-              onReasignarTarea={handleReasignarTarea}
-            />
-          )}
-
           {/* Presentación Oficial Aprobada: Gantt y Lista comparten 100% el mismo tablero unificado */}
-          {(viewMode === 'gantt' || viewMode === 'lista' || (perspective === 'equipo' && !['organigrama', 'sedes', 'carga'].includes(viewMode))) && (
+          {(viewMode === 'gantt' || viewMode === 'lista') && (
             <div className={`gantt-master-view-wrap ${viewMode === 'lista' || perspective === 'equipo' ? 'view-lista-fullwidth' : ''}`}>
               <div className="gantt-table-card">
           {/* Cabecera Fija Inmutable (Desacoplada del scroll horizontal para evitar desalineamiento) */}
@@ -12417,40 +12345,6 @@ export default function CronogramaView({
               </div>
             </div>
           </div>
-        )}
-
-        {/* Modales y Drawer Exclusivos de la Perspectiva Equipo */}
-        {perspective === 'equipo' && (
-          <>
-            {equipoSelectedIntegrante && (
-              <EquipoDrawer
-                integrante={equipoSelectedIntegrante}
-                onClose={() => setEquipoSelectedId(null)}
-                onUpdateIntegrante={handleUpdateIntegrante}
-                onOpenExpediente={(i) => setEquipoExpediente(i)}
-                sedes={equipoSedes}
-                asignaciones={equipoAsignaciones}
-              />
-            )}
-
-            <EquipoExpedienteModal
-              isOpen={Boolean(equipoExpediente)}
-              onClose={() => setEquipoExpediente(null)}
-              integrante={equipoExpediente}
-              onUpdateIntegrante={handleUpdateIntegrante}
-              sedes={equipoSedes}
-              areas={equipoAreas}
-              asignaciones={equipoAsignaciones}
-            />
-
-            <EquipoNuevoModal
-              isOpen={isEquipoNuevoOpen}
-              onClose={() => setIsEquipoNuevoOpen(false)}
-              onSave={handleCreateIntegrante}
-              sedes={equipoSedes}
-              areas={equipoAreas}
-            />
-          </>
         )}
 
         {/* Píldora flotante de fecha en vivo al arrastrar barras (fuera de .gantt-scroll para no sufrir recorte) */}

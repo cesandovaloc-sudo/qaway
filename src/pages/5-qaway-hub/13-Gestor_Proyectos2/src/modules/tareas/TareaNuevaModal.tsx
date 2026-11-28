@@ -12,7 +12,7 @@ import {
   User,
   AlertCircle
 } from 'lucide-react';
-import type { Item } from './Tareas2View';
+import type { Item } from './TareasView';
 import type { DeliverableType } from '../../shared/deliverableTypes';
 
 export type TaskNature = 'Tarea EDT' | 'Tarea Operativa';

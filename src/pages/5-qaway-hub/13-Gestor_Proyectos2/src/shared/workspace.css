@@ -13506,11 +13506,18 @@ body.gantt-resizing {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  padding: 16px 24px 72px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  min-height: 100%;
+  background: #f0f4f9;
+  box-sizing: border-box;
 }
 
 .gantt-v2 .ficha-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
@@ -13518,7 +13525,7 @@ body.gantt-resizing {
 
 .gantt-v2 .ficha-header-left {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 14px;
   min-width: 0;
   flex: 1;
@@ -13536,7 +13543,6 @@ body.gantt-resizing {
   color: #0f172a;
   cursor: pointer;
   flex-shrink: 0;
-  margin-top: 4px;
   transition: background 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -13609,8 +13615,8 @@ body.gantt-resizing {
 
 .gantt-v2 .ficha-hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1.22fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 18px;
   align-items: stretch;
 }
 
@@ -13618,10 +13624,112 @@ body.gantt-resizing {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 14px;
-  padding: 20px;
+  padding: 22px 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.gantt-v2 .ficha-hero-left {
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+  min-height: 248px;
+}
+
+.gantt-v2 .ficha-hero-cover {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 248px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 22px 24px;
+  background:
+    radial-gradient(circle at 85% 18%, rgba(0, 102, 255, 0.08), transparent 48%),
+    linear-gradient(135deg, #f8fafc 0%, #eef2f7 100%);
+  color: #0f172a;
+}
+
+.gantt-v2 .ficha-hero-cover-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gantt-v2 .ficha-cover-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
+}
+
+.gantt-v2 .ficha-cover-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+  font-weight: 650;
+  color: #0f172a;
+}
+
+.gantt-v2 .ficha-cover-body {
+  position: relative;
+  z-index: 1;
+  margin: auto 0;
+  padding: 12px 0;
+}
+
+.gantt-v2 .ficha-cover-body h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.gantt-v2 .ficha-cover-body p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #475569;
+  max-width: 92%;
+}
+
+.gantt-v2 .ficha-cover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  position: relative;
+  z-index: 1;
+}
+
+.gantt-v2 .ficha-cover-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: none;
+  background: rgba(15, 23, 42, 0.86);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gantt-v2 .ficha-cover-pill:hover {
+  background: #0f172a;
 }
 
 .gantt-v2 .ficha-progress-block {
@@ -13630,29 +13738,29 @@ body.gantt-resizing {
   gap: 8px;
 }
 
-.gantt-v2 .ficha-progress-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.gantt-v2 .ficha-progress-head span {
+.gantt-v2 .ficha-progress-label {
   font-size: 13px;
-  font-weight: 600;
-  color: #475569;
+  font-weight: 650;
+  color: #0f172a;
 }
 
-.gantt-v2 .ficha-progress-head strong {
-  font-size: 24px;
+.gantt-v2 .ficha-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.gantt-v2 .ficha-progress-row strong {
+  font-size: 26px;
   font-weight: 700;
   color: #0f172a;
   line-height: 1;
+  flex-shrink: 0;
 }
 
 .gantt-v2 .ficha-progress-track {
-  width: 100%;
-  height: 8px;
+  flex: 1;
+  height: 10px;
   border-radius: 999px;
   background: #e2e8f0;
   overflow: hidden;
@@ -13897,6 +14005,9 @@ body.gantt-resizing {
 }
 
 @media (max-width: 768px) {
+  .gantt-v2 .ficha-shell {
+    padding: 16px 16px 76px;
+  }
   .gantt-v2 .ficha-meta-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

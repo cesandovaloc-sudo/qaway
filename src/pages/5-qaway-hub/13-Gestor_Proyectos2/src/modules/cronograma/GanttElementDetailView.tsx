@@ -2,12 +2,15 @@
 import { claveTareasLocal } from '../../services/gestorTareasLocalService';
 import {
   ArrowLeft,
+  Building2,
   CalendarDays,
   CheckCircle2,
   Clock,
+  Edit3,
   FileSpreadsheet,
   FileText,
   FolderOpen,
+  Image as ImageIcon,
   Layers3,
   Link2,
   ListChecks,
@@ -17,6 +20,7 @@ import {
   Presentation,
   Save,
   Trash2,
+  UserRound,
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -319,6 +323,42 @@ export default function GanttElementDetailView() {
 
   const heroMetaItems: FichaMetaItem[] = [
     {
+      id: 'fase',
+      icon: <Layers3 size={14} />,
+      label: 'Fase',
+      value: faseName || 'General',
+    },
+    {
+      id: 'region',
+      icon: <MapPin size={14} />,
+      label: 'Región / Sede',
+      value: item.region || item.sede || 'Todas las regiones',
+    },
+    {
+      id: 'entidad',
+      icon: <Building2 size={14} />,
+      label: 'Entidad responsable',
+      value: form.entidadResponsable || 'DRE / UGEL',
+    },
+    {
+      id: 'responsable',
+      icon: <UserRound size={14} />,
+      label: 'Responsable',
+      value: form.gestor || 'Sin asignar',
+    },
+    {
+      id: 'paquetes',
+      icon: <Package size={14} />,
+      label: 'Paquetes / Hijos',
+      value: `${childEntries.length} (${statusCounts.completados} completados)`,
+    },
+    {
+      id: 'estado',
+      icon: <CheckCircle2 size={14} />,
+      label: 'Estado',
+      value: <span className={`ficha-status-pill ${statusClass(form.status)}`}>{form.status}</span>,
+    },
+    {
       id: 'start',
       icon: <CalendarDays size={14} />,
       label: 'Fecha de inicio',
@@ -336,25 +376,11 @@ export default function GanttElementDetailView() {
       label: 'Duración',
       value: `${duration} días`,
     },
-    {
-      id: 'fase',
-      icon: <Layers3 size={14} />,
-      label: 'Fase',
-      value: faseName || 'General',
-    },
-    {
-      id: 'deliverable',
-      icon: <FileText size={14} />,
-      label: 'Entregable principal',
-      value: form.deliverable || item.deliverable || 'Sin entregable',
-    },
-    {
-      id: 'region',
-      icon: <MapPin size={14} />,
-      label: 'Región / Sede',
-      value: item.region || item.sede || 'Todas las regiones',
-    },
   ];
+
+  const coverAttachment = (item.attachments || []).find((a: AttachmentItem) =>
+    Boolean(a?.url && /\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(a.url))
+  );
 
   return (
     <FichaShell
@@ -364,11 +390,13 @@ export default function GanttElementDetailView() {
       eyebrow={kindLabel}
       code={item.code || undefined}
       title={form.name || item.name}
-      subtitle={form.description || 'Sin descripción registrada.'}
-      statusBadge={<span className={`ficha-status-pill ${statusClass(form.status)}`}>{form.status}</span>}
       headerActions={
         <>
           {savedFlash && <em className="gantt-element-saved">Cambios guardados</em>}
+          <button type="button" className="btn secondary" onClick={() => setTab('config')}>
+            <Edit3 size={15} />
+            <span>Editar elemento</span>
+          </button>
           <button type="button" className="btn primary" onClick={handleSave}>
             <Save size={15} />
             <span>Guardar cambios</span>
@@ -376,49 +404,38 @@ export default function GanttElementDetailView() {
         </>
       }
       summaryLeft={
-        <>
-          <h3 className="ficha-summary-section-title">
-            <ListChecks size={16} />
-            <span>Información general</span>
-          </h3>
-          <div className="ficha-identity-grid">
-            <label className="ficha-field ficha-field-full">
-              Nombre del elemento
-              <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            </label>
-            <label className="ficha-field ficha-field-full">
-              Descripción
-              <textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-            </label>
-            <label className="ficha-field">
-              Estado
-              <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as StatusOption })}>
-                {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
-            </label>
-            <label className="ficha-field">
-              Responsable
-              <input value={form.gestor} placeholder="Sin asignar" onChange={(e) => setForm({ ...form, gestor: e.target.value })} />
-            </label>
-            <label className="ficha-field ficha-field-full">
-              Entidad responsable
-              <input value={form.entidadResponsable} placeholder="DRE / UGEL" onChange={(e) => setForm({ ...form, entidadResponsable: e.target.value })} />
-            </label>
+        <div className="ficha-hero-cover">
+          {coverAttachment?.url && (
+            <img
+              src={coverAttachment.url}
+              alt={form.name || item.name}
+              className="ficha-hero-cover-img"
+            />
+          )}
+          <div className="ficha-cover-top">
+            <span className="ficha-cover-badge">
+              <Layers3 size={13} />
+              <span>{kindLabel}{item.code ? ` ${item.code}` : ''}</span>
+            </span>
+            <span className={`ficha-status-pill ${statusClass(form.status)}`}>{form.status}</span>
           </div>
-        </>
+          {!coverAttachment?.url && (
+            <div className="ficha-cover-body">
+              <h2>{form.deliverable || item.deliverable || form.name || item.name}</h2>
+              <p>{form.description || 'Elemento estructural del cronograma maestro. Consulta sus paquetes hijos, entregables, evidencias y dependencias en las pestañas inferiores.'}</p>
+            </div>
+          )}
+          <div className="ficha-cover-footer">
+            <button type="button" className="ficha-cover-pill" onClick={() => setTab('evidencias')}>
+              <ImageIcon size={14} />
+              <span>Ver todas las evidencias ({counts.evidencias})</span>
+            </button>
+          </div>
+        </div>
       }
       progressTitle="Avance del elemento"
       progressPercent={item.progress}
       metaItems={heroMetaItems}
-      summaryRightExtra={
-        <div className="ficha-stats-row">
-          <span>Paquetes: <b>{childEntries.length}</b></span>
-          <span>Completados: <b>{statusCounts.completados}</b></span>
-          <span>En ejecución: <b>{statusCounts.ejecucion}</b></span>
-          <span>Pendientes: <b>{statusCounts.pendientes}</b></span>
-          <span>Con retraso: <b style={{ color: statusCounts.retraso > 0 ? '#dc2626' : '#0f172a' }}>{statusCounts.retraso}</b></span>
-        </div>
-      }
       tabs={tabs}
       activeTab={tab}
       onTabChange={(id) => setTab(id as typeof tab)}
@@ -441,7 +458,28 @@ export default function GanttElementDetailView() {
     >
       {tab === 'config' && (
         <div className="gantt-element-config">
-          <section className="gantt-element-card" style={{ gridColumn: 'span 6' }}>
+          <section className="gantt-element-card gantt-element-span-4">
+            <h3><ListChecks size={17} /> Información general</h3>
+            <label>Nombre del elemento
+              <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            </label>
+            <label>Descripción
+              <textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+            </label>
+            <label>Estado
+              <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as StatusOption })}>
+                {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </label>
+            <label>Responsable
+              <input value={form.gestor} placeholder="Sin asignar" onChange={(e) => setForm({ ...form, gestor: e.target.value })} />
+            </label>
+            <label>Entidad responsable
+              <input value={form.entidadResponsable} placeholder="DRE / UGEL" onChange={(e) => setForm({ ...form, entidadResponsable: e.target.value })} />
+            </label>
+          </section>
+
+          <section className="gantt-element-card gantt-element-span-4">
             <h3><CalendarDays size={17} /> Programación</h3>
             <div className="gantt-element-dates">
               <label>Fecha de inicio
@@ -461,7 +499,7 @@ export default function GanttElementDetailView() {
             )}
           </section>
 
-          <section className="gantt-element-card" style={{ gridColumn: 'span 6' }}>
+          <section className="gantt-element-card gantt-element-span-4">
             <h3><Layers3 size={17} /> Alcance y estructura</h3>
             <div className="gantt-element-row">
               <div>

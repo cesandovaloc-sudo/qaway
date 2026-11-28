@@ -16,7 +16,7 @@ import { usePerfilGp, capacidadesDe } from './services/gpPermisosService';
 import { usePerfilVisible } from './services/perfilVisibleService';
 import { GestorRouteLoading } from '../../../../router/GestorRouteLoading';
 const ResumenView = lazy(() => import('./modules/resumen/ResumenView'));
-const Tareas2View = lazy(() => import('./modules/tareas/Tareas2View'));
+const TareasView = lazy(() => import('./modules/tareas/TareasView'));
 const Reuniones2View = lazy(() => import('./modules/agenda/Reuniones2View'));
 const Reportes2View = lazy(() => import('./modules/reportes-modelo/ModuloModeloView'));
 const SedesView = lazy(() => import('./modules/sedes/SedesView'));
@@ -640,8 +640,8 @@ function GestorProyectosApp() {
                </div>
              </Suspense>
            )}
-           {visitedModules.has('tareas2') && <Suspense fallback={<ModuleLoadingFallback text="Cargando Tareas 2…" />}><div className={!isElementDetailRoute && active === 'tareas2' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
-             <Tareas2View activeProject={activeProject} isActive={!isElementDetailRoute && active === 'tareas2'} />
+           {visitedModules.has('tareas2') && <Suspense fallback={<ModuleLoadingFallback text="Cargando Tareas…" />}><div className={!isElementDetailRoute && active === 'tareas2' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
+             <TareasView activeProject={activeProject} isActive={!isElementDetailRoute && active === 'tareas2'} />
            </div></Suspense>}
            {visitedModules.has('reuniones2') && <Suspense fallback={<ModuleLoadingFallback text="Cargando Reuniones 2…" />}><div className={!isElementDetailRoute && active === 'reuniones2' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
              <Reuniones2View activeProject={activeProject} isActive={!isElementDetailRoute && active === 'reuniones2'} />

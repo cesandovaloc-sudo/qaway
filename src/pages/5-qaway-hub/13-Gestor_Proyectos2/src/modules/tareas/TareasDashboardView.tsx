@@ -34,7 +34,7 @@ import {
   ArrowUpRight,
   X,
 } from "lucide-react";
-import type { Item } from "./Tareas2View";
+import type { Item } from "./TareasView";
 
 type Priority = "Urgente" | "Alta" | "Media" | "Baja";
 type Status = "Pendiente" | "En proceso" | "En revisión" | "Completada";

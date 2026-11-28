@@ -13,7 +13,7 @@ import {
   ChevronUp,
   Check
 } from 'lucide-react';
-import type { Item } from './Tareas2View';
+import type { Item } from './TareasView';
 import { MACROREGIONES, REGIONES_PROYECTO } from './regionalCoordinationModel';
 import PrioridadCatalogoSelect from './PrioridadCatalogoSelect';
 
