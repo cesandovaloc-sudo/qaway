@@ -3,3 +3,9 @@ export { default as ProjectShellWorkspace, type ProjectShellWorkspaceProps } fro
 export { default as ProjectShellTabs, type ProjectShellTabsProps } from './ProjectShellTabs';
 export { default as ProjectShellFilters, type ProjectShellFiltersProps } from './ProjectShellFilters';
 export { default as ProjectShellActions, type ProjectShellActionsProps } from './ProjectShellActions';
+export {
+  default as FichaShell,
+  type FichaShellProps,
+  type FichaMetaItem,
+  type FichaTabItem,
+} from './FichaShell';

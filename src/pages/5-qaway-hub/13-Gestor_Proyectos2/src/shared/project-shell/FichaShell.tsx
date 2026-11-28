@@ -1,0 +1,203 @@
+import React from 'react';
+import { ArrowLeft } from 'lucide-react';
+
+export interface FichaMetaItem {
+  id: string;
+  icon?: React.ReactNode;
+  label: string;
+  value: React.ReactNode;
+}
+
+export interface FichaTabItem {
+  id: string;
+  label: string;
+  count?: number;
+}
+
+export interface FichaShellProps {
+  /** Acción al pulsar el botón volver (←) */
+  onBack?: () => void;
+  backLabel?: string;
+  /** Ícono principal de la ficha */
+  icon?: React.ReactNode;
+  /** Etiqueta superior de tipo (ej. "Paquete de trabajo", "Componente", "Sede") */
+  eyebrow?: string;
+  /** Código identificador opcional (ej. "1.1", "SED-001") */
+  code?: string;
+  /** Título principal de la ficha */
+  title: string;
+  /** Subtítulo o descripción corta bajo el título */
+  subtitle?: string;
+  /** Badge de estado en la cabecera */
+  statusBadge?: React.ReactNode;
+  /** Botones de acción en el extremo derecho de la cabecera */
+  headerActions?: React.ReactNode;
+  /** Contenido izquierdo del bloque superior ejecutivo */
+  summaryLeft?: React.ReactNode;
+  /** Título de la tarjeta de avance (ej. "Avance del elemento") */
+  progressTitle?: string;
+  /** Porcentaje de avance (0 - 100) */
+  progressPercent?: number;
+  /** Grilla de metadatos clave bajo la barra de avance */
+  metaItems?: FichaMetaItem[];
+  /** Contenido adicional opcional debajo de metaItems en la tarjeta derecha */
+  summaryRightExtra?: React.ReactNode;
+  /** Pestañas de navegación de la ficha */
+  tabs?: FichaTabItem[];
+  activeTab?: string;
+  onTabChange?: (tabId: string) => void;
+  /** Contenido principal del workspace según la pestaña activa */
+  children: React.ReactNode;
+  /** Pie de página opcional con acciones (ej. Eliminar, Cancelar, Guardar) */
+  footer?: React.ReactNode;
+  className?: string;
+}
+
+/**
+ * Molde base universal para Fichas de detalle dentro del shell de Gestor de Proyectos.
+ * Vive en `shared/project-shell` para garantizar consistencia visual, tipográfica y
+ * espacial entre módulos (Cronograma, Resumen, Sedes, Equipo, Tareas, etc.).
+ */
+export default function FichaShell({
+  onBack,
+  backLabel = 'Volver',
+  icon,
+  eyebrow,
+  code,
+  title,
+  subtitle,
+  statusBadge,
+  headerActions,
+  summaryLeft,
+  progressTitle = 'Avance',
+  progressPercent,
+  metaItems = [],
+  summaryRightExtra,
+  tabs = [],
+  activeTab,
+  onTabChange,
+  children,
+  footer,
+  className = '',
+}: FichaShellProps) {
+  const safeProgress =
+    typeof progressPercent === 'number'
+      ? Math.max(0, Math.min(100, Math.round(progressPercent)))
+      : undefined;
+
+  return (
+    <div className={`shell ficha-shell ${className}`.trim()}>
+      {/* Cabecera presencial de la Ficha (sin botón ojito ni barra de filtros) */}
+      <header className="ficha-header">
+        <div className="ficha-header-left">
+          {onBack && (
+            <button
+              type="button"
+              className="ficha-back-btn"
+              onClick={onBack}
+              aria-label={backLabel}
+              title={backLabel}
+            >
+              <ArrowLeft size={18} aria-hidden="true" />
+            </button>
+          )}
+          {icon && <span className="ficha-icon-badge" aria-hidden="true">{icon}</span>}
+          <div className="ficha-title-block">
+            {(eyebrow || code) && (
+              <div className="ficha-eyebrow">
+                {eyebrow && <span>{eyebrow}</span>}
+                {eyebrow && code && <span aria-hidden="true">·</span>}
+                {code && <span className="ficha-code-tag">{code}</span>}
+              </div>
+            )}
+            <h1>{title}</h1>
+            {subtitle && <p className="ficha-subtitle">{subtitle}</p>}
+          </div>
+        </div>
+
+        {(statusBadge || headerActions) && (
+          <div className="ficha-header-actions">
+            {statusBadge}
+            {headerActions}
+          </div>
+        )}
+      </header>
+
+      {/* Bloque superior ejecutivo de 2 columnas */}
+      {(summaryLeft || safeProgress !== undefined || metaItems.length > 0) && (
+        <section className="ficha-hero-grid" aria-label="Resumen de la ficha">
+          {summaryLeft && <div className="ficha-card ficha-hero-left">{summaryLeft}</div>}
+
+          {(safeProgress !== undefined || metaItems.length > 0 || summaryRightExtra) && (
+            <div className="ficha-card ficha-hero-right">
+              {safeProgress !== undefined && (
+                <div className="ficha-progress-block">
+                  <div className="ficha-progress-head">
+                    <span>{progressTitle}</span>
+                    <strong>{safeProgress}%</strong>
+                  </div>
+                  <div
+                    className="ficha-progress-track"
+                    role="progressbar"
+                    aria-valuenow={safeProgress}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label={progressTitle}
+                  >
+                    <span className="ficha-progress-fill" style={{ width: `${safeProgress}%` }} />
+                  </div>
+                </div>
+              )}
+
+              {metaItems.length > 0 && (
+                <div className="ficha-meta-grid">
+                  {metaItems.map((m) => (
+                    <div key={m.id} className="ficha-meta-item">
+                      {m.icon && <span className="ficha-meta-icon" aria-hidden="true">{m.icon}</span>}
+                      <div className="ficha-meta-copy">
+                        <span className="ficha-meta-label">{m.label}</span>
+                        <strong className="ficha-meta-value">{m.value}</strong>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {summaryRightExtra}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Workspace blanco con pestañas subrayadas */}
+      <section className="workspace ficha-workspace">
+        {tabs.length > 0 && (
+          <nav className="tabs ficha-tabs" role="tablist" aria-label="Secciones de la ficha">
+            <div className="tabs-list">
+              {tabs.map((t) => {
+                const isActive = activeTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={isActive ? 'active' : ''}
+                    onClick={() => onTabChange?.(t.id)}
+                  >
+                    {t.label}
+                    {typeof t.count === 'number' && <span>({t.count})</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        )}
+
+        <div className="ficha-workspace-body">{children}</div>
+
+        {footer && <footer className="ficha-footer">{footer}</footer>}
+      </section>
+    </div>
+  );
+}

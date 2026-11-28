@@ -101,6 +101,7 @@ function GestorProyectosApp() {
   const navigate = useNavigate();
 
   // Módulo activo unificado: la URL canónica es la fuente única de verdad (cero rebotes)
+  const isElementDetailRoute = /\/hub\/gestor_proyectos\/proyecto\/gantt\/elemento\/[^/]+/.test(location.pathname);
   const active: ModuleKey = resolveModuleFromPath(location.pathname);
   const [visitedModules, setVisitedModules] = useState<Set<ModuleKey>>(() => new Set([active]));
   const [tasksCount] = useState<number>(0);
@@ -371,7 +372,7 @@ function GestorProyectosApp() {
   // Sincronizar y redirigir a ruta canónica con prefijo /hub/gestor_proyecto
   useEffect(() => {
     const clean = location.pathname.replace(/\/+$/, '') || '/';
-    if (clean.startsWith(`${MODULE_SLUGS.configuracion}/`)) return;
+    if (clean.startsWith(`${MODULE_SLUGS.configuracion}/`) || isElementDetailRoute) return;
     const matched = SLUG_TO_MODULE[clean];
     const canonicalSlug = MODULE_SLUGS[active];
 
@@ -615,76 +616,84 @@ function GestorProyectosApp() {
           activeProject={activeProject}
           onOpenConfig={handleOpenConfig}
           perfilVisible={perfilVisible}
+          breadcrumbDetail={isElementDetailRoute ? 'Ficha' : undefined}
         />
         <main ref={canvasRef} className="qm-canvas">
+          {isElementDetailRoute && (
+            <div className="gantt-v2 qm-pane-active">
+              <Suspense fallback={<ModuleLoadingFallback text="Cargando detalle…" />}>
+                <GanttElementDetailView />
+              </Suspense>
+            </div>
+          )}
           {/* La maqueta se monta siempre, incluso sin proyecto del tenant.
               Los módulos consultan el tenant real y muestran sus tablas/Gantt
               vacíos: sin datos ajenos, pero con la interfaz completa. */}
            {visitedModules.has('resumen') && (
              <Suspense fallback={<ModuleLoadingFallback text="Cargando Resumen…" />}>
-               <div className={active === 'resumen' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
+               <div className={!isElementDetailRoute && active === 'resumen' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
                  <ResumenView
                    activeProject={activeProject}
-                   isActive={active === 'resumen'}
+                   isActive={!isElementDetailRoute && active === 'resumen'}
                    onActions={(h) => { binds.current['resumen'] = h; }}
                  />
                </div>
              </Suspense>
            )}
-           {visitedModules.has('tareas2') && <Suspense fallback={<ModuleLoadingFallback text="Cargando Tareas 2…" />}><div className={active === 'tareas2' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
-             <Tareas2View activeProject={activeProject} isActive={active === 'tareas2'} />
+           {visitedModules.has('tareas2') && <Suspense fallback={<ModuleLoadingFallback text="Cargando Tareas 2…" />}><div className={!isElementDetailRoute && active === 'tareas2' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
+             <Tareas2View activeProject={activeProject} isActive={!isElementDetailRoute && active === 'tareas2'} />
            </div></Suspense>}
-           {visitedModules.has('reuniones2') && <Suspense fallback={<ModuleLoadingFallback text="Cargando Reuniones 2…" />}><div className={active === 'reuniones2' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
-             <Reuniones2View activeProject={activeProject} isActive={active === 'reuniones2'} />
+           {visitedModules.has('reuniones2') && <Suspense fallback={<ModuleLoadingFallback text="Cargando Reuniones 2…" />}><div className={!isElementDetailRoute && active === 'reuniones2' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
+             <Reuniones2View activeProject={activeProject} isActive={!isElementDetailRoute && active === 'reuniones2'} />
            </div></Suspense>}
-           {visitedModules.has('reportes2') && <Suspense fallback={<ModuleLoadingFallback text="Cargando Reportes…" />}><div className={active === 'reportes2' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
-             <Reportes2View activeProject={activeProject} isActive={active === 'reportes2'} />
+           {visitedModules.has('reportes2') && <Suspense fallback={<ModuleLoadingFallback text="Cargando Reportes…" />}><div className={!isElementDetailRoute && active === 'reportes2' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
+             <Reportes2View activeProject={activeProject} isActive={!isElementDetailRoute && active === 'reportes2'} />
            </div></Suspense>}
            {visitedModules.has('cronograma') && (
              <Suspense fallback={<ModuleLoadingFallback text="Cargando cronograma maestro…" />}>
                <div
                  className={
-                   active === 'cronograma' && cronogramaPerspective === 'maestro'
+                   !isElementDetailRoute && active === 'cronograma' && cronogramaPerspective === 'maestro'
                      ? 'gantt-v2 qm-pane-active'
                      : 'gantt-v2 qm-pane'
                  }
                >
                  <CronogramaView
                    activeProject={activeProject}
-                   isActive={active === 'cronograma' && cronogramaPerspective === 'maestro'}
+                   isActive={!isElementDetailRoute && active === 'cronograma' && cronogramaPerspective === 'maestro'}
                    onSwitchPerspective={setCronogramaPerspective}
                    onActions={(h) => { binds.current['cronograma'] = h; }}
                  />
                </div>
              </Suspense>
            )}
-           {visitedModules.has('sedes') && <Suspense fallback={<ModuleLoadingFallback text="Cargando Sedes…" />}><div className={active === 'sedes' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
+           {visitedModules.has('sedes') && <Suspense fallback={<ModuleLoadingFallback text="Cargando Sedes…" />}><div className={!isElementDetailRoute && active === 'sedes' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
             <SedesView
               activeProjectId={activeProjectId}
               activeProject={activeProject}
-              isActive={active === 'sedes'}
+              isActive={!isElementDetailRoute && active === 'sedes'}
               onActions={(h) => { binds.current['sedes'] = h; }}
             />
            </div></Suspense>}
-           {visitedModules.has('usuarios') && <Suspense fallback={<ModuleLoadingFallback text="Cargando directorio de equipo…" />}><div className={active === 'usuarios' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
+           {visitedModules.has('usuarios') && <Suspense fallback={<ModuleLoadingFallback text="Cargando directorio de equipo…" />}><div className={!isElementDetailRoute && active === 'usuarios' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
             <EquipoView
               activeProject={activeProject}
-              isActive={active === 'usuarios'}
+              isActive={!isElementDetailRoute && active === 'usuarios'}
               onActions={(h) => { binds.current['usuarios'] = h; }}
             />
            </div></Suspense>}
           {visitedModules.has('moduloModelo') && (
             <Suspense fallback={<ModuleLoadingFallback text="Cargando Módulo Modelo…" />}>
-              <div className={active === 'moduloModelo' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
+              <div className={!isElementDetailRoute && active === 'moduloModelo' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
                 <ModuloModeloView
                   activeProject={activeProject}
-                  isActive={active === 'moduloModelo'}
+                  isActive={!isElementDetailRoute && active === 'moduloModelo'}
                   onActions={(h) => { binds.current['moduloModelo'] = h; }}
                 />
               </div>
             </Suspense>
           )}
-           {visitedModules.has('configuracion') && <Suspense fallback={<ModuleLoadingFallback text="Cargando configuración…" />}><div className={active === 'configuracion' ? 'cfg-v1 qm-pane-active' : 'cfg-v1 qm-pane'}>
+           {visitedModules.has('configuracion') && <Suspense fallback={<ModuleLoadingFallback text="Cargando configuración…" />}><div className={!isElementDetailRoute && active === 'configuracion' ? 'cfg-v1 qm-pane-active' : 'cfg-v1 qm-pane'}>
             <ConfiguracionView
               projects={projects}
               activeProjectId={activeProjectId}
@@ -723,12 +732,6 @@ function GestorProyectosApp() {
 }
 
 function App() {
-  const location = useLocation();
-
-  if (/\/hub\/gestor_proyectos\/proyecto\/gantt\/elemento\/[^/]+/.test(location.pathname)) {
-    return <Suspense fallback={<div className="qm-module-loading">Cargando detalle…</div>}><GanttElementDetailView /></Suspense>;
-  }
-
   return <GestorProyectosApp />;
 }
 

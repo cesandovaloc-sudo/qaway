@@ -31,16 +31,12 @@ import CronogramaKanbanView, {
 import CronogramaListaView from './CronogramaListaView';
 import { PERSON_AVATARS } from '../../shared/personAvatars';
 import CronogramaCalendarioView from './CronogramaCalendarioView';
-import type { TerritorialSubView } from '../sedes/MapaTerritorialView';
-const MapaTerritorialView = lazy(() => import('../sedes/MapaTerritorialView'));
-const SedesCaratulaView = lazy(() => import('../sedes/SedesCaratulaView'));
 import EquipoOrganigramaFlowView from '../../shared/equipos/EquipoOrganigramaFlowView';
 import EquipoSedesView from '../../shared/equipos/EquipoSedesView';
 import EquipoCargaView from '../../shared/equipos/EquipoCargaView';
 import EquipoDrawer from '../../shared/equipos/EquipoDrawer';
 import EquipoExpedienteModal from '../../shared/equipos/EquipoExpedienteModal';
 import EquipoNuevoModal from '../../shared/equipos/EquipoNuevoModal';
-import SedeNuevaModal from '../sedes/SedeNuevaModal';
 import {
   fetchEquipoIntegrantesFromSupabase,
   fetchEquipoSedesFromSupabase,
@@ -3189,7 +3185,7 @@ export default function CronogramaView({
   
   type FilterMenuKey = 'region' | 'gestor' | 'state' | 'type' | 'dates' | 'wbsLevel' | 'vencimientos' | 'macro' | 'sede' | 'phase' | 'edtComponent' | 'equipoSede' | 'equipoEstado' | 'equipoCuenta' | 'equipoArea' | null;
   const [activeMenu, setActiveMenu] = useState<FilterMenuKey>(null);
-  const [mapSubView, setMapSubView] = useState<TerritorialSubView>('geo-real');
+  const [mapSubView, setMapSubView] = useState<string>('geo-real');
   const [calOpen, setCalOpen] = useState<'from' | 'to' | null>(null);
   const [colsMenuOpen, setColsMenuOpen] = useState(false);
   const [colsSearch, setColsSearch] = useState('');
@@ -9045,17 +9041,6 @@ export default function CronogramaView({
                 </>
               ) : (
                 <>
-                  {perspective === 'territorial' && (
-                    <button
-                      type="button"
-                      className={`view-mode-btn view-mode-btn-portada ${viewMode === 'portada' ? 'active' : ''}`}
-                      onClick={() => handleViewModeChange('portada')}
-                      title="Vista Carátula Territorial y Cobertura"
-                    >
-                      <CheckSquare size={14} />
-                      <span>Carátula</span>
-                    </button>
-                  )}
                   <button
                     type="button"
                     className={`view-mode-btn ${viewMode === 'gantt' ? 'active' : ''}`}
@@ -9063,7 +9048,7 @@ export default function CronogramaView({
                     title="Vista Cronograma Gantt"
                   >
                     <FolderKanban size={14} />
-                    <span>Gantt</span>
+                    <span>General</span>
                   </button>
                   <button
                     type="button"
@@ -9092,17 +9077,6 @@ export default function CronogramaView({
                     <CalendarDays size={14} />
                     <span>Calendario</span>
                   </button>
-                  {perspective !== 'maestro' && (
-                    <button
-                      type="button"
-                      className={`view-mode-btn ${viewMode === 'mapa' ? 'active' : ''}`}
-                      onClick={() => handleViewModeChange('mapa')}
-                      title="Vista Mapa Territorial"
-                    >
-                      <MapPin size={14} />
-                      <span>Mapa</span>
-                    </button>
-                  )}
                 </>
               )}
             </div>
@@ -11416,18 +11390,6 @@ export default function CronogramaView({
             />
           )}
 
-          {/* Presentación Carátula Territorial Oficial (Sedes) */}
-          {perspective === 'territorial' && viewMode === 'portada' && (
-            <SedesCaratulaView
-              items={items}
-              unidades={unidades}
-              onSelectSede={(sede) => {
-                const target = items.find((x) => x.id === sede.id || x.name === sede.name);
-                if (target) openEditorForItem(target);
-              }}
-            />
-          )}
-
           {/* Presentación Oficial Aprobada: Gantt y Lista comparten 100% el mismo tablero unificado */}
           {(viewMode === 'gantt' || viewMode === 'lista' || (perspective === 'equipo' && !['organigrama', 'sedes', 'carga'].includes(viewMode))) && (
             <div className={`gantt-master-view-wrap ${viewMode === 'lista' || perspective === 'equipo' ? 'view-lista-fullwidth' : ''}`}>
@@ -12210,28 +12172,6 @@ export default function CronogramaView({
             />
           )}
 
-          {/* Presentación Mapa Territorial */}
-          {viewMode === 'mapa' && (
-            <MapaTerritorialView
-              items={shown}
-              allItems={items}
-              subView={mapSubView}
-              onSubViewChange={setMapSubView}
-              selectedRegion={selectedRegions.length > 0 ? (selectedRegions[0] ?? 'Todas') : 'Todas'}
-              onSelectRegion={(reg) => {
-                if (reg === 'Todas') {
-                  setSelectedRegions([]);
-                } else {
-                  setSelectedRegions([reg]);
-                }
-              }}
-              selectedPhase={phaseFilter}
-              unidades={unidades}
-              isFullscreen={isFullscreen}
-              onToggleFullscreen={toggleFullscreen}
-            />
-          )}
-
           {/* Barra Flotante de Acciones en Lote (Modo Lista) */}
           {viewMode === 'lista' && selectedRowIds.size > 0 && (
             <aside className="batch-floating-bar" aria-label="Acciones en lote para registros seleccionados">
@@ -12512,14 +12452,6 @@ export default function CronogramaView({
             />
           </>
         )}
-
-        {/* Modal Oficial de Registro de Sede Territorial / Unidad Operativa */}
-        <SedeNuevaModal
-          isOpen={isSedeNuevaOpen}
-          onClose={() => setIsSedeNuevaOpen(false)}
-          onSave={handleCreateSede}
-          unidadesExistentes={unidades}
-        />
 
         {/* Píldora flotante de fecha en vivo al arrastrar barras (fuera de .gantt-scroll para no sufrir recorte) */}
         {resizingTaskId && resizeTempEndDate && resizeLivePos && (() => {

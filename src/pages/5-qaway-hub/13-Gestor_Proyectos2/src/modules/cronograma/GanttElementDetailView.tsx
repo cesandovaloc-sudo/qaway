@@ -11,6 +11,7 @@ import {
   Layers3,
   Link2,
   ListChecks,
+  MapPin,
   Package,
   Paperclip,
   Presentation,
@@ -23,6 +24,7 @@ import type { AttachmentItem, DeliverableItem, Item, Status } from './Cronograma
 import { OFFICIAL_WBS_DEPENDENCIES } from './CronogramaView';
 import { PROJECT_PHASES_CATALOG } from './edtPmbokModel';
 import { listarTiposDependenciaGestor, listarEstadosEntregableGestor } from '../../services/gpCatalogosService';
+import { FichaShell, type FichaMetaItem } from '../../shared/project-shell';
 import '../../shared/workspace.css';
 
 /* Tipos que viven solo en CronogramaGanttView: se replican aquí para no importar
@@ -307,143 +309,184 @@ export default function GanttElementDetailView() {
 
   const emptyBox = (what: string) => <p className="gantt-element-empty">No hay {what} registrados para este elemento.</p>;
 
-  return <main className="gantt-element-page gantt-element-page-v2">
-    <header className="gantt-element-toolbar">
-      <button type="button" className="editor-icon-btn" onClick={() => navigate('/hub/gestor_proyectos/proyecto/gantt')} title="Volver al cronograma"><ArrowLeft size={18} /></button>
-      <nav className="gantt-element-crumb" aria-label="Ruta">
-        <span onClick={() => navigate('/hub/gestor_proyectos/proyecto/gantt')}>Seguimiento de operaciones</span>
-        <i>/</i>
-        <b>Cronograma</b>
-        <i>/</i>
-        <b>{codeLabel(item.code, kindLabel)}</b>
-      </nav>
-    </header>
+  const goBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate('/hub/gestor_proyectos/proyecto');
+    }
+  };
 
-    <header className="gantt-element-page-head">
-      <span className="gantt-element-folder"><FolderOpen size={26} /></span>
-      <div className="gantt-element-heading">
-        <small>{kindLabel}</small>
-        <h1>{form.name || item.name}</h1>
-        <p>{form.description || 'Sin descripción registrada.'}</p>
-      </div>
-      <span className={`status ${statusClass(form.status)}`}>{form.status}</span>
-    </header>
+  const heroMetaItems: FichaMetaItem[] = [
+    {
+      id: 'start',
+      icon: <CalendarDays size={14} />,
+      label: 'Fecha de inicio',
+      value: fmtDate(form.start) || 'Sin definir',
+    },
+    {
+      id: 'end',
+      icon: <CalendarDays size={14} />,
+      label: 'Fecha de fin',
+      value: fmtDate(form.end) || 'Sin definir',
+    },
+    {
+      id: 'duration',
+      icon: <Clock size={14} />,
+      label: 'Duración',
+      value: `${duration} días`,
+    },
+    {
+      id: 'fase',
+      icon: <Layers3 size={14} />,
+      label: 'Fase',
+      value: faseName || 'General',
+    },
+    {
+      id: 'deliverable',
+      icon: <FileText size={14} />,
+      label: 'Entregable principal',
+      value: form.deliverable || item.deliverable || 'Sin entregable',
+    },
+    {
+      id: 'region',
+      icon: <MapPin size={14} />,
+      label: 'Región / Sede',
+      value: item.region || item.sede || 'Todas las regiones',
+    },
+  ];
 
-    <nav className="gantt-element-tabs" role="tablist">
-      {tabs.map((t) => (
-        <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
-          {t.label}{typeof t.count === 'number' ? <i>({t.count})</i> : null}
-        </button>
-      ))}
-    </nav>
-
-    {tab === 'config' && (
-      <div className="gantt-element-config">
-        <section className="gantt-element-card gantt-element-span-4">
-          <h3><ListChecks size={17} /> Información general</h3>
-          <label>Nombre del elemento
-            <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          </label>
-          <label>Descripción
-            <textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-          </label>
-          <label>Estado
-            <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as StatusOption })}>
-              {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </label>
-          <label>Responsable
-            <input value={form.gestor} placeholder="Sin asignar" onChange={(e) => setForm({ ...form, gestor: e.target.value })} />
-          </label>
-          <label>Entidad responsable
-            <input value={form.entidadResponsable} placeholder="DRE / UGEL" onChange={(e) => setForm({ ...form, entidadResponsable: e.target.value })} />
-          </label>
-        </section>
-
-        <section className="gantt-element-card gantt-element-span-4">
-          <h3><CalendarDays size={17} /> Programación</h3>
-          <div className="gantt-element-dates">
-            <label>Fecha de inicio
-              <input type="date" value={form.start.slice(0, 10)} onChange={(e) => setForm({ ...form, start: e.target.value })} />
+  return (
+    <FichaShell
+      onBack={goBack}
+      backLabel="Volver"
+      icon={<FolderOpen size={24} />}
+      eyebrow={kindLabel}
+      code={item.code || undefined}
+      title={form.name || item.name}
+      subtitle={form.description || 'Sin descripción registrada.'}
+      statusBadge={<span className={`ficha-status-pill ${statusClass(form.status)}`}>{form.status}</span>}
+      headerActions={
+        <>
+          {savedFlash && <em className="gantt-element-saved">Cambios guardados</em>}
+          <button type="button" className="btn primary" onClick={handleSave}>
+            <Save size={15} />
+            <span>Guardar cambios</span>
+          </button>
+        </>
+      }
+      summaryLeft={
+        <>
+          <h3 className="ficha-summary-section-title">
+            <ListChecks size={16} />
+            <span>Información general</span>
+          </h3>
+          <div className="ficha-identity-grid">
+            <label className="ficha-field ficha-field-full">
+              Nombre del elemento
+              <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </label>
-            <label>Fecha de fin (prevista)
-              <input type="date" value={form.end.slice(0, 10)} onChange={(e) => setForm({ ...form, end: e.target.value })} />
+            <label className="ficha-field ficha-field-full">
+              Descripción
+              <textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
             </label>
-            <div className="gantt-element-duration"><Clock size={15} /><div><span>Duración</span><b>{duration} días</b></div></div>
+            <label className="ficha-field">
+              Estado
+              <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as StatusOption })}>
+                {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </label>
+            <label className="ficha-field">
+              Responsable
+              <input value={form.gestor} placeholder="Sin asignar" onChange={(e) => setForm({ ...form, gestor: e.target.value })} />
+            </label>
+            <label className="ficha-field ficha-field-full">
+              Entidad responsable
+              <input value={form.entidadResponsable} placeholder="DRE / UGEL" onChange={(e) => setForm({ ...form, entidadResponsable: e.target.value })} />
+            </label>
           </div>
-          {(item.baselineStart || item.actualStart || item.actualEnd) && (
-            <div className="gantt-element-dates meta">
-              {item.baselineStart && <span>Línea base: {fmtDate(item.baselineStart)} – {fmtDate(item.baselineEnd || item.end)}</span>}
-              {item.actualStart && <span>Inicio real: {fmtDate(item.actualStart)}</span>}
-              {item.actualEnd && <span>Fin real: {fmtDate(item.actualEnd)}</span>}
-            </div>
-          )}
-
-          <h3 className="gap-top"><Layers3 size={17} /> Alcance y estructura</h3>
-          <div className="gantt-element-row">
-            <div>
-              <b>{counts.paquetes}</b>
-              <span>Paquetes de trabajo hijos</span>
-            </div>
-            <button type="button" className="btn secondary" onClick={() => setTab('paquetes')}>Ver paquetes</button>
-          </div>
-          <div className="gantt-element-row">
-            <div>
-              <b>{form.deliverable || item.deliverable || 'Sin entregable principal'}</b>
-              <span>Entregable principal</span>
-            </div>
-            <button type="button" className="btn secondary" onClick={() => setTab('entregables')}>Ver entregables</button>
-          </div>
-          <div className="gantt-element-row">
-            <div>
-              <b>{counts.dependencias > 0 ? `${counts.dependencias} dependencia(s)` : 'Sin dependencias'}</b>
-              <span>Requisitos previos de ejecución</span>
-            </div>
-            <button type="button" className="btn secondary" onClick={() => setTab('dependencias')}>Configurar</button>
-          </div>
-        </section>
-
-        <aside className="gantt-element-side">
-          <section className="gantt-element-card">
-            <h3><CheckCircle2 size={17} /> Avance del elemento</h3>
-            <div className="gantt-element-advance">
-              <b>{item.progress}%</b>
-              <div className="gantt-element-progress"><i style={{ width: `${item.progress}%` }} /></div>
-            </div>
-            <ul className="gantt-element-stats">
-              <li><Layers3 size={15} /> Paquetes de trabajo <i>{childEntries.length}</i></li>
-              <li><CheckCircle2 size={15} /> Completados <i>{statusCounts.completados}</i></li>
-              <li><Clock size={15} /> En ejecución <i>{statusCounts.ejecucion}</i></li>
-              <li><CalendarDays size={15} /> Pendientes <i>{statusCounts.pendientes}</i></li>
-              <li className="late"><Clock size={15} /> Con retraso <i>{statusCounts.retraso}</i></li>
-            </ul>
-          </section>
-          <section className="gantt-element-card">
-            <h3><ListChecks size={17} /> Configuración adicional</h3>
-            <ul className="gantt-element-meta">
-              <li><span>Estructura</span><b>{kindLabel}</b></li>
-              {faseName && <li><span>Fase</span><b>{faseName}</b></li>}
-              {item.deliverable && <li><span>Entregable</span><b>{item.deliverable}</b></li>}
-              {item.entidadResponsable && <li><span>Entidad</span><b>{item.entidadResponsable}</b></li>}
-              {item.region && <li><span>Región</span><b>{item.region}</b></li>}
-              {item.sede && <li><span>Sede</span><b>{item.sede}</b></li>}
-              {item.distrito && <li><span>Distrito</span><b>{item.distrito}</b></li>}
-              {item.reportType && <li><span>Tipo de reporte</span><b>{item.reportType}</b></li>}
-              <li><span>Tareas vinculadas</span><b>{counts.tareas}</b></li>
-            </ul>
-          </section>
-        </aside>
-
-        <footer className="gantt-element-footer gantt-element-span-12">
-          <button type="button" className="btn danger-ghost" onClick={handleDelete}><Trash2 size={15} /> Eliminar elemento</button>
-          <div>
+        </>
+      }
+      progressTitle="Avance del elemento"
+      progressPercent={item.progress}
+      metaItems={heroMetaItems}
+      summaryRightExtra={
+        <div className="ficha-stats-row">
+          <span>Paquetes: <b>{childEntries.length}</b></span>
+          <span>Completados: <b>{statusCounts.completados}</b></span>
+          <span>En ejecución: <b>{statusCounts.ejecucion}</b></span>
+          <span>Pendientes: <b>{statusCounts.pendientes}</b></span>
+          <span>Con retraso: <b style={{ color: statusCounts.retraso > 0 ? '#dc2626' : '#0f172a' }}>{statusCounts.retraso}</b></span>
+        </div>
+      }
+      tabs={tabs}
+      activeTab={tab}
+      onTabChange={(id) => setTab(id as typeof tab)}
+      footer={
+        <>
+          <button type="button" className="btn danger-ghost" onClick={handleDelete}>
+            <Trash2 size={15} />
+            <span>Eliminar elemento</span>
+          </button>
+          <div className="ficha-footer-actions">
             {savedFlash && <em className="gantt-element-saved">Cambios guardados</em>}
-            <button type="button" className="btn secondary" onClick={() => navigate('/hub/gestor_proyectos/proyecto/gantt')}>Cancelar</button>
-            <button type="button" className="btn primary" onClick={handleSave}><Save size={15} /> Guardar cambios</button>
+            <button type="button" className="btn secondary" onClick={goBack}>Cancelar</button>
+            <button type="button" className="btn primary" onClick={handleSave}>
+              <Save size={15} />
+              <span>Guardar cambios</span>
+            </button>
           </div>
-        </footer>
-      </div>
-    )}
+        </>
+      }
+    >
+      {tab === 'config' && (
+        <div className="gantt-element-config">
+          <section className="gantt-element-card" style={{ gridColumn: 'span 6' }}>
+            <h3><CalendarDays size={17} /> Programación</h3>
+            <div className="gantt-element-dates">
+              <label>Fecha de inicio
+                <input type="date" value={form.start.slice(0, 10)} onChange={(e) => setForm({ ...form, start: e.target.value })} />
+              </label>
+              <label>Fecha de fin (prevista)
+                <input type="date" value={form.end.slice(0, 10)} onChange={(e) => setForm({ ...form, end: e.target.value })} />
+              </label>
+              <div className="gantt-element-duration"><Clock size={15} /><div><span>Duración</span><b>{duration} días</b></div></div>
+            </div>
+            {(item.baselineStart || item.actualStart || item.actualEnd) && (
+              <div className="gantt-element-dates meta">
+                {item.baselineStart && <span>Línea base: {fmtDate(item.baselineStart)} – {fmtDate(item.baselineEnd || item.end)}</span>}
+                {item.actualStart && <span>Inicio real: {fmtDate(item.actualStart)}</span>}
+                {item.actualEnd && <span>Fin real: {fmtDate(item.actualEnd)}</span>}
+              </div>
+            )}
+          </section>
+
+          <section className="gantt-element-card" style={{ gridColumn: 'span 6' }}>
+            <h3><Layers3 size={17} /> Alcance y estructura</h3>
+            <div className="gantt-element-row">
+              <div>
+                <b>{counts.paquetes}</b>
+                <span>Paquetes de trabajo hijos</span>
+              </div>
+              <button type="button" className="btn secondary" onClick={() => setTab('paquetes')}>Ver paquetes</button>
+            </div>
+            <div className="gantt-element-row">
+              <div>
+                <b>{form.deliverable || item.deliverable || 'Sin entregable principal'}</b>
+                <span>Entregable principal</span>
+              </div>
+              <button type="button" className="btn secondary" onClick={() => setTab('entregables')}>Ver entregables</button>
+            </div>
+            <div className="gantt-element-row">
+              <div>
+                <b>{counts.dependencias > 0 ? `${counts.dependencias} dependencia(s)` : 'Sin dependencias'}</b>
+                <span>Requisitos previos de ejecución</span>
+              </div>
+              <button type="button" className="btn secondary" onClick={() => setTab('dependencias')}>Configurar</button>
+            </div>
+          </section>
+        </div>
+      )}
 
     {tab === 'paquetes' && (
       <div className="gantt-element-list">
@@ -626,7 +669,6 @@ export default function GanttElementDetailView() {
           ))}
       </div>
     )}
-  </main>;
+    </FichaShell>
+  );
 }
-
-const codeLabel = (code: string, kindLabel: string) => `${code && code !== '' ? (code.endsWith('.') ? `${code} ` : `${code} · `) : ''}${kindLabel}`;

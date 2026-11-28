@@ -36,6 +36,8 @@ interface TopbarProps {
   onOpenConfig?: (tab: 'perfil' | 'preferencias') => void;
   /** Perfil ya resuelto por App: el Topbar NO consulta ni muestra "Cargando...". */
   perfilVisible?: PerfilVisible | null;
+  /** Etiqueta adicional en el breadcrumb (ej. "Ficha" al abrir un elemento). */
+  breadcrumbDetail?: string;
 }
 
 const MODULE_LABELS: Record<ModuleKey, string> = {
@@ -66,6 +68,7 @@ export default function Topbar({
   activeProject,
   onOpenConfig,
   perfilVisible,
+  breadcrumbDetail,
 }: TopbarProps) {
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -137,7 +140,15 @@ export default function Topbar({
         <ChevronRight size={13} color="#94a3b8" />
         <span style={{ fontWeight: 650, color: '#0f172a' }}>{projectName}</span>
         <ChevronRight size={13} color="#94a3b8" />
-        <b>{MODULE_LABELS[activeModule] || 'Panel'}</b>
+        {breadcrumbDetail ? (
+          <>
+            <span>{MODULE_LABELS[activeModule] || 'Panel'}</span>
+            <ChevronRight size={13} color="#94a3b8" />
+            <b>{breadcrumbDetail}</b>
+          </>
+        ) : (
+          <b>{MODULE_LABELS[activeModule] || 'Panel'}</b>
+        )}
       </div>
 
       {/* Acciones institucionales y conmutador de perfil en el extremo derecho */}

@@ -60,13 +60,38 @@ export async function listGestorProjects(tenantId?: string | null): Promise<Proj
   const existing = inFlightProjects.get(key);
   if (existing) return existing;
   const run = (async (): Promise<ProjectItem[]> => {
-    // P2 (gstack 08): columnas explícitas (superset de todo campo que mapea fromRow) en lugar de select=*
-    // Tolerante al esquema: si alguna columna aún no existe en la BD, relee con select=* (siempre válido).
+    // Fuente principal: public.gp_proyectos
+    let gpQuery = db
+      .from('gp_proyectos')
+      .select(
+        'id,empresa_id,codigo_proyecto,nombre,descripcion,tipo_proyecto_codigo,estado_codigo,presupuesto,ambito,metodologia,nivel_riesgo,patrocinador,metadata,legacy_source_id,created_at',
+      )
+      .is('is_deleted', false)
+      .order('created_at', { ascending: true });
+    if (tenantId) gpQuery = gpQuery.eq('empresa_id', tenantId);
+    const { data: gpRows, error: gpError } = await gpQuery;
+
+    if (!gpError && gpRows && gpRows.length > 0) {
+      return (gpRows as any[]).map((r) => ({
+        id: r.legacy_source_id || r.id,
+        code: r.codigo_proyecto || r.id,
+        name: r.nombre || r.codigo_proyecto || '',
+        region: r.ambito || (r.metadata?.region as string) || 'Nacional',
+        subtext: r.descripcion || '',
+        budget: r.presupuesto != null ? String(r.presupuesto) : (r.metadata?.budget as string) || '',
+        sponsor: r.patrocinador || '',
+        riskLevel: r.nivel_riesgo || 'Medio',
+        metodologia: r.metodologia || '',
+        tipoProyectoCodigo: r.tipo_proyecto_codigo || undefined,
+        estadoCodigo: (r.estado_codigo as ProjectItem['estadoCodigo']) || undefined,
+      }));
+    }
+
+    // Fallback legado: gestor_proyectos solo si gp_proyectos no tiene filas
     let query = db
       .from('gestor_proyectos')
       .select('id,tenant_id,code,name,region,subtext,budget,sponsor,risk_level,metodologia,created_at,updated_at')
       .order('created_at', { ascending: true });
-    // Defensa en profundidad: el filtro va a la BD, no solo al array en memoria.
     if (tenantId) query = query.eq('tenant_id', tenantId);
     let respuesta = await query;
     if (respuesta.error) {
@@ -81,36 +106,7 @@ export async function listGestorProjects(tenantId?: string | null): Promise<Proj
       respuesta.data = (respuesta.data ?? []).filter((row: any) => row.tenant_id === tenantId);
     }
     if (respuesta.error) throw respuesta.error;
-    const baseProjects = (respuesta.data ?? []).map((row) => fromRow(row as ProjectRow));
-    if (baseProjects.length === 0) return baseProjects;
-
-    // Enriquecer con tipo_proyecto_codigo y estado_codigo desde gp_proyectos
-    let gpQuery = db
-      .from('gp_proyectos')
-      .select('legacy_source_id,tipo_proyecto_codigo,estado_codigo')
-      .is('is_deleted', false);
-    if (tenantId) gpQuery = gpQuery.eq('empresa_id', tenantId);
-    const { data: gpRows } = await gpQuery;
-    if (!gpRows || gpRows.length === 0) return baseProjects;
-
-    const gpMap = new Map<string, { tipo?: string | undefined; estado?: string | undefined }>();
-    for (const r of gpRows as Array<{ legacy_source_id?: string | null; tipo_proyecto_codigo?: string | null; estado_codigo?: string | null }>) {
-      if (r.legacy_source_id) {
-        gpMap.set(r.legacy_source_id, {
-          tipo: r.tipo_proyecto_codigo || undefined,
-          estado: r.estado_codigo || undefined,
-        });
-      }
-    }
-    return baseProjects.map((p) => {
-      const extra = gpMap.get(p.id);
-      if (!extra) return p;
-      return {
-        ...p,
-        tipoProyectoCodigo: extra.tipo ?? p.tipoProyectoCodigo,
-        estadoCodigo: (extra.estado as ProjectItem['estadoCodigo']) ?? p.estadoCodigo,
-      };
-    });
+    return (respuesta.data ?? []).map((row) => fromRow(row as ProjectRow));
   })();
   inFlightProjects.set(key, run);
   try {
@@ -173,6 +169,11 @@ export async function upsertGestorProject(project: ProjectItem, tenantId?: strin
 
 export async function deleteGestorProject(projectId: string): Promise<boolean> {
   if (!supabase) return false;
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(projectId);
+  await supabase
+    .from('gp_proyectos')
+    .update({ is_deleted: true, updated_at: new Date().toISOString() })
+    .eq(isUuid ? 'id' : 'legacy_source_id', projectId);
   const { error } = await supabase.from('gestor_proyectos').delete().eq('id', projectId);
   if (error) throw error;
   return true;

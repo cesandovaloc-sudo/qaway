@@ -13496,3 +13496,427 @@ body.gantt-resizing {
     animation: none !important;
   }
 }
+
+
+/* ==========================================================================
+   FICHA SHELL UNIVERSAL (src/shared/project-shell/FichaShell.tsx)
+   Diseño presencial tipo expediente dentro del shell oficial de la app.
+   ========================================================================== */
+.gantt-v2 .ficha-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gantt-v2 .ficha-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.gantt-v2 .ficha-header-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  flex: 1;
+}
+
+.gantt-v2 .ficha-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-top: 4px;
+  transition: background 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gantt-v2 .ficha-back-btn:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.gantt-v2 .ficha-back-btn:focus-visible {
+  outline: 2px solid #0066ff;
+  outline-offset: 2px;
+}
+
+.gantt-v2 .ficha-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #0066ff;
+  color: #ffffff;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 102, 255, 0.2);
+}
+
+.gantt-v2 .ficha-title-block {
+  min-width: 0;
+  flex: 1;
+}
+
+.gantt-v2 .ficha-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  margin-bottom: 2px;
+}
+
+.gantt-v2 .ficha-code-tag {
+  color: #0f172a;
+  font-weight: 650;
+}
+
+.gantt-v2 .ficha-title-block h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+  color: #0f172a;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.gantt-v2 .ficha-subtitle {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: #475569;
+}
+
+.gantt-v2 .ficha-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.gantt-v2 .ficha-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1.22fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.gantt-v2 .ficha-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gantt-v2 .ficha-progress-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gantt-v2 .ficha-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gantt-v2 .ficha-progress-head span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.gantt-v2 .ficha-progress-head strong {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1;
+}
+
+.gantt-v2 .ficha-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.gantt-v2 .ficha-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #0066ff;
+  transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gantt-v2 .ficha-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 16px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.gantt-v2 .ficha-meta-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.gantt-v2 .ficha-meta-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.gantt-v2 .ficha-meta-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gantt-v2 .ficha-meta-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.gantt-v2 .ficha-meta-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.gantt-v2 .ficha-workspace {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.gantt-v2 .ficha-tabs {
+  padding: 0 20px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.gantt-v2 .ficha-tabs .tabs-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.gantt-v2 .ficha-tabs .tabs-list button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 13px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #64748b;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.gantt-v2 .ficha-tabs .tabs-list button:hover {
+  color: #0f172a;
+}
+
+.gantt-v2 .ficha-tabs .tabs-list button.active {
+  color: #0066ff;
+  border-bottom-color: #0066ff;
+}
+
+.gantt-v2 .ficha-tabs .tabs-list button span {
+  font-size: 12px;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.gantt-v2 .ficha-tabs .tabs-list button.active span {
+  color: #0066ff;
+}
+
+.gantt-v2 .ficha-workspace-body {
+  padding: 20px;
+}
+
+.gantt-v2 .ficha-summary-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.gantt-v2 .ficha-identity-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.gantt-v2 .ficha-identity-grid .ficha-field-full {
+  grid-column: 1 / -1;
+}
+
+.gantt-v2 .ficha-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.gantt-v2 .ficha-field input,
+.gantt-v2 .ficha-field select,
+.gantt-v2 .ficha-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 13.5px;
+  font-family: inherit;
+  color: #0f172a;
+  background: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.gantt-v2 .ficha-field input:focus,
+.gantt-v2 .ficha-field select:focus,
+.gantt-v2 .ficha-field textarea:focus {
+  outline: none;
+  border-color: #0066ff;
+  box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.12);
+}
+
+.gantt-v2 .ficha-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.gantt-v2 .ficha-status-pill::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.gantt-v2 .ficha-status-pill.complete { background: #dcfce7; color: #15803d; }
+.gantt-v2 .ficha-status-pill.progress { background: #dbeafe; color: #1d4ed8; }
+.gantt-v2 .ficha-status-pill.late { background: #fee2e2; color: #dc2626; }
+.gantt-v2 .ficha-status-pill.pending { background: #f1f5f9; color: #475569; }
+
+.gantt-v2 .ficha-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  flex-wrap: wrap;
+}
+
+.gantt-v2 .ficha-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.gantt-v2 .ficha-stats-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+  font-size: 12.5px;
+  color: #475569;
+}
+
+.gantt-v2 .ficha-stats-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gantt-v2 .ficha-stats-row b {
+  color: #0f172a;
+}
+
+@media (max-width: 1024px) {
+  .gantt-v2 .ficha-hero-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .gantt-v2 .ficha-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gantt-v2 .ficha-identity-grid {
+    grid-template-columns: 1fr;
+  }
+  .gantt-v2 .ficha-workspace-body {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .gantt-v2 .ficha-meta-grid {
+    grid-template-columns: 1fr;
+  }
+  .gantt-v2 .ficha-header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .gantt-v2 .ficha-title-block h1 {
+    font-size: 19px;
+  }
+}

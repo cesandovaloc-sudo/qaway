@@ -32,8 +32,6 @@ import {
 } from 'recharts';
 import { ProjectShellHeader, ProjectShellWorkspace, ProjectShellFilters } from '../../shared/project-shell';
 import { PERSON_AVATARS } from '../../shared/personAvatars';
-import type { TerritorialSubView } from '../sedes/MapaTerritorialView';
-const MapaTerritorialView = lazy(() => import('../sedes/MapaTerritorialView'));
 const SedesCaratulaView = lazy(() => import('../sedes/SedesCaratulaView'));
 import EquipoOrganigramaFlowView from '../../shared/equipos/EquipoOrganigramaFlowView';
 import EquipoSedesView from '../../shared/equipos/EquipoSedesView';
