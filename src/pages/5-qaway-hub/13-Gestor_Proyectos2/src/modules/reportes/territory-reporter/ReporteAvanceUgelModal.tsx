@@ -19,6 +19,13 @@ import {
   loadAgendaCorteConfig,
 } from '../../cronograma/agendaCorteService';
 import type { TerritoryStatus, UgelMonitoringV2Row } from './territoryMonitoringService';
+import { computeUgelDirectionStatus } from './TerritoryReporterV2View';
+
+function getPhaseStatus(files: number, total: number): TerritoryStatus {
+  if (files >= (total || 1) && files > 0) return 'completado';
+  if (files > 0) return 'en_proceso';
+  return 'pendiente';
+}
 
 interface StageLabels {
   e1Title: string;
@@ -35,6 +42,7 @@ interface ReporteAvanceUgelModalProps {
   regionName: string;
   hitoCode: string;
   hitoTitle: string;
+  isOneStage?: boolean;
   isTwoStage?: boolean;
   stageLabels?: StageLabels;
   ugels: UgelMonitoringV2Row[];
@@ -42,40 +50,55 @@ interface ReporteAvanceUgelModalProps {
   onNotify?: (text: string) => void;
 }
 
-function shortUgelLabel(name: string): string {
+function shortUgelLabel(name: string, totalCols = 13): string {
   const clean = name.replace(/^UGEL\s+/i, '').trim();
+  if (totalCols <= 6) return clean;
   if (clean.length <= 10) return clean;
   if (clean.toLowerCase().includes('mantaro')) return 'Río Ene';
   return `${clean.slice(0, 8)}...`;
 }
 
+function truncateText(text: string, maxLen: number): string {
+  if (!text) return '';
+  return text.length > maxLen ? `${text.slice(0, maxLen - 1)}…` : text;
+}
+
 function StatusCircle({ status }: { status: TerritoryStatus }) {
   const palette =
     status === 'completado'
-      ? { bg: '#16a34a', border: '#16a34a', fg: '#ffffff' }
+      ? { bg: '#16a34a', border: '#16a34a' }
       : status === 'en_proceso'
-      ? { bg: '#f59e0b', border: '#f59e0b', fg: '#ffffff' }
-      : { bg: '#ef4444', border: '#ef4444', fg: '#ffffff' };
+      ? { bg: '#f59e0b', border: '#f59e0b' }
+      : { bg: '#ef4444', border: '#ef4444' };
   return (
     <span
       style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        display: 'inline-block',
         width: 24,
         height: 24,
         borderRadius: '999px',
         background: palette.bg,
         border: `1.5px solid ${palette.border}`,
-        color: palette.fg,
+        color: '#ffffff',
+        lineHeight: '21px',
+        textAlign: 'center',
+        verticalAlign: 'middle',
       }}
     >
       {status === 'completado' ? (
-        <Check size={13} strokeWidth={2.8} />
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle' }}>
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
       ) : status === 'en_proceso' ? (
-        <Clock size={12} strokeWidth={2.5} />
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle' }}>
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
       ) : (
-        <X size={13} strokeWidth={2.8} />
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'inline-block', verticalAlign: 'middle' }}>
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
       )}
     </span>
   );
@@ -87,6 +110,7 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
   regionName,
   hitoCode,
   hitoTitle,
+  isOneStage = false,
   isTwoStage = false,
   stageLabels,
   ugels,
@@ -118,6 +142,11 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
     setHitoTexto(`${hitoCode}. ${hitoTitle.toUpperCase()}`);
   }, [open, hitoCode, hitoTitle]);
 
+  const singleStage = isOneStage || hitoCode.includes('5.1.2');
+  const is171 = hitoCode.includes('1.7.1');
+  const getRow2Status = (u: UgelMonitoringV2Row): TerritoryStatus =>
+    is171 || isTwoStage ? u.driveStatus : computeUgelDirectionStatus(u).status;
+
   const metrics = useMemo(() => {
     const total = ugels.length;
     let completados = 0;
@@ -141,9 +170,9 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
       else if (st === 'en_proceso') enProceso++;
       else pendientes++;
 
-      const e1 = u.phase1Files >= (u.phase1Total || 1) && u.phase1Files > 0;
-      const e2 = u.driveStatus === 'completado';
-      const e3 = u.phase2Files >= (u.phase2Total || 1) && u.phase2Files > 0;
+      const e1 = getPhaseStatus(u.phase1Files, u.phase1Total) === 'completado';
+      const e2 = getRow2Status(u) === 'completado';
+      const e3 = getPhaseStatus(u.phase2Files, u.phase2Total) === 'completado';
       if (e1) etapa1Ok++;
       if (e2) etapa2Ok++;
       if (e3) etapa3Ok++;
@@ -375,16 +404,18 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
             ref={slideRef}
             style={{
               width: 1120,
-              height: 630,
+              minHeight: 630,
               flexShrink: 0,
               background: '#ffffff',
               border: '1px solid #cbd5e1',
               borderRadius: 6,
+              overflow: 'hidden',
               boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)',
-              padding: '20px 30px 18px',
+              padding: '20px 30px 22px',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
+              gap: 12,
               position: 'relative',
               boxSizing: 'border-box',
               fontFamily: 'Inter, system-ui, -apple-system, sans-serif',
@@ -430,39 +461,39 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 0.95fr)', gap: 12, marginTop: 12, width: '100%' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '7px 12px', minWidth: 0, overflow: 'hidden' }}>
-                  <span style={{ width: 28, height: 28, borderRadius: 7, background: '#e2e8f0', color: '#334155', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+              <div style={{ display: 'flex', gap: 12, marginTop: 12, width: '100%' }}>
+                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '8px 12px', minWidth: 0 }}>
+                  <span style={{ width: 28, height: 28, borderRadius: 7, background: '#e2e8f0', color: '#334155', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <Calendar size={14} />
                   </span>
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontSize: 11, fontWeight: 800, color: '#0f172a' }}>Marco:</div>
-                    <div style={{ fontSize: 10, fontWeight: 600, color: '#475569', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {marcoTexto}
+                    <div style={{ fontSize: 11, fontWeight: 800, color: '#0f172a', lineHeight: 1.35 }}>Marco:</div>
+                    <div title={marcoTexto} style={{ fontSize: 10, fontWeight: 600, color: '#475569', lineHeight: 1.4 }}>
+                      {truncateText(marcoTexto, 44)}
                     </div>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '7px 12px', minWidth: 0, overflow: 'hidden' }}>
-                  <span style={{ width: 28, height: 28, borderRadius: 7, background: '#e2e8f0', color: '#334155', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                <div style={{ flex: 1.15, display: 'flex', alignItems: 'center', gap: 10, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '8px 12px', minWidth: 0 }}>
+                  <span style={{ width: 28, height: 28, borderRadius: 7, background: '#e2e8f0', color: '#334155', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <Calendar size={14} />
                   </span>
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontSize: 11, fontWeight: 800, color: '#0f172a' }}>Hito:</div>
-                    <div title={hitoTexto} style={{ fontSize: 10, fontWeight: 600, color: '#475569', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {hitoTexto}
+                    <div style={{ fontSize: 11, fontWeight: 800, color: '#0f172a', lineHeight: 1.35 }}>Hito:</div>
+                    <div title={hitoTexto} style={{ fontSize: 10, fontWeight: 600, color: '#475569', lineHeight: 1.4 }}>
+                      {truncateText(hitoTexto, 52)}
                     </div>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '7px 12px', minWidth: 0, overflow: 'hidden' }}>
-                  <span style={{ width: 28, height: 28, borderRadius: 7, background: '#fee2e2', color: '#991b1b', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                <div style={{ flex: 0.95, display: 'flex', alignItems: 'center', gap: 10, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '8px 12px', minWidth: 0 }}>
+                  <span style={{ width: 28, height: 28, borderRadius: 7, background: '#fee2e2', color: '#991b1b', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                     <Calendar size={14} />
                   </span>
                   <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontSize: 11, fontWeight: 800, color: '#0f172a' }}>Periodo:</div>
-                    <div style={{ fontSize: 10, fontWeight: 600, color: '#475569', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {periodoTexto}
+                    <div style={{ fontSize: 11, fontWeight: 800, color: '#0f172a', lineHeight: 1.35 }}>Periodo:</div>
+                    <div title={periodoTexto} style={{ fontSize: 10, fontWeight: 600, color: '#475569', lineHeight: 1.4 }}>
+                      {truncateText(periodoTexto, 40)}
                     </div>
                   </div>
                 </div>
@@ -474,7 +505,7 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
                 <thead>
                   <tr>
                     <th style={{ background: '#142d54', color: '#ffffff', textAlign: 'left', padding: '9px 12px', fontSize: 11.5, fontWeight: 800, width: 148 }}>
-                      {hitoCode.includes('1.7.1') || isTwoStage ? 'Criterio' : 'Etapa'}
+                      {singleStage || hitoCode.includes('1.7.1') || isTwoStage ? 'Criterio' : 'Etapa'}
                     </th>
                     {ugels.map((u) => (
                       <th
@@ -483,17 +514,15 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
                           background: '#f1f5f9',
                           color: '#0f172a',
                           textAlign: 'center',
-                          padding: '9px 3px',
+                          padding: '9px 4px',
                           fontSize: 10,
                           fontWeight: 800,
+                          lineHeight: 1.35,
                           borderLeft: '1px solid #ffffff',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
                         }}
                         title={u.name}
                       >
-                        {shortUgelLabel(u.name)}
+                        {shortUgelLabel(u.name, ugels.length)}
                       </th>
                     ))}
                   </tr>
@@ -516,12 +545,7 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
                       </div>
                     </td>
                     {ugels.map((u) => {
-                      const e1Status: TerritoryStatus =
-                        u.phase1Files >= (u.phase1Total || 1) && u.phase1Files > 0
-                          ? 'completado'
-                          : u.phase1Files > 0
-                          ? 'en_proceso'
-                          : 'pendiente';
+                      const e1Status = getPhaseStatus(u.phase1Files, u.phase1Total);
                       return (
                         <td key={`f1-${u.id}`} style={{ textAlign: 'center', padding: '6px 2px', borderLeft: '1px solid #f1f5f9' }}>
                           <StatusCircle status={e1Status} />
@@ -530,30 +554,32 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
                     })}
                   </tr>
 
-                  <tr style={{ borderTop: '1px solid #f1f5f9' }}>
-                    <td style={{ background: '#f8fafc', padding: '7px 10px', borderRight: '1px solid #e2e8f0' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ width: 22, height: 22, borderRadius: '999px', background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1d4ed8', display: 'grid', placeItems: 'center', fontSize: 10.5, fontWeight: 900, flexShrink: 0 }}>
-                          2
-                        </span>
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: 10.5, fontWeight: 800, color: '#0f172a', lineHeight: 1.15 }}>
-                            {stageLabels?.e2Title || (isTwoStage ? 'Sustento Difusión' : 'Drive')}
-                          </div>
-                          <div style={{ fontSize: 8.5, fontWeight: 600, color: '#64748b', lineHeight: 1.15 }}>
-                            {stageLabels?.e2Sub || (isTwoStage ? 'Redes / WhatsApp / Web' : 'Evidencia declarativa')}
+                  {!singleStage && (
+                    <tr style={{ borderTop: '1px solid #f1f5f9' }}>
+                      <td style={{ background: '#f8fafc', padding: '7px 10px', borderRight: '1px solid #e2e8f0' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{ width: 22, height: 22, borderRadius: '999px', background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1d4ed8', display: 'grid', placeItems: 'center', fontSize: 10.5, fontWeight: 900, flexShrink: 0 }}>
+                            2
+                          </span>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontSize: 10.5, fontWeight: 800, color: '#0f172a', lineHeight: 1.15 }}>
+                              {stageLabels?.e2Title || (isTwoStage ? 'Sustento Difusión' : 'Drive')}
+                            </div>
+                            <div style={{ fontSize: 8.5, fontWeight: 600, color: '#64748b', lineHeight: 1.15 }}>
+                              {stageLabels?.e2Sub || (isTwoStage ? 'Redes / WhatsApp / Web' : 'Evidencia declarativa')}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </td>
-                    {ugels.map((u) => (
-                      <td key={`f2-${u.id}`} style={{ textAlign: 'center', padding: '6px 2px', borderLeft: '1px solid #f1f5f9' }}>
-                        <StatusCircle status={u.driveStatus} />
                       </td>
-                    ))}
-                  </tr>
+                      {ugels.map((u) => (
+                        <td key={`f2-${u.id}`} style={{ textAlign: 'center', padding: '6px 2px', borderLeft: '1px solid #f1f5f9' }}>
+                          <StatusCircle status={getRow2Status(u)} />
+                        </td>
+                      ))}
+                    </tr>
+                  )}
 
-                  {!isTwoStage && (
+                  {!singleStage && !isTwoStage && (
                     <tr style={{ borderTop: '1px solid #f1f5f9' }}>
                       <td style={{ background: '#f8fafc', padding: '7px 10px', borderRight: '1px solid #e2e8f0' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -571,10 +597,7 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
                         </div>
                       </td>
                       {ugels.map((u) => {
-                        const e2Status: TerritoryStatus =
-                          u.phase2Files >= (u.phase2Total || 1) && u.phase2Files > 0
-                            ? 'completado'
-                            : 'en_proceso';
+                        const e2Status = getPhaseStatus(u.phase2Files, u.phase2Total);
                         return (
                           <td key={`f3-${u.id}`} style={{ textAlign: 'center', padding: '6px 2px', borderLeft: '1px solid #f1f5f9' }}>
                             <StatusCircle status={e2Status} />
@@ -587,8 +610,8 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
               </table>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '10px 14px' }}>
+            <div style={{ display: 'flex', gap: 12 }}>
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 12, padding: '10px 14px' }}>
                 <span style={{ width: 32, height: 32, borderRadius: 8, background: '#e0e7ff', color: '#3730a3', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
                   <Building2 size={16} />
                 </span>
@@ -601,16 +624,18 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 12, padding: '10px 14px' }}>
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 12, padding: '10px 14px' }}>
                 <span style={{ width: 32, height: 32, borderRadius: '999px', background: '#16a34a', color: '#ffffff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
                   <CheckCircle2 size={16} />
                 </span>
                 <div>
                   <div style={{ fontSize: 9, fontWeight: 800, color: '#166534', letterSpacing: '0.03em' }}>
-                    {isTwoStage
-                      ? 'UGEL QUE COMPLETAN LAS 2 ETAPAS'
-                      : hitoCode.includes('1.7.1')
-                        ? 'UGEL QUE COMPLETAN LOS 3 CRITERIOS'
+                    {singleStage
+                      ? 'UGEL QUE COMPLETAN EL CRITERIO'
+                      : isTwoStage
+                        ? hitoCode.includes('1.7.1')
+                          ? 'UGEL QUE COMPLETAN LOS 2 CRITERIOS'
+                          : 'UGEL QUE COMPLETAN LAS 2 ETAPAS'
                         : 'UGEL QUE COMPLETAN LAS 3 ETAPAS'}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
@@ -620,13 +645,13 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 12, padding: '10px 14px' }}>
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 12, padding: '10px 14px' }}>
                 <span style={{ width: 32, height: 32, borderRadius: '999px', background: '#f59e0b', color: '#ffffff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
                   <Clock size={16} />
                 </span>
                 <div>
                   <div style={{ fontSize: 9, fontWeight: 800, color: '#92400e', letterSpacing: '0.03em' }}>
-                    {isTwoStage ? 'UGEL EN PROCESO (1 DE 2)' : 'UGEL EN PROCESO'}
+                    {singleStage ? 'UGEL EN PROCESO' : isTwoStage ? 'UGEL EN PROCESO (1 DE 2)' : 'UGEL EN PROCESO'}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
                     <span style={{ fontSize: 20, fontWeight: 900, color: '#0f172a', lineHeight: 1.1 }}>{metrics.enProceso}</span>
@@ -635,13 +660,13 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 12, padding: '10px 14px' }}>
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 10, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 12, padding: '10px 14px' }}>
                 <span style={{ width: 32, height: 32, borderRadius: '999px', background: '#dc2626', color: '#ffffff', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
                   <XCircle size={16} />
                 </span>
                 <div>
                   <div style={{ fontSize: 9, fontWeight: 800, color: '#991b1b', letterSpacing: '0.03em' }}>
-                    {isTwoStage ? 'UGEL PENDIENTES (0 DE 2)' : 'UGEL PENDIENTES'}
+                    {singleStage ? 'UGEL PENDIENTES' : isTwoStage ? 'UGEL PENDIENTES (0 DE 2)' : 'UGEL PENDIENTES'}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
                     <span style={{ fontSize: 20, fontWeight: 900, color: '#0f172a', lineHeight: 1.1 }}>{metrics.pendientes}</span>
@@ -651,47 +676,57 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.15fr', gap: 12 }}>
-              <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'stretch' }}>
+              <div style={{ flex: 1, background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <div>
                     <div style={{ fontSize: 12, fontWeight: 800, color: '#0f172a' }}>
-                      {isTwoStage ? 'Avance de 2 Criterios por UGEL' : 'Avance de 3 Criterios por UGEL'}
+                      {singleStage
+                        ? 'Avance de 1 Criterio por UGEL'
+                        : isTwoStage
+                          ? 'Avance de 2 Criterios por UGEL'
+                          : 'Avance de 3 Criterios por UGEL'}
                     </div>
                     <div style={{ fontSize: 9.5, color: '#64748b' }}>
-                      {isTwoStage
-                        ? `Distribución de las ${metrics.total} UGEL en Oficio y Sustento Drive`
-                        : `Distribución de las ${metrics.total} UGEL en los 3 criterios del hito`}
+                      {singleStage
+                        ? `Distribución de las ${metrics.total} UGEL en el criterio único del hito`
+                        : isTwoStage
+                          ? `Distribución de las ${metrics.total} UGEL en los 2 criterios del hito`
+                          : `Distribución de las ${metrics.total} UGEL en los 3 criterios del hito`}
                     </div>
                   </div>
                   <span style={{ fontSize: 9, fontWeight: 700, color: '#1d4ed8', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 6, padding: '2px 7px', whiteSpace: 'nowrap' }}>
-                    {isTwoStage ? `2 Criterios Hito ${hitoCode}` : `3 Criterios Hito ${hitoCode}`}
+                    {singleStage ? `1 Criterio Hito ${hitoCode}` : isTwoStage ? `2 Criterios Hito ${hitoCode}` : `3 Criterios Hito ${hitoCode}`}
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: isTwoStage ? 10 : 8, margin: '10px 0' }}>
-                  {(isTwoStage
+                <div style={{ display: 'flex', flexDirection: 'column', gap: singleStage || isTwoStage ? 10 : 8, margin: '10px 0' }}>
+                  {(singleStage
                     ? [
-                        { title: 'Oficio M.', sub: 'Criterio 1', ok: metrics.etapa1Ok },
-                        { title: 'Sustento', sub: 'Difusión Drive', ok: metrics.etapa2Ok },
+                        { title: stageLabels?.e1Title || 'Consolidado', sub: stageLabels?.e1Sub || 'Excel en Drive', ok: metrics.etapa1Ok },
+                      ]
+                    : isTwoStage
+                    ? [
+                        { title: stageLabels?.e1Title || 'Oficio M.', sub: stageLabels?.e1Sub || 'Criterio 1', ok: metrics.etapa1Ok },
+                        { title: stageLabels?.e2Title || 'Sustento', sub: stageLabels?.e2Sub || 'Difusión Drive', ok: metrics.etapa2Ok },
                       ]
                     : [
-                        { title: stageLabels?.e1Title || 'Oficio M.', sub: 'Carpeta Drive', ok: metrics.etapa1Ok },
-                        { title: stageLabels?.e2Title || 'Difusión', sub: 'Evidencias Drive', ok: metrics.etapa2Ok },
-                        { title: stageLabels?.e3Title || 'Capacitación', sub: 'Excel en Drive', ok: metrics.etapa3Ok },
+                        { title: stageLabels?.e1Title || 'Oficio M.', sub: stageLabels?.e1Sub || 'Carpeta Drive', ok: metrics.etapa1Ok },
+                        { title: stageLabels?.e2Title || 'Difusión', sub: stageLabels?.e2Sub || 'Evidencias Drive', ok: metrics.etapa2Ok },
+                        { title: stageLabels?.e3Title || 'Capacitación', sub: stageLabels?.e3Sub || 'Excel en Drive', ok: metrics.etapa3Ok },
                       ]
                   ).map((row) => (
-                    <div key={row.title} style={{ display: 'grid', gridTemplateColumns: '78px 1fr 34px', alignItems: 'center', gap: 8 }}>
-                      <div style={{ fontSize: 9.5, lineHeight: 1.15 }}>
-                        <strong style={{ color: '#0f172a', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row.title}</strong>
-                        <span style={{ color: '#64748b' }}>{row.sub}</span>
+                    <div key={row.title} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div style={{ width: 118, flexShrink: 0, fontSize: 9.5, lineHeight: 1.3 }}>
+                        <strong style={{ color: '#0f172a', display: 'block', lineHeight: 1.3 }}>{truncateText(row.title, 22)}</strong>
+                        <span style={{ color: '#64748b', display: 'block', lineHeight: 1.3 }}>{row.sub}</span>
                       </div>
-                      <div style={{ height: isTwoStage ? 22 : 18, background: '#fee2e2', borderRadius: 6, overflow: 'hidden', display: 'flex', alignItems: 'center' }}>
+                      <div style={{ flex: 1, height: isTwoStage ? 22 : 18, background: '#fee2e2', borderRadius: 6, overflow: 'hidden', display: 'flex', alignItems: 'center' }}>
                         <div style={{ width: `${Math.round((row.ok / totalSafe) * 100)}%`, height: '100%', background: '#10b981', color: '#ffffff', fontSize: 10, fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           {row.ok > 0 ? row.ok : ''}
                         </div>
                       </div>
-                      <div style={{ fontSize: 9.5, textAlign: 'right', color: '#475569', fontWeight: 700 }}>{row.ok}/{metrics.total}</div>
+                      <div style={{ width: 32, flexShrink: 0, fontSize: 9.5, textAlign: 'right', color: '#475569', fontWeight: 700, lineHeight: 1.3 }}>{row.ok}/{metrics.total}</div>
                     </div>
                   ))}
                 </div>
@@ -706,7 +741,7 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
                 </div>
               </div>
 
-              <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div style={{ flex: 1, background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <div>
                     <div style={{ fontSize: 12, fontWeight: 800, color: '#0f172a' }}>Consolidado Global Hito {hitoCode}</div>
@@ -785,12 +820,16 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
                 </div>
               </div>
 
-              <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div style={{ flex: 1.15, background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '12px 14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <div>
                     <div style={{ fontSize: 12, fontWeight: 800, color: '#0f172a' }}>Brecha y Diagnóstico Operativo</div>
                     <div style={{ fontSize: 9.5, color: '#64748b' }}>
-                      {isTwoStage ? 'Estado combinado de los 2 criterios exigidos' : 'Estado combinado de los 3 criterios exigidos'}
+                      {singleStage
+                        ? 'Estado del criterio único exigido'
+                        : isTwoStage
+                          ? 'Estado combinado de los 2 criterios exigidos'
+                          : 'Estado combinado de los 3 criterios exigidos'}
                     </div>
                   </div>
                   <span style={{ fontSize: 9, fontWeight: 700, color: '#475569', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: 6, padding: '2px 7px', whiteSpace: 'nowrap' }}>
@@ -799,7 +838,13 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, margin: '8px 0' }}>
-                  {(isTwoStage
+                  {(singleStage
+                    ? [
+                        { label: 'Consolidado Cargado', tag: 'Completado', tagBg: '#dcfce7', tagFg: '#166534', barColor: '#16a34a', count: metrics.completados, pct: metrics.pctCompletados },
+                        { label: 'Carga Parcial', tag: 'En proceso', tagBg: '#fef3c7', tagFg: '#92400e', barColor: '#f59e0b', count: metrics.enProceso, pct: metrics.pctEnProceso },
+                        { label: 'Sin Registro', tag: 'Pendiente', tagBg: '#fee2e2', tagFg: '#991b1b', barColor: '#e11d48', count: metrics.pendientes, pct: metrics.pctPendientes },
+                      ]
+                    : isTwoStage
                     ? [
                         { label: 'Ambos Requisitos', tag: 'Completado', tagBg: '#dcfce7', tagFg: '#166534', barColor: '#16a34a', count: metrics.ambosOk, pct: metrics.pctAmbos },
                         { label: stageLabels?.e1Title || 'Solo Etapa 1', tag: 'En proceso', tagBg: '#fef3c7', tagFg: '#92400e', barColor: '#f59e0b', count: metrics.soloEtapa1, pct: metrics.pctSolo1 },
@@ -813,15 +858,15 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
                         { label: 'Sin Criterios Registrados', tag: 'Pendiente', tagBg: '#fee2e2', tagFg: '#991b1b', barColor: '#e11d48', count: metrics.ceroOk, pct: metrics.pctCero },
                       ]
                   ).map((item) => (
-                    <div key={item.label}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 9.5, marginBottom: 2 }}>
-                        <span style={{ fontWeight: 700, color: '#0f172a' }}>
+                    <div key={item.label} style={{ display: 'block' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, fontSize: 9.5, lineHeight: '16px', paddingBottom: 4 }}>
+                        <span style={{ fontWeight: 700, color: '#0f172a', lineHeight: '16px' }}>
                           {item.label}{' '}
-                          <span style={{ background: item.tagBg, color: item.tagFg, padding: '1px 5px', borderRadius: 4, fontSize: 8.5, fontWeight: 700 }}>
+                          <span style={{ background: item.tagBg, color: item.tagFg, padding: '1px 5px', borderRadius: 4, fontSize: 8.5, fontWeight: 700, lineHeight: '13px', display: 'inline-block' }}>
                             {item.tag}
                           </span>
                         </span>
-                        <span style={{ fontWeight: 700, color: '#334155' }}>
+                        <span style={{ fontWeight: 700, color: '#334155', lineHeight: '16px', whiteSpace: 'nowrap', flexShrink: 0 }}>
                           {item.count} / {metrics.total} ({item.pct}%)
                         </span>
                       </div>
@@ -836,7 +881,7 @@ export const ReporteAvanceUgelModal: React.FC<ReporteAvanceUgelModalProps> = ({
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                     <AlertCircle size={11} /> Cuello de Botella Operativo
                   </span>
-                  <strong style={{ color: '#0f172a' }}>{isTwoStage ? metrics.ninguno : metrics.ceroOk} críticas sin avance</strong>
+                  <strong style={{ color: '#0f172a' }}>{singleStage ? metrics.pendientes : isTwoStage ? metrics.ninguno : metrics.ceroOk} críticas sin avance</strong>
                 </div>
               </div>
             </div>

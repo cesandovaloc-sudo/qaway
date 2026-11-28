@@ -439,6 +439,75 @@ export default function GanttElementDetailView() {
       tabs={tabs}
       activeTab={tab}
       onTabChange={(id) => setTab(id as typeof tab)}
+      sideContent={
+        <>
+          <section className="ficha-side-card">
+            <div className="ficha-side-card-head">
+              <h3>Entregables y documentos</h3>
+              <button type="button" className="ficha-side-more-btn" onClick={() => setTab('entregables')}>
+                Ver todos
+              </button>
+            </div>
+            <div className="ficha-side-list">
+              {(form.deliverable || item.deliverable) && (
+                <div className="ficha-side-row">
+                  <div className="ficha-side-row-main">
+                    <span className="ficha-side-row-icon"><FileText size={15} /></span>
+                    <div className="ficha-side-row-text">
+                      <b>{form.deliverable || item.deliverable}</b>
+                      <span>Entregable principal</span>
+                    </div>
+                  </div>
+                  <span className={`ficha-status-pill ${statusClass(form.status)}`}>{form.status}</span>
+                </div>
+              )}
+              {(item.deliverables || []).slice(0, 4).map((d: DeliverableItem) => {
+                const Icon = DELIVERABLE_ICONS[d.type] || FileText;
+                return (
+                  <div key={d.id} className="ficha-side-row">
+                    <div className="ficha-side-row-main">
+                      <span className="ficha-side-row-icon"><Icon size={15} /></span>
+                      <div className="ficha-side-row-text">
+                        <b>{d.name}</b>
+                        <span>{estadosEntregableMap[d.estadoCodigo || 'pendiente'] || 'Pendiente'}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              {!(form.deliverable || item.deliverable) && (item.deliverables || []).length === 0 && (
+                <p className="ficha-side-empty">Sin entregables registrados.</p>
+              )}
+            </div>
+          </section>
+
+          <section className="ficha-side-card">
+            <div className="ficha-side-card-head">
+              <h3>Tareas vinculadas</h3>
+              <button type="button" className="ficha-side-more-btn" onClick={() => setTab('tareas')}>
+                Ver todas
+              </button>
+            </div>
+            <div className="ficha-side-list">
+              {linkedTasks.length === 0 ? (
+                <p className="ficha-side-empty">Sin tareas vinculadas.</p>
+              ) : (
+                linkedTasks.slice(0, 5).map((t) => (
+                  <div key={String(t.id)} className="ficha-side-row">
+                    <div className="ficha-side-row-main">
+                      <span className="ficha-side-row-icon"><ListChecks size={15} /></span>
+                      <div className="ficha-side-row-text">
+                        <b>{t.title || t.name}</b>
+                        <span>{t.owner || 'Sin responsable'} · {t.due || 'Sin fecha'}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        </>
+      }
       footer={
         <>
           <button type="button" className="btn danger-ghost" onClick={handleDelete}>

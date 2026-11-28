@@ -17,8 +17,8 @@ import { usePerfilVisible } from './services/perfilVisibleService';
 import { GestorRouteLoading } from '../../../../router/GestorRouteLoading';
 const ResumenView = lazy(() => import('./modules/resumen/ResumenView'));
 const TareasView = lazy(() => import('./modules/tareas/TareasView'));
-const Reuniones2View = lazy(() => import('./modules/agenda/Reuniones2View'));
-const Reportes2View = lazy(() => import('./modules/reportes-modelo/ModuloModeloView'));
+const AgendaView = lazy(() => import('./modules/agenda/AgendaView'));
+const ReportesView = lazy(() => import('./modules/reportes/ReportesView'));
 const SedesView = lazy(() => import('./modules/sedes/SedesView'));
 const CronogramaView = lazy(() => import('./modules/cronograma/CronogramaView'));
 const GanttElementDetailView = lazy(() => import('./modules/cronograma/GanttElementDetailView'));
@@ -643,11 +643,11 @@ function GestorProyectosApp() {
            {visitedModules.has('tareas2') && <Suspense fallback={<ModuleLoadingFallback text="Cargando Tareas…" />}><div className={!isElementDetailRoute && active === 'tareas2' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
              <TareasView activeProject={activeProject} isActive={!isElementDetailRoute && active === 'tareas2'} />
            </div></Suspense>}
-           {visitedModules.has('reuniones2') && <Suspense fallback={<ModuleLoadingFallback text="Cargando Reuniones 2…" />}><div className={!isElementDetailRoute && active === 'reuniones2' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
-             <Reuniones2View activeProject={activeProject} isActive={!isElementDetailRoute && active === 'reuniones2'} />
+           {visitedModules.has('reuniones2') && <Suspense fallback={<ModuleLoadingFallback text="Cargando Agenda…" />}><div className={!isElementDetailRoute && active === 'reuniones2' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
+             <AgendaView activeProject={activeProject} isActive={!isElementDetailRoute && active === 'reuniones2'} />
            </div></Suspense>}
            {visitedModules.has('reportes2') && <Suspense fallback={<ModuleLoadingFallback text="Cargando Reportes…" />}><div className={!isElementDetailRoute && active === 'reportes2' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
-             <Reportes2View activeProject={activeProject} isActive={!isElementDetailRoute && active === 'reportes2'} />
+             <ReportesView activeProject={activeProject} isActive={!isElementDetailRoute && active === 'reportes2'} />
            </div></Suspense>}
            {visitedModules.has('cronograma') && (
              <Suspense fallback={<ModuleLoadingFallback text="Cargando cronograma maestro…" />}>

@@ -48,7 +48,7 @@ import {
 import { fetchGpNodosEdt, type GanttItemData } from '../../services/gestorCronogramaService';
 import { listGestorUnits, type GestorUnit } from '../../services/gestorOrganizacionService';
 
-interface ModuloModeloViewProps {
+interface ReportesViewProps {
   activeProject?: {
     id?: string;
     name?: string;
@@ -59,12 +59,9 @@ interface ModuloModeloViewProps {
 }
 
 /**
- * Plantilla base oficial (cascarón visual vacío) para nuevos módulos del Gestor de Proyectos.
- * Conserva exactamente el header, tarjetas métricas opcionales (ojo), barra de filtros/herramientas,
- * fila secundaria, panel de filtros avanzados, botón Calendario y footer de Proyecto,
- * dejando el cuerpo central vacío y sin conexiones a Supabase ni servicios.
+ * Módulo de Reportes territoriales y analítica de cumplimiento.
  */
-export default function ModuloModeloView({ activeProject, onActions }: ModuloModeloViewProps) {
+export default function ReportesView({ activeProject, onActions }: ReportesViewProps) {
   const workspaceRef = useRef<HTMLElement>(null);
   const [showSummaryCards, setShowSummaryCards] = useState(false);
   const [showSecondaryFilters, setShowSecondaryFilters] = useState(false);
@@ -1319,7 +1316,7 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
                 title="Vista Reportes"
               >
                 <ChartNoAxesColumnIncreasing size={14} />
-                <span>Reportes</span>
+                <span>General</span>
               </button>
               <button
                 type="button"

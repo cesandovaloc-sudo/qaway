@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import './reuniones2Calendar.css';
 import { generateGoogleCalendarUrl, downloadIcsFile } from './calendarExport';
-import type { Item, Status } from './Reuniones2View';
+import type { Item, Status } from './AgendaView';
 
 export interface CalendarWeekDay {
   date: Date;

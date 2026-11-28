@@ -207,13 +207,28 @@ export function suscribirEstadoEsquema(cb: (mensaje: string | null) => void): ()
   };
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isUuid = (val?: string | null): val is string => Boolean(val && UUID_RE.test(val));
+
+const gpProjectCache = new Map<string, { id: string; empresaId: string | null }>();
+
+async function resolveGpProject(projectId: string): Promise<{ id: string; empresaId: string | null } | null> {
+  if (!supabase || !projectId) return null;
+  const cached = gpProjectCache.get(projectId);
+  if (cached) return cached;
+
+  let q = supabase.from('gp_proyectos').select('id,empresa_id').eq('is_deleted', false);
+  q = isUuid(projectId) ? q.eq('id', projectId) : q.eq('legacy_source_id', projectId);
+  const { data } = await q.maybeSingle();
+  if (!data?.id) return null;
+  const resolved = { id: data.id as string, empresaId: (data.empresa_id as string | null) ?? null };
+  gpProjectCache.set(projectId, resolved);
+  gpProjectCache.set(resolved.id, resolved);
+  return resolved;
+}
+
 /**
- * Tenant dueño de la fila del cronograma. La RLS de `gestor_cronograma_items` exige
- * `tenant_id = get_auth_tenant_id()`, y el default de la columna es justamente ese valor:
- * una cuenta de plataforma sin empresa propia guardaba filas con tenant NULL (huérfanas).
- *   1. Tenant de la sesión (public.users.tenant_id).
- *   2. Cuenta plataforma sin empresa: el del proyecto, que es el dueño real de sus ítems.
- * Si no se resuelve ninguno, se omite la columna y manda el default de la BD (comportamiento previo).
+ * Tenant dueño de la fila en `gp_nodos_edt` (empresa_id).
  */
 async function resolverTenantId(projectId: string): Promise<string | null> {
   try {
@@ -222,59 +237,142 @@ async function resolverTenantId(projectId: string): Promise<string | null> {
   } catch {
     /* sin sesión legible: se intenta por proyecto */
   }
-  if (!supabase || !projectId) return null;
-  try {
-    const { data } = await supabase
-      .from('gestor_proyectos')
-      .select('tenant_id')
-      .eq('id', projectId)
-      .maybeSingle();
-    return (data as { tenant_id?: string | null } | null)?.tenant_id ?? null;
-  } catch {
-    return null;
-  }
+  const proj = await resolveGpProject(projectId);
+  return proj?.empresaId ?? null;
 }
 
-/**
- * Upsert tolerante al esquema: si la BD aún no tiene alguna columna de línea base / fechas
- * reales / tipo EDT, reintenta retirando ÚNICAMENTE la columna que el error nombra.
- * Antes se retiraba el bloque completo (8 columnas) ante la ausencia de una sola, y eso
- * descartaba en silencio datos que la base sí podía guardar.
- */
-async function upsertRows(rows: Record<string, any>[]): Promise<{ message: string } | null> {
-  const CHUNK_SIZE = 100;
-  const sinColumnasAusentes = (fila: Record<string, any>): Record<string, any> => {
-    const copy = { ...fila };
-    columnasAusentes.forEach((col) => {
-      if (col in copy) delete copy[col];
-    });
-    return copy;
+const fromGpNodoRow = (r: any): GanttItemData => {
+  const m = r.metadata && typeof r.metadata === 'object' ? r.metadata : {};
+  return {
+    id: r.id,
+    code: r.wbs_code || '',
+    name: r.nombre || '',
+    kind: r.kind === 'hito' ? 'hito' : 'subproceso',
+    edtType: (r.edt_type_cached as EdtNodeType | null) || (r.is_entregable ? 'ENTREGABLE' : undefined),
+    faseId: r.fase_id || undefined,
+    subfase: typeof m.subfase === 'string' ? m.subfase : undefined,
+    parentId: r.nodo_padre_id || undefined,
+    start: r.fecha_inicio || '',
+    end: r.fecha_fin || '',
+    progress: Number(r.progreso ?? 0),
+    status: r.estado || 'Pendiente',
+    expanded: typeof m.expanded === 'boolean' ? m.expanded : true,
+    description: r.descripcion || '',
+    deliverable: typeof m.deliverable === 'string' ? m.deliverable : '',
+    deliverables: Array.isArray(m.deliverables) ? m.deliverables : [],
+    attachments: Array.isArray(m.attachments) ? m.attachments : [],
+    reportType: typeof m.report_type === 'string' ? m.report_type : 'Línea de tiempo',
+    region: r.region || (typeof m.region === 'string' ? m.region : 'Todas'),
+    gestor: typeof m.gestor === 'string' ? m.gestor : 'Sin asignar',
+    gestores: Array.isArray(m.gestores) ? m.gestores : [],
+    tasks: typeof m.tasks === 'number' ? m.tasks : 0,
+    done: typeof m.done === 'number' ? m.done : 0,
+    dependencies: Array.isArray(m.dependencies) ? m.dependencies : undefined,
+    baselineStart: typeof m.baseline_start === 'string' ? m.baseline_start : undefined,
+    baselineEnd: typeof m.baseline_end === 'string' ? m.baseline_end : undefined,
+    actualStart: r.fecha_inicio_real || undefined,
+    actualEnd: r.fecha_fin_real || undefined,
+    metaInternaEnd: typeof m.meta_interna_end === 'string' ? m.meta_interna_end : undefined,
+    entidadResponsable: typeof m.entidad_responsable === 'string' ? m.entidad_responsable : undefined,
+    observaciones: typeof m.observaciones === 'string' ? m.observaciones : undefined,
+    pautasCumplimiento: typeof m.pautas_cumplimiento === 'string' ? m.pautas_cumplimiento : undefined,
+    customFields: m.custom_fields && typeof m.custom_fields === 'object' ? m.custom_fields : undefined,
+    taskType: r.task_type || undefined,
+    icon: r.icon || undefined,
   };
+};
+
+const toGpNodoRow = (
+  gpProjectId: string,
+  item: GanttItemData,
+  idMap: Map<string, string>,
+  empresaId?: string | null,
+) => {
+  let uuid = isUuid(item.id) ? item.id : idMap.get(item.id);
+  if (!uuid) {
+    uuid = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : item.id;
+    idMap.set(item.id, uuid);
+  }
+  const parentUuid = item.parentId
+    ? isUuid(item.parentId)
+      ? item.parentId
+      : idMap.get(item.parentId) || null
+    : null;
+
+  return {
+    id: uuid,
+    proyecto_id: gpProjectId,
+    ...(empresaId ? { empresa_id: empresaId } : {}),
+    nodo_padre_id: parentUuid,
+    fase_id: isUuid(item.faseId) ? item.faseId : null,
+    wbs_code: item.code || null,
+    nombre: item.name || '',
+    descripcion: item.description || null,
+    kind: item.kind === 'hito' ? 'hito' : 'subproceso',
+    is_entregable: item.edtType === 'ENTREGABLE',
+    edt_type_cached: item.edtType || null,
+    estado: item.status || 'Pendiente',
+    progreso: item.progress ?? 0,
+    fecha_inicio: item.start || null,
+    fecha_fin: item.end || null,
+    fecha_inicio_real: item.actualStart || null,
+    fecha_fin_real: item.actualEnd || null,
+    region: item.region || null,
+    task_type: item.taskType || null,
+    icon: item.icon || null,
+    legacy_source_id: isUuid(item.id) ? null : item.id,
+    is_deleted: false,
+    updated_at: new Date().toISOString(),
+    metadata: {
+      expanded: item.expanded ?? true,
+      deliverable: item.deliverable || '',
+      deliverables: item.deliverables || [],
+      attachments: item.attachments || [],
+      report_type: item.reportType || 'Línea de tiempo',
+      gestor: item.gestor || 'Sin asignar',
+      gestores: item.gestores || [],
+      tasks: item.tasks || 0,
+      done: item.done || 0,
+      dependencies: item.dependencies || [],
+      baseline_start: item.baselineStart || null,
+      baseline_end: item.baselineEnd || null,
+      meta_interna_end: item.metaInternaEnd || null,
+      entidad_responsable: item.entidadResponsable || null,
+      observaciones: item.observaciones || '',
+      ...(typeof item.pautasCumplimiento === 'string' ? { pautas_cumplimiento: item.pautasCumplimiento } : {}),
+      custom_fields: item.customFields || {},
+      subfase: item.subfase || null,
+    },
+  };
+};
+
+async function buildLegacyToUuidMap(gpProjectId: string): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  if (!supabase) return map;
+  const { data } = await supabase
+    .from('gp_nodos_edt')
+    .select('id,legacy_source_id')
+    .eq('proyecto_id', gpProjectId)
+    .eq('is_deleted', false);
+  for (const r of (data ?? []) as Array<{ id: string; legacy_source_id?: string | null }>) {
+    if (r.legacy_source_id) map.set(r.legacy_source_id, r.id);
+    map.set(r.id, r.id);
+  }
+  return map;
+}
+
+async function upsertGpNodos(rows: Record<string, any>[]): Promise<{ message: string } | null> {
+  const CHUNK_SIZE = 100;
   for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
-    let chunk = rows.slice(i, i + CHUNK_SIZE).map(sinColumnasAusentes);
-    let result = await supabase!.from('gestor_cronograma_items').upsert(chunk);
-    // Un reintento por columna ausente, como máximo. Cada vuelta retira solo lo que la BD reporta.
-    for (let intento = 0; result.error && intento < SCHEDULE_COLUMNS.length; intento++) {
-      const missing = SCHEDULE_COLUMNS.filter(
-        (col) => chunk.some((row) => col in row) && result.error!.message.includes(col)
-      );
-      if (missing.length === 0) break;
-      registrarColumnasAusentes([...missing]);
-      chunk = chunk.map((row) => {
-        const copy = { ...row };
-        missing.forEach((col) => delete copy[col]);
-        return copy;
-      });
-      result = await supabase!.from('gestor_cronograma_items').upsert(chunk);
-    }
-    if (result.error) return { message: result.error.message };
+    const chunk = rows.slice(i, i + CHUNK_SIZE);
+    const { error } = await supabase!.from('gp_nodos_edt').upsert(chunk);
+    if (error) return { message: error.message };
   }
   return null;
 }
 
-/* P2 (gstack 08): columnas explícitas de la lectura (superset exacto de los campos que mapea fromSupabaseRow). */
-const CRONOGRAMA_SELECT =
-  'id,code,name,kind,parent_id,start_date,end_date,progress,status,expanded,description,deliverable,deliverables,attachments,report_type,region,gestor,gestores,tasks,done,baseline_start,baseline_end,actual_start,actual_end,meta_interna_end,entidad_responsable,observaciones,pautas_cumplimiento,custom_fields,fase_id,subfase,task_type,icon,edt_type,dependencies';
+const GP_NODOS_SELECT =
+  'id,proyecto_id,nodo_padre_id,fase_id,wbs_code,nombre,descripcion,kind,is_entregable,edt_type_cached,estado,progreso,fecha_inicio,fecha_fin,fecha_inicio_real,fecha_fin_real,region,sede_texto,sede_unidad_id,orden,task_type,icon,metadata,legacy_source_id';
 
 /**
  * P1 (gstack 08): dedup de promesas en vuelo por proyecto — evita la doble lectura del gantt
@@ -298,169 +396,47 @@ export async function fetchGpNodosEdt(
   if (existing) return existing;
 
   const run = (async (): Promise<GanttItemData[] | null> => {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 12000);
     try {
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(projectId);
-      let gpProjectId = isUuid ? projectId : '';
-      if (!gpProjectId) {
-        const { data: projRow } = await db
-          .from('gp_proyectos')
-          .select('id')
-          .eq('legacy_source_id', projectId)
-          .eq('is_deleted', false)
-          .maybeSingle();
-        gpProjectId = projRow?.id ?? '';
+      const proj = await resolveGpProject(projectId);
+      if (!proj?.id) return [];
+
+      const PAGE_SIZE = 1000;
+      const allRows: any[] = [];
+      for (let from = 0; from < 15000; from += PAGE_SIZE) {
+        let q = db
+          .from('gp_nodos_edt')
+          .select(GP_NODOS_SELECT)
+          .eq('proyecto_id', proj.id)
+          .eq('is_deleted', false);
+
+        if (maestroOnly) {
+          q = q.is('sede_unidad_id', null).is('sede_texto', null);
+        }
+
+        const { data, error } = await q
+          .order('orden', { ascending: true, nullsFirst: false })
+          .range(from, from + PAGE_SIZE - 1)
+          .abortSignal(controller.signal);
+
+        if (error) {
+          console.warn('[Supabase gp_nodos_edt] Error al leer:', error.message);
+          return null;
+        }
+        const page = data ?? [];
+        allRows.push(...page);
+        if (page.length < PAGE_SIZE) break;
       }
-      if (!gpProjectId) return [];
 
-      let q = db
-        .from('gp_nodos_edt')
-        .select(
-          'id,proyecto_id,nodo_padre_id,fase_id,wbs_code,nombre,descripcion,kind,is_entregable,edt_type_cached,estado,progreso,fecha_inicio,fecha_fin,fecha_inicio_real,fecha_fin_real,region,sede_texto,sede_unidad_id,orden,task_type,icon,legacy_source_id',
-        )
-        .eq('proyecto_id', gpProjectId)
-        .eq('is_deleted', false);
-
-      if (maestroOnly) {
-        q = q.is('sede_unidad_id', null).is('sede_texto', null);
-      }
-
-      const { data, error } = await q.order('orden', { ascending: true, nullsFirst: false });
-      if (error) {
-        console.warn('[Supabase gp_nodos_edt] Error al leer:', error.message);
-        return null;
-      }
-
-      const rows = (data ?? []).filter((r: any) => {
+      const rows = allRows.filter((r: any) => {
         if (!maestroOnly) return true;
         const leg = String(r.legacy_source_id || '');
         return !leg.includes('-unit-') && !leg.includes('-dre-') && !leg.startsWith('pt-1.6-');
       });
 
-      const mapped: GanttItemData[] = rows.map((r: any) => ({
-        id: r.id,
-        code: r.wbs_code || '',
-        name: r.nombre || '',
-        kind: r.kind === 'hito' ? 'hito' : 'subproceso',
-        edtType:
-          (r.edt_type_cached as EdtNodeType | null) ||
-          (r.is_entregable ? 'ENTREGABLE' : undefined),
-        faseId: r.fase_id || null,
-        parentId: r.nodo_padre_id || undefined,
-        start: r.fecha_inicio || '',
-        end: r.fecha_fin || '',
-        actualStart: r.fecha_inicio_real || undefined,
-        actualEnd: r.fecha_fin_real || undefined,
-        progress: Number(r.progreso ?? 0),
-        status: r.estado || 'Pendiente',
-        description: r.descripcion || '',
-        region: r.region || undefined,
-        taskType: r.task_type || undefined,
-        icon: r.icon || undefined,
-      }));
-
-      return sortWbsHierarchy(mapped);
-    } catch (err) {
-      console.warn('[Supabase gp_nodos_edt] Excepción al leer:', err);
-      return null;
-    }
-  })();
-
-  inFlightCronograma.set(key, run);
-  try {
-    return await run;
-  } finally {
-    inFlightCronograma.delete(key);
-  }
-}
-
-/**
- * Carga los ítems del cronograma desde Supabase para el proyecto dado.
- * Si la tabla o conexión no está disponible, retorna null para activar el fallback local.
- */
-export async function fetchCronogramaFromSupabase(
-  projectId: string,
-  opts?: { maestroOnly?: boolean },
-): Promise<GanttItemData[] | null> {
-  if (!supabase) return null;
-  const db = supabase;
-  const maestroOnly = Boolean(opts?.maestroOnly);
-  const key = maestroOnly ? `project:${projectId}:maestro` : `project:${projectId}`;
-  const existing = inFlightCronograma.get(key);
-  if (existing) return existing;
-  const run = (async (): Promise<GanttItemData[] | null> => {
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 12000);
-    try {
-      const PAGE_SIZE = 1000;
-      const allRows: any[] = [];
-      let useSelectAll = false;
-      for (let from = 0; from < 15000; from += PAGE_SIZE) {
-        let q = db
-          .from('gestor_cronograma_items')
-          .select(useSelectAll ? '*' : CRONOGRAMA_SELECT)
-          .eq('project_id', projectId);
-        if (maestroOnly) {
-          q = q
-            .not('id', 'like', '%-unit-%')
-            .not('id', 'like', '%-dre-%')
-            .not('id', 'like', 'pt-1.6-%');
-        }
-        let respuesta = await q
-          .order('id', { ascending: true })
-          .range(from, from + PAGE_SIZE - 1)
-          .abortSignal(controller.signal);
-
-        // Tolerante al esquema (mismo criterio de upsertRows): si una columna de la lista explícita
-        // aún no existe en la BD, relee con select=* para no romper la carga del cronograma.
-        if (respuesta.error && !useSelectAll) {
-          useSelectAll = true;
-          let qAll = db
-            .from('gestor_cronograma_items')
-            .select('*')
-            .eq('project_id', projectId);
-          if (maestroOnly) {
-            qAll = qAll
-              .not('id', 'like', '%-unit-%')
-              .not('id', 'like', '%-dre-%')
-              .not('id', 'like', 'pt-1.6-%');
-          }
-          respuesta = await qAll
-            .order('id', { ascending: true })
-            .range(from, from + PAGE_SIZE - 1)
-            .abortSignal(controller.signal);
-        }
-
-        if (respuesta.error) {
-          console.warn('[Supabase Cronograma] Aviso al leer (se usará respaldo local):', respuesta.error.message);
-          return null;
-        }
-
-        const page = respuesta.data ?? [];
-        allRows.push(...page);
-        if (page.length < PAGE_SIZE) break;
-      }
-
-      const data = allRows;
-      if (Array.isArray(data) && data.length > 0) {
-        const mapped = sortWbsHierarchy(data.map(fromSupabaseRow));
-        // Si la BD aún no guarda línea base/fechas reales, se conservan las del respaldo local.
-        try {
-          const local = JSON.parse(localStorage.getItem(`qaway-gantt-items-${projectId}`) || '[]');
-          if (Array.isArray(local)) {
-            const byId = new Map(local.map((l: any) => [l.id, l]));
-            mapped.forEach((m: any) => {
-              const l: any = byId.get(m.id);
-              if (!l) return;
-              SCHEDULE_FIELDS.forEach((f) => {
-                if (!m[f] && l[f]) m[f] = l[f];
-              });
-            });
-          }
-        } catch {
-          /* respaldo local no disponible */
-        }
-        // F3 (auditoría 08): persistencia de respaldo NO bloqueante — el stringify de ~6,000 filas
-        // se pospone al idle del hilo (antes detenía el render final con un paso síncrono).
+      const mapped = sortWbsHierarchy(rows.map(fromGpNodoRow));
+      if (mapped.length > 0) {
         const programarEscritura =
           typeof (globalThis as { requestIdleCallback?: unknown }).requestIdleCallback === 'function'
             ? (cb: () => void) => (globalThis as unknown as { requestIdleCallback: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback(cb, { timeout: 2000 })
@@ -472,19 +448,18 @@ export async function fetchCronogramaFromSupabase(
             /* fallback */
           }
         });
-        return mapped;
       }
-
-      return [];
+      return mapped;
     } catch (err) {
       if ((err as { name?: string })?.name !== 'AbortError') {
-        console.warn('[Supabase Cronograma] Excepción de conexión:', err);
+        console.warn('[Supabase gp_nodos_edt] Excepción al leer:', err);
       }
       return null;
     } finally {
       window.clearTimeout(timeoutId);
     }
   })();
+
   inFlightCronograma.set(key, run);
   try {
     return await run;
@@ -494,45 +469,66 @@ export async function fetchCronogramaFromSupabase(
 }
 
 /**
+ * Carga los ítems del cronograma desde `public.gp_nodos_edt` para el proyecto dado.
+ */
+export async function fetchCronogramaFromSupabase(
+  projectId: string,
+  opts?: { maestroOnly?: boolean },
+): Promise<GanttItemData[] | null> {
+  return fetchGpNodosEdt(projectId, opts);
+}
+
+/**
  * Sincroniza un ítem individual (creación o actualización) en Supabase.
  */
 export async function upsertCronogramaItemInSupabase(projectId: string, item: GanttItemData): Promise<boolean> {
   if (!supabase) return false;
   try {
-    const tenantId = await resolverTenantId(projectId);
-    const row = toSupabaseRow(projectId, item, tenantId);
-    const error = await upsertRows([row]);
+    const proj = await resolveGpProject(projectId);
+    if (!proj?.id) return false;
+    const empresaId = proj.empresaId || (await resolverTenantId(projectId));
+    const idMap = await buildLegacyToUuidMap(proj.id);
+    const row = toGpNodoRow(proj.id, item, idMap, empresaId);
+    const error = await upsertGpNodos([row]);
 
     if (error) {
-      console.warn('[Supabase Cronograma] No se pudo sincronizar ítem en BD:', error.message);
+      console.warn('[Supabase gp_nodos_edt] No se pudo sincronizar ítem en BD:', error.message);
       return false;
     }
     return true;
   } catch (err) {
-    console.warn('[Supabase Cronograma] Error al sincronizar ítem:', err);
+    console.warn('[Supabase gp_nodos_edt] Error al sincronizar ítem:', err);
     return false;
   }
 }
 
 /**
- * Sincroniza en lote toda la lista de ítems de un proyecto a Supabase con reconciliación bidireccional:
- * 1. Inserta o actualiza los ítems presentes en el estado local.
- * 2. Elimina de Supabase cualquier ítem existente en BD que ya no figure en la lista local (soporte de borrado real y sin parches).
+ * Sincroniza en lote toda la lista de ítems de un proyecto a `public.gp_nodos_edt`.
  */
 export async function syncAllCronogramaItemsToSupabase(projectId: string, items: GanttItemData[]): Promise<boolean> {
   if (!supabase || !items || items.length === 0) return true;
   try {
-    const tenantId = await resolverTenantId(projectId);
-    const rows = items.map((it) => toSupabaseRow(projectId, it, tenantId));
-    const error = await upsertRows(rows);
+    const proj = await resolveGpProject(projectId);
+    if (!proj?.id) return false;
+    const empresaId = proj.empresaId || (await resolverTenantId(projectId));
+    const idMap = await buildLegacyToUuidMap(proj.id);
+    // Pre-asignar UUIDs para padres/hijos creados localmente antes de construir filas
+    for (const it of items) {
+      if (!isUuid(it.id) && !idMap.has(it.id)) {
+        const u = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : it.id;
+        idMap.set(it.id, u);
+      }
+    }
+    const rows = items.map((it) => toGpNodoRow(proj.id, it, idMap, empresaId));
+    const error = await upsertGpNodos(rows);
 
     if (error) {
-      console.warn('[Supabase Cronograma] No se pudo sincronizar lote en BD:', error.message);
+      console.warn('[Supabase gp_nodos_edt] No se pudo sincronizar lote en BD:', error.message);
       return false;
     }
     return true;
   } catch (err) {
-    console.warn('[Supabase Cronograma] Error al sincronizar lote:', err);
+    console.warn('[Supabase gp_nodos_edt] Error al sincronizar lote:', err);
     return false;
   }
 }
@@ -545,7 +541,7 @@ export interface DeleteCronogramaResult {
 }
 
 /**
- * Elimina ítems de Supabase y verifica contra RLS/permisos que ningún registro visible haya quedado bloqueado sin borrar.
+ * Marca ítems como eliminados (`is_deleted = true`) en `public.gp_nodos_edt` y verifica contra RLS.
  */
 export async function deleteCronogramaItemsVerified(
   projectId: string,
@@ -557,25 +553,32 @@ export async function deleteCronogramaItemsVerified(
     return { ok: false, deletedIds: [], blockedIds: allIds, error: 'Cliente Supabase no disponible.' };
   }
   try {
+    const proj = await resolveGpProject(projectId);
+    if (!proj?.id) return { ok: true, deletedIds: [], blockedIds: [] };
+    const idMap = await buildLegacyToUuidMap(proj.id);
+    const targetUuids = Array.from(new Set(allIds.map((id) => idMap.get(id) || id).filter(isUuid)));
+    if (targetUuids.length === 0) return { ok: true, deletedIds: allIds, blockedIds: [] };
+
     const { data: existingRows, error: checkErr } = await supabase
-      .from('gestor_cronograma_items')
+      .from('gp_nodos_edt')
       .select('id')
-      .eq('project_id', projectId)
-      .in('id', allIds);
+      .eq('proyecto_id', proj.id)
+      .eq('is_deleted', false)
+      .in('id', targetUuids);
 
     if (checkErr) {
-      console.warn('[Supabase Cronograma] Error verificando ítems antes de eliminar:', checkErr.message);
+      console.warn('[Supabase gp_nodos_edt] Error verificando ítems antes de eliminar:', checkErr.message);
     }
 
     const { data: deletedRows, error } = await supabase
-      .from('gestor_cronograma_items')
-      .delete()
-      .eq('project_id', projectId)
-      .in('id', allIds)
+      .from('gp_nodos_edt')
+      .update({ is_deleted: true, updated_at: new Date().toISOString() })
+      .eq('proyecto_id', proj.id)
+      .in('id', targetUuids)
       .select('id');
 
     if (error) {
-      console.warn('[Supabase Cronograma] No se pudo eliminar ítem en BD:', error.message);
+      console.warn('[Supabase gp_nodos_edt] No se pudo eliminar ítem en BD:', error.message);
       return { ok: false, deletedIds: [], blockedIds: allIds, error: error.message };
     }
 
@@ -596,7 +599,7 @@ export async function deleteCronogramaItemsVerified(
     return { ok: true, deletedIds, blockedIds: [] };
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Error inesperado al eliminar en Supabase.';
-    console.warn('[Supabase Cronograma] Error al eliminar ítem:', err);
+    console.warn('[Supabase gp_nodos_edt] Error al eliminar ítem:', err);
     return { ok: false, deletedIds: [], blockedIds: allIds, error: msg };
   }
 }

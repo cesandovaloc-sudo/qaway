@@ -1,5 +1,4 @@
-import { esTenantMineduPrincipal } from '../../services/gestorTareasLocalService';
-import { leerTareasGp, guardarTareasGp } from '../../services/gpTareasService';
+import { claveTareasLocal, esTenantMineduPrincipal } from '../../services/gestorTareasLocalService';
 import { GanttEditorDrawer } from './GanttEditorDrawer';
 // @ts-nocheck
 import React, { useMemo, useRef, useState, useEffect, useCallback } from 'react';
@@ -14,18 +13,13 @@ import {
   hasBaseline,
 } from './scheduleMetrics';
 import '../../shared/workspace.css';
+import './reuniones2Calendar.css';
 import { ProjectShellHeader, ProjectShellWorkspace, ProjectShellFilters } from '../../shared/project-shell';
 import CronogramaKanbanView from './CronogramaKanbanView';
 import CronogramaListaView from './CronogramaListaView';
 import CronogramaCalendarioView from './CronogramaCalendarioView';
-import MapaTerritorialView, { type TerritorialSubView } from '../sedes/MapaTerritorialView';
-import { CronogramaArbolView } from './CronogramaArbolView';
-import ReportesAnalyticsCanvas from './ReportesAnalyticsCanvas';
-import EquipoSedesView from '../../shared/equipos/EquipoSedesView';
-import EquipoCargaView from '../../shared/equipos/EquipoCargaView';
-import EquipoDrawer from '../../shared/equipos/EquipoDrawer';
-import EquipoExpedienteModal from '../../shared/equipos/EquipoExpedienteModal';
-import EquipoNuevoModal from '../../shared/equipos/EquipoNuevoModal';
+import MeetingFormModal, { type MeetingFormData } from './MeetingFormModal';
+import ActasReunionView from './ActasReunionView';
 import {
   fetchEquipoIntegrantesFromSupabase,
   fetchEquipoSedesFromSupabase,
@@ -95,6 +89,7 @@ import {
   CalendarRange,
   ChartNoAxesColumnIncreasing,
   Check,
+  Minus,
   CheckCircle2,
   CheckSquare,
   ChevronDown,
@@ -135,7 +130,6 @@ import {
   MapPin,
   Maximize2,
   Minimize2,
-  Minus,
   MoreHorizontal,
   Package,
   PanelRightOpen,
@@ -144,9 +138,9 @@ import {
   Percent,
   Plus,
   Presentation,
-  Printer,
   RefreshCw,
   RotateCcw,
+  Route,
   Save,
   Search,
   ShieldCheck,
@@ -156,7 +150,6 @@ import {
   Tag,
   Target,
   Trash2,
-  Table2,
   Undo2,
   Redo2,
   Upload,
@@ -430,7 +423,7 @@ export const getPersonInstitutionalRole = (name: string): string => {
   switch (name) {
     case 'Carlos Mendoza':
     case 'Carlos Sandoval':
-      return 'Coordinador General';
+      return 'Coordinador General (MINEDU)';
     case 'María Salazar':
       return 'Coordinadora Regional Junín';
     case 'Javier Ruiz':
@@ -530,7 +523,7 @@ const PROJECT_MONTHS = [
 const RANGE_MIN = '2026-09-01';
 const RANGE_MAX = '2027-04-30';
 
-const CANONICAL_COLS: ColKey[] = ['code', 'name', 'kind', 'parent', 'start', 'end', 'duration', 'progress', 'deviation', 'status', 'dependencies', 'gestor', 'region', 'actualEnd', 'actions'];
+const CANONICAL_COLS: ColKey[] = ['name', 'code', 'kind', 'parent', 'start', 'end', 'duration', 'progress', 'deviation', 'status', 'dependencies', 'gestor', 'region', 'actualEnd', 'actions'];
 
 const DEFAULT_COLS: Record<ColKey, number> = {
   code: 80,
@@ -578,7 +571,7 @@ const MIN_COLS: Record<ColKey, number> = {
 
 /* FASE 1 — Aislamiento de UI: la configuración de columnas/anchos vive por módulo.
    Antes: claves globales compartidas (qaway-gantt-cols-v4, etc.) pisaban la config entre módulos. */
-const LS_UI_PREFIX = 'qaway-reportes2';
+const LS_UI_PREFIX = 'qaway-reuniones2';
 const LS_COLLAPSED_BY_MODE = `${LS_UI_PREFIX}-collapsed-by-mode-v1`;
 const LS_GANTT_COLS = `${LS_UI_PREFIX}-gantt-cols-v4`;
 const LS_CUSTOM_COLS = `${LS_UI_PREFIX}-custom-cols-v1`;
@@ -589,14 +582,15 @@ const LS_WRAPPED_COLS = `${LS_UI_PREFIX}-wrapped-cols-v1`;
 const LS_PERCENT_FORMATS = `${LS_UI_PREFIX}-percent-formats-v1`;
 const LS_FROZEN_COLS = `${LS_UI_PREFIX}-frozen-cols-v1`;
 const LS_VISIBLE_COLS_GANTT = `${LS_UI_PREFIX}-visible-cols-gantt-v3`;
-const LS_VISIBLE_COLS_LISTA = `${LS_UI_PREFIX}-visible-cols-lista-v3`;
+const LS_VISIBLE_COLS_LISTA = `${LS_UI_PREFIX}-visible-cols-lista-v5`;
+const LS_VISIBLE_COLS_ITINERARIO = `${LS_UI_PREFIX}-visible-cols-itinerario-v1`;
 
 const ALL_COL_META: { key: ColKey; label: string; fixed?: boolean }[] = [
-  { key: 'name', label: 'COMPONENTE / PRODUCTO', fixed: true },
+  { key: 'name', label: 'COMPONENTE / REUNIÓN', fixed: true },
   { key: 'code', label: 'Código' },
   { key: 'kind', label: 'Tipo' },
   { key: 'parent', label: 'Componente padre' },
-  { key: 'start', label: 'Inicio' },
+  { key: 'start', label: 'Fecha y hora' },
   { key: 'end', label: 'Fin' },
   { key: 'duration', label: 'Duración' },
   { key: 'progress', label: 'Avance' },
@@ -604,15 +598,17 @@ const ALL_COL_META: { key: ColKey; label: string; fixed?: boolean }[] = [
   { key: 'status', label: 'Estado' },
   { key: 'dependencies', label: 'Predecesores' },
   { key: 'gestor', label: 'Responsable' },
-  { key: 'region', label: 'Ámbito' },
-  { key: 'actualEnd', label: 'Fecha real' },
+  { key: 'region', label: 'Modalidad / Sede' },
+  { key: 'actualEnd', label: 'Acta' },
   { key: 'actions', label: 'Acciones' },
 ];
 
 // Preset inicial y predeterminado para vista Gantt (7 columnas compactas alineadas con la línea de tiempo)
 const GANTT_PRESET_COLS: ColKey[] = ['name', 'start', 'end', 'duration', 'progress', 'status', 'gestor'];
-// Preset inicial y predeterminado para vista Lista (14 columnas canónicas completas ordenadas)
-const LISTA_PRESET_COLS: ColKey[] = [...CANONICAL_COLS];
+// Preset inicial y predeterminado para vista Lista de Reuniones 2 (Componente 1° + contenido de reuniones)
+const LISTA_PRESET_COLS: ColKey[] = ['name', 'code', 'start', 'region', 'gestor', 'status', 'actualEnd', 'actions'];
+// Preset inicial y predeterminado para vista Itinerario (misma tabla oficial con columnas de visitas presenciales)
+const ITINERARIO_PRESET_COLS: ColKey[] = ['name', 'code', 'start', 'region', 'duration', 'status', 'actions'];
 const DEFAULT_VISIBLE_COLS: ColKey[] = GANTT_PRESET_COLS;
 const LISTA_VISIBLE_COLS: ColKey[] = LISTA_PRESET_COLS;
 const getDays = (a?: string, b?: string) => {
@@ -1125,7 +1121,7 @@ const CustomSelect = ({
   );
 };
 
-export default function Reportes2View({
+export default function AgendaView({
   onActions,
   onSwitchPerspective,
   activeProject,
@@ -1152,22 +1148,154 @@ export default function Reportes2View({
   const { perfil: perfilGp, cargando: cargandoPerfilGp } = usePerfilGp();
   const tenantKey = perfilGp?.tenantId ?? '__sin_tenant__';
 
-  // Estado reactivo de tareas operativas. Fuente de verdad: gp_tareas (RLS por tenant).
-  const [rawTasks, setRawTasks] = useState<any[]>([]);
+  // Estado reactivo de tareas operativas sincronizadas desde /tareas
+  const [rawTasks, setRawTasks] = useState<any[]>(() => {
+    try {
+      const saved = localStorage.getItem(claveTareasLocal());
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
 
+  // La clave de tareas depende del tenant: al resolverse/cambiar la sesión se
+  // recarga desde SU clave (un tenant nuevo nunca hereda qaway-tasks-v1).
   useEffect(() => {
-    let vigente = true;
-    leerTareasGp(projectId)
-      .then((tareas) => {
-        if (vigente) setRawTasks(tareas);
-      })
-      .catch(() => {
-        if (vigente) setRawTasks([]);
-      });
-    return () => {
-      vigente = false;
+    try {
+      const saved = localStorage.getItem(claveTareasLocal());
+      setRawTasks(saved ? JSON.parse(saved) : []);
+    } catch {
+      setRawTasks([]);
+    }
+  }, [tenantKey]);
+
+  type MeetingAgendaSeedItem = Item & {
+    meetingTime: string;
+    meetingEndTime: string;
+    modality: 'Google Meet' | 'Presencial';
+    hitoLabel: string;
+    hitoColor: string;
+  };
+
+  const HITO_PALETTE = [
+    { hitoLabel: '1. Planificación de la Distribución', hitoColor: '#2563EB' },
+    { hitoLabel: '2. Gestión de Almacenes', hitoColor: '#0D9488' },
+    { hitoLabel: '3. Recepción DRE / UGEL', hitoColor: '#D97706' },
+    { hitoLabel: '4. Gestión de Contratos', hitoColor: '#7C3AED' },
+    { hitoLabel: '5. Registro de Personal', hitoColor: '#E11D48' },
+    { hitoLabel: '6. Distribución Primaria', hitoColor: '#0284C7' },
+    { hitoLabel: '7. Distribución Secundaria', hitoColor: '#EA580C' },
+    { hitoLabel: '8. Monitoreo en Campo', hitoColor: '#4F46E5' },
+    { hitoLabel: '9. Entrega a Beneficiarios', hitoColor: '#059669' },
+  ];
+
+  const RAW_REUNIONES2_SEED: Array<{
+    code: string;
+    name: string;
+    date: string;
+    meetingTime: string;
+    meetingEndTime: string;
+    modality: 'Google Meet' | 'Presencial';
+    hitoIdx: number;
+    status: 'Completado' | 'En proceso' | 'Con retraso' | 'Pendiente';
+    progress: number;
+    gestor: string;
+    region: string;
+    faseId: string;
+  }> = [
+    // ── SEPTIEMBRE 2026 (11 reuniones, varios días con 2-3 reuniones) ──
+    { code: 'REU-001', name: 'Instalación del Comité Nacional de Dotación 2027', date: '2026-09-04', meetingTime: '09:00', meetingEndTime: '10:30', modality: 'Presencial', hitoIdx: 0, status: 'Completado', progress: 100, gestor: 'Javier Ruíz', region: 'Todas las Regiones', faseId: 'F1' },
+    { code: 'REU-002', name: 'Alineamiento de Bases Técnicas con DRE/UGEL', date: '2026-09-04', meetingTime: '11:30', meetingEndTime: '13:00', modality: 'Google Meet', hitoIdx: 0, status: 'Completado', progress: 100, gestor: 'Carlos Sandoval', region: 'Junín', faseId: 'F1' },
+    { code: 'REU-003', name: 'Inspección Inicial de Capacidad en Almacén Central', date: '2026-09-08', meetingTime: '09:00', meetingEndTime: '10:30', modality: 'Presencial', hitoIdx: 1, status: 'Completado', progress: 100, gestor: 'María Jiménez', region: 'Lima Metropolitana', faseId: 'F1' },
+    { code: 'REU-004', name: 'Mesa de Términos de Referencia para Transporte', date: '2026-09-10', meetingTime: '10:00', meetingEndTime: '11:30', modality: 'Google Meet', hitoIdx: 3, status: 'Completado', progress: 100, gestor: 'Juan Pérez', region: 'Arequipa', faseId: 'F1' },
+    { code: 'REU-005', name: 'Validación de Padrón Preliminar de II.EE. Zona Sur', date: '2026-09-15', meetingTime: '08:30', meetingEndTime: '10:00', modality: 'Google Meet', hitoIdx: 0, status: 'Completado', progress: 100, gestor: 'Lucía Flores', region: 'Cusco', faseId: 'F1' },
+    { code: 'REU-006', name: 'Coordinación de Personal Técnico de Recepción', date: '2026-09-15', meetingTime: '10:30', meetingEndTime: '12:00', modality: 'Google Meet', hitoIdx: 4, status: 'Completado', progress: 100, gestor: 'Carlos Sandoval', region: 'Piura', faseId: 'F1' },
+    { code: 'REU-007', name: 'Taller de Protocolos SIGA-PECOSA para UGEL', date: '2026-09-15', meetingTime: '15:00', meetingEndTime: '16:30', modality: 'Presencial', hitoIdx: 2, status: 'Completado', progress: 100, gestor: 'Javier Ruíz', region: 'La Libertad', faseId: 'F1' },
+    { code: 'REU-008', name: 'Revisión de Rutas Fluviales y Acceso Rural', date: '2026-09-21', meetingTime: '09:30', meetingEndTime: '11:00', modality: 'Google Meet', hitoIdx: 5, status: 'Completado', progress: 100, gestor: 'María Jiménez', region: 'Loreto', faseId: 'F1' },
+    { code: 'REU-009', name: 'Comité de Seguridad y Embalaje de Material Educativo', date: '2026-09-24', meetingTime: '14:00', meetingEndTime: '15:30', modality: 'Presencial', hitoIdx: 1, status: 'Completado', progress: 100, gestor: 'Juan Pérez', region: 'Lima Metropolitana', faseId: 'F1' },
+    { code: 'REU-010', name: 'Cierre de Planificación Macroregional Norte', date: '2026-09-28', meetingTime: '09:00', meetingEndTime: '10:30', modality: 'Google Meet', hitoIdx: 0, status: 'Completado', progress: 100, gestor: 'Lucía Flores', region: 'Lambayeque', faseId: 'F1' },
+    { code: 'REU-011', name: 'Evaluación de Riesgos Logísticos Trimestre I', date: '2026-09-28', meetingTime: '11:00', meetingEndTime: '12:30', modality: 'Google Meet', hitoIdx: 7, status: 'Completado', progress: 100, gestor: 'Javier Ruíz', region: 'Todas las Regiones', faseId: 'F1' },
+
+    // ── OCTUBRE 2026 (11 reuniones, varios días con 2-3 reuniones) ──
+    { code: 'REU-101', name: 'Comité Técnico de Planificación y Rutas Regionales', date: '2026-10-05', meetingTime: '09:00', meetingEndTime: '10:30', modality: 'Google Meet', hitoIdx: 0, status: 'Completado', progress: 100, gestor: 'Javier Ruíz', region: 'Junín', faseId: 'F1' },
+    { code: 'REU-102', name: 'Aprobación de Cronograma de Despachos Primaria', date: '2026-10-05', meetingTime: '11:00', meetingEndTime: '12:30', modality: 'Presencial', hitoIdx: 5, status: 'Completado', progress: 100, gestor: 'María Jiménez', region: 'Lima Metropolitana', faseId: 'F2' },
+    { code: 'REU-103', name: 'Auditoría de Stock y Lotes en Almacén Lurín', date: '2026-10-09', meetingTime: '08:30', meetingEndTime: '10:00', modality: 'Presencial', hitoIdx: 1, status: 'Completado', progress: 100, gestor: 'Juan Pérez', region: 'Lima Metropolitana', faseId: 'F2' },
+    { code: 'REU-104', name: 'Mesa de Contratos: Adendas de Flota Pesada', date: '2026-10-14', meetingTime: '09:30', meetingEndTime: '11:00', modality: 'Google Meet', hitoIdx: 3, status: 'Completado', progress: 100, gestor: 'Carlos Sandoval', region: 'Arequipa', faseId: 'F2' },
+    { code: 'REU-105', name: 'Capacitación de Gestores en Registro SIAGIE', date: '2026-10-14', meetingTime: '14:00', meetingEndTime: '15:30', modality: 'Google Meet', hitoIdx: 8, status: 'Completado', progress: 100, gestor: 'Lucía Flores', region: 'Cusco', faseId: 'F2' },
+    { code: 'REU-106', name: 'Jornada de Validación de Guías de Remisión', date: '2026-10-14', meetingTime: '16:00', meetingEndTime: '17:30', modality: 'Google Meet', hitoIdx: 2, status: 'Completado', progress: 100, gestor: 'Javier Ruíz', region: 'Puno', faseId: 'F2' },
+    { code: 'REU-107', name: 'Revisión de Indicadores de Monitoreo en Campo', date: '2026-10-20', meetingTime: '10:00', meetingEndTime: '11:30', modality: 'Google Meet', hitoIdx: 7, status: 'Completado', progress: 100, gestor: 'María Jiménez', region: 'Áncash', faseId: 'F2' },
+    { code: 'REU-108', name: 'Comité de Acreditación de Personal Temporal UGEL', date: '2026-10-23', meetingTime: '09:00', meetingEndTime: '10:30', modality: 'Presencial', hitoIdx: 4, status: 'Completado', progress: 100, gestor: 'Carlos Sandoval', region: 'Junín', faseId: 'F2' },
+    { code: 'REU-109', name: 'Seguimiento de Despacho Secundaria Zona Centro', date: '2026-10-26', meetingTime: '09:00', meetingEndTime: '10:30', modality: 'Google Meet', hitoIdx: 6, status: 'Completado', progress: 100, gestor: 'Juan Pérez', region: 'Huánuco', faseId: 'F2' },
+    { code: 'REU-110', name: 'Mesa Técnica de Contingencias Climáticas', date: '2026-10-26', meetingTime: '15:00', meetingEndTime: '16:30', modality: 'Google Meet', hitoIdx: 7, status: 'Completado', progress: 100, gestor: 'Lucía Flores', region: 'San Martín', faseId: 'F2' },
+    { code: 'REU-111', name: 'Balance Mensual de Recepción DRE / UGEL Octubre', date: '2026-10-30', meetingTime: '11:00', meetingEndTime: '12:30', modality: 'Presencial', hitoIdx: 2, status: 'Completado', progress: 100, gestor: 'Javier Ruíz', region: 'Todas las Regiones', faseId: 'F2' },
+
+    // ── NOVIEMBRE 2026 (11 reuniones, varios días con 2-4 reuniones) ──
+    { code: 'REU-201', name: 'Arranque de Operativo de Recepción en Sedes Regionales', date: '2026-11-04', meetingTime: '09:00', meetingEndTime: '10:30', modality: 'Google Meet', hitoIdx: 2, status: 'Completado', progress: 100, gestor: 'Lucía Flores', region: 'Cusco', faseId: 'F2' },
+    { code: 'REU-202', name: 'Verificación de Pólizas y Seguros de Carga', date: '2026-11-04', meetingTime: '11:00', meetingEndTime: '12:30', modality: 'Google Meet', hitoIdx: 3, status: 'Completado', progress: 100, gestor: 'Juan Pérez', region: 'Arequipa', faseId: 'F2' },
+    { code: 'REU-203', name: 'Control de Calidad de Textos Secundaria Lote B', date: '2026-11-10', meetingTime: '09:00', meetingEndTime: '10:30', modality: 'Presencial', hitoIdx: 6, status: 'En proceso', progress: 85, gestor: 'María Jiménez', region: 'Lima Metropolitana', faseId: 'F2' },
+    { code: 'REU-204', name: 'Reunión de Supervisores de Ruta Sierra Sur', date: '2026-11-12', meetingTime: '10:00', meetingEndTime: '11:30', modality: 'Google Meet', hitoIdx: 7, status: 'En proceso', progress: 75, gestor: 'Carlos Sandoval', region: 'Puno', faseId: 'F2' },
+    { code: 'REU-205', name: 'Mesa de Validación de Padrón de II.EE. y Almacenes', date: '2026-11-18', meetingTime: '08:30', meetingEndTime: '10:00', modality: 'Presencial', hitoIdx: 1, status: 'En proceso', progress: 80, gestor: 'María Jiménez', region: 'Lima Metropolitana', faseId: 'F2' },
+    { code: 'REU-206', name: 'Comité de Despacho Prioritario Zona Amazónica', date: '2026-11-18', meetingTime: '10:30', meetingEndTime: '12:00', modality: 'Google Meet', hitoIdx: 5, status: 'En proceso', progress: 70, gestor: 'Javier Ruíz', region: 'Ucayali', faseId: 'F2' },
+    { code: 'REU-207', name: 'Evaluación de Desempeño de Personal Contratado', date: '2026-11-18', meetingTime: '14:00', meetingEndTime: '15:30', modality: 'Google Meet', hitoIdx: 4, status: 'En proceso', progress: 65, gestor: 'Carlos Sandoval', region: 'Piura', faseId: 'F2' },
+    { code: 'REU-208', name: 'Simulacro de Carga Masiva de Actas en SIAGIE', date: '2026-11-18', meetingTime: '16:00', meetingEndTime: '17:30', modality: 'Google Meet', hitoIdx: 8, status: 'En proceso', progress: 60, gestor: 'Lucía Flores', region: 'Todas las Regiones', faseId: 'F2' },
+    { code: 'REU-209', name: 'Inspección de Almacén Intermedio Trujillo', date: '2026-11-24', meetingTime: '09:30', meetingEndTime: '11:00', modality: 'Presencial', hitoIdx: 1, status: 'En proceso', progress: 70, gestor: 'Juan Pérez', region: 'La Libertad', faseId: 'F2' },
+    { code: 'REU-210', name: 'Comité de Liquidación Parcial de Transportistas', date: '2026-11-26', meetingTime: '11:00', meetingEndTime: '12:30', modality: 'Google Meet', hitoIdx: 3, status: 'En proceso', progress: 55, gestor: 'Javier Ruíz', region: 'Junín', faseId: 'F2' },
+    { code: 'REU-211', name: 'Cierre de Avance Territorial Noviembre', date: '2026-11-30', meetingTime: '15:00', meetingEndTime: '16:30', modality: 'Google Meet', hitoIdx: 0, status: 'En proceso', progress: 90, gestor: 'Carlos Sandoval', region: 'Todas las Regiones', faseId: 'F2' },
+
+    // ── DICIEMBRE 2026 (11 reuniones, varios días con 2-4 reuniones) ──
+    { code: 'REU-301', name: 'Revisión de Actas PECOSA y Recepción en DRE / UGEL', date: '2026-12-07', meetingTime: '09:00', meetingEndTime: '10:30', modality: 'Google Meet', hitoIdx: 2, status: 'En proceso', progress: 60, gestor: 'Lucía Flores', region: 'Cusco', faseId: 'F2' },
+    { code: 'REU-302', name: 'Coordinación de Última Milla Primaria Rural', date: '2026-12-07', meetingTime: '14:00', meetingEndTime: '15:30', modality: 'Google Meet', hitoIdx: 5, status: 'En proceso', progress: 50, gestor: 'María Jiménez', region: 'Cajamarca', faseId: 'F2' },
+    { code: 'REU-303', name: 'Seguimiento Contractual de Transportistas y Rutas', date: '2026-12-08', meetingTime: '10:00', meetingEndTime: '11:30', modality: 'Google Meet', hitoIdx: 3, status: 'En proceso', progress: 45, gestor: 'Juan Pérez', region: 'Arequipa', faseId: 'F2' },
+    { code: 'REU-304', name: 'Taller de Acreditación de Personal y Gestores Territoriales', date: '2026-12-09', meetingTime: '09:00', meetingEndTime: '10:30', modality: 'Presencial', hitoIdx: 4, status: 'En proceso', progress: 50, gestor: 'Carlos Sandoval', region: 'Todas las Regiones', faseId: 'F2' },
+    { code: 'REU-305', name: 'Comité de Calibración de Cronograma Hito 1', date: '2026-12-09', meetingTime: '11:30', meetingEndTime: '13:00', modality: 'Google Meet', hitoIdx: 0, status: 'Pendiente', progress: 30, gestor: 'Javier Ruíz', region: 'Todas las Regiones', faseId: 'F1' },
+    { code: 'REU-306', name: 'Mesa de Monitoreo de Incidencias en Ruta', date: '2026-12-09', meetingTime: '15:00', meetingEndTime: '16:30', modality: 'Google Meet', hitoIdx: 7, status: 'Pendiente', progress: 25, gestor: 'Lucía Flores', region: 'Junín', faseId: 'F3' },
+    { code: 'REU-307', name: 'Coordinación SIAGIE y Registro de Recepción en II.EE.', date: '2026-12-10', meetingTime: '11:00', meetingEndTime: '12:30', modality: 'Google Meet', hitoIdx: 8, status: 'Pendiente', progress: 20, gestor: 'María Jiménez', region: 'Piura', faseId: 'F3' },
+    { code: 'REU-308', name: 'Auditoría Preventiva de Guías de Remisión y Almacén', date: '2026-12-11', meetingTime: '14:00', meetingEndTime: '15:30', modality: 'Presencial', hitoIdx: 1, status: 'Pendiente', progress: 0, gestor: 'Lucía Flores', region: 'La Libertad', faseId: 'F2' },
+    { code: 'REU-309', name: 'Cierre Mensual de Conformidades y Liquidación de Rutas', date: '2026-12-15', meetingTime: '10:00', meetingEndTime: '11:30', modality: 'Google Meet', hitoIdx: 3, status: 'Pendiente', progress: 0, gestor: 'Juan Pérez', region: 'Todas las Regiones', faseId: 'F3' },
+    { code: 'REU-310', name: 'Revisión de Entrega de Textos Secundaria Costa', date: '2026-12-15', meetingTime: '15:00', meetingEndTime: '16:30', modality: 'Google Meet', hitoIdx: 6, status: 'Pendiente', progress: 0, gestor: 'Javier Ruíz', region: 'Ica', faseId: 'F3' },
+    { code: 'REU-311', name: 'Sesión Macroregional de Preparación BIAE 2027', date: '2026-12-22', meetingTime: '16:00', meetingEndTime: '17:30', modality: 'Google Meet', hitoIdx: 8, status: 'Pendiente', progress: 0, gestor: 'Carlos Sandoval', region: 'Todas las Regiones', faseId: 'F3' },
+  ];
+
+  const REUNIONES2_MEETINGS_SEED: MeetingAgendaSeedItem[] = RAW_REUNIONES2_SEED.map((m, idx) => {
+    const hito = HITO_PALETTE[m.hitoIdx % HITO_PALETTE.length];
+    return {
+      id: `reu2-${idx + 1}`,
+      code: m.code,
+      name: m.name,
+      type: 'sub',
+      parentId: null,
+      start: m.date,
+      end: m.date,
+      meetingTime: m.meetingTime,
+      meetingEndTime: m.meetingEndTime,
+      modality: m.modality,
+      hitoLabel: hito.hitoLabel,
+      hitoColor: hito.hitoColor,
+      progress: m.progress,
+      status: m.status,
+      gestor: m.gestor,
+      gestores: [m.gestor],
+      region: m.region,
+      faseId: m.faseId,
+      dependencies: [],
     };
-  }, [projectId, tenantKey]);
+  });
+
+  const loadReuniones2Items = (pid: string): Item[] => {
+    const r2Key = `qaway-reuniones2-meetings-v2:${pid || 'default'}`;
+    try {
+      const saved = localStorage.getItem(r2Key);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+      return []; // Sin proyecto del tenant: vacío, nunca semillas de DIGERE
+    } catch {
+      return [];
+    }
+  };
 
   const loadProjectItems = (pid: string, tasksOverride?: any[]): Item[] => {
     const isMaestro = perspective === 'maestro';
@@ -1249,7 +1377,7 @@ export default function Reportes2View({
     }
   };
 
-  const [items, setItems] = useState<Item[]>(() => loadProjectItems(projectId, rawTasks));
+  const [items, setItems] = useState<Item[]>(() => loadReuniones2Items(projectId));
 
   // Sincronización reactiva con Keep-Alive al conmutar de proyecto o perspectiva
   const currentPerspectiveRef = useRef(perspective);
@@ -1259,145 +1387,25 @@ export default function Reportes2View({
       currentPidRef.current = projectId;
       currentPerspectiveRef.current = perspective;
       currentTenantRef.current = tenantKey;
-      const loaded = loadProjectItems(projectId, rawTasks);
+      const loaded = loadReuniones2Items(projectId);
       setItems(loaded);
       setSelectedId(null);
     }
   }, [projectId, perspective, tenantKey]);
 
-  // Autocuración y persistencia inmediata de dependencias si provienen de caché anterior sin dependencias
-  useEffect(() => {
-    const hasAnyDep = items.some((it) => it.dependencies && it.dependencies.length > 0);
-    if (!hasAnyDep && items.length > 0) {
-      const targetInitial = perspective === 'maestro' ? MASTER_INITIAL_ITEMS : TERRITORIAL_INITIAL_ITEMS;
-      const initialMap = new Map(targetInitial.map((x) => [x.id, x]));
-      setItems((prev) =>
-        prev.map((it) => {
-          const init = initialMap.get(it.id);
-          const official = OFFICIAL_WBS_DEPENDENCIES[it.id] || [];
-          return {
-            ...it,
-            dependencies: it.dependencies && it.dependencies.length > 0 ? it.dependencies : (init?.dependencies && init.dependencies.length > 0 ? init.dependencies : official),
-          };
-        })
-      );
-    }
-  }, [items, perspective]);
-
-  // Carga asíncrona de datos desde Supabase (respaldo en nube permanente)
-  useEffect(() => {
-    if (!isActive || perspective !== 'maestro') return;
-    let isCancelled = false;
-    fetchCronogramaFromSupabase(projectId).then((cloudItems) => {
-      if (!isCancelled && cloudItems && cloudItems.length > 0) {
-        const isMaestro = perspective === 'maestro';
-        const storageKey = isMaestro ? `qaway-gantt-items-${projectId}-maestro` : `qaway-gantt-items-${projectId}`;
-
-        // Filtrar datos contaminados obsoletos si provienen de sesiones anteriores en BD y ordenar canónicamente
-        let cleanCloudItems = sortWbsHierarchy(
-          cloudItems.filter(
-            (it) =>
-              !isLegacyCronogramaItem(it) &&
-              (!it.parentId || cloudItems.some((p) => p.id === it.parentId))
-          ) as Item[]
-        );
-
-        if (isMaestro) {
-          cleanCloudItems = cleanCloudItems.filter((it) => !isTerritorialSedeOnlyItem(it));
-          // Reconciliar sobre MASTER_INITIAL_ITEMS garantizando los 11 componentes completos siempre
-          const cloudMap = new Map(cleanCloudItems.map((c) => [c.id, c]));
-          const merged: Item[] = MASTER_INITIAL_ITEMS.map((masterItem) => {
-            const cloud = cloudMap.get(masterItem.id);
-            if (!cloud) return masterItem;
-            const updated: Item = { ...masterItem };
-            if (typeof cloud.progress === 'number') updated.progress = cloud.progress;
-            if (cloud.status) updated.status = cloud.status;
-            if (cloud.start) updated.start = cloud.start;
-            if (cloud.end) updated.end = cloud.end;
-            if (cloud.actualStart) updated.actualStart = cloud.actualStart;
-            if (cloud.actualEnd) updated.actualEnd = cloud.actualEnd;
-            if (cloud.baselineStart) updated.baselineStart = cloud.baselineStart;
-            if (cloud.baselineEnd) updated.baselineEnd = cloud.baselineEnd;
-            return updated;
-          });
-          const recomputed = computeWbsHierarchy(merged, rawTasks);
-          setItems(recomputed);
-          try {
-            localStorage.setItem(storageKey, JSON.stringify(recomputed));
-            window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
-          } catch {}
-          return;
-        }
-
-        if (projectId === 'p1' && (cleanCloudItems.length < 5000 || !cleanCloudItems.some((it) => it.id === 'pt-2.1-unit-001'))) {
-          setItems(TERRITORIAL_INITIAL_ITEMS);
-          try {
-            localStorage.setItem(storageKey, JSON.stringify(TERRITORIAL_INITIAL_ITEMS));
-            window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
-          } catch {}
-        } else if (cleanCloudItems.length >= 5000) {
-          const recomputed = computeWbsHierarchy(cleanCloudItems, rawTasks);
-          setItems(recomputed);
-          try {
-            localStorage.setItem(storageKey, JSON.stringify(recomputed));
-            window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
-          } catch {}
-        }
-      }
-    });
-    return () => {
-      isCancelled = true;
-    };
-  }, [projectId, isActive, perspective]);
-
-  // Sincronización reactiva bidireccional con el módulo de tareas operativas (/tareas)
-  useEffect(() => {
-    if (!isActive) return;
-    const handleTasksUpdated = () => {
-      leerTareasGp(projectId)
-        .then((parsed) => {
-          setRawTasks(parsed);
-          setItems((prevItems) => {
-            const recomputed = computeWbsHierarchy(prevItems, parsed);
-            try {
-              localStorage.setItem(`qaway-gantt-items-${projectId}`, JSON.stringify(recomputed));
-              window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
-            } catch {}
-            return recomputed;
-          });
-        })
-        .catch((e) => console.error('Error sincronizando tareas operativas con WBS:', e));
-    };
-
-    window.addEventListener('qaway-tasks-updated', handleTasksUpdated);
-    window.addEventListener('storage', handleTasksUpdated);
-    return () => {
-      window.removeEventListener('qaway-tasks-updated', handleTasksUpdated);
-      window.removeEventListener('storage', handleTasksUpdated);
-    };
-  }, [projectId, isActive]);
-
-  // Persistencia segura por proyecto activo (Doble capa: LocalStorage inmediato + Sincronización Supabase)
+  // En Reuniones 2 las agendas no se sobrescriben con el cronograma Gantt maestro de Supabase ni con qaway-gantt-items
+  // Persistencia aislada por proyecto activo para Reuniones 2
   useEffect(() => {
     if (!isActive) return;
     if (currentPidRef.current === projectId) {
-      const isMaestro = perspective === 'maestro';
-      const storageKey = isMaestro ? `qaway-gantt-items-${projectId}-maestro` : `qaway-gantt-items-${projectId}`;
+      const r2Key = `qaway-reuniones2-meetings-v2:${projectId || 'default'}`;
       try {
-        localStorage.setItem(storageKey, JSON.stringify(items));
-        window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
+        localStorage.setItem(r2Key, JSON.stringify(items));
       } catch {
         /* fallback */
       }
-      // Sincronización a Supabase con debounce de 2.5s para no saturar la red ni congelar la UI
-      if (isMaestro && items.length > 0) {
-        const timer = setTimeout(() => {
-          syncAllCronogramaItemsToSupabase(projectId, items as GanttItemData[]);
-        }, 2500);
-        return () => clearTimeout(timer);
-      }
     }
-  }, [items, projectId, isActive, perspective]);
+  }, [items, projectId, isActive]);
 
   const [resizingCol, setResizingCol] = useState<ColKey | null>(null);
   const prevVisibleColsRef = useRef<ColKey[]>([...DEFAULT_VISIBLE_COLS]);
@@ -1624,7 +1632,15 @@ export default function Reportes2View({
 
   const getLinkedTasks = (milestoneName?: string) => {
     if (!milestoneName) return [];
-    return rawTasks.filter((t: any) => t.milestone === milestoneName);
+    try {
+      const raw = JSON.parse(localStorage.getItem(claveTareasLocal()) || '[]');
+      if (Array.isArray(raw)) {
+        return raw.filter((t: any) => t.milestone === milestoneName);
+      }
+    } catch {
+      /* fallback */
+    }
+    return [];
   };
 
   const handleOpenCreateTaskModal = (milestoneName: string) => {
@@ -1647,7 +1663,8 @@ export default function Reportes2View({
       return;
     }
     try {
-      const list = Array.isArray(rawTasks) ? rawTasks : [];
+      const raw = JSON.parse(localStorage.getItem(claveTareasLocal()) || '[]');
+      const list = Array.isArray(raw) ? raw : [];
       const newTask = {
         id: Math.max(0, ...list.map((x: any) => x.id || 0)) + 1,
         title: newTaskForm.title.trim(),
@@ -1666,8 +1683,7 @@ export default function Reportes2View({
         history: [{ text: 'Tarea creada desde el cronograma maestro', date: new Date().toLocaleString('es-PE') }],
       };
       const nextList = [newTask, ...list];
-      setRawTasks(nextList);
-      void guardarTareasGp(projectId, nextList);
+      localStorage.setItem(claveTareasLocal(), JSON.stringify(nextList));
       setForceTasksNonce((n) => n + 1);
       setCreateTaskModalOpen(false);
       notify(`Tarea "${newTaskForm.title.trim()}" vinculada y agregada al módulo Tareas`);
@@ -1679,7 +1695,7 @@ export default function Reportes2View({
 
   const handleToggleTask = (taskId: number) => {
     try {
-      const raw = rawTasks;
+      const raw = JSON.parse(localStorage.getItem(claveTareasLocal()) || '[]');
       if (Array.isArray(raw)) {
         const nextList = raw.map((t: any) => {
           if (t.id === taskId) {
@@ -1688,8 +1704,7 @@ export default function Reportes2View({
           }
           return t;
         });
-        setRawTasks(nextList);
-        void guardarTareasGp(projectId, nextList);
+        localStorage.setItem(claveTareasLocal(), JSON.stringify(nextList));
         window.dispatchEvent(new CustomEvent('qaway-tasks-updated'));
         setForceTasksNonce((n) => n + 1);
         notify('Estado de tarea operativa actualizado');
@@ -1926,8 +1941,8 @@ export default function Reportes2View({
   const workspaceRef = useRef<HTMLDivElement>(null);
   const [isDocked] = useState(false);
   const [viewMode, setViewMode] = useState<
-    'gantt' | 'lista' | 'kanban' | 'calendario' | 'mapa' | 'arbol' | 'organigrama' | 'directorio' | 'sedes' | 'carga'
-  >(() => (perspective === 'equipo' ? 'directorio' : 'gantt'));
+    'gantt' | 'lista' | 'kanban' | 'calendario' | 'mapa' | 'itinerario' | 'actas' | 'arbol' | 'organigrama' | 'directorio' | 'sedes' | 'carga'
+  >(() => (perspective === 'equipo' ? 'directorio' : 'calendario'));
 
   // Estado dedicado para perspectiva equipo (100% Supabase directo, cero datos locales estáticos)
   const [equipoIntegrantes, setEquipoIntegrantes] = useState<any[]>([]);
@@ -1943,12 +1958,6 @@ export default function Reportes2View({
   const [equipoEstadoCuentaFilter, setEquipoEstadoCuentaFilter] = useState('todos');
   const [equipoAreaFilter, setEquipoAreaFilter] = useState('todas');
   const [equipoPill, setEquipoPill] = useState('Todos');
-  const emitirReporteRef = useRef<(() => void) | null>(null);
-  const [canEmitirReporte, setCanEmitirReporte] = useState(false);
-  const registerEmitirReporte = useCallback((fn: (() => void) | null) => {
-    emitirReporteRef.current = fn;
-    setCanEmitirReporte(Boolean(fn));
-  }, []);
 
   // Carga reactiva de integrantes y sedes directamente desde Supabase (cero fallbacks locales)
   useEffect(() => {
@@ -1968,7 +1977,7 @@ export default function Reportes2View({
           }
         })
         .catch((e) => {
-          console.warn('[Reportes2View] Error cargando equipo Supabase:', e);
+          console.warn('[Reuniones2View] Error cargando equipo Supabase:', e);
           if (isMounted) setIsEquipoLoading(false);
         });
 
@@ -2066,6 +2075,19 @@ export default function Reportes2View({
   const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
   const [expandedRegion, setExpandedRegion] = useState<string | null>(null);
   const [expandedMacroIds, setExpandedMacroIds] = useState<Record<string, boolean>>({});
+  // Formateador de títulos de macro-regiones a minúsculas con mayúscula inicial (ej. Macro Norte, Macro Centro)
+  const formatMacroName = useCallback((name: string): string => {
+    if (!name) return '';
+    return name
+      .toLowerCase()
+      .split(' ')
+      .map((w) => (w.length > 0 ? w.charAt(0).toUpperCase() + w.slice(1) : ''))
+      .join(' ');
+  }, []);
+
+  // Límite uniforme y calibrado de caracteres con puntos suspensivos para padres e hijos.
+  // Al estirar el desplegable, el límite se amplía dinámicamente permitiendo ver el título completo.
+
 
   const toggleRegion = (regionName: string) => {
     setSelectedRegions((prev) => {
@@ -2165,18 +2187,7 @@ export default function Reportes2View({
     window.addEventListener('mouseup', onMouseUp);
   }, [compPopoverWidth]);
 
-  // Formateador de títulos de macro-regiones a minúsculas con mayúscula inicial (ej. Macro Norte, Macro Centro)
-  const formatMacroName = useCallback((name: string): string => {
-    if (!name) return '';
-    return name
-      .toLowerCase()
-      .split(' ')
-      .map((w) => (w.length > 0 ? w.charAt(0).toUpperCase() + w.slice(1) : ''))
-      .join(' ');
-  }, []);
 
-  // Límite uniforme y calibrado de caracteres con puntos suspensivos para padres e hijos.
-  // Al estirar el desplegable, el límite se amplía dinámicamente permitiendo ver el título completo.
   const getTruncatedLabel = useCallback(
     (label: string, currentWidth: number = 330, isChild: boolean = false): string => {
       if (!label) return '';
@@ -2190,6 +2201,8 @@ export default function Reportes2View({
     },
     []
   );
+
+
 
   // Unidades operativas (DRE / UGEL) del filtro territorial: SOLO las del tenant
   // autenticado, leídas desde Supabase. Sin catálogo local de respaldo: un tenant
@@ -2350,17 +2363,19 @@ export default function Reportes2View({
   }, [availableGestores, selectedSedes, selectedRegions, items]);
 
   const sedeButtonText = useMemo(() => {
-    if (selectedSedes.length === 0) return 'Todas las sedes / UGEL';
+    if (selectedSedes.length === 0) {
+      if (gestorFilter !== 'Todos') return gestorFilter;
+      return 'Todas las sedes';
+    }
     if (selectedSedes.length === 1) {
-      return (selectedSedes[0] || '').replace(' (Sede Regional Matriz)', '');
+      const short = (selectedSedes[0] || '').replace(' (Sede Regional Matriz)', '');
+      if (gestorFilter !== 'Todos') {
+        return `${short} · ${gestorFilter.split(' ')[0]}`;
+      }
+      return short;
     }
     return `${selectedSedes.length} sedes`;
-  }, [selectedSedes]);
-
-  const gestorButtonText = useMemo(() => {
-    if (gestorFilter === 'Todos') return 'Todos los responsables';
-    return gestorFilter;
-  }, [gestorFilter]);
+  }, [selectedSedes, gestorFilter]);
 
   const formatEdtLabel = useCallback((code: string | undefined, name: string): string => {
     if (!name) return '';
@@ -2660,6 +2675,70 @@ export default function Reportes2View({
   const [newColEncapsular, setNewColEncapsular] = useState(false);
   const [newColAppliesTo, setNewColAppliesTo] = useState<'all' | 'hitos' | 'subprocesos'>('all');
 
+  const [badgeStyles, setBadgeStyles] = useState<Record<string, 'dot' | 'solid'>>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(`${LS_UI_PREFIX}-col-badge-styles-v1`) || 'null');
+      if (saved && typeof saved === 'object') return saved;
+    } catch {}
+    return { status: 'solid', actualEnd: 'solid', kind: 'solid' };
+  });
+
+  const DEFAULT_STATUS_COLORS: Record<string, string> = {
+    Pendiente: '#64748b',
+    'En proceso': '#f59e0b',
+    'En curso': '#0066ff',
+    'Con retraso': '#ef4444',
+    Completado: '#16a34a',
+    Cumple: '#10b981',
+  };
+
+  const DEFAULT_ACT_COLORS: Record<string, string> = {
+    Pendiente: '#64748b',
+    'En proceso': '#f59e0b',
+    Cumple: '#16a34a',
+  };
+
+  const DEFAULT_KIND_COLORS: Record<string, string> = {
+    Componente: '#2563eb',
+    Producto: '#d97706',
+    'Paquete de Trabajo': '#0284c7',
+    Hito: '#7c3aed',
+  };
+
+  const [colOptionColors, setColOptionColors] = useState<Record<string, Record<string, string>>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(`${LS_UI_PREFIX}-col-option-colors-v1`) || '{}');
+    } catch {
+      return {};
+    }
+  });
+
+  const handleUpdateOptionColor = useCallback((columnId: string, optionLabel: string, color: string) => {
+    setColOptionColors((prev) => {
+      const next = {
+        ...prev,
+        [columnId]: {
+          ...(prev[columnId] || {}),
+          [optionLabel]: color,
+        },
+      };
+      try {
+        localStorage.setItem(`${LS_UI_PREFIX}-col-option-colors-v1`, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
+  const handleChangeBadgeStyle = useCallback((columnId: string, style: 'dot' | 'solid') => {
+    setBadgeStyles((prev) => {
+      const next = { ...prev, [columnId]: style };
+      try {
+        localStorage.setItem(`${LS_UI_PREFIX}-col-badge-styles-v1`, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  }, []);
+
   const handleCreateCustomCol = () => {
     if (!newColLabel.trim()) return;
     const key = 'c_' + Date.now().toString(36);
@@ -2736,6 +2815,15 @@ export default function Reportes2View({
       // En modo Gantt, el lienzo temporal es protagonista absoluto: inicia en vista compacta con solo 'name'
       return ['name'];
     }
+    if (mode === 'itinerario') {
+      try {
+        const saved = JSON.parse(localStorage.getItem(LS_VISIBLE_COLS_ITINERARIO) || 'null');
+        if (Array.isArray(saved) && saved.length > 0 && saved.includes('name')) {
+          return saved;
+        }
+      } catch {}
+      return [...ITINERARIO_PRESET_COLS];
+    }
     try {
       const storageKey = LS_VISIBLE_COLS_LISTA;
       const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
@@ -2750,11 +2838,87 @@ export default function Reportes2View({
     return [...LISTA_PRESET_COLS];
   };
 
+  const [meetingModalOpen, setMeetingModalOpen] = useState(false);
+  const [meetingModalIsEdit, setMeetingModalIsEdit] = useState(false);
+  const [meetingModalData, setMeetingModalData] = useState<MeetingFormData>({
+    title: '',
+    project: 'Distribución de Materiales DOT 2027',
+    owner: 'Carlos Sandoval',
+    purpose: '',
+    modality: 'Presencial',
+    region: 'Junín',
+    site: '',
+    address: '',
+    travel: 30,
+    buffer: 15,
+    meetUrl: '',
+    date: '2026-10-26',
+    status: 'PROGRAMADA',
+    tipoCodigo: '',
+    start: '09:00',
+    end: '10:00',
+    attendees: [],
+    agenda: '',
+    notes: '',
+  });
+
+  const openMeetingModalForItem = (it?: Item, forcePresencial = false) => {
+    if (it) {
+      setMeetingModalIsEdit(true);
+      setMeetingModalData({
+        id: it.id,
+        title: it.name || '',
+        project: (it as any).project || 'Distribución de Materiales DOT 2027',
+        owner: it.gestor || 'Carlos Sandoval',
+        purpose: it.description || '',
+        modality: ((it as any).modality as 'Google Meet' | 'Presencial') || (forcePresencial ? 'Presencial' : 'Google Meet'),
+        region: it.region || 'Junín',
+        site: (it as any).site || `Sede ${it.region || 'Junín'}`,
+        address: (it as any).address || '',
+        travel: Number((it as any).travel) || 0,
+        buffer: Number((it as any).buffer) || 15,
+        meetUrl: (it as any).meetUrl || '',
+        date: (it.start || '2026-10-26').slice(0, 10),
+        status: it.status === 'Completado' ? 'REALIZADA' : it.status === 'En proceso' || it.status === 'En curso' ? 'EN_CURSO' : 'PROGRAMADA',
+        tipoCodigo: (it as any).tipoCodigo || '',
+        start: (it as any).meetingTime || '09:00',
+        end: (it as any).meetingEndTime || '10:00',
+        attendees: (it as any).attendees || (it.gestores || []),
+        agenda: (it as any).agenda || '',
+        notes: (it as any).notes || '',
+      });
+    } else {
+      setMeetingModalIsEdit(false);
+      setMeetingModalData({
+        title: '',
+        project: 'Distribución de Materiales DOT 2027',
+        owner: 'Carlos Sandoval',
+        purpose: '',
+        modality: forcePresencial ? 'Presencial' : 'Google Meet',
+        region: 'Junín',
+        site: forcePresencial ? 'Sede Huancayo' : 'Reunión virtual',
+        address: '',
+        travel: forcePresencial ? 30 : 0,
+        buffer: 15,
+        meetUrl: '',
+        date: '2026-10-26',
+        status: 'PROGRAMADA',
+        tipoCodigo: '',
+        start: '09:00',
+        end: '10:00',
+        attendees: [],
+        agenda: '',
+        notes: '',
+      });
+    }
+    setMeetingModalOpen(true);
+  };
+
   const [visibleCols, setVisibleCols] = useState<ColKey[]>(() => loadSavedCols(viewMode));
 
   // Al conmutar entre vistas, se carga el preset o configuración guardada de ESA vista específica
   const prevViewModeRef = useRef<string>(viewMode);
-  const handleViewModeChange = (newMode: 'gantt' | 'lista' | 'kanban' | 'calendario' | 'mapa' | 'arbol' | 'organigrama' | 'directorio' | 'sedes' | 'carga') => {
+  const handleViewModeChange = (newMode: 'gantt' | 'lista' | 'kanban' | 'calendario' | 'mapa' | 'itinerario' | 'arbol' | 'organigrama' | 'directorio' | 'sedes' | 'carga') => {
     if (newMode === viewMode) return;
     try {
       if (viewMode === 'lista' && visibleCols.includes('code')) {
@@ -3221,28 +3385,61 @@ export default function Reportes2View({
     notify('Propiedad eliminada');
   }, [recordColumnChange, customCols, notify]);
 
-  const renderColumnHeaderMenu = (columnId: string, btnClass = 'th-action-btn') => (
-    <ColumnHeaderMenu
-      engine={engine}
-      columnId={columnId}
-      buttonClassName={btnClass}
-      onHideColumn={(id) => toggleColVisibility(id as ColKey)}
-      onFreezeColumn={handleFreezeColumn}
-      isFrozen={frozenCols.has(columnId)}
-      onRenameColumn={handleRenameColumn}
-      onChangeType={handleChangeType}
-      graphFormat={percentGraphFormats[columnId] || 'bar'}
-      onChangeGraphFormat={handleChangeGraphFormat}
-      onToggleWrap={handleToggleWrap}
-      isWrapped={wrappedCols.has(columnId)}
-      onCalculate={handleCalculate}
-      activeCalculation={colCalculations[columnId]}
-      onInsertLeft={(id) => handleInsertColumn(id, false)}
-      onInsertRight={(id) => handleInsertColumn(id, true)}
-      onDuplicate={handleDuplicateColumn}
-      onDelete={handleDeleteColumn}
-    />
-  );
+  const renderColumnHeaderMenu = (columnId: string, btnClass = 'th-action-btn') => {
+    const customCol = customCols.find((c) => c.key === columnId);
+    const resolvedSelectOptions =
+      columnId === 'status'
+        ? STATUS_FLOW.map((s) => ({
+            id: s,
+            label: s,
+            color: colOptionColors['status']?.[s] || DEFAULT_STATUS_COLORS[s] || '#64748b',
+          }))
+        : columnId === 'actualEnd'
+        ? (['Pendiente', 'En proceso', 'Cumple'] as const).map((s) => ({
+            id: s,
+            label: s,
+            color: colOptionColors['actualEnd']?.[s] || DEFAULT_ACT_COLORS[s] || '#64748b',
+          }))
+        : columnId === 'kind'
+        ? Object.keys(DEFAULT_KIND_COLORS).map((k) => ({
+            id: k,
+            label: k,
+            color: colOptionColors['kind']?.[k] || DEFAULT_KIND_COLORS[k] || '#2563eb',
+          }))
+        : customCol
+        ? (customCol.options || []).map((o) => ({
+            ...o,
+            color: colOptionColors[columnId]?.[o.label] || o.color,
+          }))
+        : undefined;
+
+    return (
+      <ColumnHeaderMenu
+        engine={engine}
+        columnId={columnId}
+        buttonClassName={btnClass}
+        onHideColumn={(id) => toggleColVisibility(id as ColKey)}
+        onFreezeColumn={handleFreezeColumn}
+        isFrozen={frozenCols.has(columnId)}
+        onRenameColumn={handleRenameColumn}
+        onChangeType={handleChangeType}
+        graphFormat={percentGraphFormats[columnId] || 'bar'}
+        onChangeGraphFormat={handleChangeGraphFormat}
+        badgeStyle={badgeStyles[columnId] || customCol?.badgeStyle || 'dot'}
+        onChangeBadgeStyle={handleChangeBadgeStyle}
+        selectOptions={resolvedSelectOptions}
+        onUpdateOptionColor={handleUpdateOptionColor}
+        onToggleWrap={handleToggleWrap}
+        isWrapped={wrappedCols.has(columnId)}
+        onCalculate={handleCalculate}
+        activeCalculation={colCalculations[columnId]}
+        onInsertLeft={(id) => handleInsertColumn(id, false)}
+        onInsertRight={(id) => handleInsertColumn(id, true)}
+        onDuplicate={handleDuplicateColumn}
+        onDelete={handleDeleteColumn}
+      />
+    );
+  };
 
   const computeColumnCalculation = useCallback((colId: string, calcId: string, rows: Item[]): string => {
     if (!rows.length) return '—';
@@ -3810,6 +4007,7 @@ export default function Reportes2View({
     const onMouseUp = (upEvent: MouseEvent) => {
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
+      dragCleanupRef.current = null;
 
       const deltaX = upEvent.clientX - startMouseX;
       const addedDays = Math.round(deltaX / pxPerDay);
@@ -3828,19 +4026,35 @@ export default function Reportes2View({
 
     window.addEventListener('mousemove', onMouseMove);
     window.addEventListener('mouseup', onMouseUp);
+    // D3: registra el desarme automático por si el módulo se desmonta a mitad del redimensionado
+    dragCleanupRef.current = () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
   };
 
-  const hitos = items.filter((x) => x.kind === 'hito');
-  const subs = items.filter((x) => x.kind === 'subproceso');
-  const inprog = items.filter((x) => x.status === 'En proceso' || x.status === 'En curso').length;
+  // D3: desarme de listeners de drag si el módulo se desmonta a mitad de un redimensionado
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+  useEffect(() => () => dragCleanupRef.current?.(), []);
+
+  // D1: conteo territorial DINÁMICO desde la BD (antes: "251" fijo en 4 sitios del UI; la BD puede ganar/perder unidades)
+  const countTerritorial = unidades.length;
+
   const isItemLate = (x: Item) => {
     if (x.status === 'Con retraso') return true;
     if (x.status === 'Completado' || x.status === 'Cumple' || (x.progress ?? 0) >= 100) return false;
     return !!(x.end && currentTodayIso > x.end);
   };
-  const late = items.filter(isItemLate).length;
-  const complete = items.filter((x) => x.status === 'Completado' || x.status === 'Cumple').length;
-  const overall = items.length > 0 ? Math.round(items.reduce((a, x) => a + x.progress, 0) / items.length) : 0;
+
+  // D2: métricas globales memoizadas (antes: 5 recorridos completos del array de ítems en CADA render, con ~6,000 ítems)
+  const { hitos, subs, inprog, late, complete, overall } = useMemo(() => ({
+    hitos: items.filter((x) => x.kind === 'hito'),
+    subs: items.filter((x) => x.kind === 'subproceso'),
+    inprog: items.filter((x) => x.status === 'En proceso' || x.status === 'En curso').length,
+    late: items.filter(isItemLate).length,
+    complete: items.filter((x) => x.status === 'Completado' || x.status === 'Cumple').length,
+    overall: items.length > 0 ? Math.round(items.reduce((a, x) => a + x.progress, 0) / items.length) : 0,
+  }), [items, currentTodayIso]);
 
   // Mapa de profundidad y niveles WBS (1 al 5) según PMI / PMBOK
   const itemDepthMap = useMemo(() => {
@@ -4881,8 +5095,11 @@ export default function Reportes2View({
     }
 
     const customDef = customCols.find((c) => c.key === colKey);
-    const defaultLabel = customDef?.label || ALL_COL_META.find((c) => c.key === colKey)?.label || colKey;
-    const label = getColLabel(colKey, defaultLabel);
+    const baseDefaultLabel =
+      colKey === 'duration' && viewMode === 'itinerario'
+        ? 'Traslado / Margen'
+        : customDef?.label || ALL_COL_META.find((c) => c.key === colKey)?.label || colKey;
+    const label = getColLabel(colKey, baseDefaultLabel);
 
     return (
       <div key={colKey} className="th-col-header">
@@ -5166,7 +5383,15 @@ export default function Reportes2View({
               onBlur={closeEdit}
             />
           ) : (
-            <span className="cell-text">{formatDatePE(x.start)}</span>
+            <span className="cell-text">
+              {formatDatePE(x.start)}
+              {(x as any).meetingTime && (
+                <span style={{ marginLeft: 6, color: '#64748b', fontSize: '11px' }}>
+                  {(x as any).meetingTime}
+                  {(x as any).meetingEndTime ? `–${(x as any).meetingEndTime}` : ''}
+                </span>
+              )}
+            </span>
           )}
         </div>
       );
@@ -5203,6 +5428,25 @@ export default function Reportes2View({
     }
 
     if (colKey === 'duration') {
+      if (viewMode === 'itinerario') {
+        const travelMin = Number((x as any).travel) || 0;
+        const bufferMin = (x as any).buffer !== undefined ? Number((x as any).buffer) : 15;
+        return (
+          <div
+            key="duration"
+            className="duration editable"
+            title="Clic para editar traslado y margen"
+            onClick={(e) => {
+              e.stopPropagation();
+              openMeetingModalForItem(x, true);
+            }}
+          >
+            <span className="cell-text">
+              {travelMin > 0 ? `${travelMin} min trasl.` : 'Sin trasl.'} · {bufferMin} min marg.
+            </span>
+          </div>
+        );
+      }
       const isPercent = colTypeOverrides['duration'] === 'percent';
       const isPlainNum = colTypeOverrides['duration'] === 'number';
       const durationVal = getDays(x.start, x.end);
@@ -5389,6 +5633,8 @@ export default function Reportes2View({
     }
 
     if (colKey === 'status') {
+      const isSolidStatus = badgeStyles['status'] === 'solid';
+      const customStatusColor = colOptionColors['status']?.[x.status];
       return (
         <div
           key="status"
@@ -5401,27 +5647,38 @@ export default function Reportes2View({
         >
           {isEditing(x, 'status') ? (
             <div className="cell-editor cell-pop status-pop" onClick={(e) => e.stopPropagation()}>
-              {STATUS_OPTIONS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  className={s === x.status ? 'cur' : ''}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setStatusWithSync(x, s);
-                    closeEdit();
-                  }}
-                >
-                  <span className={`status-item ${STATUS_CLASS[s]}`}>
-                    <span className="status-dot" />
-                    <span className="status-label">{s}</span>
-                  </span>
-                </button>
-              ))}
+              {STATUS_OPTIONS.map((s) => {
+                const optColor = colOptionColors['status']?.[s];
+                return (
+                  <button
+                    key={s}
+                    type="button"
+                    className={s === x.status ? 'cur' : ''}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setStatusWithSync(x, s);
+                      closeEdit();
+                    }}
+                  >
+                    <span className={`status-item ${STATUS_CLASS[s]}`}>
+                      <span className="status-dot" style={optColor ? { background: optColor } : undefined} />
+                      <span className="status-label">{s}</span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
+          ) : isSolidStatus ? (
+            <span
+              className={`status-pill-solid ${STATUS_CLASS[x.status]}`}
+              style={customStatusColor ? { background: customStatusColor } : undefined}
+            >
+              <span>{x.status}</span>
+              <ChevronDown size={11} />
+            </span>
           ) : (
             <span className={`status-item ${STATUS_CLASS[x.status]}`}>
-              <span className="status-dot" />
+              <span className="status-dot" style={customStatusColor ? { background: customStatusColor } : undefined} />
               <span className="status-label">{x.status}</span>
             </span>
           )}
@@ -5599,7 +5856,10 @@ export default function Reportes2View({
               <option value="Ucayali">Ucayali</option>
             </select>
           ) : (
-            <span className="cell-text">{x.region || 'Todas las Regiones'}</span>
+            <span className="cell-text">
+              {(x as any).modality ? `${(x as any).modality} · ` : ''}
+              {x.region || 'Todas las Regiones'}
+            </span>
           )}
         </div>
       );
@@ -5624,6 +5884,15 @@ export default function Reportes2View({
     }
 
     if (colKey === 'actualEnd') {
+      const actStatus = ((x as any).actStatus as string) || 'Pendiente';
+      const isSolidAct = badgeStyles['actualEnd'] === 'solid';
+      const customActColor = colOptionColors['actualEnd']?.[actStatus];
+      const actCls =
+        actStatus === 'Cumple'
+          ? 'is-complete'
+          : actStatus === 'En proceso'
+          ? 'is-progress'
+          : 'is-pending';
       return (
         <div
           key="actualEnd"
@@ -5634,20 +5903,34 @@ export default function Reportes2View({
           }}
         >
           {isEditing(x, 'actualEnd') ? (
-            <input
-              className="cell-editor cell-input date-edit"
-              type="date"
+            <select
+              className="cell-editor cell-select"
               autoFocus
-              defaultValue={x.actualEnd || ''}
+              defaultValue={actStatus}
               onClick={(e) => e.stopPropagation()}
               onChange={(e) => {
-                update(x.id, { actualEnd: e.target.value || undefined });
+                update(x.id, { actStatus: e.target.value } as any);
                 closeEdit();
               }}
               onBlur={closeEdit}
-            />
+            >
+              <option value="Pendiente">Pendiente</option>
+              <option value="En proceso">En proceso</option>
+              <option value="Cumple">Cumple</option>
+            </select>
+          ) : isSolidAct ? (
+            <span
+              className={`status-pill-solid ${actCls}`}
+              style={customActColor ? { background: customActColor } : undefined}
+            >
+              <span>{actStatus}</span>
+              <ChevronDown size={11} />
+            </span>
           ) : (
-            <span className="cell-text">{x.actualEnd ? formatDate(x.actualEnd) : '—'}</span>
+            <span className={`status-item ${actCls}`}>
+              <span className="status-dot" style={customActColor ? { background: customActColor } : undefined} />
+              <span className="status-label">{actStatus}</span>
+            </span>
           )}
         </div>
       );
@@ -5660,6 +5943,17 @@ export default function Reportes2View({
           className="actions-cell-col"
           onClick={(e) => e.stopPropagation()}
         >
+          <button
+            type="button"
+            className="row-action-btn"
+            title="Editar reunión (Registro Operativo)"
+            onClick={(e) => {
+              e.stopPropagation();
+              openMeetingModalForItem(x, viewMode === 'itinerario');
+            }}
+          >
+            <Pencil size={14} />
+          </button>
           <button
             type="button"
             className="row-action-btn"
@@ -5795,8 +6089,20 @@ export default function Reportes2View({
         {/* Header Principal */}
         <ProjectShellHeader
           perspective={perspective}
-          title={`Reportes · ${activeProject?.name || 'Gestión del Proyecto'}`}
-          description={activeProject?.moduleDescriptions?.['reportes'] || 'Consolidado analítico, evaluación de hitos rectores y cumplimiento territorial.'}
+          title={
+            perspective === 'equipo'
+              ? `Equipo del Proyecto · ${activeProject?.name || 'MINEDU · Dotación 2026'}`
+              : perspective === 'territorial'
+              ? `Sedes · ${activeProject?.name || 'Gestión del Proyecto'}`
+              : `Cronograma · ${activeProject?.name || 'Gestión del Proyecto'}`
+          }
+          description={
+            perspective === 'equipo'
+              ? (activeProject?.moduleDescriptions?.['usuarios'] || 'Padrón operativo y frentes territoriales.')
+              : perspective === 'territorial'
+              ? (activeProject?.moduleDescriptions?.['sedes'] || activeProject?.descSedes || 'Seguimiento territorial de DRE y UGEL en tiempo real.')
+              : (activeProject?.moduleDescriptions?.['cronograma'] || activeProject?.descProyecto || 'Línea de tiempo oficial y calibración de entregables.')
+          }
           actions={
             <>
               <button
@@ -5807,21 +6113,29 @@ export default function Reportes2View({
               >
                 {showSummaryCards ? <Eye size={15} /> : <EyeOff size={15} />}
               </button>
-              {canEmitirReporte && (
-                <button
-                  type="button"
-                  className="btn secondary"
-                  onClick={() => emitirReporteRef.current?.()}
-                  title="Emitir Reporte Territorial (PDF / PNG)"
-                >
-                  <Printer size={15} />
-                  <span>Emitir Reporte (PDF / PNG)</span>
-                </button>
-              )}
+              <button
+                className="btn secondary"
+                onClick={exportExcelTemplate}
+                title="Descargar plantilla de agenda para completar en Excel"
+              >
+                <FileSpreadsheet size={15} />
+                <span>Plantilla Agenda</span>
+              </button>
+              <button
+                className="btn secondary"
+                onClick={() => {
+                  setImportOpen(true);
+                  setPickedFile('');
+                }}
+              >
+                <Upload size={15} />
+                <span>Importar Calendario</span>
+                <ChevronDown size={14} />
+              </button>
               <div className="menu-wrap">
                 <button className="btn primary" onClick={() => setNewMenu((v) => !v)}>
                   <Plus size={16} />
-                  <span>Agregar Componente</span>
+                  <span>Nueva Reunión</span>
                   <ChevronDown size={14} />
                 </button>
                 {newMenu && (
@@ -6054,7 +6368,7 @@ export default function Reportes2View({
             <div className="fullscreen-exit-bar">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', background: '#3b82f6' }} />
-                <span>Modo Pantalla Completa — Vista {viewMode === 'gantt' ? 'Reportes' : 'Analítica'}</span>
+                <span>Modo Pantalla Completa — Vista {viewMode === 'gantt' ? 'Gantt' : viewMode === 'lista' ? 'Lista' : viewMode === 'kanban' ? 'Kanban' : viewMode === 'mapa' ? 'Mapa' : 'Calendario'}</span>
               </div>
               <button
                 type="button"
@@ -6084,10 +6398,10 @@ export default function Reportes2View({
                   closeMenus();
                 }}
               >
-                Todos <span>({perspective === 'territorial' ? 251 : items.length})</span>
+                Todos <span>({perspective === 'territorial' ? countTerritorial : items.length})</span>
               </button>
 
-              {/* Filtro Universal 1: Estado de avance (Multiselección) + plazos de vencimiento */}
+              {/* Filtro Universal 2: Estado de avance (Multiselección) + plazos de vencimiento */}
               <div className="filter-dropdown-wrap estado-filter-wrap tabs-filter-wrap">
                 <button
                   type="button"
@@ -6243,6 +6557,7 @@ export default function Reportes2View({
                 )}
               </div>
 
+              {/* Filtro Contextual 3 (Caja Roja): Componente / Producto EDT */}
               {/* Filtro Universal 2: Componente / Producto EDT (con grupos colapsables via Chevron) */}
               <div className="filter-dropdown-wrap contextual-filter-wrap edt-filter-wrap tabs-filter-wrap">
                 <button
@@ -6764,126 +7079,6 @@ export default function Reportes2View({
               </div>
             </div>
 
-            <div className="tabs-right-actions" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-              {/* Bloque: Ajuste de Pantalla y Cuadrícula */}
-              {(viewMode === 'gantt' || viewMode === 'lista' || viewMode === 'calendario' || viewMode === 'mapa' || perspective === 'equipo' || viewMode === 'sedes') && (
-                <button
-                  type="button"
-                  className={`btn secondary qm-btn-icon ${isFullscreen ? "active" : ""}`}
-                  onClick={toggleFullscreen}
-                  data-tooltip={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
-                  aria-label="Alternar modo pantalla completa"
-                >
-                  {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-                </button>
-              )}
-
-              {/* Botón directo: Ajustar y ordenar anchos automáticamente */}
-              <button
-                type="button"
-                className="btn secondary qm-btn-icon"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  resetColWidths();
-                }}
-                data-tooltip="Ajustar anchos de columnas automáticamente"
-                aria-label="Ajustar anchos de columnas al contenido"
-              >
-                <ArrowLeftRight size={14} />
-              </button>
-
-              {/* Separador vertical: Ajustes | Historial de Deshacer */}
-              <div className="filter-group-divider" aria-hidden="true" />
-
-              {/* Bloque: Historial de Deshacer y Rehacer */}
-              <button
-                type="button"
-                className={`btn secondary qm-btn-icon ${history.length === 0 ? 'disabled' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleUndo();
-                }}
-                disabled={history.length === 0}
-                data-tooltip={history.length > 0 ? "Retroceder / Deshacer (Ctrl+Z)" : "Sin cambios para retroceder"}
-                aria-label="Retroceder o deshacer último cambio"
-              >
-                <Undo2 size={14} />
-              </button>
-
-              <button
-                type="button"
-                className={`btn secondary qm-btn-icon ${redoHistory.length === 0 ? 'disabled' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleRedo();
-                }}
-                disabled={redoHistory.length === 0}
-                data-tooltip={redoHistory.length > 0 ? "Adelantar / Rehacer (Ctrl+Y)" : "Sin cambios para adelantar"}
-                aria-label="Adelantar o rehacer último cambio"
-              >
-                <Redo2 size={14} />
-              </button>
-
-              {/* Separador vertical: Historial | Restablecer filtros */}
-              <div className="filter-group-divider" aria-hidden="true" />
-
-              {/* Bloque: Restablecimiento Universal de Todos los Filtros y Orden */}
-              <button
-                type="button"
-                className="btn secondary clear-btn qm-btn-icon"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSearch('');
-                  if (perspective === 'equipo') {
-                    setEquipoSedeFilter('todas');
-                    setEquipoEstadoOpFilter('todos');
-                    setEquipoEstadoCuentaFilter('todos');
-                    setEquipoAreaFilter('todas');
-                    setEquipoPill('Todos');
-                  }
-                  setStateFilter('Todos');
-                  setTypeFilter('Todos');
-                  setSelectedRegions([]);
-                  setPhaseFilter('Todas');
-                  setGestorFilter('Todos');
-                  setMacroFilter('Todos');
-                  setSelectedStates([]);
-                  setWbsDepthFilter('todos');
-                  setWbsRoleFilter('todos');
-                  setWbsLevelFilter('todos');
-                  setVencimientosFilter('todos');
-                  setListaTemporalFilter('Todos');
-                  setRangeFrom(DEFAULT_RANGE.from);
-                  setRangeTo(DEFAULT_RANGE.to);
-                  setTab('Todos');
-                  setCustomRules([]);
-                  setSelectedEdtCodes([]);
-                  setAdvancedFiltersOpen(false);
-                  setColFilterOpen(null);
-                  setShowBaseline(false);
-                  setCalShowBarLabels(true);
-                  setCalShowBaseline(false);
-                  setShowCriticalPath(false);
-                  engine.clearAllFilters();
-                  engine.clearSort();
-                  resetColWidths();
-                  closeMenus();
-                  if (viewMode === 'calendario') {
-                    handleTodayCal();
-                  } else {
-                    scrollToDate(RANGE_MIN);
-                  }
-                  notify('Todos los filtros restablecidos');
-                }}
-                data-tooltip="Restablecer todos los filtros"
-                aria-label="Restablecer todos los filtros y limpiar vista"
-              >
-                <RotateCcw size={15} />
-              </button>
-
-              {/* Separador vertical: Restablecer | Conmutador de vistas */}
-              <div className="filter-group-divider" aria-hidden="true" />
-
             {/* Controles de utilidad del módulo en Fila 1 con separadores lógicos */}
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginLeft: 'auto', marginRight: '8px' }}>
               <button
@@ -6933,403 +7128,520 @@ export default function Reportes2View({
                 <Redo2 size={14} />
               </button>
             </div>
-              <div className="view-mode-switcher" role="tablist" aria-label="Modo de presentación">
-                {perspective === 'equipo' ? (
-                  <>
-                    <button
-                      type="button"
-                      className={`view-mode-btn ${viewMode === 'directorio' || viewMode === 'lista' ? 'active' : ''}`}
-                      onClick={() => handleViewModeChange('directorio')}
-                      title="Directorio de Integrantes"
-                    >
-                      <Users size={14} />
-                      <span>Directorio</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`view-mode-btn ${viewMode === 'organigrama' ? 'active' : ''}`}
-                      onClick={() => handleViewModeChange('organigrama')}
-                      title="Organigrama Estructural"
-                    >
-                      <GitBranch size={14} />
-                      <span>Organigrama</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`view-mode-btn ${viewMode === 'sedes' ? 'active' : ''}`}
-                      onClick={() => handleViewModeChange('sedes')}
-                      title="Frentes Territoriales y Sedes"
-                    >
-                      <Building2 size={14} />
-                      <span>Frentes Territoriales</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`view-mode-btn ${viewMode === 'carga' ? 'active' : ''}`}
-                      onClick={() => handleViewModeChange('carga')}
-                      title="Carga de Trabajo Operativa"
-                    >
-                      <Activity size={14} />
-                      <span>Carga de Trabajo</span>
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className={`view-mode-btn ${viewMode === 'gantt' ? 'active' : ''}`}
-                      onClick={() => handleViewModeChange('gantt')}
-                      title="Vista General de Reportes"
-                    >
-                      <BarChart3 size={14} />
-                      <span>Reportes</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`view-mode-btn ${viewMode === 'sedes' ? 'active' : ''}`}
-                      onClick={() => handleViewModeChange('sedes')}
-                      title="Vista Analítica Territorial"
-                    >
-                      <Table2 size={14} />
-                      <span>Analítica</span>
-                    </button>
-                  </>
-                )}
-              </div>
+            <div className="view-mode-switcher" role="tablist" aria-label="Modo de presentación">
+              <button
+                type="button"
+                className={`view-mode-btn ${viewMode === 'calendario' ? 'active' : ''}`}
+                onClick={() => handleViewModeChange('calendario')}
+                title="Vista Calendario"
+              >
+                <CalendarDays size={14} />
+                <span>General</span>
+              </button>
+              <button
+                type="button"
+                className={`view-mode-btn ${viewMode === 'lista' ? 'active' : ''}`}
+                onClick={() => handleViewModeChange('lista')}
+                title="Vista Tabla Analítica"
+              >
+                <List size={14} />
+                <span>Lista</span>
+              </button>
+              <button
+                type="button"
+                className={`view-mode-btn ${viewMode === 'kanban' ? 'active' : ''}`}
+                onClick={() => handleViewModeChange('kanban')}
+                title="Vista Tablero Kanban"
+              >
+                <LayoutDashboard size={14} />
+                <span>Kanban</span>
+              </button>
+              <button
+                type="button"
+                className={`view-mode-btn ${viewMode === 'itinerario' ? 'active' : ''}`}
+                onClick={() => handleViewModeChange('itinerario')}
+                title="Plan de visitas presenciales e itinerario"
+              >
+                <Route size={14} />
+                <span>Itinerario</span>
+              </button>
+              <button
+                type="button"
+                className={`view-mode-btn ${viewMode === 'actas' ? 'active' : ''}`}
+                onClick={() => handleViewModeChange('actas')}
+                title="Actas y acuerdos de reuniones"
+              >
+                <FileText size={14} />
+                <span>Actas</span>
+              </button>
             </div>
           </nav>
 
           {/* Filtros Contextuales y Macro */}
           {showSecondaryFilters && (
           <ProjectShellFilters>
-            {/* Filtro Contextual 1: UGEL / Sede Territorial */}
-            <div className="filter-dropdown-wrap contextual-filter-wrap sede-filter-wrap">
-              <button
-                type="button"
-                className={`filter-card-btn ${activeMenu === 'sede' ? 'active' : ''} ${
-                  selectedSedes.length > 0 ? 'filtered' : ''
-                }`}
-                onClick={() => toggleMenu('sede')}
-                title="Filtrar por UGEL o sede territorial"
-              >
-                <div className="filter-card-copy">
-                  <small>UGEL / Sede</small>
-                  <span>{sedeButtonText}</span>
-                </div>
-                <ChevronDown size={14} className="filter-chevron" />
-              </button>
-              {activeMenu === 'sede' && (
-                <div
-                  className="filter-card-popover"
-                  onClick={(e) => e.stopPropagation()}
-                  onWheel={(e) => {
-                    e.stopPropagation();
-                    const list = e.currentTarget.querySelector('.filter-popover-list') as HTMLElement | null;
-                    if (list && e.target !== list && !list.contains(e.target as Node)) {
-                      list.scrollTop += e.deltaY;
-                    }
-                  }}
-                  style={{ minWidth: 290 }}
+              {/* Filtro Universal 1: Estructura WBS (Doble Sección: Profundidad y Rol PM4R / BID) */}
+              <div className="filter-dropdown-wrap wbs-filter-wrap tabs-filter-wrap">
+                <button
+                  type="button"
+                  className={`filter-card-btn wbs-card-btn ${activeMenu === 'wbsLevel' ? 'active' : ''} ${
+                    wbsDepthFilter !== 'todos' || wbsRoleFilter !== 'todos' || wbsLevelFilter !== 'todos' ? 'filtered' : ''
+                  }`}
+                  onClick={() => toggleMenu('wbsLevel')}
+                  title="Filtrar por estructura WBS (profundidad jerárquica y rol metodológico PM4R)"
                 >
-                  <div className="filter-popover-title filter-popover-title-row">
-                    <span>Sedes y UGEL Operativas</span>
-                    {selectedSedes.length > 0 && (
-                      <button
-                        type="button"
-                        className="filter-reset-link"
-                        onClick={() => setSelectedSedes([])}
-                      >
-                        Limpiar ({selectedSedes.length})
-                      </button>
-                    )}
-                  </div>
-                  <div className="filter-popover-list" style={{ maxHeight: 340 }}>
-                    {(() => {
-                      const isAllSedes = selectedSedes.length === 0;
-                      return (
-                        <button
-                          type="button"
-                          className={`filter-item-btn filter-item-check ${isAllSedes ? 'selected' : ''}`}
-                          onClick={() => setSelectedSedes([])}
-                        >
-                          <span className="filter-item-main">
-                            <span className={`filter-radio ${isAllSedes ? 'checked' : ''}`}>
-                              {isAllSedes && <span className="filter-radio-dot" />}
-                            </span>
-                            <span className="filter-item-text">
-                              <strong>Todas las UGEL / sedes</strong>
-                              <small>{availableSedesCascaded.length} sedes disponibles</small>
-                            </span>
-                          </span>
-                          <span className="wbs-level-badge">{items.length}</span>
-                        </button>
-                      );
-                    })()}
-                    {sedesAgrupadas.length > 1
-                      ? sedesAgrupadas.map((grupo) => (
-                          <React.Fragment key={grupo.region}>
-                            <div className="filter-popover-group-label">{grupo.region}</div>
-                            {grupo.sedes.map((sede) => {
-                              const isChecked = selectedSedes.includes(sede);
-                              const sLower = sede.toLowerCase().trim();
-                              const count = items.filter((it) => {
-                                const itS = (it.sede || '').toLowerCase().trim();
-                                const itD = (it.distrito || '').toLowerCase().trim();
-                                const itN = (it.name || '').toLowerCase().trim();
-                                return (
-                                  (itS && (itS.includes(sLower) || sLower.includes(itS))) ||
-                                  (itD && (itD.includes(sLower) || sLower.includes(itD))) ||
-                                  (itN && (itN.includes(sLower) || sLower.includes(itN)))
-                                );
-                              }).length;
-                              return (
-                                <button
-                                  key={sede}
-                                  type="button"
-                                  className={`filter-item-btn filter-item-check ${isChecked ? 'selected' : ''}`}
-                                  onClick={() => {
-                                    setSelectedSedes((prev) =>
-                                      prev.includes(sede)
-                                        ? prev.filter((s) => s !== sede)
-                                        : [...prev, sede]
-                                    );
-                                  }}
-                                >
-                                  <span className="filter-item-main">
-                                    <span className={`filter-checkbox ${isChecked ? 'checked' : ''}`}>
-                                      {isChecked && <Check size={10} strokeWidth={3} />}
-                                    </span>
-                                    <span className="filter-item-text">
-                                      <strong>{sede}</strong>
-                                    </span>
-                                  </span>
-                                  {count > 0 && <span className="wbs-level-badge">{count}</span>}
-                                </button>
-                              );
-                            })}
-                          </React.Fragment>
-                        ))
-                      : availableSedesCascaded.map((sede) => {
-                          const isChecked = selectedSedes.includes(sede);
-                          const sLower = sede.toLowerCase().trim();
-                          const count = items.filter((it) => {
-                            const itS = (it.sede || '').toLowerCase().trim();
-                            const itD = (it.distrito || '').toLowerCase().trim();
-                            const itN = (it.name || '').toLowerCase().trim();
-                            return (
-                              (itS && (itS.includes(sLower) || sLower.includes(itS))) ||
-                              (itD && (itD.includes(sLower) || sLower.includes(itD))) ||
-                              (itN && (itN.includes(sLower) || sLower.includes(itN)))
-                            );
-                          }).length;
-                          return (
-                            <button
-                              key={sede}
-                              type="button"
-                              className={`filter-item-btn filter-item-check ${isChecked ? 'selected' : ''}`}
-                              onClick={() => {
-                                setSelectedSedes((prev) =>
-                                  prev.includes(sede)
-                                    ? prev.filter((s) => s !== sede)
-                                    : [...prev, sede]
-                                );
-                              }}
-                            >
-                              <span className="filter-item-main">
-                                <span className={`filter-checkbox ${isChecked ? 'checked' : ''}`}>
-                                  {isChecked && <Check size={10} strokeWidth={3} />}
-                                </span>
-                                <span className="filter-item-text">
-                                  <strong>{sede}</strong>
-                                </span>
-                              </span>
-                              {count > 0 && <span className="wbs-level-badge">{count}</span>}
-                            </button>
-                          );
-                        })}
-                  </div>
-                </div>
-              )}
-            </div>
+                  <div className="filter-card-copy">
+                    <small>Nivel</small>
+                    <span>
+                      {(() => {
+                        const depthLabels: Record<string, string> = {
+                          todos: 'Todos los niveles',
+                          0: 'Nivel 1',
+                          1: 'Nivel 2',
+                          2: 'Nivel 3',
+                          3: 'Nivel 4',
+                          4: 'Nivel 5',
+                        };
+                        const roleLabels: Record<string, string> = {
+                          todos: 'Todos los roles',
+                          componentes: 'Componentes',
+                          productos: 'Productos / Entregables',
+                          paquetes: 'Paquetes de trabajo',
+                        };
 
-            {/* Filtro Contextual 2: Fase del Proyecto */}
-            <div className="filter-dropdown-wrap contextual-filter-wrap phase-filter-wrap">
-              <button
-                type="button"
-                className={`filter-card-btn ${activeMenu === 'phase' ? 'active' : ''} ${
-                  phaseFilter !== 'Todas' ? 'filtered' : ''
-                }`}
-                onClick={() => toggleMenu('phase')}
-                title="Filtrar por Fase del Proyecto (PMBOK / Metodología de Dotación)"
-              >
-                <div className="filter-card-copy">
-                  <small>Fase</small>
-                  <span title={selectedPhaseLabel}>{selectedPhaseLabel}</span>
-                </div>
-                <ChevronDown size={14} className="filter-chevron" />
-              </button>
-              {activeMenu === 'phase' && (
-                <div
-                  className="filter-card-popover phase-filter-popover"
-                  onClick={(e) => e.stopPropagation()}
-                  onWheel={(e) => {
-                    e.stopPropagation();
-                    const list = e.currentTarget.querySelector('.filter-popover-list') as HTMLElement | null;
-                    if (list && e.target !== list && !list.contains(e.target as Node)) {
-                      list.scrollTop += e.deltaY;
-                    }
-                  }}
-                  style={{ minWidth: 320, maxWidth: 380 }}
-                >
-                  <div className="filter-popover-title filter-popover-title-row">
-                    <span>Fases del Proyecto</span>
-                    {phaseFilter !== 'Todas' && (
-                      <button type="button" className="filter-reset-link" onClick={() => setPhaseFilter('Todas')}>
-                        Restablecer
-                      </button>
-                    )}
+                        const dStr = depthLabels[String(wbsDepthFilter)];
+                        const rStr = roleLabels[wbsRoleFilter];
+
+                        if (wbsDepthFilter === 'todos' && wbsRoleFilter === 'todos') {
+                          return `Todos los niveles (${perspective === 'territorial' ? countTerritorial : items.length})`;
+                        }
+                        if (wbsDepthFilter !== 'todos' && wbsRoleFilter === 'todos') {
+                          return dStr;
+                        }
+                        if (wbsDepthFilter === 'todos' && wbsRoleFilter !== 'todos') {
+                          return rStr;
+                        }
+                        return `${dStr} · ${rStr}`;
+                      })()}
+                    </span>
                   </div>
-                  <div className="filter-popover-list">
-                    <button
-                      type="button"
-                      className={`filter-item-btn ${phaseFilter === 'Todas' ? 'selected' : ''}`}
-                      onClick={() => {
-                        setPhaseFilter('Todas');
-                        closeMenus();
-                      }}
-                    >
-                      <span className="filter-item-text">
-                        <strong>Todas las fases</strong>
-                        <small>Ciclo de vida completo del proyecto</small>
-                      </span>
-                      <span className="wbs-level-badge">{items.length}</span>
-                    </button>
-                    {PROJECT_PHASES_CATALOG.map((fase) => {
-                      const isSelected = phaseFilter === fase.id || phaseFilter === fase.name;
-                      const count = getPhaseItemCount(fase.id);
-                      return (
+                  <ChevronDown size={14} className="filter-chevron" />
+                </button>
+                {activeMenu === 'wbsLevel' && (
+                  <div
+                    className="filter-card-popover phase-filter-popover"
+                    onClick={(e) => e.stopPropagation()}
+                    onWheel={(e) => {
+                      e.stopPropagation();
+                      const list = e.currentTarget.querySelector('.filter-popover-list') as HTMLElement | null;
+                      if (list && e.target !== list && !list.contains(e.target as Node)) {
+                        list.scrollTop += e.deltaY;
+                      }
+                    }}
+                    style={{ minWidth: 320, maxWidth: 380 }}
+                  >
+                    {/* Cabecera general */}
+                    <div className="filter-popover-title filter-popover-title-row">
+                      <span>Estructura WBS</span>
+                      {(wbsDepthFilter !== 'todos' || wbsRoleFilter !== 'todos' || wbsLevelFilter !== 'todos') && (
                         <button
-                          key={fase.id}
                           type="button"
-                          className={`filter-item-btn filter-item-check ${isSelected ? 'selected' : ''}`}
+                          className="filter-reset-link"
                           onClick={() => {
-                            setPhaseFilter(fase.id);
-                            closeMenus();
+                            setWbsDepthFilter('todos');
+                            setWbsRoleFilter('todos');
+                            setWbsLevelFilter('todos');
                           }}
                         >
-                          <span className="filter-item-main">
-                            <span className={`filter-radio ${isSelected ? 'checked' : ''}`}>
-                              {isSelected && <span className="filter-radio-dot" />}
-                            </span>
-                            <span className="filter-item-text">
-                              <strong>{fase.code} · {fase.name}</strong>
-                              <small>{fase.description}</small>
-                            </span>
-                          </span>
-                          {count > 0 && <span className="wbs-level-badge">{count}</span>}
+                          Restablecer
                         </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
+                      )}
+                    </div>
 
-            {/* Filtro Contextual 3: Responsable / Gestor Territorial */}
-            <div className="filter-dropdown-wrap contextual-filter-wrap gestor-filter-wrap">
-              <button
-                type="button"
-                className={`filter-card-btn ${activeMenu === 'gestor' ? 'active' : ''} ${
-                  gestorFilter !== 'Todos' ? 'filtered' : ''
-                }`}
-                onClick={() => toggleMenu('gestor')}
-                title="Filtrar por Responsable o Gestor Territorial a cargo"
-              >
-                <div className="filter-card-copy">
-                  <small>Responsable</small>
-                  <span>{gestorButtonText}</span>
-                </div>
-                <ChevronDown size={14} className="filter-chevron" />
-              </button>
-              {activeMenu === 'gestor' && (
-                <div
-                  className="filter-card-popover"
-                  onClick={(e) => e.stopPropagation()}
-                  onWheel={(e) => {
-                    e.stopPropagation();
-                    const list = e.currentTarget.querySelector('.filter-popover-list') as HTMLElement | null;
-                    if (list && e.target !== list && !list.contains(e.target as Node)) {
-                      list.scrollTop += e.deltaY;
-                    }
-                  }}
-                  style={{ minWidth: 290 }}
-                >
-                  <div className="filter-popover-title filter-popover-title-row">
-                    <span>Responsables y Gestores</span>
-                    {gestorFilter !== 'Todos' && (
+                    {/* SECCIÓN 1: PROFUNDIDAD JERÁRQUICA (DINÁMICA SEGÚN NIVELES REALES) */}
+                    <div className="filter-popover-title filter-popover-subtitle">
+                      <span>Profundidad jerárquica</span>
+                    </div>
+                    <div className="filter-popover-list">
+                      {/* Todos los niveles */}
                       <button
                         type="button"
-                        className="filter-reset-link"
+                        className={`filter-item-btn filter-item-check ${wbsDepthFilter === 'todos' ? 'selected' : ''}`}
+                        onClick={() => {
+                          setWbsDepthFilter('todos');
+                          setWbsLevelFilter('todos');
+                        }}
+                      >
+                        <span className="filter-item-main">
+                          <span className={`filter-radio ${wbsDepthFilter === 'todos' ? 'checked' : ''}`}>
+                            {wbsDepthFilter === 'todos' && <span className="filter-radio-dot" />}
+                          </span>
+                          <span className="filter-item-text">
+                            <strong>Todos los niveles</strong>
+                          </span>
+                        </span>
+                        <span className="wbs-level-badge">{perspective === 'territorial' ? countTerritorial : items.length}</span>
+                      </button>
+
+                      {/* Niveles dinámicos 1..n existentes en el proyecto (no se renderizan si el conteo es 0) */}
+                      {Array.from({ length: maxProjectDepth + 1 }, (_, idx) => idx).map((depthIdx) => {
+                        const count = dynamicLevelCounts[depthIdx] || 0;
+                        if (count === 0) return null;
+                        const isSelected = wbsDepthFilter === depthIdx;
+                        return (
+                          <button
+                            key={depthIdx}
+                            type="button"
+                            className={`filter-item-btn filter-item-check ${isSelected ? 'selected' : ''}`}
+                            onClick={() => {
+                              setWbsDepthFilter(depthIdx);
+                              setWbsLevelFilter('todos');
+                            }}
+                          >
+                            <span className="filter-item-main">
+                              <span className={`filter-radio ${isSelected ? 'checked' : ''}`}>
+                                {isSelected && <span className="filter-radio-dot" />}
+                              </span>
+                              <span className="filter-item-text">
+                                <strong>Nivel {depthIdx + 1}</strong>
+                              </span>
+                            </span>
+                            <span className="wbs-level-badge">{count}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* SECCIÓN 2: ROL METODOLÓGICO (PM4R / BID) */}
+                    <div className="filter-popover-title filter-popover-subtitle">
+                      <span>Rol metodológico</span>
+                    </div>
+                    <div className="filter-popover-list">
+                      {[
+                        { id: 'todos', label: 'Todos los roles', count: items.length },
+                        { id: 'componentes', label: 'Componentes', count: rolesCounts.componentes },
+                        { id: 'productos', label: 'Productos / Entregables', count: rolesCounts.productos },
+                        { id: 'paquetes', label: 'Paquetes de trabajo', count: rolesCounts.paquetes },
+                      ].map((role) => {
+                        const isSelected = wbsRoleFilter === role.id && wbsLevelFilter === 'todos';
+                        return (
+                          <button
+                            key={role.id}
+                            type="button"
+                            className={`filter-item-btn filter-item-check ${isSelected ? 'selected' : ''}`}
+                            onClick={() => {
+                              setWbsRoleFilter(role.id as any);
+                              setWbsLevelFilter('todos');
+                            }}
+                          >
+                            <span className="filter-item-main">
+                              <span className={`filter-radio ${isSelected ? 'checked' : ''}`}>
+                                {isSelected && <span className="filter-radio-dot" />}
+                              </span>
+                              <span className="filter-item-text">
+                                <strong>{role.label}</strong>
+                              </span>
+                            </span>
+                            <span className="wbs-level-badge">{role.count}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+            {/* Filtro Contextual 2 (Vista Territorial): Sede Territorial / UGEL o Gestor de Campo */}
+            {perspective === 'territorial' ? (
+              <div className="filter-dropdown-wrap contextual-filter-wrap sede-filter-wrap">
+                <button
+                  type="button"
+                  className={`filter-card-btn ${activeMenu === 'sede' ? 'active' : ''} ${
+                    selectedSedes.length > 0 || gestorFilter !== 'Todos' ? 'filtered' : ''
+                  }`}
+                  onClick={() => toggleMenu('sede')}
+                  title="Filtrar por Sede Territorial / UGEL o Gestor de Campo"
+                >
+                  <div className="filter-card-copy">
+                    <small>Sede / UGEL</small>
+                    <span>{sedeButtonText}</span>
+                  </div>
+                  <ChevronDown size={14} className="filter-chevron" />
+                </button>
+                {activeMenu === 'sede' && (
+                  <div
+                    className="filter-card-popover"
+                    onClick={(e) => e.stopPropagation()}
+                    onWheel={(e) => {
+                      e.stopPropagation();
+                      const list = e.currentTarget.querySelector('.filter-popover-list') as HTMLElement | null;
+                      if (list && e.target !== list && !list.contains(e.target as Node)) {
+                        list.scrollTop += e.deltaY;
+                      }
+                    }}
+                    style={{ minWidth: 310 }}
+                  >
+                    <div className="filter-popover-title filter-popover-title-row">
+                      <span>Sedes y Gestores de Campo</span>
+                      {(selectedSedes.length > 0 || gestorFilter !== 'Todos') && (
+                        <button
+                          type="button"
+                          className="filter-reset-link"
+                          onClick={() => {
+                            setSelectedSedes([]);
+                            setGestorFilter('Todos');
+                          }}
+                        >
+                          Restablecer
+                        </button>
+                      )}
+                    </div>
+                    <div className="filter-popover-list" style={{ maxHeight: 360 }}>
+                      {/* Sección 1: Sedes / UGEL */}
+                      <div className="filter-popover-group-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span>Sedes / UGEL Operativas</span>
+                        <span className="wbs-level-badge">{availableSedesCascaded.length}</span>
+                      </div>
+                      {(() => {
+                        const isAllSedes = selectedSedes.length === 0;
+                        return (
+                          <button
+                            type="button"
+                            className={`filter-item-btn filter-item-check ${isAllSedes ? 'selected' : ''}`}
+                            onClick={() => setSelectedSedes([])}
+                          >
+                            <span className="filter-item-main">
+                              <span className={`filter-radio ${isAllSedes ? 'checked' : ''}`}>
+                                {isAllSedes && <span className="filter-radio-dot" />}
+                              </span>
+                              <span className="filter-item-text">
+                                <strong>Todas las sedes</strong>
+                              </span>
+                            </span>
+                            <span className="wbs-level-badge">{items.length}</span>
+                          </button>
+                        );
+                      })()}
+                      {sedesAgrupadas.length > 1
+                        ? sedesAgrupadas.map((grupo) => (
+                            <React.Fragment key={grupo.region}>
+                              <div className="filter-popover-group-label">{grupo.region}</div>
+                              {grupo.sedes.map((sede) => {
+                                const isChecked = selectedSedes.includes(sede);
+                                const sLower = sede.toLowerCase().trim();
+                                const count = items.filter((it) => {
+                                  const itS = (it.sede || '').toLowerCase().trim();
+                                  const itD = (it.distrito || '').toLowerCase().trim();
+                                  const itN = (it.name || '').toLowerCase().trim();
+                                  return (
+                                    (itS && (itS.includes(sLower) || sLower.includes(itS))) ||
+                                    (itD && (itD.includes(sLower) || sLower.includes(itD))) ||
+                                    (itN && (itN.includes(sLower) || sLower.includes(itN)))
+                                  );
+                                }).length;
+                                return (
+                                  <button
+                                    key={sede}
+                                    type="button"
+                                    className={`filter-item-btn filter-item-check ${isChecked ? 'selected' : ''}`}
+                                    onClick={() => {
+                                      setSelectedSedes((prev) =>
+                                        prev.includes(sede)
+                                          ? prev.filter((s) => s !== sede)
+                                          : [...prev, sede]
+                                      );
+                                    }}
+                                  >
+                                    <span className="filter-item-main">
+                                      <span className={`filter-checkbox ${isChecked ? 'checked' : ''}`}>
+                                        {isChecked && <Check size={10} strokeWidth={3} />}
+                                      </span>
+                                      <span className="filter-item-text">
+                                        <strong>{sede}</strong>
+                                      </span>
+                                    </span>
+                                    {count > 0 && <span className="wbs-level-badge">{count}</span>}
+                                  </button>
+                                );
+                              })}
+                            </React.Fragment>
+                          ))
+                        : availableSedesCascaded.map((sede) => {
+                            const isChecked = selectedSedes.includes(sede);
+                            const sLower = sede.toLowerCase().trim();
+                            const count = items.filter((it) => {
+                              const itS = (it.sede || '').toLowerCase().trim();
+                              const itD = (it.distrito || '').toLowerCase().trim();
+                              const itN = (it.name || '').toLowerCase().trim();
+                              return (
+                                (itS && (itS.includes(sLower) || sLower.includes(itS))) ||
+                                (itD && (itD.includes(sLower) || sLower.includes(itD))) ||
+                                (itN && (itN.includes(sLower) || sLower.includes(itN)))
+                              );
+                            }).length;
+                            return (
+                              <button
+                                key={sede}
+                                type="button"
+                                className={`filter-item-btn filter-item-check ${isChecked ? 'selected' : ''}`}
+                                onClick={() => {
+                                  setSelectedSedes((prev) =>
+                                    prev.includes(sede)
+                                      ? prev.filter((s) => s !== sede)
+                                      : [...prev, sede]
+                                  );
+                                }}
+                              >
+                                <span className="filter-item-main">
+                                  <span className={`filter-checkbox ${isChecked ? 'checked' : ''}`}>
+                                    {isChecked && <Check size={10} strokeWidth={3} />}
+                                  </span>
+                                  <span className="filter-item-text">
+                                    <strong>{sede}</strong>
+                                  </span>
+                                </span>
+                                {count > 0 && <span className="wbs-level-badge">{count}</span>}
+                              </button>
+                            );
+                          })}
+
+                      {/* Sección 2: Gestores de Campo Asignados */}
+                      <div className="filter-popover-group-label" style={{ marginTop: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span>Gestor de Campo Asignado</span>
+                        <span className="wbs-level-badge">{availableGestoresCascaded.length}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className={`filter-item-btn filter-item-check ${gestorFilter === 'Todos' ? 'selected' : ''}`}
                         onClick={() => {
                           setGestorFilter('Todos');
                           closeMenus();
                         }}
                       >
-                        Restablecer
-                      </button>
-                    )}
-                  </div>
-                  <div className="filter-popover-list" style={{ maxHeight: 340 }}>
-                    <button
-                      type="button"
-                      className={`filter-item-btn filter-item-check ${gestorFilter === 'Todos' ? 'selected' : ''}`}
-                      onClick={() => {
-                        setGestorFilter('Todos');
-                        closeMenus();
-                      }}
-                    >
-                      <span className="filter-item-main">
-                        <span className={`filter-radio ${gestorFilter === 'Todos' ? 'checked' : ''}`}>
-                          {gestorFilter === 'Todos' && <span className="filter-radio-dot" />}
-                        </span>
-                        <span className="filter-item-text">
-                          <strong>Todos los responsables</strong>
-                          <small>Sin filtro de responsable</small>
-                        </span>
-                      </span>
-                      <span className="wbs-level-badge">{items.length}</span>
-                    </button>
-                    {availableGestoresCascaded.map((gName) => {
-                      const isSelected = gestorFilter === gName;
-                      const count = items.filter((it) => getItemGestores(it).includes(gName)).length;
-                      return (
-                        <button
-                          key={gName}
-                          type="button"
-                          className={`filter-item-btn filter-item-check ${isSelected ? 'selected' : ''}`}
-                          onClick={() => {
-                            setGestorFilter(gName);
-                            closeMenus();
-                          }}
-                        >
-                          <span className="filter-item-main">
-                            <span className={`filter-radio ${isSelected ? 'checked' : ''}`}>
-                              {isSelected && <span className="filter-radio-dot" />}
-                            </span>
-                            <span className="filter-avatar macro-avatar">{getGestorInitials(gName)}</span>
-                            <span className="filter-item-text">
-                              <strong>{gName}</strong>
-                              <small>{getPersonInstitutionalRole(gName)}</small>
-                            </span>
+                        <span className="filter-item-main">
+                          <span className={`filter-radio ${gestorFilter === 'Todos' ? 'checked' : ''}`}>
+                            {gestorFilter === 'Todos' && <span className="filter-radio-dot" />}
                           </span>
-                          {count > 0 && <span className="wbs-level-badge">{count}</span>}
-                        </button>
-                      );
-                    })}
+                          <span className="filter-item-text">
+                            <strong>Todos los gestores</strong>
+                            <small>Sin filtro de responsable</small>
+                          </span>
+                        </span>
+                      </button>
+                      {availableGestoresCascaded.map((gName) => {
+                        const isSelected = gestorFilter === gName;
+                        const count = items.filter((it) => getItemGestores(it).includes(gName)).length;
+                        return (
+                          <button
+                            key={gName}
+                            type="button"
+                            className={`filter-item-btn filter-item-check ${isSelected ? 'selected' : ''}`}
+                            onClick={() => {
+                              setGestorFilter(gName);
+                              closeMenus();
+                            }}
+                          >
+                            <span className="filter-item-main">
+                              <span className={`filter-radio ${isSelected ? 'checked' : ''}`}>
+                                {isSelected && <span className="filter-radio-dot" />}
+                              </span>
+                              <span className="filter-avatar macro-avatar">{getGestorInitials(gName)}</span>
+                              <span className="filter-item-text">
+                                <strong>{gName}</strong>
+                                <small>{getPersonInstitutionalRole(gName)}</small>
+                              </span>
+                            </span>
+                            {count > 0 && <span className="wbs-level-badge">{count}</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            ) : (
+              <div className="filter-dropdown-wrap contextual-filter-wrap phase-filter-wrap">
+                <button
+                  type="button"
+                  className={`filter-card-btn ${activeMenu === 'phase' ? 'active' : ''} ${
+                    phaseFilter !== 'Todas' ? 'filtered' : ''
+                  }`}
+                  onClick={() => toggleMenu('phase')}
+                  title="Filtrar por Fase del Proyecto (PMBOK / Metodología de Dotación)"
+                >
+                  <div className="filter-card-copy">
+                    <small>Fase</small>
+                    <span title={selectedPhaseLabel}>{selectedPhaseLabel}</span>
+                  </div>
+                  <ChevronDown size={14} className="filter-chevron" />
+                </button>
+                {activeMenu === 'phase' && (
+                  <div
+                    className="filter-card-popover phase-filter-popover"
+                    onClick={(e) => e.stopPropagation()}
+                    onWheel={(e) => {
+                      e.stopPropagation();
+                      const list = e.currentTarget.querySelector('.filter-popover-list') as HTMLElement | null;
+                      if (list && e.target !== list && !list.contains(e.target as Node)) {
+                        list.scrollTop += e.deltaY;
+                      }
+                    }}
+                    style={{ minWidth: 320, maxWidth: 380 }}
+                  >
+                    <div className="filter-popover-title filter-popover-title-row">
+                      <span>Fases del Proyecto</span>
+                      {phaseFilter !== 'Todas' && (
+                        <button type="button" className="filter-reset-link" onClick={() => setPhaseFilter('Todas')}>
+                          Restablecer
+                        </button>
+                      )}
+                    </div>
+                    <div className="filter-popover-list">
+                      <button
+                        type="button"
+                        className={`filter-item-btn ${phaseFilter === 'Todas' ? 'selected' : ''}`}
+                        onClick={() => {
+                          setPhaseFilter('Todas');
+                          closeMenus();
+                        }}
+                      >
+                        <span className="filter-item-text">
+                          <strong>Todas las fases</strong>
+                          <small>Ciclo de vida completo del proyecto</small>
+                        </span>
+                        <span className="wbs-level-badge">{items.length}</span>
+                      </button>
+                      {PROJECT_PHASES_CATALOG.map((fase) => {
+                        const isSelected = phaseFilter === fase.id || phaseFilter === fase.name;
+                        const count = getPhaseItemCount(fase.id);
+                        return (
+                          <button
+                            key={fase.id}
+                            type="button"
+                            className={`filter-item-btn filter-item-check ${isSelected ? 'selected' : ''}`}
+                            onClick={() => {
+                              setPhaseFilter(fase.id);
+                              closeMenus();
+                            }}
+                          >
+                            <span className="filter-item-main">
+                              <span className={`filter-radio ${isSelected ? 'checked' : ''}`}>
+                                {isSelected && <span className="filter-radio-dot" />}
+                              </span>
+                              <span className="filter-item-text">
+                                <strong>{fase.code} · {fase.name}</strong>
+                                <small>{fase.description}</small>
+                              </span>
+                            </span>
+                            {count > 0 && <span className="wbs-level-badge">{count}</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Filtro Avanzado Compacto (Zona 1: Filtros de datos) */}
             <button
@@ -7440,7 +7752,7 @@ export default function Reportes2View({
                   >
                     <ChevronLeft size={15} />
                   </button>
-                  {(['Día', 'Semana', 'Mes', 'Trimestre'] as const).map((x) => (
+                  {(viewMode === 'calendario' ? (['Día', 'Semana', 'Mes'] as const) : (['Día', 'Semana', 'Mes'] as const)).map((x) => (
                     <button
                       type="button"
                       key={x}
@@ -7576,7 +7888,127 @@ export default function Reportes2View({
               </div>
             )}
 
-            {/* Bloque 8: Extremo Derecho · Botón de Columnas en Azul App Primario */}
+            {/* Separador vertical: Capas y Visualización | Pantalla y Ajuste */}
+            <div className="filter-group-divider" aria-hidden="true" />
+
+            {/* Bloque 5: Ajuste de Pantalla y Cuadrícula */}
+            {(viewMode === 'gantt' || viewMode === 'lista' || viewMode === 'calendario' || viewMode === 'mapa' || perspective === 'equipo') && (
+              <button
+                type="button"
+                className={`btn secondary qm-btn-icon ${isFullscreen ? "active" : ""}`}
+                onClick={toggleFullscreen}
+                data-tooltip={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+                aria-label="Alternar modo pantalla completa"
+              >
+                {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+              </button>
+            )}
+
+            {/* Botón directo: Ajustar y ordenar anchos automáticamente */}
+            <button
+              type="button"
+              className="btn secondary qm-btn-icon"
+              onClick={(e) => {
+                e.stopPropagation();
+                resetColWidths();
+              }}
+              data-tooltip="Ajustar anchos de columnas automáticamente"
+              aria-label="Ajustar anchos de columnas al contenido"
+            >
+              <ArrowLeftRight size={14} />
+            </button>
+
+            {/* Separador vertical: Ajustes | Historial de Deshacer */}
+            <div className="filter-group-divider" aria-hidden="true" />
+
+            {/* Bloque 6: Historial de Deshacer y Rehacer */}
+            <button
+              type="button"
+              className={`btn secondary qm-btn-icon ${history.length === 0 ? 'disabled' : ''}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleUndo();
+              }}
+              disabled={history.length === 0}
+              data-tooltip={history.length > 0 ? "Retroceder / Deshacer (Ctrl+Z)" : "Sin cambios para retroceder"}
+              aria-label="Retroceder o deshacer último cambio"
+            >
+              <Undo2 size={14} />
+            </button>
+
+            <button
+              type="button"
+              className={`btn secondary qm-btn-icon ${redoHistory.length === 0 ? 'disabled' : ''}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleRedo();
+              }}
+              disabled={redoHistory.length === 0}
+              data-tooltip={redoHistory.length > 0 ? "Adelantar / Rehacer (Ctrl+Y)" : "Sin cambios para adelantar"}
+              aria-label="Adelantar o rehacer último cambio"
+            >
+              <Redo2 size={14} />
+            </button>
+
+            {/* Separador vertical: Historial | Restablecer filtros */}
+            <div className="filter-group-divider" aria-hidden="true" />
+
+            {/* Bloque 7: Restablecimiento Universal de Todos los Filtros y Orden */}
+            <button
+              type="button"
+              className="btn secondary clear-btn qm-btn-icon"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSearch('');
+                if (perspective === 'equipo') {
+                  setEquipoSedeFilter('todas');
+                  setEquipoEstadoOpFilter('todos');
+                  setEquipoEstadoCuentaFilter('todos');
+                  setEquipoAreaFilter('todas');
+                  setEquipoPill('Todos');
+                }
+                setStateFilter('Todos');
+                setTypeFilter('Todos');
+                setSelectedRegions([]);
+                setPhaseFilter('Todas');
+                setGestorFilter('Todos');
+                setMacroFilter('Todos');
+                setSelectedStates([]);
+                setWbsDepthFilter('todos');
+                setWbsRoleFilter('todos');
+                setWbsLevelFilter('todos');
+                setVencimientosFilter('todos');
+                setListaTemporalFilter('Todos');
+                setRangeFrom(DEFAULT_RANGE.from);
+                setRangeTo(DEFAULT_RANGE.to);
+                setTab('Todos');
+                setCustomRules([]);
+                setSelectedEdtCodes([]);
+                setAdvancedFiltersOpen(false);
+                setColFilterOpen(null);
+                setShowBaseline(false);
+                setCalShowBarLabels(true);
+                setCalShowBaseline(false);
+                setShowCriticalPath(false);
+                engine.clearAllFilters();
+                engine.clearSort();
+                resetColWidths();
+                closeMenus();
+                if (viewMode === 'calendario') {
+                  handleTodayCal();
+                } else {
+                  scrollToDate(RANGE_MIN);
+                }
+                notify('Todos los filtros restablecidos');
+              }}
+              data-tooltip="Restablecer todos los filtros"
+              aria-label="Restablecer todos los filtros y limpiar vista"
+            >
+              <RotateCcw size={15} />
+            </button>
+
+            {/* Bloque 8: Botón de Columnas oculto en Reuniones 2 */}
+            {false && (
             <div className="filter-dropdown-wrap cols-dropdown-wrap cols-right-aligned">
               <button
                 type="button"
@@ -7690,6 +8122,7 @@ export default function Reportes2View({
                 </div>
               )}
             </div>
+            )}
           </ProjectShellFilters>
           )}
 
@@ -7915,40 +8348,10 @@ export default function Reportes2View({
           )}
 
 
-          {/* Vistas específicas de perspectiva Equipo */}
-          {perspective === 'equipo' && viewMode === 'sedes' && (
-            <EquipoSedesView
-              integrantes={equipoIntegrantes}
-              sedes={equipoSedes}
-              onSelectIntegrante={(id) => setEquipoSelectedId(id)}
-              onUpdateIntegrante={handleUpdateIntegrante}
-              onUpdateSede={handleUpdateSede}
-            />
-          )}
-          {perspective === 'equipo' && viewMode === 'carga' && (
-            <EquipoCargaView
-              integrantes={equipoIntegrantes}
-              asignaciones={equipoAsignaciones}
-              sedes={equipoSedes}
-              onSelectIntegrante={(id) => setEquipoSelectedId(id)}
-              onReasignarTarea={handleReasignarTarea}
-            />
-          )}
-
-          {/* Vistas del Módulo Reportes: Reportes (general) y Analítica (territorial) */}
-          {(viewMode === 'gantt' || viewMode === 'sedes') && perspective !== 'equipo' && (
-            <ReportesAnalyticsCanvas
-              notify={notify}
-              activeView={viewMode === 'sedes' ? 'analitica' : 'reportes'}
-              onViewChange={(v) => setViewMode(v === 'analitica' ? 'sedes' : 'gantt')}
-              selectedRegions={selectedRegions}
-              onRegisterPrintAction={registerEmitirReporte}
-            />
-          )}
-
-          {/* Presentación Oficial Aprobada: Vistas exclusivas de Equipo */}
-          {perspective === 'equipo' && !['organigrama', 'sedes', 'carga'].includes(viewMode) && (
-            <div className={`gantt-master-view-wrap ${viewMode === 'lista' || perspective === 'equipo' ? 'view-lista-fullwidth' : ''}`}>
+          {/* Presentación Oficial Aprobada: Lista e Itinerario */}
+          {(viewMode === 'lista' || viewMode === 'itinerario') && (
+            <div className={`gantt-master-view-wrap ${viewMode === 'lista' || viewMode === 'itinerario' || perspective === 'equipo' ? 'view-lista-fullwidth' : ''}`}>
+              <div className="gantt-table-card">
           {/* Cabecera Fija Inmutable (Desacoplada del scroll horizontal para evitar desalineamiento) */}
           <div className="table-head" ref={tableHeadRef}>
             <div
@@ -8053,7 +8456,7 @@ export default function Reportes2View({
             <div
               className="gantt"
               style={
-                viewMode === 'lista'
+                viewMode === 'lista' || viewMode === 'itinerario'
                   ? ({ width: `${fixedWidth}px`, minWidth: `${fixedWidth}px` } as React.CSSProperties)
                   : ({
                       '--fixed': `${fixedWidth}px`,
@@ -8063,7 +8466,15 @@ export default function Reportes2View({
               }
             >
               {/* Filas */}
-              {shown.slice(0, renderedRowCount).map((x, i) => (
+              {(viewMode === 'itinerario'
+                ? shown
+                    .filter((it) => (it as any).modality === 'Presencial')
+                    .slice()
+                    .sort((a, b) => (a.start || '').localeCompare(b.start || ''))
+                : shown
+              )
+                .slice(0, renderedRowCount)
+                .map((x, i) => (
                 <div
                   key={x.id}
                   className={`row ${x.kind === 'hito' ? 'hito' : 'sub'} ${i % 2 ? 'stripe' : ''} ${
@@ -8576,6 +8987,7 @@ export default function Reportes2View({
             </div>
           )}
 
+              </div>
             </div>
           )}
 
@@ -8620,7 +9032,7 @@ export default function Reportes2View({
             />
           )}
 
-          {/* Presentación 4: Calendario Mensual */}
+          {/* Presentación 1: Calendario */}
           {viewMode === 'calendario' && (
             <CronogramaCalendarioView
               items={shown}
@@ -8632,6 +9044,30 @@ export default function Reportes2View({
               calSubView={calSubView}
               onNavPrev={handlePrevCalPeriod}
               onNavNext={handleNextCalPeriod}
+              onNavPrevMonth={() => {
+                if (calMonth === 0) {
+                  setCalMonth(11);
+                  setCalYear((y) => y - 1);
+                } else {
+                  setCalMonth((m) => m - 1);
+                }
+              }}
+              onNavNextMonth={() => {
+                if (calMonth === 11) {
+                  setCalMonth(0);
+                  setCalYear((y) => y + 1);
+                } else {
+                  setCalMonth((m) => m + 1);
+                }
+              }}
+              onSelectDate={(iso) => {
+                const [y, m, d] = iso.split('-').map(Number);
+                if (y && m && d) {
+                  setCalYear(y);
+                  setCalMonth(m - 1);
+                  setCalDay(d);
+                }
+              }}
               onNavToday={handleTodayCal}
               onSubViewChange={setCalSubView}
               typeFilter={typeFilter}
@@ -8642,39 +9078,176 @@ export default function Reportes2View({
               showBarLabels={calShowBarLabels}
               showBaseline={calShowBaseline}
               showBarAvatars={showBarAvatars}
-            />
-          )}
-
-          {/* Presentación Mapa Territorial */}
-          {viewMode === 'mapa' && (
-            <MapaTerritorialView
-              items={shown}
-              allItems={items}
-              subView={mapSubView}
-              onSubViewChange={setMapSubView}
-              selectedRegion={selectedRegions.length > 0 ? (selectedRegions[0] ?? 'Todas') : 'Todas'}
-              onSelectRegion={(reg) => {
-                if (reg === 'Todas') {
-                  setSelectedRegions([]);
-                } else {
-                  setSelectedRegions([reg]);
-                }
+              onNotify={notify}
+              onCreateMeeting={(draft) => {
+                const nextItem: any = {
+                  id: `reu2-${Date.now()}`,
+                  code: `REU-${Math.floor(400 + Math.random() * 500)}`,
+                  name: draft.title,
+                  kind: 'subproceso',
+                  type: 'sub',
+                  parentId: null,
+                  start: draft.date,
+                  end: draft.date,
+                  meetingTime: draft.startTime || '09:00',
+                  meetingEndTime: draft.endTime || '10:00',
+                  modality: draft.modality || 'Google Meet',
+                  meetUrl: draft.meetUrl || '',
+                  hitoLabel: draft.hitoLabel || '1. Planificación de la Distribución',
+                  hitoColor: draft.hitoColor || '#2563EB',
+                  progress: 0,
+                  status: 'Pendiente',
+                  gestor: draft.owner || 'Carlos Sandoval',
+                  gestores: [draft.owner || 'Carlos Sandoval'],
+                  region: draft.region || 'Junín',
+                  description: draft.purpose || '',
+                  faseId: 'F1',
+                  dependencies: [],
+                };
+                setItems((prev) => {
+                  const updated = [nextItem, ...prev];
+                  try {
+                    localStorage.setItem(`qaway-reuniones2-meetings-v2:${projectId || 'default'}`, JSON.stringify(updated));
+                    localStorage.setItem(`qaway-gantt-items-${projectId}`, JSON.stringify(updated));
+                    window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
+                  } catch {}
+                  return updated;
+                });
+                notify(`Reunión "${draft.title}" registrada para el ${formatDatePE(draft.date)}`);
               }}
-              selectedPhase={phaseFilter}
-              unidades={unidades}
-              isFullscreen={isFullscreen}
-              onToggleFullscreen={toggleFullscreen}
+              onRescheduleItem={(itemId, targetDateIso) => {
+                setItems((prev) => {
+                  const target = prev.find((it) => it.id === itemId);
+                  if (!target) return prev;
+                  const oldStart = new Date(`${(target.start || targetDateIso).slice(0, 10)}T12:00:00`);
+                  const oldEnd = new Date(`${(target.end || target.start || targetDateIso).slice(0, 10)}T12:00:00`);
+                  const durationDays = Math.max(0, Math.round((oldEnd.getTime() - oldStart.getTime()) / 86400000));
+                  const newStart = new Date(`${targetDateIso}T12:00:00`);
+                  const newEnd = new Date(newStart);
+                  newEnd.setDate(newEnd.getDate() + durationDays);
+                  const newEndIso = newEnd.toISOString().slice(0, 10);
+
+                  const updated = prev.map((it) =>
+                    it.id === itemId ? { ...it, start: targetDateIso, end: newEndIso } : it
+                  );
+                  const recomputed = computeWbsHierarchy(updated, rawTasks);
+                  try {
+                    localStorage.setItem(`qaway-gantt-items-${projectId}`, JSON.stringify(recomputed));
+                    window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
+                  } catch {}
+                  return recomputed;
+                });
+                notify(`Reprogramado al ${formatDatePE(targetDateIso)}`);
+              }}
             />
           )}
 
-          {/* Presentación 5: Estructura Jerárquica WBS / Árbol (Imagen de referencia 1) */}
-          {viewMode === 'arbol' && (
-            <CronogramaArbolView
+          {/* Pop-up exacto de Reuniones 1 (Registro Operativo) al pulsar el Lápiz */}
+          <MeetingFormModal
+            open={meetingModalOpen}
+            isEdit={meetingModalIsEdit}
+            initialData={meetingModalData}
+            onClose={() => setMeetingModalOpen(false)}
+            onNotify={notify}
+            onSave={(data) => {
+              const mappedStatus: Status =
+                data.status === 'REALIZADA'
+                  ? 'Completado'
+                  : data.status === 'EN_CURSO'
+                  ? 'En curso'
+                  : data.status === 'CANCELADA'
+                  ? 'Con retraso'
+                  : 'Pendiente';
+
+              setItems((prev) => {
+                let updated: Item[];
+                if (data.id) {
+                  updated = prev.map((it) =>
+                    it.id === data.id
+                      ? {
+                          ...it,
+                          name: data.title,
+                          project: data.project,
+                          gestor: data.owner,
+                          gestores: data.attendees.length ? data.attendees : [data.owner],
+                          description: data.purpose,
+                          modality: data.modality,
+                          region: data.region,
+                          site: data.site,
+                          address: data.address,
+                          travel: data.travel,
+                          buffer: data.buffer,
+                          meetUrl: data.meetUrl,
+                          start: data.date,
+                          end: data.date,
+                          meetingTime: data.start,
+                          meetingEndTime: data.end,
+                          status: mappedStatus,
+                          tipoCodigo: data.tipoCodigo,
+                          attendees: data.attendees,
+                          agenda: data.agenda,
+                          notes: data.notes,
+                        }
+                      : it
+                  );
+                } else {
+                  const newItem: any = {
+                    id: `reu2-${Date.now()}`,
+                    code: `REU-${Math.floor(400 + Math.random() * 500)}`,
+                    name: data.title,
+                    kind: 'subproceso',
+                    type: 'sub',
+                    parentId: null,
+                    project: data.project,
+                    gestor: data.owner,
+                    gestores: data.attendees.length ? data.attendees : [data.owner],
+                    description: data.purpose,
+                    modality: data.modality,
+                    region: data.region,
+                    site: data.site,
+                    address: data.address,
+                    travel: data.travel,
+                    buffer: data.buffer,
+                    meetUrl: data.meetUrl,
+                    start: data.date,
+                    end: data.date,
+                    meetingTime: data.start,
+                    meetingEndTime: data.end,
+                    status: mappedStatus,
+                    tipoCodigo: data.tipoCodigo,
+                    attendees: data.attendees,
+                    agenda: data.agenda,
+                    notes: data.notes,
+                    hitoLabel: data.modality === 'Presencial' ? '8. Monitoreo en Campo' : '1. Planificación de la Distribución',
+                    hitoColor: data.modality === 'Presencial' ? '#4F46E5' : '#2563EB',
+                    progress: mappedStatus === 'Completado' ? 100 : 0,
+                    faseId: 'F1',
+                    dependencies: [],
+                  };
+                  updated = [newItem, ...prev];
+                }
+                try {
+                  localStorage.setItem(`qaway-reuniones2-meetings-v2:${projectId || 'default'}`, JSON.stringify(updated));
+                  localStorage.setItem(`qaway-gantt-items-${projectId}`, JSON.stringify(updated));
+                  window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
+                } catch {}
+                return updated;
+              });
+              setMeetingModalOpen(false);
+              notify(data.id ? 'Reunión actualizada' : 'Reunión registrada');
+            }}
+          />
+
+          {/* Presentación 6: Actas y Acuerdos de Reunión */}
+          {viewMode === 'actas' && (
+            <ActasReunionView
               items={shown}
-              allItems={items}
-              selectedId={selectedId}
-              onSelectItem={openEditorForItem}
-              onAddItem={(kind, pId) => add(kind, pId, true)}
+              onSelectItem={(item) => openMeetingModalForItem(item, false)}
+              onCreateActa={() => {
+                setMeetingModalDefaultItinerario(false);
+                setMeetingModalEditItem(null);
+                setMeetingModalOpen(true);
+              }}
               formatDatePE={formatDatePE}
             />
           )}
@@ -8760,7 +9333,7 @@ export default function Reportes2View({
             <span>
               {perspective === 'equipo'
                 ? `Mostrando ${equipoIntegrantes.length ? 1 : 0}–${equipoIntegrantes.length} de ${equipoIntegrantes.length} integrantes registrados`
-                : `Mostrando ${shown.length ? 1 : 0}–${shown.length} de ${perspective === 'territorial' ? 251 : items.length} ${perspective === 'territorial' ? 'sedes territoriales' : 'registros'}`}
+                : `Mostrando ${shown.length ? 1 : 0}–${shown.length} de ${perspective === 'territorial' ? countTerritorial : items.length} ${perspective === 'territorial' ? 'sedes territoriales' : 'registros'}`}
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <button
@@ -8787,51 +9360,9 @@ export default function Reportes2View({
                 <PanelRightOpen size={14} />
                 <span>{(perspective === 'equipo' ? Boolean(equipoSelectedId) : panelOpen) ? 'Ocultar Detalle' : 'Ver Detalle'}</span>
               </button>
-              <button
-                className="btn secondary"
-                style={{ minHeight: '32px', fontSize: '12px' }}
-                onClick={() => notify('Cronograma maestro sincronizado con el equipo')}
-              >
-                <CheckCircle2 size={14} color="#16a34a" />
-                <span>Publicar Cronograma</span>
-              </button>
             </div>
           </footer>
         </ProjectShellWorkspace>
-
-        {/* Modales y Drawer Exclusivos de la Perspectiva Equipo */}
-        {perspective === 'equipo' && (
-          <>
-            {equipoSelectedIntegrante && (
-              <EquipoDrawer
-                integrante={equipoSelectedIntegrante}
-                onClose={() => setEquipoSelectedId(null)}
-                onUpdateIntegrante={handleUpdateIntegrante}
-                onOpenExpediente={(i) => setEquipoExpediente(i)}
-                sedes={equipoSedes}
-                asignaciones={equipoAsignaciones}
-              />
-            )}
-
-            <EquipoExpedienteModal
-              isOpen={Boolean(equipoExpediente)}
-              onClose={() => setEquipoExpediente(null)}
-              integrante={equipoExpediente}
-              onUpdateIntegrante={handleUpdateIntegrante}
-              sedes={equipoSedes}
-              areas={equipoAreas}
-              asignaciones={equipoAsignaciones}
-            />
-
-            <EquipoNuevoModal
-              isOpen={isEquipoNuevoOpen}
-              onClose={() => setIsEquipoNuevoOpen(false)}
-              onSave={handleCreateIntegrante}
-              sedes={equipoSedes}
-              areas={equipoAreas}
-            />
-          </>
-        )}
 
         {/* Panel Lateral Editor Aislado y Memoizado (Cero re-renders en el Gantt al escribir) */}
         <GanttEditorDrawer

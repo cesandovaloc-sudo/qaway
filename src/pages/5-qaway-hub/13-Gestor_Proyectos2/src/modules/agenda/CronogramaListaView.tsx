@@ -6,7 +6,7 @@ import {
   MoreHorizontal,
   Target
 } from 'lucide-react';
-import type { Item, Status } from './Reuniones2View';
+import type { Item, Status } from './AgendaView';
 
 interface CronogramaListaViewProps {
   items: Item[];

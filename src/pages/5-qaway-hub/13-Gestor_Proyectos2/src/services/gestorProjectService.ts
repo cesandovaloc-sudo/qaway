@@ -71,42 +71,20 @@ export async function listGestorProjects(tenantId?: string | null): Promise<Proj
     if (tenantId) gpQuery = gpQuery.eq('empresa_id', tenantId);
     const { data: gpRows, error: gpError } = await gpQuery;
 
-    if (!gpError && gpRows && gpRows.length > 0) {
-      return (gpRows as any[]).map((r) => ({
-        id: r.legacy_source_id || r.id,
-        code: r.codigo_proyecto || r.id,
-        name: r.nombre || r.codigo_proyecto || '',
-        region: r.ambito || (r.metadata?.region as string) || 'Nacional',
-        subtext: r.descripcion || '',
-        budget: r.presupuesto != null ? String(r.presupuesto) : (r.metadata?.budget as string) || '',
-        sponsor: r.patrocinador || '',
-        riskLevel: r.nivel_riesgo || 'Medio',
-        metodologia: r.metodologia || '',
-        tipoProyectoCodigo: r.tipo_proyecto_codigo || undefined,
-        estadoCodigo: (r.estado_codigo as ProjectItem['estadoCodigo']) || undefined,
-      }));
-    }
-
-    // Fallback legado: gestor_proyectos solo si gp_proyectos no tiene filas
-    let query = db
-      .from('gestor_proyectos')
-      .select('id,tenant_id,code,name,region,subtext,budget,sponsor,risk_level,metodologia,created_at,updated_at')
-      .order('created_at', { ascending: true });
-    if (tenantId) query = query.eq('tenant_id', tenantId);
-    let respuesta = await query;
-    if (respuesta.error) {
-      let fallbackQuery = db
-        .from('gestor_proyectos')
-        .select('*')
-        .order('created_at', { ascending: true });
-      if (tenantId) fallbackQuery = fallbackQuery.eq('tenant_id', tenantId);
-      respuesta = await fallbackQuery;
-    }
-    if (tenantId) {
-      respuesta.data = (respuesta.data ?? []).filter((row: any) => row.tenant_id === tenantId);
-    }
-    if (respuesta.error) throw respuesta.error;
-    return (respuesta.data ?? []).map((row) => fromRow(row as ProjectRow));
+    if (gpError) throw gpError;
+    return ((gpRows ?? []) as any[]).map((r) => ({
+      id: r.legacy_source_id || r.id,
+      code: r.codigo_proyecto || r.id,
+      name: r.nombre || r.codigo_proyecto || '',
+      region: r.ambito || (r.metadata?.region as string) || 'Nacional',
+      subtext: r.descripcion || '',
+      budget: r.presupuesto != null ? String(r.presupuesto) : (r.metadata?.budget as string) || '',
+      sponsor: r.patrocinador || '',
+      riskLevel: r.nivel_riesgo || 'Medio',
+      metodologia: r.metodologia || '',
+      tipoProyectoCodigo: r.tipo_proyecto_codigo || undefined,
+      estadoCodigo: (r.estado_codigo as ProjectItem['estadoCodigo']) || undefined,
+    }));
   })();
   inFlightProjects.set(key, run);
   try {
@@ -161,8 +139,6 @@ async function asegurarGpProyecto(project: ProjectItem, tenantId?: string | null
 
 export async function upsertGestorProject(project: ProjectItem, tenantId?: string | null): Promise<boolean> {
   if (!supabase) return false;
-  const { error } = await supabase.from('gestor_proyectos').upsert(toRow(project, tenantId));
-  if (error) throw error;
   await asegurarGpProyecto(project, tenantId);
   return true;
 }
@@ -170,11 +146,10 @@ export async function upsertGestorProject(project: ProjectItem, tenantId?: strin
 export async function deleteGestorProject(projectId: string): Promise<boolean> {
   if (!supabase) return false;
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(projectId);
-  await supabase
+  const { error } = await supabase
     .from('gp_proyectos')
     .update({ is_deleted: true, updated_at: new Date().toISOString() })
     .eq(isUuid ? 'id' : 'legacy_source_id', projectId);
-  const { error } = await supabase.from('gestor_proyectos').delete().eq('id', projectId);
   if (error) throw error;
   return true;
 }

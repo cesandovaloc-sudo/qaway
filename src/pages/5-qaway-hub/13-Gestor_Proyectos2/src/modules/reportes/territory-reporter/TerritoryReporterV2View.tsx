@@ -1,5 +1,5 @@
 // @ts-nocheck
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   BarChart3,
@@ -150,637 +150,6 @@ export interface UgelMonitoringV2Row {
 const STORAGE_KEY_V2 = 'qaway_territory_reporter_v2_fase1_green_f2_neutral_dirs_v5'
 export const REGIONAL_DRIVE_URL = 'https://drive.google.com/drive/folders/1QawayLab_Regional_Junin_Evidencias'
 
-const INITIAL_JUNIN_UGELS_V2: UgelMonitoringV2Row[] = [
-  {
-    id: 'ugel-chanchamayo',
-    number: 1,
-    name: 'CHANCHAMAYO',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '14/10/2026 15:30',
-    driveStatus: 'completado',
-    driveFiles: 1,
-    driveTotal: 1,
-    driveDate: '22/10/2026 07:30',
-    phase2Files: 3,
-    phase2Total: 3,
-    phase2Date: '15/10/2026 10:15',
-    directions: {
-      DEBA: 'pendiente',
-      DEBE: 'pendiente',
-      DEI: 'pendiente',
-      DEIB: 'pendiente',
-      DEP: 'pendiente',
-      DES: 'pendiente',
-      DISER: 'pendiente',
-    },
-    observation: 'Culminación completa certificada en las 3 etapas.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-  {
-    id: 'ugel-chupaca',
-    number: 2,
-    name: 'CHUPACA',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '14/10/2026 11:00',
-    driveStatus: 'completado',
-    driveFiles: 1,
-    driveTotal: 1,
-    driveDate: '22/10/2026 09:45',
-    phase2Files: 3,
-    phase2Total: 3,
-    phase2Date: '14/10/2026 16:45',
-    directions: {
-      DEBA: 'pendiente',
-      DEBE: 'pendiente',
-      DEI: 'pendiente',
-      DEIB: 'pendiente',
-      DEP: 'pendiente',
-      DES: 'pendiente',
-      DISER: 'pendiente',
-    },
-    observation: 'Evidencia en Drive OK. Cierre oficial notificado al Residente SIGA.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-  {
-    id: 'ugel-concepcion',
-    number: 3,
-    name: 'CONCEPCIÓN',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '13/10/2026 09:20',
-    driveStatus: 'completado',
-    driveFiles: 1,
-    driveTotal: 1,
-    driveDate: '21/10/2026 18:10',
-    phase2Files: 3,
-    phase2Total: 3,
-    phase2Date: '13/10/2026 15:10',
-    directions: {
-      DEBA: 'pendiente',
-      DEBE: 'pendiente',
-      DEI: 'pendiente',
-      DEIB: 'pendiente',
-      DEP: 'pendiente',
-      DES: 'pendiente',
-      DISER: 'pendiente',
-    },
-    observation: 'Validado con acta de AGP y archivo RAR enviado.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-  {
-    id: 'ugel-huancayo',
-    number: 4,
-    name: 'HUANCAYO',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '13/10/2026 10:15',
-    driveStatus: 'pendiente',
-    driveFiles: 0,
-    driveTotal: 1,
-    driveDate: 'Sin evidencia',
-    phase2Files: 0,
-    phase2Total: 3,
-    phase2Date: 'En plazo hasta 26/10',
-    directions: {
-      DEBA: 'pendiente',
-      DEBE: 'pendiente',
-      DEI: 'pendiente',
-      DEIB: 'pendiente',
-      DEP: 'pendiente',
-      DES: 'pendiente',
-      DISER: 'pendiente',
-    },
-    observation: 'Fase 1 completada; pendiente subida de evidencia en Drive. Cierre oficial en plazo.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-  {
-    id: 'ugel-jauja',
-    number: 5,
-    name: 'JAUJA',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '14/10/2026 08:30',
-    driveStatus: 'completado',
-    driveFiles: 1,
-    driveTotal: 1,
-    driveDate: '22/10/2026 08:15',
-    phase2Files: 3,
-    phase2Total: 3,
-    phase2Date: '14/10/2026 17:20',
-    directions: {
-      DEBA: 'pendiente',
-      DEBE: 'pendiente',
-      DEI: 'pendiente',
-      DEIB: 'pendiente',
-      DEP: 'pendiente',
-      DES: 'pendiente',
-      DISER: 'pendiente',
-    },
-    observation: 'Culminación completa de las 3 etapas.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-  {
-    id: 'ugel-junin',
-    number: 6,
-    name: 'JUNÍN',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '15/10/2026 12:00',
-    driveStatus: 'pendiente',
-    driveFiles: 0,
-    driveTotal: 1,
-    driveDate: 'Sin evidencia',
-    phase2Files: 0,
-    phase2Total: 3,
-    phase2Date: 'En plazo hasta 26/10',
-    directions: {
-      DEBA: 'pendiente',
-      DEBE: 'pendiente',
-      DEI: 'pendiente',
-      DEIB: 'pendiente',
-      DEP: 'pendiente',
-      DES: 'pendiente',
-      DISER: 'pendiente',
-    },
-    observation: 'Fase 1 OK; pendiente evidencia en Drive (corte 22/10). RAR oficial en plazo.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-  {
-    id: 'ugel-pangoa',
-    number: 7,
-    name: 'PANGOA',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '16/10/2026 10:20',
-    driveStatus: 'completado',
-    driveFiles: 1,
-    driveTotal: 1,
-    driveDate: '22/10/2026 08:40',
-    phase2Files: 0,
-    phase2Total: 3,
-    phase2Date: 'En plazo hasta 26/10',
-    directions: {
-      DEBA: 'pendiente',
-      DEBE: 'pendiente',
-      DEI: 'pendiente',
-      DEIB: 'pendiente',
-      DEP: 'pendiente',
-      DES: 'pendiente',
-      DISER: 'pendiente',
-    },
-    observation: 'Fase 1 y Drive OK. Consolidando generación de RAR en MC SIGA hasta el 26/10.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-  {
-    id: 'ugel-pichanaqui',
-    number: 8,
-    name: 'PICHANAQUI',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '16/10/2026 17:10',
-    driveStatus: 'completado',
-    driveFiles: 1,
-    driveTotal: 1,
-    driveDate: '22/10/2026 09:10',
-    phase2Files: 0,
-    phase2Total: 3,
-    phase2Date: 'En plazo hasta 26/10',
-    directions: {
-      DEBA: 'pendiente',
-      DEBE: 'pendiente',
-      DEI: 'pendiente',
-      DEIB: 'pendiente',
-      DEP: 'pendiente',
-      DES: 'pendiente',
-      DISER: 'pendiente',
-    },
-    observation: 'Fase 1 y Drive OK; procesando cierre oficial en MC SIGA hasta el 26/10.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-  {
-    id: 'ugel-rio-ene-mantaro',
-    number: 9,
-    name: 'RÍO ENE MANTARO',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '17/10/2026 11:30',
-    driveStatus: 'en_proceso',
-    driveFiles: 0,
-    driveTotal: 1,
-    driveDate: 'En proceso',
-    phase2Files: 0,
-    phase2Total: 3,
-    phase2Date: 'En plazo hasta 26/10',
-    directions: {
-      DEI: 'pendiente',
-      DEIB: 'pendiente',
-      DEP: 'pendiente',
-      DES: 'pendiente',
-      DISER: 'pendiente',
-    },
-    observation: 'Fase 1 OK. Subida a Drive en proceso (22/10). Cierre oficial en plazo regular.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-  {
-    id: 'ugel-rio-tambo',
-    number: 10,
-    name: 'RÍO TAMBO',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '15/10/2026 11:20',
-    driveStatus: 'completado',
-    driveFiles: 1,
-    driveTotal: 1,
-    driveDate: '21/10/2026 15:40',
-    phase2Files: 3,
-    phase2Total: 3,
-    phase2Date: '15/10/2026 18:00',
-    directions: {
-      DEBA: 'pendiente',
-      DEI: 'pendiente',
-      DEIB: 'pendiente',
-      DEP: 'pendiente',
-      DES: 'pendiente',
-      DISER: 'pendiente',
-    },
-    observation: 'Culminación completa de las 3 fases.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-  {
-    id: 'ugel-satipo',
-    number: 11,
-    name: 'SATIPO',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '16/10/2026 12:40',
-    driveStatus: 'completado',
-    driveFiles: 1,
-    driveTotal: 1,
-    driveDate: '21/10/2026 19:00',
-    phase2Files: 0,
-    phase2Total: 3,
-    phase2Date: 'En plazo hasta 26/10',
-    directions: {
-      DEBA: 'pendiente',
-      DEBE: 'pendiente',
-      DEI: 'pendiente',
-      DEIB: 'pendiente',
-      DEP: 'pendiente',
-      DES: 'pendiente',
-      DISER: 'pendiente',
-    },
-    observation: 'Drive cargado oportunamente (21/10); elaboración de RAR en plazo oficial.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-  {
-    id: 'ugel-tarma',
-    number: 12,
-    name: 'TARMA',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '15/10/2026 14:10',
-    driveStatus: 'completado',
-    driveFiles: 1,
-    driveTotal: 1,
-    driveDate: '22/10/2026 10:30',
-    phase2Files: 0,
-    phase2Total: 3,
-    phase2Date: 'En plazo hasta 26/10',
-    directions: {
-      DEBA: 'pendiente',
-      DEBE: 'pendiente',
-      DEI: 'pendiente',
-      DEIB: 'pendiente',
-      DEP: 'pendiente',
-      DES: 'pendiente',
-      DISER: 'pendiente',
-    },
-    observation: 'Excel en Drive OK; procesando cierre oficial RAR en MC SIGA hasta 26/10.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-  {
-    id: 'ugel-yauli',
-    number: 13,
-    name: 'YAULI',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '15/10/2026 16:00',
-    driveStatus: 'en_proceso',
-    driveFiles: 0,
-    driveTotal: 1,
-    driveDate: 'En proceso',
-    phase2Files: 0,
-    phase2Total: 3,
-    phase2Date: 'En plazo hasta 26/10',
-    directions: {
-      DEBA: 'pendiente',
-      DEBE: 'pendiente',
-      DEI: 'pendiente',
-      DEP: 'pendiente',
-      DES: 'pendiente',
-      DISER: 'pendiente',
-    },
-    observation: 'Fase 1 OK. Subida a Drive en proceso; cierre oficial RAR en plazo.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-]
-
-export const STORAGE_KEY_PASCO_V6 = 'qaway_territory_reporter_v2_pasco_v6'
-
-export const INITIAL_PASCO_UGELS_V2: UgelMonitoringV2Row[] = [
-  {
-    id: 'pasco-dre-pasco',
-    number: 1,
-    name: 'DRE Pasco',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '15/10/2026 11:30',
-    driveStatus: 'completado',
-    driveFiles: 1,
-    driveTotal: 1,
-    driveDate: '22/10/2026 09:00',
-    phase2Files: 3,
-    phase2Total: 3,
-    phase2Date: '16/10/2026 14:00',
-    directions: {
-      DEBE: 'completado',
-      DEI: 'completado',
-      DEIB: 'completado',
-      DEP: 'completado',
-    },
-    observation: 'Validación regional consolidada DRE Pasco.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-  {
-    id: 'pasco-ugel-daniel-alcides-carrion',
-    number: 2,
-    name: 'Daniel A. Carrión',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '16/10/2026 09:40',
-    driveStatus: 'completado',
-    driveFiles: 1,
-    driveTotal: 1,
-    driveDate: '22/10/2026 12:30',
-    phase2Files: 0,
-    phase2Total: 3,
-    phase2Date: 'En plazo hasta 26/10',
-    directions: {
-      DEBA: 'completado',
-      DEBE: 'completado',
-      DEI: 'completado',
-      DEIB: 'completado',
-      DEP: 'completado',
-      DES: 'completado',
-      DISER: 'completado',
-    },
-    observation: 'Fase 1 y Drive 100% completados. Fase 2 en plazo regular.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-  {
-    id: 'pasco-ugel-oxapampa',
-    number: 3,
-    name: 'Oxapampa',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '15/10/2026 14:20',
-    driveStatus: 'completado',
-    driveFiles: 1,
-    driveTotal: 1,
-    driveDate: '22/10/2026 10:15',
-    phase2Files: 3,
-    phase2Total: 3,
-    phase2Date: '18/10/2026 14:20',
-    directions: {
-      DEBA: 'completado',
-      DEBE: 'completado',
-      DEI: 'completado',
-      DEIB: 'completado',
-      DEP: 'completado',
-      DES: 'completado',
-      DISER: 'completado',
-    },
-    observation: 'Fase 1, Drive y Fase 2 completadas conforme.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-  {
-    id: 'pasco-ugel-pasco',
-    number: 4,
-    name: 'Pasco',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '16/10/2026 15:00',
-    driveStatus: 'completado',
-    driveFiles: 1,
-    driveTotal: 1,
-    driveDate: '22/10/2026 11:00',
-    phase2Files: 0,
-    phase2Total: 3,
-    phase2Date: 'En plazo hasta 26/10',
-    directions: {
-      DEBA: 'completado',
-      DEBE: 'completado',
-      DEI: 'completado',
-      DEIB: 'completado',
-      DEP: 'completado',
-      DES: 'completado',
-      'DIGESE (SEHO)': 'completado',
-      DISER: 'completado',
-    },
-    observation: 'Fase 1 y Drive OK. Cierre RAR en plazo.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-  {
-    id: 'pasco-ugel-puerto-bermudez',
-    number: 5,
-    name: 'Puerto Bermúdez',
-    phase1Files: 3,
-    phase1Total: 3,
-    phase1Date: '17/10/2026 10:10',
-    driveStatus: 'completado',
-    driveFiles: 1,
-    driveTotal: 1,
-    driveDate: '22/10/2026 15:45',
-    phase2Files: 0,
-    phase2Total: 3,
-    phase2Date: 'En plazo hasta 26/10',
-    directions: {
-      DEBA: 'completado',
-      DEBE: 'completado',
-      DEI: 'completado',
-      DEIB: 'completado',
-      DEP: 'completado',
-      DES: 'completado',
-      DISER: 'completado',
-    },
-    observation: 'Avance en zona selva Oxapampa. Cierre RAR en coordinación.',
-    gestorName: 'Carlos Sandoval',
-    gestorPhone: '',
-  },
-]
-
-export function formatUgelDisplayName(name: string): string {
-  const upper = name.trim().toUpperCase()
-  if (upper === 'DRE PASCO') return 'DRE Pasco'
-  if (upper === 'DANIEL ALCIDES CARRIÓN' || upper === 'DANIEL A. CARRIÓN') return 'Daniel A. Carrión'
-  if (upper === 'PUERTO BERMÚDEZ' || upper === 'PUERTO BERMUDEZ') return 'Puerto Bermúdez'
-  if (upper === 'RÍO ENE MANTARO' || upper === 'RIO ENE MANTARO') return 'Río Ene'
-  if (upper === 'RÍO TAMBO' || upper === 'RIO TAMBO') return 'Río Tambo'
-  if (upper === 'OXAPAMPA') return 'Oxapampa'
-  if (upper === 'PASCO') return 'Pasco'
-  return name.charAt(0).toUpperCase() + name.slice(1).toLowerCase()
-}
-
-export function sanitizePascoUgels(list: UgelMonitoringV2Row[]): UgelMonitoringV2Row[] {
-  const expectedIds = INITIAL_PASCO_UGELS_V2.map((u) => u.id)
-  const isOrderDifferent = list.some((u, idx) => u.id !== expectedIds[idx])
-  const hasInvalid = list.some((u) => !expectedIds.includes(u.id) || u.id.includes('rio-ene') || u.id.includes('coar') || u.name.toUpperCase().includes('COAR'))
-  const hasMissing = expectedIds.some((id) => !list.some((u) => u.id === id))
-
-  if (hasInvalid || hasMissing || isOrderDifferent || list.length !== INITIAL_PASCO_UGELS_V2.length) {
-    const listMap = new Map(list.map((u) => [u.id, u]))
-    return INITIAL_PASCO_UGELS_V2.map((canon) => {
-      const existing = listMap.get(canon.id)
-      if (!existing) return canon
-      return {
-        ...canon,
-        name: canon.name,
-        phase1Files: existing.phase1Files,
-        phase1Date: existing.phase1Date,
-        driveStatus: existing.driveStatus,
-        driveFiles: existing.driveFiles,
-        driveDate: existing.driveDate,
-        phase2Files: existing.phase2Files,
-        phase2Date: existing.phase2Date,
-        directions: {
-          ...canon.directions,
-          ...existing.directions,
-        },
-        observation: existing.observation || canon.observation,
-      }
-    })
-  }
-  return list.map((item, idx) => ({
-    ...item,
-    name: INITIAL_PASCO_UGELS_V2[idx]?.name || item.name,
-  }))
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// DATASETS Y LLAVES DE PERSISTENCIA INDEPENDIENTES PARA HITO 1.7
-// ─────────────────────────────────────────────────────────────────────────────
-export const STORAGE_KEY_HITO_17_JUNIN = 'qaway_territory_reporter_v2_hito17_junin_v1'
-export const STORAGE_KEY_HITO_17_PASCO = 'qaway_territory_reporter_v2_hito17_pasco_v1'
-
-export const INITIAL_JUNIN_UGELS_V2_HITO_17: UgelMonitoringV2Row[] = INITIAL_JUNIN_UGELS_V2.map((u, idx) => ({
-  ...u,
-  phase1Files: idx % 3 === 0 ? 3 : 2,
-  phase1Total: 3,
-  phase1Date: idx % 3 === 0 ? '02/11/2026 11:30' : 'En proceso',
-  driveStatus: (idx % 3 === 0 ? 'completado' : idx % 3 === 1 ? 'en_proceso' : 'pendiente') as TerritoryStatus,
-  driveFiles: idx % 3 === 0 ? 1 : 0,
-  driveTotal: 1,
-  driveDate: idx % 3 === 0 ? '10/11/2026 09:00' : 'Sin evidencia',
-  phase2Files: idx === 0 ? 3 : 0,
-  phase2Total: 3,
-  phase2Date: idx === 0 ? '12/11/2026 16:00' : 'En plazo hasta 25/11',
-  observation: `Hito 1.7: Acondicionamiento de almacenes y contratos de transporte para UGEL ${u.name}.`,
-}))
-
-export const INITIAL_PASCO_UGELS_V2_HITO_17: UgelMonitoringV2Row[] = INITIAL_PASCO_UGELS_V2.map((u, idx) => ({
-  ...u,
-  phase1Files: idx % 2 === 0 ? 3 : 1,
-  phase1Total: 3,
-  phase1Date: idx % 2 === 0 ? '03/11/2026 10:00' : 'En proceso',
-  driveStatus: (idx % 2 === 0 ? 'completado' : 'pendiente') as TerritoryStatus,
-  driveFiles: idx % 2 === 0 ? 1 : 0,
-  driveTotal: 1,
-  driveDate: idx % 2 === 0 ? '11/11/2026 08:30' : 'Sin evidencia',
-  phase2Files: 0,
-  phase2Total: 3,
-  phase2Date: 'En plazo hasta 25/11',
-  observation: `Hito 1.7: Acondicionamiento de almacenes y contratos de transporte en ${u.name}.`,
-}))
-
-// ─────────────────────────────────────────────────────────────────────────────
-// DATASETS Y LLAVES DE PERSISTENCIA INDEPENDIENTES PARA HITO 5.1a
-// Oficio Múltiple Territorial / Solicitud Personal de Apoyo a COGECO (Periodo Vacacional)
-// Plazo de corte: 30 de octubre de 2026
-// Drive Oficial: https://drive.google.com/drive/folders/1PET25rsk8Aa-N_Wh7tPpyu5iK_kieCUF
-// ─────────────────────────────────────────────────────────────────────────────
-export const STORAGE_KEY_HITO_51A_JUNIN = 'qaway_territory_reporter_v2_hito51a_junin_v1'
-export const STORAGE_KEY_HITO_51A_PASCO = 'qaway_territory_reporter_v2_hito51a_pasco_v1'
-export const DRIVE_URL_HITO_51A = 'https://drive.google.com/drive/folders/1PET25rsk8Aa-N_Wh7tPpyu5iK_kieCUF'
-
-export const INITIAL_JUNIN_UGELS_V2_HITO_51A: UgelMonitoringV2Row[] = INITIAL_JUNIN_UGELS_V2.map((u, idx) => {
-  const hasOficio = idx % 2 === 0 || idx === 1 || idx === 5
-  const hasDifusion = idx % 3 === 0
-  const difusionMedia = idx % 4 === 0 ? 'Facebook / Redes Sociales' : idx % 4 === 1 ? 'Grupos de WhatsApp' : idx % 4 === 2 ? 'Portal Web Institucional' : 'Correo electrónico masivo'
-
-  return {
-    ...u,
-    phase1Files: hasOficio ? 1 : 0,
-    phase1Total: 1,
-    phase1Date: hasOficio ? '29/10/2026 14:20' : 'Pendiente de emisión',
-    driveStatus: (hasDifusion ? 'completado' : 'pendiente') as TerritoryStatus,
-    driveFiles: hasDifusion ? 1 : 0,
-    driveTotal: 1,
-    driveDate: hasDifusion ? '30/10/2026 09:15' : 'Sin evidencia de difusión',
-    phase2Files: 0,
-    phase2Total: 0,
-    phase2Date: 'No aplica en 5.1a',
-    observation: hasOficio && hasDifusion
-      ? `Oficio cursado y sustento en Drive (${difusionMedia}).`
-      : hasOficio
-        ? `Oficio cargado al Drive; pendiente captura de socialización (${difusionMedia}).`
-        : 'Pendiente de emisión y carga de Oficio Múltiple.',
-  }
-})
-
-export const INITIAL_PASCO_UGELS_V2_HITO_51A: UgelMonitoringV2Row[] = INITIAL_PASCO_UGELS_V2
-  .filter((u) => !u.id.includes('dre') && !u.name.toUpperCase().includes('DRE'))
-  .map((u, idx) => {
-    // 4 UGEL de Pasco: Daniel A. Carrión (idx 0), Oxapampa (idx 1), Pasco (idx 2), Puerto Bermúdez (idx 3)
-    const hasOficio = idx === 0 || idx === 1 || idx === 3
-    const hasDifusion = false
-    return {
-      ...u,
-      number: idx + 1,
-      phase1Files: hasOficio ? 1 : 0,
-      phase1Total: 1,
-      phase1Date: hasOficio ? '29/10/2026 11:00' : 'Pendiente de emisión',
-      driveStatus: (hasDifusion ? 'completado' : 'pendiente') as TerritoryStatus,
-      driveFiles: hasDifusion ? 1 : 0,
-      driveTotal: 1,
-      driveDate: hasDifusion ? '30/10/2026 10:30' : 'Sin evidencia de difusión',
-      phase2Files: 0,
-      phase2Total: 0,
-      phase2Date: 'No aplica en 5.1a',
-      observation: hasOficio
-        ? 'Oficio remitido; pendiente captura de difusión.'
-        : 'Pendiente de emisión y carga de Oficio Múltiple.',
-    }
-  })
-
 function computePhaseStatus(files: number, total: number): TerritoryStatus {
   if (files >= total) return 'completado'
   if (files > 0) return 'en_proceso'
@@ -823,24 +192,30 @@ export function computeUgelDirectionStatus(row: UgelMonitoringV2Row): {
   return { pct, status, okCount, totalDirs }
 }
 
-function computeUgelGeneralStatusV2(row: UgelMonitoringV2Row, is51a?: boolean, is171?: boolean): TerritoryStatus {
-  if (is51a) {
-    const hasOficio = row.phase1Files >= 1
-    const hasDifusion = row.driveStatus === 'completado'
-    if (hasOficio && hasDifusion) return 'completado'
-    if (hasOficio || hasDifusion) return 'en_proceso'
+function computeUgelGeneralStatusV2(
+  row: UgelMonitoringV2Row,
+  is51a?: boolean,
+  is171?: boolean,
+  is51b?: boolean
+): TerritoryStatus {
+  if (is51b) {
+    if (row.phase1Files >= (row.phase1Total || 1) && row.phase1Files > 0) return 'completado'
+    if (row.phase1Files > 0) return 'en_proceso'
+    return 'pendiente'
+  }
+
+  if (is51a || is171) {
+    const p1Done = row.phase1Files >= (row.phase1Total || 1) && row.phase1Files > 0
+    const p1Started = row.phase1Files > 0
+    const drDone = row.driveStatus === 'completado'
+    const drStarted = row.driveStatus === 'completado' || row.driveStatus === 'en_proceso'
+    if (p1Done && drDone) return 'completado'
+    if (p1Started || drStarted) return 'en_proceso'
     return 'pendiente'
   }
 
   const isP1Done = row.phase1Files >= row.phase1Total
   const isP2Done = row.phase2Files >= row.phase2Total
-  if (is171) {
-    const dr = row.driveStatus
-    if (isP1Done && dr === 'completado' && isP2Done) return 'completado'
-    if (isP1Done || dr === 'completado' || dr === 'en_proceso' || isP2Done) return 'en_proceso'
-    return 'pendiente'
-  }
-
   const dirStatus = computeUgelDirectionStatus(row).status
 
   // 1. Completado: Completa las 3 etapas al 100% (Fase 1 + Drive regional + Fase 2)
@@ -874,6 +249,7 @@ export function TerritoryReporterV2Tab({
   onBack,
   notify,
   onRegisterPrintAction,
+  onRegisterSaveState,
 }: {
   initialHito?: string
   reportTitle?: string
@@ -883,6 +259,7 @@ export function TerritoryReporterV2Tab({
   onBack?: () => void
   notify?: (m: string) => void
   onRegisterPrintAction?: (fn: (() => void) | null) => void
+  onRegisterSaveState?: (state: { pendingCount: number; isSaving: boolean; onSave: () => Promise<void> } | null) => void
 }) {
   useEffect(() => {
     if (!onRegisterPrintAction) return
@@ -923,8 +300,8 @@ export function TerritoryReporterV2Tab({
     ? {
         e1Title: 'Consolidado de respuestas',
         e1Sub: 'Subir Excel consolidado a Drive',
-        e2Title: 'Excel de consolidación',
-        e2Sub: 'Completar Excel en Drive',
+        e2Title: '',
+        e2Sub: '',
         e3Title: '',
         e3Sub: '',
       }
@@ -977,126 +354,85 @@ export function TerritoryReporterV2Tab({
   const isPasco = selectedRegion.includes('Pasco')
   const activeRegionName = isPasco ? 'Pasco' : 'Junín'
   const activeMilestoneCode = `H${initialHito || selectedHito}`
+  const lastUpdatedStorageKey = `qaway_territory_last_updated_${activeMilestoneCode}_${activeRegionName}`
 
-  // DATASET HITO 1.6 - JUNIN
-  const [juninUgels16, setJuninUgels16] = useState<UgelMonitoringV2Row[]>(() => {
+  const [pendingChanges, setPendingChanges] = useState<Record<string, UgelMonitoringV2Row>>({})
+  const [isSavingChanges, setIsSavingChanges] = useState(false)
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY_V2)
-      if (saved) {
-        const parsed = JSON.parse(saved) as UgelMonitoringV2Row[]
-        const hasInvalid = parsed.some((u) => u.name === 'CHUPINGO' || u.name === 'VITOC')
-        if (!hasInvalid && parsed.length === 13) {
-          return parsed
-        }
-      }
+      return localStorage.getItem(`qaway_territory_last_updated_H${initialHito || '1.6'}_${selectedRegion.includes('Pasco') ? 'Pasco' : 'Junín'}`)
     } catch {
-      // ignore
+      return null
     }
-    return INITIAL_JUNIN_UGELS_V2
   })
 
-  // DATASET HITO 1.6 - PASCO
-  const [pascoUgels16, setPascoUgels16] = useState<UgelMonitoringV2Row[]>(() => {
-    try {
-      localStorage.removeItem('qaway_territory_reporter_v2_pasco_v1')
-      localStorage.removeItem('qaway_territory_reporter_v2_pasco_v2')
-      localStorage.removeItem('qaway_territory_reporter_v2_pasco_v3')
-      localStorage.removeItem('qaway_territory_reporter_v2_pasco_v4')
-      localStorage.removeItem('qaway_territory_reporter_v2_pasco_v5')
-      const saved = localStorage.getItem(STORAGE_KEY_PASCO_V6)
-      if (saved) {
-        const parsed = JSON.parse(saved) as UgelMonitoringV2Row[]
-        return sanitizePascoUgels(parsed)
-      }
-    } catch {
-      // ignore
-    }
-    return INITIAL_PASCO_UGELS_V2
-  })
-
-  // DATASET HITO 1.7 - JUNIN (100% INDEPENDIENTE)
-  const [juninUgels17, setJuninUgels17] = useState<UgelMonitoringV2Row[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_HITO_17_JUNIN)
-      if (saved) {
-        const parsed = JSON.parse(saved) as UgelMonitoringV2Row[]
-        if (parsed.length === 13) return parsed
-      }
-    } catch {
-      // ignore
-    }
-    return INITIAL_JUNIN_UGELS_V2_HITO_17
-  })
-
-  // DATASET HITO 1.7 - PASCO (100% INDEPENDIENTE)
-  const [pascoUgels17, setPascoUgels17] = useState<UgelMonitoringV2Row[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_HITO_17_PASCO)
-      if (saved) {
-        const parsed = JSON.parse(saved) as UgelMonitoringV2Row[]
-        if (parsed.length === INITIAL_PASCO_UGELS_V2_HITO_17.length) return sanitizePascoUgels(parsed)
-      }
-    } catch {
-      // ignore
-    }
-    return INITIAL_PASCO_UGELS_V2_HITO_17
-  })
-
-  // DATASET HITO 5.1a - JUNIN (100% INDEPENDIENTE - OM 00032-2026 / 30 OCT)
-  const [juninUgels51a, setJuninUgels51a] = useState<UgelMonitoringV2Row[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_HITO_51A_JUNIN)
-      if (saved) {
-        const parsed = JSON.parse(saved) as UgelMonitoringV2Row[]
-        if (parsed.length === 13) return parsed
-      }
-    } catch {
-      // ignore
-    }
-    return INITIAL_JUNIN_UGELS_V2_HITO_51A
-  })
-
-  // DATASET HITO 5.1a - PASCO (100% INDEPENDIENTE - 4 UGEL EXCLUYENDO DRE PASCO)
-  const [pascoUgels51a, setPascoUgels51a] = useState<UgelMonitoringV2Row[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_HITO_51A_PASCO)
-      if (saved) {
-        const parsed = JSON.parse(saved) as UgelMonitoringV2Row[]
-        const nonDre = parsed
-          .filter((u) => !u.id.includes('dre') && !u.name.toUpperCase().includes('DRE'))
-          .map((u, idx) => ({ ...u, number: idx + 1 }))
-        if (nonDre.length === 4) return nonDre
-      }
-    } catch {
-      // ignore
-    }
-    return INITIAL_PASCO_UGELS_V2_HITO_51A
-  })
-
-  // Purga reactiva inmediata para Pasco Hito 1.6
   useEffect(() => {
-    const expectedIds = INITIAL_PASCO_UGELS_V2.map((u) => u.id)
-    const isCorrupt =
-      pascoUgels16.some((u) => u.id.includes('rio-ene') || u.id.includes('coar') || u.name.toUpperCase().includes('COAR')) ||
-      pascoUgels16.length !== INITIAL_PASCO_UGELS_V2.length ||
-      pascoUgels16.some((u, idx) => u.id !== expectedIds[idx]) ||
-      pascoUgels16.some((u, idx) => u.name !== INITIAL_PASCO_UGELS_V2[idx]?.name)
+    try {
+      setLastUpdatedAt(localStorage.getItem(lastUpdatedStorageKey))
+    } catch {
+      setLastUpdatedAt(null)
+    }
+    setPendingChanges({})
+  }, [lastUpdatedStorageKey])
 
-    if (isCorrupt) {
-      const cleaned = sanitizePascoUgels(pascoUgels16)
-      setPascoUgels16(cleaned)
+  const formattedLastUpdated = useMemo(() => {
+    if (!lastUpdatedAt) return 'Sin modificaciones registradas'
+    const d = new Date(lastUpdatedAt)
+    if (Number.isNaN(d.getTime())) return 'Sin modificaciones registradas'
+    return d.toLocaleString('es-PE', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }, [lastUpdatedAt])
+
+  const queuePendingChange = useCallback((updated: UgelMonitoringV2Row) => {
+    setPendingChanges((prev) => ({ ...prev, [updated.id]: updated }))
+  }, [])
+
+  const handleSaveAllPending = useCallback(async () => {
+    const rows = Object.values(pendingChanges)
+    if (rows.length === 0 || isSavingChanges) return
+    setIsSavingChanges(true)
+    try {
+      await Promise.all(
+        rows.map((row) => territoryMonitoringService.upsertUgel(row, activeMilestoneCode, activeRegionName)),
+      )
+      const nowIso = new Date().toISOString()
+      setLastUpdatedAt(nowIso)
       try {
-        localStorage.setItem(STORAGE_KEY_PASCO_V6, JSON.stringify(cleaned))
+        localStorage.setItem(lastUpdatedStorageKey, nowIso)
       } catch {
         // ignore
       }
+      setPendingChanges({})
+      notify?.(`Se guardaron ${rows.length} cambio(s) en ${activeRegionName} (${activeMilestoneCode})`)
+    } catch (err) {
+      console.error('[TerritoryV2] Error guardando cambios:', err)
+      notify?.('No se pudieron guardar algunos cambios. Siguen pendientes localmente.')
+    } finally {
+      setIsSavingChanges(false)
     }
-  }, [pascoUgels16])
+  }, [pendingChanges, isSavingChanges, activeMilestoneCode, activeRegionName, lastUpdatedStorageKey, notify])
 
-  // Datos reactivos según Hito y Región (en 1.7 y 5.1 Pasco excluye DRE Pasco: solo 4 UGEL)
-  const rawUgels = isPasco
-    ? (is51a ? pascoUgels51a : is17 ? pascoUgels17 : pascoUgels16)
-    : (is51a ? juninUgels51a : is17 ? juninUgels17 : juninUgels16)
+  useEffect(() => {
+    if (!onRegisterSaveState) return
+    onRegisterSaveState({
+      pendingCount: Object.keys(pendingChanges).length,
+      isSaving: isSavingChanges,
+      onSave: handleSaveAllPending,
+    })
+  }, [onRegisterSaveState, pendingChanges, isSavingChanges, handleSaveAllPending])
+
+  useEffect(() => {
+    return () => {
+      onRegisterSaveState?.(null)
+    }
+  }, [onRegisterSaveState])
+
+  const [rawUgels, setUgels] = useState<UgelMonitoringV2Row[]>([])
 
   const excludeDrePasco = isPasco && (is51a || is17)
   const ugels = useMemo(
@@ -1111,102 +447,34 @@ export function TerritoryReporterV2Tab({
 
   const activeDirectionCodes = isPasco ? PASCO_DIRECTION_CODES : JUNIN_DIRECTION_CODES
 
-  const setUgels = (updater: React.SetStateAction<UgelMonitoringV2Row[]>) => {
-    if (is51a) {
-      if (isPasco) {
-        setPascoUgels51a(updater)
-      } else {
-        setJuninUgels51a(updater)
-      }
-    } else if (is17) {
-      if (isPasco) {
-        setPascoUgels17(updater)
-      } else {
-        setJuninUgels17(updater)
-      }
-    } else {
-      if (isPasco) {
-        setPascoUgels16(updater)
-      } else {
-        setJuninUgels16(updater)
-      }
-    }
-  }
-
   // Sincronización inicial y reactiva desde Supabase para cualquier Hito/Numeral y Región
   useEffect(() => {
     let isMounted = true
+    setUgels([])
     territoryMonitoringService
       .fetchUgelsByMilestoneAndRegion(activeMilestoneCode, activeRegionName)
       .then((remoteUgels) => {
-        if (isMounted && remoteUgels.length > 0) {
-          setUgels((prev) => {
-            const byId = new Map<string, UgelMonitoringV2Row>()
-            for (const r of remoteUgels) {
-              const baseId = r.id.replace(/_h[a-z0-9]+$/i, '')
-              byId.set(r.id, { ...r, id: baseId })
-              byId.set(baseId, { ...r, id: baseId })
-            }
-            return prev.map((canon) => byId.get(canon.id) || canon)
-          })
+        if (!isMounted) return
+        if (remoteUgels.length > 0) {
+          setUgels(
+            remoteUgels.map((r, idx) => ({
+              ...r,
+              id: r.id.replace(/_h[a-z0-9]+$/i, ''),
+              number: r.number || idx + 1,
+            })),
+          )
+        } else {
+          setUgels([])
         }
       })
       .catch((err) => {
-        console.warn('[TerritoryV2] Usando fallback local por:', err)
+        console.warn('[TerritoryV2] Error cargando datos de Supabase:', err)
+        if (isMounted) setUgels([])
       })
     return () => {
       isMounted = false
     }
   }, [activeMilestoneCode, activeRegionName])
-
-  // Persistencia reactiva local para cada dataset por separado
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(juninUgels16))
-    } catch {
-      // ignore
-    }
-  }, [juninUgels16])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_PASCO_V6, JSON.stringify(pascoUgels16))
-    } catch {
-      // ignore
-    }
-  }, [pascoUgels16])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_HITO_17_JUNIN, JSON.stringify(juninUgels17))
-    } catch {
-      // ignore
-    }
-  }, [juninUgels17])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_HITO_17_PASCO, JSON.stringify(pascoUgels17))
-    } catch {
-      // ignore
-    }
-  }, [pascoUgels17])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_HITO_51A_JUNIN, JSON.stringify(juninUgels51a))
-    } catch {
-      // ignore
-    }
-  }, [juninUgels51a])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY_HITO_51A_PASCO, JSON.stringify(pascoUgels51a))
-    } catch {
-      // ignore
-    }
-  }, [pascoUgels51a])
 
   const [searchQuery, setSearchQuery] = useState('')
   const [filterDirection, setFilterDirection] = useState<'Todas' | DirectionCode>('Todas')
@@ -1306,18 +574,24 @@ export function TerritoryReporterV2Tab({
     let p2Pending = 0
 
     for (const u of ugels) {
-      const gen = computeUgelGeneralStatusV2(u, is51a, is171)
+      const gen = computeUgelGeneralStatusV2(u, is51a, is171, is51b)
       if (gen === 'completado') completed++
       else if (gen === 'en_proceso') inProgress++
       else pending++
 
-      if (is51a) {
-        const hasOficio = u.phase1Files >= 1
-        if (hasOficio) p1Completed++
+      if (is51b) {
+        const isP1Done = u.phase1Files >= (u.phase1Total || 1) && u.phase1Files > 0
+        if (isP1Done) p1Completed++
+        else if (u.phase1Files > 0) p1InProgress++
+        else p1Pending++
+      } else if (is51a || is171) {
+        const isP1Done = u.phase1Files >= (u.phase1Total || 1) && u.phase1Files > 0
+        if (isP1Done) p1Completed++
+        else if (u.phase1Files > 0) p1InProgress++
         else p1Pending++
 
-        const hasDifusion = u.driveStatus === 'completado'
-        if (hasDifusion) driveCompleted++
+        if (u.driveStatus === 'completado') driveCompleted++
+        else if (u.driveStatus === 'en_proceso') driveInProgress++
         else drivePending++
       } else {
         const isP1Done = u.phase1Files >= u.phase1Total
@@ -1385,7 +659,7 @@ export function TerritoryReporterV2Tab({
       p2Pending,
       directionStats,
     }
-  }, [ugels, is51a, activeDirectionCodes])
+  }, [ugels, is51a, is51b, is171, activeDirectionCodes])
 
   const filteredUgels = useMemo(() => {
     return ugels.filter((u) => {
@@ -1403,7 +677,7 @@ export function TerritoryReporterV2Tab({
       }
 
       if (filterStatus !== 'Todos') {
-        const gen = computeUgelGeneralStatusV2(u, is51a)
+        const gen = computeUgelGeneralStatusV2(u, is51a, is171, is51b)
         const statusMap = {
           Completado: 'completado',
           'En proceso': 'en_proceso',
@@ -1455,8 +729,7 @@ export function TerritoryReporterV2Tab({
                 : 'Sin evidencia',
           }
         }
-        // Persistir en Supabase para el numeral y región activos
-        territoryMonitoringService.upsertUgel(updated, activeMilestoneCode, activeRegionName).catch(console.error)
+        queuePendingChange(updated)
         return updated
       }),
     )
@@ -1483,8 +756,7 @@ export function TerritoryReporterV2Tab({
               ? (is51a ? 'Difusión acreditada en Drive' : 'Evidencia cargada')
               : (is51a ? 'Sin evidencia de difusión' : nextStatus === 'en_proceso' ? 'En proceso' : 'Sin evidencia'),
         }
-        // Persistir en Supabase para el numeral y región activos
-        territoryMonitoringService.upsertUgel(updated, activeMilestoneCode, activeRegionName).catch(console.error)
+        queuePendingChange(updated)
         return updated
       }),
     )
@@ -1514,8 +786,7 @@ export function TerritoryReporterV2Tab({
           driveStatus: nextDriveStatus,
           driveFiles: nextDriveStatus === 'completado' ? 1 : 0,
         }
-        // Persistir en Supabase para el numeral y región activos
-        territoryMonitoringService.upsertUgel(updated, activeMilestoneCode, activeRegionName).catch(console.error)
+        queuePendingChange(updated)
         return updated
       }),
     )
@@ -1535,8 +806,7 @@ export function TerritoryReporterV2Tab({
           driveStatus: st,
           driveFiles: st === 'completado' ? 1 : 0,
         }
-        // Persistir en Supabase para el numeral y región activos
-        territoryMonitoringService.upsertUgel(updated, activeMilestoneCode, activeRegionName).catch(console.error)
+        queuePendingChange(updated)
         return updated
       }),
     )
@@ -1546,117 +816,34 @@ export function TerritoryReporterV2Tab({
   return (
     <div className="space-y-6 pb-36 print:space-y-3 print:pb-0 font-sans text-slate-800 antialiased" style={{ fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}>
       {/* ════════════════════════════════════════════════════════════════════════
-          1. BARRA COMPACTA DE CONTEXTO (SELECTOR DE HITO + ÚLTIMA ACTUALIZACIÓN)
+          1. ENCABEZADO CENTRADO DEL REPORTE (SOLO TEXTO, SIN CÁPSULAS)
           ════════════════════════════════════════════════════════════════════════ */}
-      <section className="rounded-2xl border border-slate-200/90 bg-white px-4 py-3 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5 min-w-0 flex-1">
-            <span className="inline-flex items-center rounded-md bg-slate-900 px-2.5 py-1 text-[11px] font-black text-white shrink-0">
-              {reportTitle ? `HITO ${initialHito}` : (is51a ? 'HITO 5.1a' : is17 ? 'HITO 1.7' : 'HITO 1.6')}
-            </span>
-
-            {hitoOptions.length > 0 && onChangeHito ? (
-              <div ref={hitoDropdownRef} className="filter-dropdown-wrap" style={{ maxWidth: 560, minWidth: 260 }}>
-                <button
-                  type="button"
-                  className={`filter-card-btn ${hitoMenuOpen ? 'active' : ''}`}
-                  onClick={() => setHitoMenuOpen((v) => !v)}
-                  style={{ width: '100%' }}
-                  title="Cambiar de hito o subproceso"
-                >
-                  <div className="filter-card-copy">
-                    <small>Hito / Numeral</small>
-                    <span>{initialHito} · {reportTitle || hitoOptions.find((o) => o.id === initialHito)?.name || ''}</span>
-                  </div>
-                  <ChevronDown size={14} className="filter-chevron" />
-                </button>
-                {hitoMenuOpen && (
-                  <div
-                    className="filter-card-popover"
-                    style={{ minWidth: 440, maxWidth: 560, zIndex: 60 }}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="filter-popover-title">
-                      <span>Seleccionar Hito / Subproceso</span>
-                    </div>
-                    <div className="filter-popover-list" style={{ maxHeight: 340, overflowY: 'auto' }}>
-                      {hitoOptions.map((opt) => {
-                        const isSelected = opt.id === initialHito
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            className={`filter-item-btn ${isSelected ? 'selected' : ''}`}
-                            onClick={() => {
-                              onChangeHito(opt.id, opt.name)
-                              setHitoMenuOpen(false)
-                            }}
-                            style={{ paddingLeft: opt.isChild ? 26 : 10 }}
-                          >
-                            <span className="filter-item-main">
-                              <span className={`filter-radio ${isSelected ? 'checked' : ''}`}>
-                                {isSelected && <span className="filter-radio-dot" />}
-                              </span>
-                              <span className="filter-item-text">
-                                <strong style={{ fontWeight: opt.isChild ? 600 : 700 }}>
-                                  {opt.id} · {opt.name}
-                                </strong>
-                              </span>
-                            </span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <span className="font-bold text-[12.5px] text-slate-800 truncate">
-                {reportTitle || (is51a
-                  ? 'Envío de oficio de UGEL solicitando listado de personal de apoyo a COGECO en II.EE. (Periodo Vacacional)'
-                  : is17
-                    ? 'Acondicionamiento de Almacenes y Contratos de Transporte'
-                    : 'Elaboración del Cuadro de Distribución Local en el MC SIGA')}
-              </span>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 text-[11.5px] text-slate-500 font-medium shrink-0">
-            <span>
-              {is51a ? 'Corte:' : 'Drive preliminar:'}{' '}
-              <strong className="text-slate-800">{is51a ? '30/10/2026' : is17 ? '15/11/2026' : '22/10/2026'}</strong>
-            </span>
-            <span className="text-slate-300">·</span>
-            <span>
-              Última actualización:{' '}
-              <strong className="text-slate-800">{is51a ? '30 oct. 2026' : is17 ? '15 nov. 2026' : '22 oct. 2026'}</strong>
-            </span>
-            {is51a && (
-              <>
-                <span className="text-slate-300">·</span>
-                <a
-                  href={DRIVE_URL_HITO_51A}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-bold text-blue-700 hover:underline"
-                >
-                  Carpeta Drive <ExternalLink size={12} />
-                </a>
-              </>
-            )}
-            {!onRegisterPrintAction && (
-              <button
-                type="button"
-                onClick={() => setReportModalOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] px-3 py-1.5 text-[12px] font-bold text-white shadow-xs transition-colors cursor-pointer"
+      <header className="py-2 text-center space-y-1.5">
+        <h2 className="text-[20px] font-bold text-slate-900 tracking-tight m-0">
+          Reporte de {reportTitle || hitoOptions.find((o) => o.id === initialHito)?.name || (is51a
+            ? 'Solicitud de listado de personal de apoyo a COGECO en II.EE.'
+            : is17
+              ? 'Acondicionamiento de Almacenes y Contratos de Transporte'
+              : 'Elaboración del Cuadro de Distribución Local en el MC SIGA')}
+        </h2>
+        <p className="text-[13px] text-slate-500 max-w-3xl mx-auto leading-relaxed m-0">
+          Región {activeRegionName} · Numeral {initialHito} · Última actualización:{' '}
+          <strong className="text-slate-700 font-semibold">{formattedLastUpdated}</strong>
+          {is51a && (
+            <>
+              {' '}·{' '}
+              <a
+                href={DRIVE_URL_HITO_51A}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-blue-700 hover:underline inline-flex items-center gap-1"
               >
-                <Printer size={14} />
-                <span>Emitir Reporte (PDF / PNG)</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </section>
+                Carpeta Drive <ExternalLink size={12} />
+              </a>
+            </>
+          )}
+        </p>
+      </header>
 
       {/* ════════════════════════════════════════════════════════════════════════
           1.1. TARJETA INDEPENDIENTE CON CONTENEDOR BLANCO ELEGANTE
@@ -1684,7 +871,7 @@ export function TerritoryReporterV2Tab({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
-              {is51a ? (
+              {is51a || is171 ? (
                 <>
                   {/* FILA 1 HITO 5.1a: OFICIO MÚLTIPLE DIRIGIDO A II.EE. */}
                   <tr className="hover:bg-slate-50/70 transition-colors">
@@ -1727,41 +914,43 @@ export function TerritoryReporterV2Tab({
                     })}
                   </tr>
 
-                  {/* FILA 2 HITO 5.1a: SUSTENTO DE MEDIOS DE DIFUSIÓN */}
-                  <tr className="hover:bg-slate-50/70 transition-colors">
-                    <td className={`bg-[#f8fafc] px-3.5 py-4 text-left border-r border-slate-100 ${ugels.length <= 6 ? 'w-80 min-w-[280px] max-w-[320px]' : 'w-56 min-w-[210px] max-w-[230px]'}`}>
-                      <div className="flex items-center gap-3">
-                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[12px]">
-                          2
-                        </span>
-                        <div className="min-w-0">
-                          <span className="block text-[14px] font-bold text-slate-900 leading-snug whitespace-nowrap">{stageMeta.e2Title}</span>
-                          <span className="block text-[11.5px] font-normal text-slate-500 leading-snug whitespace-nowrap mt-0.5">
-                            {stageMeta.e2Sub}
+                  {/* FILA 2 HITO 5.1a / 1.7.1: SUSTENTO DE MEDIOS DE DIFUSIÓN (oculta en 5.1.2 que mide 1 punto) */}
+                  {!is51b && (
+                    <tr className="hover:bg-slate-50/70 transition-colors">
+                      <td className={`bg-[#f8fafc] px-3.5 py-4 text-left border-r border-slate-100 ${ugels.length <= 6 ? 'w-80 min-w-[280px] max-w-[320px]' : 'w-56 min-w-[210px] max-w-[230px]'}`}>
+                        <div className="flex items-center gap-3">
+                          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-bold text-[12px]">
+                            2
                           </span>
-                        </div>
-                      </div>
-                    </td>
-                    {ugels.map((u) => {
-                      const st2 = u.driveStatus
-                      return (
-                        <td key={`dif-${u.id}`} className={`py-3.5 px-1 text-center border-l border-slate-100 ${ugels.length <= 6 ? 'w-52 min-w-[170px]' : 'w-[92px] min-w-[92px] max-w-[92px]'}`}>
-                          <button
-                            type="button"
-                            onClick={() => handleCycleDriveStatus(u.id)}
-                            className="mx-auto flex items-center justify-center p-1 rounded-2xl hover:bg-slate-100/90 transition-all cursor-pointer group"
-                            title={`${stageMeta.e2Title}: ${u.name} · ${st2 === 'completado' ? 'Completado' : st2 === 'en_proceso' ? 'En proceso' : 'Pendiente'} (Clic para cambiar)`}
-                          >
-                            <span className={`grid h-9 w-9 place-items-center rounded-full transition-transform group-hover:scale-105 shadow-xs ${
-                              st2 === 'completado' ? 'bg-emerald-600 text-white' : st2 === 'en_proceso' ? 'bg-amber-500 text-white' : 'bg-rose-500 text-white'
-                            }`}>
-                              {st2 === 'completado' ? <Check size={18} strokeWidth={2.6} /> : st2 === 'en_proceso' ? <Clock size={17} strokeWidth={2.4} /> : <X size={18} strokeWidth={2.6} />}
+                          <div className="min-w-0">
+                            <span className="block text-[14px] font-bold text-slate-900 leading-snug whitespace-nowrap">{stageMeta.e2Title}</span>
+                            <span className="block text-[11.5px] font-normal text-slate-500 leading-snug whitespace-nowrap mt-0.5">
+                              {stageMeta.e2Sub}
                             </span>
-                          </button>
-                        </td>
-                      )
-                    })}
-                  </tr>
+                          </div>
+                        </div>
+                      </td>
+                      {ugels.map((u) => {
+                        const st2 = u.driveStatus
+                        return (
+                          <td key={`dif-${u.id}`} className={`py-3.5 px-1 text-center border-l border-slate-100 ${ugels.length <= 6 ? 'w-52 min-w-[170px]' : 'w-[92px] min-w-[92px] max-w-[92px]'}`}>
+                            <button
+                              type="button"
+                              onClick={() => handleCycleDriveStatus(u.id)}
+                              className="mx-auto flex items-center justify-center p-1 rounded-2xl hover:bg-slate-100/90 transition-all cursor-pointer group"
+                              title={`${stageMeta.e2Title}: ${u.name} · ${st2 === 'completado' ? 'Completado' : st2 === 'en_proceso' ? 'En proceso' : 'Pendiente'} (Clic para cambiar)`}
+                            >
+                              <span className={`grid h-9 w-9 place-items-center rounded-full transition-transform group-hover:scale-105 shadow-xs ${
+                                st2 === 'completado' ? 'bg-emerald-600 text-white' : st2 === 'en_proceso' ? 'bg-amber-500 text-white' : 'bg-rose-500 text-white'
+                              }`}>
+                                {st2 === 'completado' ? <Check size={18} strokeWidth={2.6} /> : st2 === 'en_proceso' ? <Clock size={17} strokeWidth={2.4} /> : <X size={18} strokeWidth={2.6} />}
+                              </span>
+                            </button>
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  )}
                 </>
               ) : (
                 <>
@@ -1930,7 +1119,13 @@ export function TerritoryReporterV2Tab({
           </div>
           <div>
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
-              {is51a ? 'UGEL QUE COMPLETAN LAS 2 ETAPAS' : is171 ? `${isPasco ? 'UNIDADES' : 'UGEL'} QUE COMPLETAN LOS 3 CRITERIOS` : 'UGEL QUE COMPLETAN LAS 3 ETAPAS'}
+              {is51b
+                ? `${isPasco ? 'UNIDADES' : 'UGEL'} QUE COMPLETAN EL CRITERIO`
+                : is51a
+                  ? 'UGEL QUE COMPLETAN LAS 2 ETAPAS'
+                  : is171
+                    ? `${isPasco ? 'UNIDADES' : 'UGEL'} QUE COMPLETAN LOS 2 CRITERIOS`
+                    : 'UGEL QUE COMPLETAN LAS 3 ETAPAS'}
             </span>
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-extrabold text-slate-900 tabular-nums">{ugelStats.completed}</span>
@@ -1948,7 +1143,7 @@ export function TerritoryReporterV2Tab({
           </div>
           <div>
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">
-              {is51a ? 'UGEL EN PROCESO (1 DE 2)' : 'UGEL EN PROCESO'}
+              {is51b ? 'UGEL EN PROCESO' : is51a || is171 ? 'UGEL EN PROCESO (1 DE 2)' : 'UGEL EN PROCESO'}
             </span>
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-extrabold text-slate-900 tabular-nums">{ugelStats.inProgress}</span>
@@ -1966,7 +1161,7 @@ export function TerritoryReporterV2Tab({
           </div>
           <div>
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-rose-800">
-              {is51a ? 'UGEL PENDIENTES (0 DE 2)' : 'UGEL PENDIENTES'}
+              {is51b ? 'UGEL PENDIENTES' : is51a || is171 ? 'UGEL PENDIENTES (0 DE 2)' : 'UGEL PENDIENTES'}
             </span>
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-extrabold text-slate-900 tabular-nums">{ugelStats.pending}</span>
@@ -1983,27 +1178,39 @@ export function TerritoryReporterV2Tab({
           <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
             <div>
               <h3 className="rep-card-title">
-                {is51a
-                  ? `Avance de 2 Criterios por ${isPasco ? 'Unidad' : 'UGEL'}`
-                  : is171
-                    ? `Avance de 3 Criterios por ${isPasco ? 'Unidad' : 'UGEL'}`
+                {is51b
+                  ? `Avance de 1 Criterio por ${isPasco ? 'Unidad' : 'UGEL'}`
+                  : is51a || is171
+                    ? `Avance de 2 Criterios por ${isPasco ? 'Unidad' : 'UGEL'}`
                     : `Avance de 3 Fases por ${isPasco ? 'Unidad' : 'UGEL'}`}
               </h3>
               <p className="rep-card-subtitle">
-                {is51a
-                  ? `Distribución de las ${ugelStats.total} ${isPasco ? 'unidades' : 'UGEL'} en Oficio y Sustento Drive`
-                  : is171
-                    ? `Distribución de las ${ugelStats.total} ${isPasco ? 'unidades' : 'UGEL'} en Oficio, Difusión y Capacitación`
-                    : `Distribución de las ${ugelStats.total} ${isPasco ? 'unidades' : 'UGEL'} en Fase 1, Drive y Fase 2`}
+                {is51b
+                  ? `Distribución de las ${ugelStats.total} ${isPasco ? 'unidades' : 'UGEL'} en ${stageMeta.e1Title}`
+                  : is51a
+                    ? `Distribución de las ${ugelStats.total} ${isPasco ? 'unidades' : 'UGEL'} en Oficio y Sustento Drive`
+                    : is171
+                      ? `Distribución de las ${ugelStats.total} ${isPasco ? 'unidades' : 'UGEL'} en Oficio y Difusión Drive`
+                      : `Distribución de las ${ugelStats.total} ${isPasco ? 'unidades' : 'UGEL'} en Fase 1, Drive y Fase 2`}
               </p>
             </div>
             <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold text-slate-600 shrink-0">
-              {is51a ? '2 Criterios Hito 5.1a' : is171 ? '3 Criterios Hito 1.7.1' : '3 Fases de Control'}
+              {is51b ? '1 Criterio Hito 5.1.2' : is51a ? '2 Criterios Hito 5.1a' : is171 ? '2 Criterios Hito 1.7.1' : '3 Fases de Control'}
             </span>
           </div>
 
           <div className="my-auto space-y-4 py-4">
-            {(is51a
+            {(is51b
+              ? [
+                  {
+                    label: 'Consolidado',
+                    sublabel: 'Excel en Drive',
+                    ok: ugelStats.p1Completed,
+                    prog: ugelStats.p1InProgress,
+                    pend: ugelStats.p1Pending,
+                  },
+                ]
+              : is51a
               ? [
                   {
                     label: 'Oficio M.',
@@ -2035,13 +1242,6 @@ export function TerritoryReporterV2Tab({
                       ok: ugelStats.driveCompleted,
                       prog: ugelStats.driveInProgress,
                       pend: ugelStats.drivePending,
-                    },
-                    {
-                      label: 'Capacitación',
-                      sublabel: 'Excel en Drive',
-                      ok: ugelStats.p2Completed,
-                      prog: ugelStats.p2InProgress,
-                      pend: ugelStats.p2Pending,
                     },
                   ]
               : [
@@ -2113,14 +1313,14 @@ export function TerritoryReporterV2Tab({
           <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
             <div>
               <h3 className="rep-card-title">
-                {is51a ? 'Consolidado Global Hito 5.1a' : is171 ? 'Consolidado Global Hito 1.7.1' : 'Consolidado Global de 3 Fases'}
+                {is51b ? 'Consolidado Global Hito 5.1.2' : is51a ? 'Consolidado Global Hito 5.1a' : is171 ? 'Consolidado Global Hito 1.7.1' : 'Consolidado Global de 3 Fases'}
               </h3>
               <p className="rep-card-subtitle">
                 Cumplimiento regional integrado de las {ugelStats.total} {isPasco ? 'unidades' : 'UGEL'}
               </p>
             </div>
             <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold text-slate-600 shrink-0">
-              {is51a ? 'Hito 5.1a' : is171 ? 'Total 3 Criterios' : 'Total 3 Fases'}
+              {is51b ? 'Total 1 Criterio' : is51a ? 'Hito 5.1a' : is171 ? 'Total 2 Criterios' : 'Total 3 Fases'}
             </span>
           </div>
 
@@ -2201,54 +1401,39 @@ export function TerritoryReporterV2Tab({
                 {(is51a || is171) ? 'Brecha y Diagnóstico Operativo' : 'Avance por Direcciones en 3 Fases'}
               </h3>
               <p className="rep-card-subtitle">
-                {is51a
-                  ? 'Estado combinado de los 2 criterios exigidos'
-                  : is171
-                    ? 'Estado combinado de los 3 criterios exigidos'
+                {is51b
+                  ? 'Estado del criterio único exigido'
+                  : is51a || is171
+                    ? 'Estado combinado de los 2 criterios exigidos'
                     : `Progreso de las ${ugelStats.directionStats.length} líneas pedagógicas en las 3 fases`}
               </p>
             </div>
             <span className="rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold text-slate-600 shrink-0">
-              {is51a ? 'Diagnóstico · 5.1a' : is171 ? 'Diagnóstico · 1.7.1' : 'Líneas · 3 Fases'}
+              {is51b ? 'Diagnóstico · 5.1.2' : is51a ? 'Diagnóstico · 5.1a' : is171 ? 'Diagnóstico · 1.7.1' : 'Líneas · 3 Fases'}
             </span>
           </div>
 
           <div className="my-auto space-y-3 py-3">
-            {is51a ? (
+            {is51b ? (
               [
                 {
-                  label: 'Ambos Requisitos',
-                  sub: 'Oficio cursado y difusión acreditada',
-                  count: ugels.filter((u) => u.phase1Files >= 1 && u.driveStatus === 'completado').length,
+                  label: 'Consolidado Cargado',
+                  count: ugels.filter((u) => u.phase1Files >= (u.phase1Total || 1) && u.phase1Files > 0).length,
                   barColor: 'bg-emerald-600',
-                  textColor: 'text-emerald-700',
                   badge: 'Completado',
                   badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
                 },
                 {
-                  label: 'Solo Oficio Múltiple',
-                  sub: 'Falta adjuntar evidencia de difusión',
-                  count: ugels.filter((u) => u.phase1Files >= 1 && u.driveStatus !== 'completado').length,
+                  label: 'Carga Parcial / En revisión',
+                  count: ugels.filter((u) => u.phase1Files > 0 && !(u.phase1Files >= (u.phase1Total || 1))).length,
                   barColor: 'bg-amber-500',
-                  textColor: 'text-amber-700',
                   badge: 'En proceso',
                   badgeColor: 'bg-amber-50 text-amber-700 border-amber-200',
                 },
                 {
-                  label: 'Solo Difusión Acreditada',
-                  sub: 'Falta remitir documento del Oficio',
-                  count: ugels.filter((u) => u.phase1Files < 1 && u.driveStatus === 'completado').length,
-                  barColor: 'bg-sky-500',
-                  textColor: 'text-sky-700',
-                  badge: 'En proceso',
-                  badgeColor: 'bg-sky-50 text-sky-700 border-sky-200',
-                },
-                {
-                  label: 'Sin Evidencias Registradas',
-                  sub: 'Brecha crítica: 0 de 2 requisitos',
-                  count: ugels.filter((u) => u.phase1Files < 1 && u.driveStatus !== 'completado').length,
+                  label: 'Sin Registro',
+                  count: ugels.filter((u) => u.phase1Files <= 0).length,
                   barColor: 'bg-rose-600',
-                  textColor: 'text-rose-700',
                   badge: 'Pendiente',
                   badgeColor: 'bg-rose-50 text-rose-700 border-rose-200',
                 },
@@ -2273,39 +1458,41 @@ export function TerritoryReporterV2Tab({
                   </div>
                 )
               })
-            ) : is171 ? (
+            ) : is51a || is171 ? (
               [
                 {
-                  label: '3 de 3 Criterios',
-                  count: ugels.filter((u) => u.phase1Files >= u.phase1Total && u.driveStatus === 'completado' && u.phase2Files >= u.phase2Total).length,
+                  label: 'Ambos Requisitos',
+                  sub: 'Oficio cursado y difusión acreditada',
+                  count: ugels.filter((u) => u.phase1Files >= (u.phase1Total || 1) && u.phase1Files > 0 && u.driveStatus === 'completado').length,
                   barColor: 'bg-emerald-600',
+                  textColor: 'text-emerald-700',
                   badge: 'Completado',
                   badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
                 },
                 {
-                  label: '2 de 3 Criterios',
-                  count: ugels.filter((u) => {
-                    const okCount = (u.phase1Files >= u.phase1Total ? 1 : 0) + (u.driveStatus === 'completado' ? 1 : 0) + (u.phase2Files >= u.phase2Total ? 1 : 0)
-                    return okCount === 2
-                  }).length,
+                  label: 'Solo Oficio Múltiple',
+                  sub: 'Falta adjuntar evidencia de difusión',
+                  count: ugels.filter((u) => u.phase1Files >= (u.phase1Total || 1) && u.phase1Files > 0 && u.driveStatus !== 'completado').length,
                   barColor: 'bg-amber-500',
+                  textColor: 'text-amber-700',
                   badge: 'En proceso',
                   badgeColor: 'bg-amber-50 text-amber-700 border-amber-200',
                 },
                 {
-                  label: '1 de 3 Criterios',
-                  count: ugels.filter((u) => {
-                    const okCount = (u.phase1Files >= u.phase1Total ? 1 : 0) + (u.driveStatus === 'completado' ? 1 : 0) + (u.phase2Files >= u.phase2Total ? 1 : 0)
-                    return okCount === 1
-                  }).length,
+                  label: 'Solo Difusión Acreditada',
+                  sub: 'Falta remitir documento del Oficio',
+                  count: ugels.filter((u) => !(u.phase1Files >= (u.phase1Total || 1) && u.phase1Files > 0) && u.driveStatus === 'completado').length,
                   barColor: 'bg-sky-500',
+                  textColor: 'text-sky-700',
                   badge: 'En proceso',
                   badgeColor: 'bg-sky-50 text-sky-700 border-sky-200',
                 },
                 {
-                  label: 'Sin Criterios Registrados',
-                  count: ugels.filter((u) => u.phase1Files < u.phase1Total && u.driveStatus !== 'completado' && u.phase2Files < u.phase2Total).length,
+                  label: 'Sin Evidencias Registradas',
+                  sub: 'Brecha crítica: 0 de 2 requisitos',
+                  count: ugels.filter((u) => !(u.phase1Files >= (u.phase1Total || 1) && u.phase1Files > 0) && u.driveStatus !== 'completado').length,
                   barColor: 'bg-rose-600',
+                  textColor: 'text-rose-700',
                   badge: 'Pendiente',
                   badgeColor: 'bg-rose-50 text-rose-700 border-rose-200',
                 },
@@ -2357,10 +1544,10 @@ export function TerritoryReporterV2Tab({
           <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11.5px] font-semibold text-slate-500">
             <span>{(is51a || is171) ? 'Cuello de Botella Operativo' : `${ugelStats.directionStats.length} Direcciones evaluadas`}</span>
             <span>
-              {is51a
-                ? `${ugels.filter((u) => u.phase1Files < 1 && u.driveStatus !== 'completado').length} críticas sin avance`
-                : is171
-                  ? `${ugels.filter((u) => u.phase1Files < u.phase1Total && u.driveStatus !== 'completado' && u.phase2Files < u.phase2Total).length} críticas sin avance`
+              {is51b
+                ? `${ugels.filter((u) => u.phase1Files <= 0).length} críticas sin avance`
+                : is51a || is171
+                  ? `${ugels.filter((u) => !(u.phase1Files >= (u.phase1Total || 1) && u.phase1Files > 0) && u.driveStatus !== 'completado').length} críticas sin avance`
                   : `${ugelStats.total} ${isPasco ? 'unidades Pasco' : 'UGEL Junín'}`}
             </span>
           </div>
@@ -2376,7 +1563,7 @@ export function TerritoryReporterV2Tab({
             <div className="flex items-center gap-2">
               <span className="h-2.5 w-2.5 rounded-full bg-blue-600 animate-pulse" />
               <h3 className="text-base font-extrabold text-slate-900">
-                Tablero de Control por UGEL – Región {isPasco ? 'Pasco' : 'Junín'} ({is51a ? 'Hito 5.1a: 2 Criterios' : '3 Etapas'})
+                Tablero de Control por UGEL – Región {isPasco ? 'Pasco' : 'Junín'} ({is51b ? 'Hito 5.1.2: 1 Criterio' : is51a ? 'Hito 5.1a: 2 Criterios' : is171 ? 'Hito 1.7.1: 2 Criterios' : '3 Etapas'})
               </h3>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -3204,10 +2391,11 @@ export function TerritoryReporterV2Tab({
               ? 'ACONDICIONAMIENTO DE ALMACENES Y CONTRATOS DE TRANSPORTE'
               : 'ELABORACIÓN DEL CDL EN MC SIGA')
         }
-        isTwoStage={is51a}
+        isOneStage={is51b}
+        isTwoStage={is51a || is171}
         stageLabels={stageMeta}
         ugels={ugels}
-        computeStatus={(u) => computeUgelGeneralStatusV2(u, is51a)}
+        computeStatus={(u) => computeUgelGeneralStatusV2(u, is51a, is171, is51b)}
         onNotify={notify}
       />
     </div>

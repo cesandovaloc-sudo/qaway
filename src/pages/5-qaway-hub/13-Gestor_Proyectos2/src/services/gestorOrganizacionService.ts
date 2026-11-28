@@ -138,41 +138,21 @@ export async function listGestorUnits(tenantId?: string | null): Promise<GestorU
   const existing = inFlightUnits.get(key);
   if (existing) return existing;
   const run = (async (): Promise<GestorUnit[]> => {
-    // Nuevo modelo (gp_sedes): priorizar sedes operativas por tenant cuando existan.
-    // Mantiene compatibilidad de lectura con gestor_unidades como fallback.
     const gpTenantId = !ctx.esPlataforma ? ctx.tenantId : pedido;
-    if (gpTenantId) {
-      const { data: gpData, error: gpError } = await db
-        .from('gp_sedes')
-        .select('id,empresa_id,tipo_codigo,codigo,nombre,departamento,direccion,activo,estado,is_deleted,metadata')
-        .eq('empresa_id', gpTenantId)
-        .eq('is_deleted', false)
-        .order('nombre');
-      if (!gpError && gpData && gpData.length > 0) {
-        return gpData.map(mapGpSedeToUnit);
-      }
-      // si falla por RLS/ausencia o no hay filas, continuar con fallback legado
-    }
-
-    // P2 (gstack 08): columnas explícitas (superset de los campos que mapea mapUnit) en lugar de select=*
-    let query = db
-      .from('gestor_unidades')
-      .select('id,tenant_id,parent_unit_id,name,code,unit_type,region,macroregion,address,status,metadata')
-      .order('name');
-    if (ctx.esPlataforma) {
-      if (pedido !== null) query = query.eq('tenant_id', pedido);
-    } else if (ctx.tenantId !== null) {
-      // Empresa: propias + catálogo nacional (tenant NULL). Filtro complementario
-      // a RLS (defensa en profundidad + UX); la garantía final es RLS (0006b).
-      // tenant_id es uuid-text del perfil: sin caracteres que rompan el filtro or.
-      query = query.or(`tenant_id.is.null,tenant_id.eq.${ctx.tenantId}`);
-    } else {
-      // Inalcanzable (evaluarLectura lo deniega), guardia explícita fail-closed.
+    if (!ctx.esPlataforma && gpTenantId === null) {
       throw new ErrorSesion('SIN_ACCESO_APP', 'La cuenta autenticada no tiene empresa asignada.');
     }
-    const { data, error } = await query;
-    if (error) throw error;
-    return (data ?? []).map(mapUnit);
+    let gpQuery = db
+      .from('gp_sedes')
+      .select('id,empresa_id,tipo_codigo,codigo,nombre,departamento,direccion,activo,estado,is_deleted,metadata')
+      .eq('is_deleted', false)
+      .order('nombre');
+    if (gpTenantId) {
+      gpQuery = gpQuery.eq('empresa_id', gpTenantId);
+    }
+    const { data: gpData, error: gpError } = await gpQuery;
+    if (gpError) throw gpError;
+    return (gpData ?? []).map(mapGpSedeToUnit);
   })();
   inFlightUnits.set(key, run);
   try {

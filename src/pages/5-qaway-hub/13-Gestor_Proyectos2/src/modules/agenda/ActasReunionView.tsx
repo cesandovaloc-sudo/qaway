@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, ClipboardCheck, FileText, Pencil, Plus, Users } from 'lucide-react';
-import type { Item } from './Reuniones2View';
+import type { Item } from './AgendaView';
 
 interface ActasReunionViewProps {
   items: Item[];

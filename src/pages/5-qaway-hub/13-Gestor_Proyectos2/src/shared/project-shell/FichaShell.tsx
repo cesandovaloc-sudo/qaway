@@ -48,6 +48,8 @@ export interface FichaShellProps {
   onTabChange?: (tabId: string) => void;
   /** Contenido principal del workspace según la pestaña activa */
   children: React.ReactNode;
+  /** Columna derecha independiente de las pestañas (cápsula lateral de resumen/accesos) */
+  sideContent?: React.ReactNode;
   /** Pie de página opcional con acciones (ej. Eliminar, Cancelar, Guardar) */
   footer?: React.ReactNode;
   className?: string;
@@ -77,6 +79,7 @@ export default function FichaShell({
   activeTab,
   onTabChange,
   children,
+  sideContent,
   footer,
   className = '',
 }: FichaShellProps) {
@@ -169,35 +172,45 @@ export default function FichaShell({
         </section>
       )}
 
-      {/* Workspace blanco con pestañas subrayadas */}
-      <section className="workspace ficha-workspace">
-        {tabs.length > 0 && (
-          <nav className="tabs ficha-tabs" role="tablist" aria-label="Secciones de la ficha">
-            <div className="tabs-list">
-              {tabs.map((t) => {
-                const isActive = activeTab === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    className={isActive ? 'active' : ''}
-                    onClick={() => onTabChange?.(t.id)}
-                  >
-                    {t.label}
-                    {typeof t.count === 'number' && <span>({t.count})</span>}
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
+      {/* Cuerpo en dos columnas cuando hay cápsula lateral independiente */}
+      <div className={`ficha-body-grid ${sideContent ? 'has-side' : ''}`.trim()}>
+        {/* Columna principal: Workspace blanco con pestañas subrayadas */}
+        <section className="workspace ficha-workspace">
+          {tabs.length > 0 && (
+            <nav className="tabs ficha-tabs" role="tablist" aria-label="Secciones de la ficha">
+              <div className="tabs-list">
+                {tabs.map((t) => {
+                  const isActive = activeTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      className={isActive ? 'active' : ''}
+                      onClick={() => onTabChange?.(t.id)}
+                    >
+                      {t.label}
+                      {typeof t.count === 'number' && <span>({t.count})</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+          )}
+
+          <div className="ficha-workspace-body">{children}</div>
+
+          {footer && <footer className="ficha-footer">{footer}</footer>}
+        </section>
+
+        {/* Columna derecha: cápsula independiente de las pestañas */}
+        {sideContent && (
+          <aside className="ficha-side-rail" aria-label="Información complementaria">
+            {sideContent}
+          </aside>
         )}
-
-        <div className="ficha-workspace-body">{children}</div>
-
-        {footer && <footer className="ficha-footer">{footer}</footer>}
-      </section>
+      </div>
     </div>
   );
 }

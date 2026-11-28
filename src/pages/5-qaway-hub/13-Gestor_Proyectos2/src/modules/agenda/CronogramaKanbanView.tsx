@@ -9,7 +9,7 @@ import {
   Target,
   Check
 } from 'lucide-react';
-import type { Item, Status } from './Reuniones2View';
+import type { Item, Status } from './AgendaView';
 import { getDeviationDays, formatDeviation, getDeviationTone } from './scheduleMetrics';
 
 interface CronogramaKanbanViewProps {

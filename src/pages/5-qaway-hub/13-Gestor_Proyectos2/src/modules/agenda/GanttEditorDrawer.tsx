@@ -39,7 +39,7 @@ import type {
   DeliverableItem,
   AttachmentItem,
   DeliverableFormat,
-} from './Reuniones2View';
+} from './AgendaView';
 import { getDeviationDays } from './scheduleMetrics';
 import { getEdtNodeDisplayLabel, resolveEdtNodeType, PROJECT_PHASES_CATALOG, EDT_NODE_LABELS, isContainerEdtType, normalizeEdtType, type EdtNodeType } from './edtPmbokModel';
 import { getLinkedTasksSummary } from '../../shared/cronograma-core/wbsHierarchy';

@@ -172,18 +172,34 @@ const REPORTES_COLUMNS: ColumnDef<Milestone>[] = [
   { id: 'presentation', label: 'Formato de reporte', type: 'select', accessor: (m) => m.presentation },
 ];
 
+export interface ReportHeaderSelectorConfig {
+  options: Array<{ id: string; name: string; isChild?: boolean }>;
+  activeId: string;
+  onChange: (id: string, name: string) => void;
+}
+
+export interface ReportSaveState {
+  pendingCount: number;
+  isSaving: boolean;
+  onSave: () => Promise<void>;
+}
+
 export default function ReportesAnalyticsCanvas({
   notify,
   activeView = 'reportes',
   onViewChange,
   selectedRegions = [],
   onRegisterPrintAction,
+  onRegisterHeaderSelector,
+  onRegisterSaveState,
 }: {
   notify?: (m: string) => void;
   activeView?: 'reportes' | 'analitica';
   onViewChange?: (view: 'reportes' | 'analitica') => void;
   selectedRegions?: string[];
   onRegisterPrintAction?: (fn: (() => void) | null) => void;
+  onRegisterHeaderSelector?: (config: ReportHeaderSelectorConfig | null) => void;
+  onRegisterSaveState?: (state: ReportSaveState | null) => void;
 }) {
   const { perfil, cargando: cargandoPerfilGp } = usePerfilGp();
   const esDigerePrincipal = esTenantMineduPrincipal(perfil?.tenantId);
@@ -229,8 +245,16 @@ export default function ReportesAnalyticsCanvas({
   useEffect(() => {
     if (!showAnalitica) {
       onRegisterPrintAction?.(null);
+      onRegisterHeaderSelector?.(null);
+      onRegisterSaveState?.(null);
+    } else {
+      onRegisterHeaderSelector?.({
+        options: hitoOptions,
+        activeId: activeReportItem?.id || '1.7.1',
+        onChange: (id, name) => setActiveReportItem({ id, name }),
+      });
     }
-  }, [showAnalitica, onRegisterPrintAction]);
+  }, [showAnalitica, onRegisterPrintAction, onRegisterHeaderSelector, onRegisterSaveState, hitoOptions, activeReportItem?.id]);
 
   if (cargandoPerfilGp) {
     return (
@@ -256,6 +280,7 @@ export default function ReportesAnalyticsCanvas({
           }}
           notify={notify}
           onRegisterPrintAction={onRegisterPrintAction}
+          onRegisterSaveState={onRegisterSaveState}
         />
       </div>
     );

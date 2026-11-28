@@ -6,7 +6,7 @@ import {
   Plus,
   X,
 } from 'lucide-react';
-import type { Item, Status } from './Reuniones2View';
+import type { Item, Status } from './AgendaView';
 
 export interface VisitDraft {
   id?: string;
