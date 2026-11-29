@@ -30,7 +30,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ProjectShellHeader, ProjectShellWorkspace, ProjectShellFilters } from '../../shared/project-shell';
+import { ProjectShellHeader, ProjectShellWorkspace, ProjectShellFilters, SaveHistoryToolbar } from '../../shared/project-shell';
 import { PERSON_AVATARS } from '../../shared/personAvatars';
 import EquipoOrganigramaFlowView from '../../shared/equipos/EquipoOrganigramaFlowView';
 import EquipoSedesView from '../../shared/equipos/EquipoSedesView';
@@ -7639,51 +7639,31 @@ export default function ResumenView({
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginLeft: '4px', marginRight: '8px' }}>
               <button
                 type="button"
-                className={`btn secondary qm-btn-icon ${showSecondaryFilters ? 'active' : ''}`}
-                onClick={() => setShowSecondaryFilters((v) => !v)}
-                title={showSecondaryFilters ? 'Ocultar segunda fila de filtros' : 'Mostrar segunda fila de filtros'}
-                aria-label="Alternar segunda fila de filtros"
-              >
-                <SlidersHorizontal size={15} />
-              </button>
-              <div className="filter-group-divider" aria-hidden="true" />
-              <button
-                type="button"
                 className={`btn secondary qm-btn-icon ${isFullscreen ? 'active' : ''}`}
                 onClick={toggleFullscreen}
-                title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+                data-tooltip={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
                 aria-label="Alternar modo pantalla completa"
               >
                 {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
               </button>
               <div className="filter-group-divider" aria-hidden="true" />
-              <button
-                type="button"
-                className={`btn secondary qm-btn-icon ${history.length === 0 ? 'disabled' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleUndo();
-                }}
-                disabled={history.length === 0}
-                title={history.length > 0 ? 'Retroceder / Deshacer (Ctrl+Z)' : 'Sin cambios para retroceder'}
-                aria-label="Retroceder o deshacer último cambio"
-              >
-                <Undo2 size={14} />
-              </button>
-              <button
-                type="button"
-                className={`btn secondary qm-btn-icon ${redoHistory.length === 0 ? 'disabled' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleRedo();
-                }}
-                disabled={redoHistory.length === 0}
-                title={redoHistory.length > 0 ? 'Adelantar / Rehacer (Ctrl+Y)' : 'Sin cambios para adelantar'}
-                aria-label="Adelantar o rehacer último cambio"
-              >
-                <Redo2 size={14} />
-              </button>
+              <SaveHistoryToolbar
+                canUndo={history.length > 0}
+                canRedo={redoHistory.length > 0}
+                onUndo={handleUndo}
+                onRedo={handleRedo}
+                showSave={false}
+              />
               <div className="filter-group-divider" aria-hidden="true" />
+              <button
+                type="button"
+                className={`btn secondary qm-btn-icon ${showSecondaryFilters ? 'active' : ''}`}
+                onClick={() => setShowSecondaryFilters((v) => !v)}
+                data-tooltip={showSecondaryFilters ? 'Ocultar segunda fila de filtros' : 'Mostrar segunda fila de filtros'}
+                aria-label="Alternar segunda fila de filtros"
+              >
+                <SlidersHorizontal size={15} />
+              </button>
               <button
                 type="button"
                 className="btn secondary clear-btn qm-btn-icon"

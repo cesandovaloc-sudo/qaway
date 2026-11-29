@@ -62,7 +62,7 @@ const InventarioAppPage = lazy(() => import('@/pages/5-qaway-hub/10-qawaylab-inv
 // Gestor de Proyectos v1 (versión inicial, marcada para eliminar)
 const GestorProyectoEliminarPage = lazy(() => import('@/pages/5-qaway-hub/11-gestor-de-proyectos/GestorProyectosAppPage'))
 // Gestor de Proyectos (app consolidada y oficial)
-const loadGestorProyectosApp = () => import('@/pages/5-qaway-hub/13-Gestor_Proyectos2/GestorProyectos2AppPage')
+const loadGestorProyectosApp = () => import('@/pages/5-qaway-hub/13-Gestor_Proyectos/GestorProyectosAppPage')
 const GestorProyectosAppPage = lazy(loadGestorProyectosApp)
 const CriteriosAppPage = lazy(() => import('@/pages/5-qaway-hub/12-qaway_empresarial/2-Búsqueda Criterios/CriteriosAppPage'))
 const PreguntasFrecuentesAppPage = lazy(() => import('@/pages/5-qaway-hub/12-qaway_empresarial/3-Preguntas frecuentes/PreguntasFrecuentesAppPage'))

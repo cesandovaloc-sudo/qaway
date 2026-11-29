@@ -6128,7 +6128,7 @@ export default function AgendaView({
               ? `Equipo del Proyecto · ${activeProject?.name || 'MINEDU · Dotación 2026'}`
               : perspective === 'territorial'
               ? `Sedes · ${activeProject?.name || 'Gestión del Proyecto'}`
-              : `Cronograma · ${activeProject?.name || 'Gestión del Proyecto'}`
+              : `Agenda · ${activeProject?.name || 'Gestión del Proyecto'}`
           }
           description={
             perspective === 'equipo'
@@ -7113,23 +7113,13 @@ export default function AgendaView({
               </div>
             </div>
 
-            {/* Controles de utilidad del módulo en Fila 1 con separadores lógicos */}
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginLeft: 'auto', marginRight: '8px' }}>
-              <button
-                type="button"
-                className={`btn secondary qm-btn-icon ${showSecondaryFilters ? 'active' : ''}`}
-                onClick={() => setShowSecondaryFilters((v) => !v)}
-                title={showSecondaryFilters ? 'Ocultar segunda fila de filtros' : 'Mostrar segunda fila de filtros'}
-                aria-label="Alternar segunda fila de filtros"
-              >
-                <SlidersHorizontal size={15} />
-              </button>
-              <div className="filter-group-divider" aria-hidden="true" />
+            {/* Controles de utilidad del módulo en Fila 1 con separadores lógicos (a la izquierda de las vistas) */}
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginLeft: '4px', marginRight: '8px' }}>
               <button
                 type="button"
                 className={`btn secondary qm-btn-icon ${isFullscreen ? 'active' : ''}`}
                 onClick={toggleFullscreen}
-                title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+                data-tooltip={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
                 aria-label="Alternar modo pantalla completa"
               >
                 {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
@@ -7143,8 +7133,70 @@ export default function AgendaView({
                 pendingCount={pendingAgendaChangesCount}
                 onSave={handleSaveAgendaChanges}
               />
+              <div className="filter-group-divider" aria-hidden="true" />
+              <button
+                type="button"
+                className={`btn secondary qm-btn-icon ${showSecondaryFilters ? 'active' : ''}`}
+                onClick={() => setShowSecondaryFilters((v) => !v)}
+                data-tooltip={showSecondaryFilters ? 'Ocultar segunda fila de filtros' : 'Mostrar segunda fila de filtros'}
+                aria-label="Alternar segunda fila de filtros"
+              >
+                <SlidersHorizontal size={15} />
+              </button>
+              <button
+                type="button"
+                className="btn secondary clear-btn qm-btn-icon"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSearch('');
+                  if (perspective === 'equipo') {
+                    setEquipoSedeFilter('todas');
+                    setEquipoEstadoOpFilter('todos');
+                    setEquipoEstadoCuentaFilter('todos');
+                    setEquipoAreaFilter('todas');
+                    setEquipoPill('Todos');
+                  }
+                  setStateFilter('Todos');
+                  setTypeFilter('Todos');
+                  setSelectedRegions([]);
+                  setPhaseFilter('Todas');
+                  setGestorFilter('Todos');
+                  setMacroFilter('Todos');
+                  setSelectedStates([]);
+                  setWbsDepthFilter('todos');
+                  setWbsRoleFilter('todos');
+                  setWbsLevelFilter('todos');
+                  setVencimientosFilter('todos');
+                  setListaTemporalFilter('Todos');
+                  setRangeFrom(DEFAULT_RANGE.from);
+                  setRangeTo(DEFAULT_RANGE.to);
+                  setTab('Todos');
+                  setCustomRules([]);
+                  setSelectedEdtCodes([]);
+                  setAdvancedFiltersOpen(false);
+                  setColFilterOpen(null);
+                  setShowBaseline(false);
+                  setCalShowBarLabels(true);
+                  setCalShowBaseline(false);
+                  setShowCriticalPath(false);
+                  engine.clearAllFilters();
+                  engine.clearSort();
+                  resetColWidths();
+                  closeMenus();
+                  if (viewMode === 'calendario') {
+                    handleTodayCal();
+                  } else {
+                    scrollToDate(RANGE_MIN);
+                  }
+                  notify('Todos los filtros restablecidos');
+                }}
+                data-tooltip="Restablecer todos los filtros"
+                aria-label="Restablecer todos los filtros y limpiar vista"
+              >
+                <RotateCcw size={15} />
+              </button>
             </div>
-            <div className="view-mode-switcher" role="tablist" aria-label="Modo de presentación">
+            <div className="view-mode-switcher" style={{ marginLeft: 'auto' }} role="tablist" aria-label="Modo de presentación">
               <button
                 type="button"
                 className={`view-mode-btn ${viewMode === 'calendario' ? 'active' : ''}`}
@@ -7904,21 +7956,8 @@ export default function AgendaView({
               </div>
             )}
 
-            {/* Separador vertical: Capas y Visualización | Pantalla y Ajuste */}
+            {/* Separador vertical: Capas y Visualización | Ajuste */}
             <div className="filter-group-divider" aria-hidden="true" />
-
-            {/* Bloque 5: Ajuste de Pantalla y Cuadrícula */}
-            {(viewMode === 'gantt' || viewMode === 'lista' || viewMode === 'calendario' || viewMode === 'mapa' || perspective === 'equipo') && (
-              <button
-                type="button"
-                className={`btn secondary qm-btn-icon ${isFullscreen ? "active" : ""}`}
-                onClick={toggleFullscreen}
-                data-tooltip={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
-                aria-label="Alternar modo pantalla completa"
-              >
-                {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-              </button>
-            )}
 
             {/* Botón directo: Ajustar y ordenar anchos automáticamente */}
             <button
@@ -7932,76 +7971,6 @@ export default function AgendaView({
               aria-label="Ajustar anchos de columnas al contenido"
             >
               <ArrowLeftRight size={14} />
-            </button>
-
-            {/* Separador vertical: Ajustes | Historial de Deshacer */}
-            <div className="filter-group-divider" aria-hidden="true" />
-
-            {/* Bloque 6: Historial de Deshacer, Rehacer y Guardar */}
-            <SaveHistoryToolbar
-              canUndo={history.length > 0}
-              canRedo={redoHistory.length > 0}
-              onUndo={handleUndo}
-              onRedo={handleRedo}
-              pendingCount={pendingAgendaChangesCount}
-              onSave={handleSaveAgendaChanges}
-            />
-
-            {/* Separador vertical: Historial | Restablecer filtros */}
-            <div className="filter-group-divider" aria-hidden="true" />
-
-            {/* Bloque 7: Restablecimiento Universal de Todos los Filtros y Orden */}
-            <button
-              type="button"
-              className="btn secondary clear-btn qm-btn-icon"
-              onClick={(e) => {
-                e.stopPropagation();
-                setSearch('');
-                if (perspective === 'equipo') {
-                  setEquipoSedeFilter('todas');
-                  setEquipoEstadoOpFilter('todos');
-                  setEquipoEstadoCuentaFilter('todos');
-                  setEquipoAreaFilter('todas');
-                  setEquipoPill('Todos');
-                }
-                setStateFilter('Todos');
-                setTypeFilter('Todos');
-                setSelectedRegions([]);
-                setPhaseFilter('Todas');
-                setGestorFilter('Todos');
-                setMacroFilter('Todos');
-                setSelectedStates([]);
-                setWbsDepthFilter('todos');
-                setWbsRoleFilter('todos');
-                setWbsLevelFilter('todos');
-                setVencimientosFilter('todos');
-                setListaTemporalFilter('Todos');
-                setRangeFrom(DEFAULT_RANGE.from);
-                setRangeTo(DEFAULT_RANGE.to);
-                setTab('Todos');
-                setCustomRules([]);
-                setSelectedEdtCodes([]);
-                setAdvancedFiltersOpen(false);
-                setColFilterOpen(null);
-                setShowBaseline(false);
-                setCalShowBarLabels(true);
-                setCalShowBaseline(false);
-                setShowCriticalPath(false);
-                engine.clearAllFilters();
-                engine.clearSort();
-                resetColWidths();
-                closeMenus();
-                if (viewMode === 'calendario') {
-                  handleTodayCal();
-                } else {
-                  scrollToDate(RANGE_MIN);
-                }
-                notify('Todos los filtros restablecidos');
-              }}
-              data-tooltip="Restablecer todos los filtros"
-              aria-label="Restablecer todos los filtros y limpiar vista"
-            >
-              <RotateCcw size={15} />
             </button>
 
             {/* Bloque 8: Botón de Columnas oculto en Reuniones 2 */}

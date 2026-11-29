@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 
 /**
- * Única vista de carga del Gestor de Proyectos 2.
+ * Única vista de carga del Gestor de Proyectos.
  *
  * Antes esta ruta encadenaba hasta tres veces la rueda naranja global
  * (`RouteSuspense.jsx:10`, `HubAccessGuard.jsx:253` y el fallback del chunk en
@@ -12,7 +12,7 @@ import { Suspense } from 'react'
  * router y en el shell, así que no hay cambio visual al entrar. Sin rueda, sin
  * color naranja y sin brillo neón: solo tres barras azules y el texto.
  * Estilos inline a propósito: el router lo muestra ANTES de cargar el CSS del
- * Gestor, así que no puede depender de `13-Gestor_Proyectos2/src/styles.css`.
+ * Gestor, así que no puede depender de `13-Gestor_Proyectos/src/styles.css`.
  */
 
 const BARRA = {

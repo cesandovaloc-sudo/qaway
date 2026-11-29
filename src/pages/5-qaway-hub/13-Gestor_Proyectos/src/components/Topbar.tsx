@@ -51,7 +51,7 @@ const MODULE_LABELS: Record<ModuleKey, string> = {
   cronograma: 'Cronograma',
   sedes: 'Sedes',
   tareas: 'Tareas',
-  tareas2: 'Tareas 2',
+  tareas2: 'Tareas',
   hitos: 'Componentes del proyecto',
   reuniones: 'Reuniones',
   reuniones2: 'Agenda',
