@@ -207,6 +207,29 @@ function GestorProyectosApp() {
     }
   });
 
+  // Drawer móvil (<768px): el sidebar sale del flujo y se abre como panel.
+  // Independiente de `sidebarCollapsed`: en móvil el panel siempre se ve completo.
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileNavOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth > 768) setMobileNavOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', onResize);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [mobileNavOpen]);
+
   const toggleSidebar = () => {
     setSidebarCollapsed((prev) => {
       const next = !prev;
@@ -443,6 +466,7 @@ function GestorProyectosApp() {
   }, [cargandoPerfilGp, sesionReal, gestorTenantId, perfilGp?.esPlataforma]);
 
   const handleSelectModule = (next: ModuleKey) => {
+    setMobileNavOpen(false);
     try {
       localStorage.setItem(MODULE_STORAGE_KEY, next);
     } catch {
@@ -587,8 +611,15 @@ function GestorProyectosApp() {
   }
 
   return (
-    <div className={`qm-root ${sidebarCollapsed ? 'qm-sidebar-is-collapsed' : ''}`}>
-      <div className={`qm-side qt-v2 ${sidebarCollapsed ? 'collapsed' : ''}`}>
+    <div className={`qm-root ${sidebarCollapsed ? 'qm-sidebar-is-collapsed' : ''}${mobileNavOpen ? ' qm-mobile-nav-open' : ''}`}>
+      {mobileNavOpen && (
+        <div
+          className="qm-nav-backdrop"
+          aria-hidden="true"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      )}
+      <div id="qm-sidebar-nav" className={`qm-side qt-v2 ${sidebarCollapsed ? 'collapsed' : ''}`}>
         <Sidebar
           active={active}
           onModule={handleSelectModule}
@@ -613,6 +644,8 @@ function GestorProyectosApp() {
           notify={notifyActive}
           sidebarCollapsed={sidebarCollapsed}
           onToggleSidebar={toggleSidebar}
+          mobileNavOpen={mobileNavOpen}
+          onOpenMobileNav={() => setMobileNavOpen(true)}
           activeProject={activeProject}
           onOpenConfig={handleOpenConfig}
           perfilVisible={perfilVisible}

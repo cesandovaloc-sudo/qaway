@@ -14165,3 +14165,114 @@ body.gantt-resizing {
     font-size: 19px;
   }
 }
+
+/* ==========================================================================
+   ADAPTACIÓN MÓVIL DEL WORKSPACE (<768px / <480px)
+   Regla de Candado Desktop: todo vive dentro de media queries; la base de
+   escritorio (tabs 48px, editor 500px, popovers 340px) no se modifica.
+   ========================================================================== */
+
+@media (max-width: 768px) {
+  /* Tabs universales: envuelven en filas en lugar de recortarse.
+     flex-wrap (no overflow-x) para no recortar los popovers de filtros. */
+  .gantt-v2 .tabs {
+    flex-wrap: wrap !important;
+    height: auto !important;
+    padding: 8px 12px !important;
+    gap: 8px !important;
+  }
+  .gantt-v2 .tabs-list {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    flex-wrap: wrap !important;
+    height: auto !important;
+    min-height: 44px !important;
+    gap: 6px 8px !important;
+  }
+  .gantt-v2 .tabs-list > button {
+    height: 40px !important;
+  }
+  .gantt-v2 .tabs-list .filter-dropdown-wrap {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  /* Selector de vista (Lista/Kanban/Calendario/Árbol): fila propia con scroll
+     horizontal interno; nunca empuja el layout ni se sale del viewport. */
+  .gantt-v2 .tabs > .view-mode-switcher {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .gantt-v2 .tabs > .view-mode-switcher::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Tabla Gantt: desplaza en horizontal en vez de recortar las columnas. */
+  .gantt-v2 .gantt-table-card {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Popovers de filtros: caben en pantalla y scrollean por dentro. */
+  .gantt-v2 .filter-card-popover {
+    width: min(92vw, 340px) !important;
+    max-width: min(92vw, 340px) !important;
+    max-height: 60dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Drawer de edición (ficha Gantt): ocupa la pantalla real del móvil. */
+  .gantt-v2 .editor {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+    border-left: 0 !important;
+    box-shadow: none;
+  }
+  .gantt-v2 .editor-head {
+    height: 56px !important;
+  }
+  .gantt-v2 .editor-body {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Acciones de cabecera del proyecto: envuelven, no desbordan. */
+  .gantt-v2 .head-actions {
+    flex-wrap: wrap;
+  }
+
+  /* Pie de tabla: el contador y las acciones van en filas distintas para que
+     "Publicar Cronograma" no quede fuera del viewport. */
+  .gantt-v2 .workspace > .footer {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px;
+  }
+  .gantt-v2 .workspace > .footer > div {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .gantt-v2 .tabs-list {
+    gap: 6px !important;
+  }
+  .gantt-v2 .tabs-list > button {
+    height: 38px !important;
+    font-size: 13.5px !important;
+  }
+  .gantt-v2 .filter-card-popover {
+    width: 94vw !important;
+    max-width: 94vw !important;
+  }
+  .gantt-v2 .editor-head {
+    height: 52px !important;
+  }
+}

@@ -16,6 +16,7 @@ import {
   UserRound,
   PanelLeftClose,
   PanelLeftOpen,
+  Menu,
 } from 'lucide-react';
 
 interface TopbarProps {
@@ -25,6 +26,9 @@ interface TopbarProps {
   notify: (msg: string) => void;
   sidebarCollapsed?: boolean;
   onToggleSidebar?: () => void;
+  /** Drawer móvil del sidebar (<768px): estado y apertura. */
+  mobileNavOpen?: boolean;
+  onOpenMobileNav?: () => void;
   activeProject?: {
     id: string;
     code: string;
@@ -65,6 +69,8 @@ export default function Topbar({
   notify,
   sidebarCollapsed = false,
   onToggleSidebar,
+  mobileNavOpen = false,
+  onOpenMobileNav,
   activeProject,
   onOpenConfig,
   perfilVisible,
@@ -125,6 +131,19 @@ export default function Topbar({
     <header className="qm-topbar">
       {/* Botón de colapso/expansión del Sidebar + Breadcrumb dinámico sincronizado con el proyecto activo */}
       <div className="qm-topbar-left">
+        {onOpenMobileNav && (
+          <button
+            type="button"
+            className="qm-topbar-btn qm-mobile-menu-btn"
+            onClick={onOpenMobileNav}
+            title="Abrir menú"
+            aria-label="Abrir menú"
+            aria-expanded={mobileNavOpen}
+            aria-controls="qm-sidebar-nav"
+          >
+            <Menu size={18} />
+          </button>
+        )}
         {onToggleSidebar && (
           <button
             type="button"
