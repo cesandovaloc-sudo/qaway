@@ -17,7 +17,7 @@ import {
   hasBaseline,
 } from '../../shared/cronograma-core/scheduleMetrics';
 import '../../shared/workspace.css';
-import { ProjectShellHeader, ProjectShellWorkspace, ProjectShellFilters } from '../../shared/project-shell';
+import { ProjectShellHeader, ProjectShellWorkspace, ProjectShellFilters, SaveHistoryToolbar } from '../../shared/project-shell';
 import CronogramaKanbanView, {
   STATUS_COLUMNS,
   KANBAN_DEFAULT_WIP_LIMITS,
@@ -1624,11 +1624,6 @@ export default function SedesView({
         setRawTasks(parsed);
         setItems((prevItems) => {
           const recomputed = computeWbsHierarchy(prevItems, parsed);
-          if (lastSyncedPidRef.current === projectId) {
-            const nextSnap = new Map<string, string>();
-            recomputed.forEach((it) => nextSnap.set(it.id, JSON.stringify(it)));
-            lastSyncedSnapshotRef.current = nextSnap;
-          }
           try {
             localStorage.setItem(`qaway-gantt-items-${projectId}`, JSON.stringify(recomputed));
             window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
@@ -1736,7 +1731,7 @@ export default function SedesView({
       } catch {
         /* fallback */
       }
-      if (isMaestro && items.length > 0) {
+      if (items.length > 0) {
         const prevPid = lastSyncedPidRef.current;
         if (prevPid !== projectId) {
           const nextSnap = new Map<string, string>();
@@ -8920,72 +8915,16 @@ export default function SedesView({
                 {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
               </button>
               <div className="filter-group-divider" aria-hidden="true" />
-              <span
-                style={{ display: 'inline-flex' }}
-                data-tooltip={history.length > 0 ? 'Retroceder / Deshacer (Ctrl+Z)' : 'Sin cambios para retroceder'}
-              >
-                <button
-                  type="button"
-                  className={`btn secondary qm-btn-icon ${history.length === 0 ? 'disabled' : ''}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleUndo();
-                  }}
-                  disabled={history.length === 0}
-                  aria-label="Retroceder o deshacer último cambio"
-                >
-                  <Undo2 size={14} />
-                </button>
-              </span>
-              <span
-                style={{ display: 'inline-flex' }}
-                data-tooltip={redoHistory.length > 0 ? 'Adelantar / Rehacer (Ctrl+Y)' : 'Sin cambios para adelantar'}
-              >
-                <button
-                  type="button"
-                  className={`btn secondary qm-btn-icon ${redoHistory.length === 0 ? 'disabled' : ''}`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleRedo();
-                  }}
-                  disabled={redoHistory.length === 0}
-                  aria-label="Adelantar o rehacer último cambio"
-                >
-                  <Redo2 size={14} />
-                </button>
-              </span>
-              {perspective === 'maestro' && modoSync === 'manual' && (
-                <>
-                  <div className="filter-group-divider" aria-hidden="true" />
-                  <span
-                    style={{ display: 'inline-flex' }}
-                    data-tooltip={
-                      isSavingToSupabase
-                        ? 'Guardando cambios...'
-                        : pendingChangesCount > 0
-                        ? `Guardar ${pendingChangesCount} cambio(s) pendiente(s)`
-                        : 'Todos los cambios están guardados'
-                    }
-                  >
-                    <button
-                      type="button"
-                      className={`btn ${pendingChangesCount > 0 ? 'primary' : 'secondary'} qm-btn-icon`}
-                      style={{ position: 'relative' }}
-                      disabled={isSavingToSupabase || pendingChangesCount === 0}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void sincronizarCambiosConSupabase(true);
-                      }}
-                      aria-label="Guardar cambios"
-                    >
-                      <Save size={15} />
-                      {pendingChangesCount > 0 && (
-                        <span className="custom-filter-counter-badge">{pendingChangesCount}</span>
-                      )}
-                    </button>
-                  </span>
-                </>
-              )}
+              <SaveHistoryToolbar
+                canUndo={history.length > 0}
+                canRedo={redoHistory.length > 0}
+                onUndo={handleUndo}
+                onRedo={handleRedo}
+                showSave={modoSync === 'manual'}
+                pendingCount={pendingChangesCount}
+                isSaving={isSavingToSupabase}
+                onSave={() => void sincronizarCambiosConSupabase(true)}
+              />
               <div className="filter-group-divider" aria-hidden="true" />
               <button
                 type="button"

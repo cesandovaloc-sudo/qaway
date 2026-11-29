@@ -1,5 +1,4 @@
 // @ts-nocheck
-import { claveTareasLocal } from '../../services/gestorTareasLocalService';
 import {
   ArrowLeft,
   Building2,
@@ -31,8 +30,10 @@ import { OFFICIAL_WBS_DEPENDENCIES } from '../../modules/cronograma/CronogramaVi
 import { PROJECT_PHASES_CATALOG } from '../cronograma-core/edtPmbokModel';
 import { listarTiposDependenciaGestor, listarEstadosEntregableGestor } from '../../services/gpCatalogosService';
 import { upsertCronogramaItemInSupabase, deleteCronogramaItemFromSupabase } from '../../services/gestorCronogramaService';
+import { guardarTareasGp, leerTareasGp } from '../../services/gpTareasService';
 import AppDatePicker from './AppDatePicker';
 import AppSelect from './AppSelect';
+import EdtTreePopover from './EdtTreePopover';
 import FichaShell, { type FichaMetaItem } from './FichaShell';
 import '../workspace.css';
 
@@ -106,6 +107,7 @@ export default function FichaElementoView() {
 
   const [itemsVersion, setItemsVersion] = useState(0);
   const [tasksVersion, setTasksVersion] = useState(0);
+  const [allTasks, setAllTasks] = useState<any[]>([]);
 
   const { item, allEntries, projectId } = useMemo(() => {
     const fallbackCatalog: Item[] = [];
@@ -186,15 +188,27 @@ export default function FichaElementoView() {
     () => allEntries.filter((x) => x.parentId === item?.id),
     [allEntries, item]
   );
+  useEffect(() => {
+    if (!projectId) {
+      setAllTasks([]);
+      return;
+    }
+    let cancelado = false;
+    void leerTareasGp(projectId)
+      .then((tareas) => {
+        if (!cancelado) setAllTasks(Array.isArray(tareas) ? tareas : []);
+      })
+      .catch((err) => {
+        console.warn('[FichaElemento] no se pudieron cargar tareas:', err);
+        if (!cancelado) setAllTasks([]);
+      });
+    return () => { cancelado = true; };
+  }, [projectId, tasksVersion]);
+
   const linkedTasks = useMemo(() => {
     if (!item) return [];
-    try {
-      const raw = JSON.parse(localStorage.getItem(claveTareasLocal()) || '[]');
-      return Array.isArray(raw) ? linkTasks(item, raw) : [];
-    } catch {
-      return [];
-    }
-  }, [item, tasksVersion]);
+    return linkTasks(item, allTasks);
+  }, [item, allTasks]);
   const dependencies = useMemo(() => {
     if (!item) return [] as { id: string; name: string; code: string }[];
     const depIds = item.dependencies?.length ? item.dependencies : (OFFICIAL_WBS_DEPENDENCIES[item.id] || []);
@@ -232,6 +246,8 @@ export default function FichaElementoView() {
   }));
   const [savedFlash, setSavedFlash] = useState(false);
   const [unsavedAlertOpen, setUnsavedAlertOpen] = useState(false);
+  const [pendingNavAction, setPendingNavAction] = useState<(() => void) | null>(null);
+  const [edtPickerOpen, setEdtPickerOpen] = useState(false);
   const [newChildName, setNewChildName] = useState('');
   const [newDelivName, setNewDelivName] = useState('');
   const [newDelivType, setNewDelivType] = useState<'document' | 'spreadsheet' | 'presentation' | 'link' | 'physical'>('document');
@@ -316,7 +332,7 @@ export default function FichaElementoView() {
   const isRollupNode = childEntries.length > 0 || wbsType === 'COMPONENTE';
   const duration = durationDays(form.start || item.start, form.end || item.end);
 
-  const persistItems = (mutate: (list: Item[]) => Item[], syncItemId?: string) => {
+  const persistItems = (mutate: (list: Item[]) => Item[], syncItemIds?: string | string[]) => {
     try {
       const pid = projectId;
       const maestroKey = `qaway-gantt-items-${pid}-maestro`;
@@ -328,11 +344,16 @@ export default function FichaElementoView() {
       localStorage.setItem(targetKey, JSON.stringify(next));
       setItemsVersion((v) => v + 1);
       window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated', { detail: { projectId: pid, items: next } }));
-      if (pid && syncItemId) {
-        const updated = next.find((x) => String(x.id) === String(syncItemId));
-        if (updated) {
-          void upsertCronogramaItemInSupabase(pid, updated as any);
-        }
+      if (pid && syncItemIds) {
+        const ids = Array.isArray(syncItemIds) ? syncItemIds : [syncItemIds];
+        ids.forEach((id) => {
+          const updated = next.find((x) => String(x.id) === String(id));
+          if (updated) {
+            void upsertCronogramaItemInSupabase(pid, updated as any).catch((err) => {
+              console.warn('[FichaElemento] no se pudo sincronizar item:', err);
+            });
+          }
+        });
       }
       return true;
     } catch {
@@ -398,9 +419,18 @@ export default function FichaElementoView() {
 
   const handleDelete = () => {
     if (!window.confirm(`¿Eliminar «${item.name}» del cronograma? Esta acción no se puede deshacer.`)) return;
-    const ok = persistItems((list) => list
-      .filter((x) => String(x.id) !== String(item.id))
-      .map((x) => (String(x.parentId) === String(item.id) ? ({ ...x, parentId: undefined }) : x)));
+    const childIds = allEntries.filter((x) => String(x.parentId) === String(item.id)).map((x) => String(x.id));
+    const ok = persistItems(
+      (list) => list
+        .filter((x) => String(x.id) !== String(item.id))
+        .map((x) => (String(x.parentId) === String(item.id) ? ({ ...x, parentId: undefined }) : x)),
+      childIds,
+    );
+    if (projectId) {
+      void deleteCronogramaItemFromSupabase(projectId, String(item.id)).catch((err) => {
+        console.warn('[FichaElemento] no se pudo eliminar item en Supabase:', err);
+      });
+    }
     if (ok) navigate('/hub/gestor_proyectos/proyecto/gantt');
   };
 
@@ -440,13 +470,17 @@ export default function FichaElementoView() {
     }
   };
 
-  const goBack = () => {
+  const navigateWithGuard = (action: () => void) => {
     if (isDirty) {
+      setPendingNavAction(() => action);
       setUnsavedAlertOpen(true);
       return;
     }
-    performGoBack();
+    action();
   };
+
+  const goBack = () => navigateWithGuard(performGoBack);
+  const goForward = () => navigateWithGuard(() => navigate(1));
 
   const heroMetaItems: FichaMetaItem[] = [
     {
@@ -539,7 +573,8 @@ export default function FichaElementoView() {
                             }
                           }
                           return { ...x, status: st, progress: nextProgress };
-                        })
+                        }),
+                        item.id,
                       );
                       setHeroStatusOpen(false);
                     }}
@@ -582,7 +617,9 @@ export default function FichaElementoView() {
     <>
     <FichaShell
       onBack={goBack}
-      backLabel="Volver"
+      backLabel="Retroceder"
+      onForward={goForward}
+      forwardLabel="Avanzar"
       icon={<FolderOpen size={24} />}
       eyebrow={kindLabel}
       code={item.code || undefined}
@@ -612,15 +649,40 @@ export default function FichaElementoView() {
             />
           )}
           <div className="ficha-cover-top">
-            <span className="ficha-cover-badge">
-              <Layers3 size={13} />
-              <span>{kindLabel}{item.code ? ` ${item.code}` : ''}</span>
-            </span>
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="ficha-cover-badge"
+                style={{ cursor: 'pointer' }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setEdtPickerOpen((v) => !v);
+                }}
+                aria-expanded={edtPickerOpen}
+                title="Cambiar de Componente, Producto o Paquete de trabajo"
+              >
+                <Layers3 size={13} />
+                <span>{kindLabel}{item.code ? ` ${item.code}` : ''}</span>
+                <ChevronDown size={12} style={{ color: '#64748b', transform: edtPickerOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s ease' }} />
+              </button>
+              {edtPickerOpen && (
+                <EdtTreePopover
+                  items={allEntries}
+                  activeItemId={item.id}
+                  onSelectItem={(selected) => {
+                    if (String(selected.id) !== String(item.id)) {
+                      navigateWithGuard(() => openChild(selected.id));
+                    }
+                  }}
+                  onClose={() => setEdtPickerOpen(false)}
+                />
+              )}
+            </div>
             <span className={`status-pill-solid ${statusClass(form.status)}`}>{form.status}</span>
           </div>
           {!coverAttachment?.url && (
             <div className="ficha-cover-body">
-              <h2>{form.deliverable || item.deliverable || form.name || item.name}</h2>
+              <h2>{form.name || item.name}</h2>
               <p>{form.description || 'Elemento estructural del cronograma maestro. Consulta sus paquetes hijos, entregables, evidencias y dependencias en las pestañas inferiores.'}</p>
             </div>
           )}
@@ -940,7 +1002,7 @@ export default function FichaElementoView() {
                 gestor: form.gestor || item.gestor || 'Sin asignar',
                 entidadResponsable: form.entidadResponsable || item.entidadResponsable || 'DRE / UGEL',
               } as Item;
-              persistItems((list) => [...list, newItem]);
+              persistItems((list) => [...list, newItem], newItem.id);
               setNewChildName('');
             }}
           >
@@ -1007,12 +1069,14 @@ export default function FichaElementoView() {
                   type: newDelivType,
                   estadoCodigo: 'pendiente',
                 };
-                persistItems((list) =>
-                  list.map((x) =>
-                    String(x.id) === String(item.id)
-                      ? { ...x, deliverables: [...(x.deliverables || []), nextDeliv] }
-                      : x
-                  )
+                persistItems(
+                  (list) =>
+                    list.map((x) =>
+                      String(x.id) === String(item.id)
+                        ? { ...x, deliverables: [...(x.deliverables || []), nextDeliv] }
+                        : x
+                    ),
+                  item.id,
                 );
                 setNewDelivName('');
               }}
@@ -1034,17 +1098,19 @@ export default function FichaElementoView() {
                   value={estCod}
                   options={Object.entries(estadosEntregableMap).map(([cod, nombre]) => ({ value: cod, label: nombre }))}
                   onChange={(nextEst) => {
-                    persistItems((list) =>
-                      list.map((x) =>
-                        String(x.id) === String(item.id)
-                          ? {
-                              ...x,
-                              deliverables: (x.deliverables || []).map((it) =>
-                                it.id === d.id ? { ...it, estadoCodigo: nextEst } : it
-                              ),
-                            }
-                          : x
-                      )
+                    persistItems(
+                      (list) =>
+                        list.map((x) =>
+                          String(x.id) === String(item.id)
+                            ? {
+                                ...x,
+                                deliverables: (x.deliverables || []).map((it) =>
+                                  it.id === d.id ? { ...it, estadoCodigo: nextEst } : it
+                                ),
+                              }
+                            : x
+                        ),
+                      item.id,
                     );
                   }}
                   ariaLabel="Estado del entregable"
@@ -1056,12 +1122,14 @@ export default function FichaElementoView() {
                   style={{ padding: '6px 9px' }}
                   aria-label="Eliminar entregable"
                   onClick={() => {
-                    persistItems((list) =>
-                      list.map((x) =>
-                        String(x.id) === String(item.id)
-                          ? { ...x, deliverables: (x.deliverables || []).filter((it) => it.id !== d.id) }
-                          : x
-                      )
+                    persistItems(
+                      (list) =>
+                        list.map((x) =>
+                          String(x.id) === String(item.id)
+                            ? { ...x, deliverables: (x.deliverables || []).filter((it) => it.id !== d.id) }
+                            : x
+                        ),
+                      item.id,
                     );
                   }}
                 >
@@ -1164,12 +1232,14 @@ export default function FichaElementoView() {
                 style={{ padding: '6px 9px' }}
                 aria-label="Eliminar evidencia"
                 onClick={() => {
-                  persistItems((list) =>
-                    list.map((x) =>
-                      String(x.id) === String(item.id)
-                        ? { ...x, attachments: (x.attachments || []).filter((it) => it.id !== a.id) }
-                        : x
-                    )
+                  persistItems(
+                    (list) =>
+                      list.map((x) =>
+                        String(x.id) === String(item.id)
+                          ? { ...x, attachments: (x.attachments || []).filter((it) => it.id !== a.id) }
+                          : x
+                      ),
+                    item.id,
                   );
                 }}
               >
@@ -1199,8 +1269,10 @@ export default function FichaElementoView() {
                   ...candidates.map((c) => ({ value: c.id, label: `${c.code} · ${c.name}`, sublabel: `Fin: ${fmtDate(c.end)}` })),
                 ]}
                 onChange={(nextPred) => {
-                  persistItems((list) =>
-                    list.map((x) => (String(x.id) === String(item.id) ? { ...x, dependencies: nextPred ? [nextPred] : [] } : x)),
+                  persistItems(
+                    (list) =>
+                      list.map((x) => (String(x.id) === String(item.id) ? { ...x, dependencies: nextPred ? [nextPred] : [] } : x)),
+                    item.id,
                   );
                 }}
                 title="Predecesor en Cadena / Ruta Crítica"
@@ -1213,8 +1285,10 @@ export default function FichaElementoView() {
                 value={currentDepType}
                 options={Object.entries(tiposDepMap).map(([cod, alias]) => ({ value: cod, label: `${cod} · ${alias}` }))}
                 onChange={(nextType) => {
-                  persistItems((list) =>
-                    list.map((x) => (String(x.id) === String(item.id) ? ({ ...x, dependencyType: nextType } as Item) : x)),
+                  persistItems(
+                    (list) =>
+                      list.map((x) => (String(x.id) === String(item.id) ? ({ ...x, dependencyType: nextType } as Item) : x)),
+                    item.id,
                   );
                 }}
                 title="Tipo de relación lógica"
@@ -1251,13 +1325,15 @@ export default function FichaElementoView() {
                     .map((c) => ({ value: c.id, label: `${c.code} · ${c.name}` }))}
                   onChange={(succId) => {
                     if (!succId) return;
-                    persistItems((list) =>
-                      list.map((x) => {
-                        if (String(x.id) !== succId) return x;
-                        const deps = new Set(x.dependencies || []);
-                        deps.add(item.id);
-                        return { ...x, dependencies: Array.from(deps) };
-                      }),
+                    persistItems(
+                      (list) =>
+                        list.map((x) => {
+                          if (String(x.id) !== succId) return x;
+                          const deps = new Set(x.dependencies || []);
+                          deps.add(item.id);
+                          return { ...x, dependencies: Array.from(deps) };
+                        }),
+                      succId,
                     );
                   }}
                   title="Vincular actividad sucesora"
@@ -1276,8 +1352,10 @@ export default function FichaElementoView() {
                   className="btn secondary"
                   style={{ padding: '4px 10px', fontSize: 12 }}
                   onClick={() => {
-                    persistItems((list) =>
-                      list.map((x) => (String(x.id) === String(s.id) ? { ...x, dependencies: (x.dependencies || []).filter((d) => d !== item.id) } : x)),
+                    persistItems(
+                      (list) =>
+                        list.map((x) => (String(x.id) === String(s.id) ? { ...x, dependencies: (x.dependencies || []).filter((d) => d !== item.id) } : x)),
+                      s.id,
                     );
                   }}
                 >
@@ -1304,25 +1382,23 @@ export default function FichaElementoView() {
             className="btn primary"
             onClick={() => {
               const title = newTaskTitle.trim();
-              if (!title) return;
-              try {
-                const raw = JSON.parse(localStorage.getItem(claveTareasLocal()) || '[]');
-                const list = Array.isArray(raw) ? raw : [];
-                const nextTask = {
-                  id: `t-${Date.now()}`,
-                  title,
-                  milestone: item.name,
-                  owner: form.gestor || item.gestor || 'Sin asignar',
-                  due: form.end || item.end || '',
-                  status: 'Pendiente',
-                  priority: 'Media',
-                };
-                localStorage.setItem(claveTareasLocal(), JSON.stringify([nextTask, ...list]));
+              if (!title || !projectId) return;
+              const nextTask = {
+                id: `t-${Date.now()}`,
+                title,
+                milestone: item.name,
+                owner: form.gestor || item.gestor || 'Sin asignar',
+                due: form.end || item.end || '',
+                status: 'Pendiente',
+                priority: 'Media',
+              };
+              const nextList = [nextTask, ...allTasks];
+              setAllTasks(nextList);
+              setNewTaskTitle('');
+              void guardarTareasGp(projectId, nextList).catch((err) => {
+                console.warn('[FichaElemento] no se pudo guardar tarea:', err);
                 setTasksVersion((v) => v + 1);
-                setNewTaskTitle('');
-              } catch {
-                /* almacenamiento no disponible */
-              }
+              });
             }}
           >
             <Plus size={14} />
@@ -1341,17 +1417,15 @@ export default function FichaElementoView() {
                     type="checkbox"
                     checked={isDone}
                     onChange={() => {
-                      try {
-                        const raw = JSON.parse(localStorage.getItem(claveTareasLocal()) || '[]');
-                        const list = Array.isArray(raw) ? raw : [];
-                        const updated = list.map((it: any) =>
-                          String(it.id) === String(t.id) ? { ...it, status: isDone ? 'Pendiente' : 'Cumplida' } : it
-                        );
-                        localStorage.setItem(claveTareasLocal(), JSON.stringify(updated));
+                      if (!projectId) return;
+                      const updated = allTasks.map((it: any) =>
+                        String(it.id) === String(t.id) ? { ...it, status: isDone ? 'Pendiente' : 'Cumplida' } : it
+                      );
+                      setAllTasks(updated);
+                      void guardarTareasGp(projectId, updated).catch((err) => {
+                        console.warn('[FichaElemento] no se pudo actualizar tarea:', err);
                         setTasksVersion((v) => v + 1);
-                      } catch {
-                        /* almacenamiento no disponible */
-                      }
+                      });
                     }}
                     style={{ width: 16, height: 16, accentColor: '#16a34a', cursor: 'pointer' }}
                   />
@@ -1394,7 +1468,10 @@ export default function FichaElementoView() {
             <button
               type="button"
               className="btn secondary"
-              onClick={() => setUnsavedAlertOpen(false)}
+              onClick={() => {
+                setUnsavedAlertOpen(false);
+                setPendingNavAction(null);
+              }}
             >
               Continuar editando
             </button>
@@ -1403,7 +1480,10 @@ export default function FichaElementoView() {
               className="btn danger-ghost"
               onClick={() => {
                 setUnsavedAlertOpen(false);
-                performGoBack();
+                const act = pendingNavAction;
+                setPendingNavAction(null);
+                if (act) act();
+                else performGoBack();
               }}
             >
               <Trash2 size={14} />
@@ -1415,7 +1495,10 @@ export default function FichaElementoView() {
               onClick={() => {
                 handleSave();
                 setUnsavedAlertOpen(false);
-                performGoBack();
+                const act = pendingNavAction;
+                setPendingNavAction(null);
+                if (act) act();
+                else performGoBack();
               }}
             >
               <Save size={14} />

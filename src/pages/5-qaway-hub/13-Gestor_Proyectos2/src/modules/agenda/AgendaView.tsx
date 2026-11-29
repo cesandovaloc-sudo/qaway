@@ -14,7 +14,7 @@ import {
 } from './scheduleMetrics';
 import '../../shared/workspace.css';
 import './reuniones2Calendar.css';
-import { ProjectShellHeader, ProjectShellWorkspace, ProjectShellFilters } from '../../shared/project-shell';
+import { ProjectShellHeader, ProjectShellWorkspace, ProjectShellFilters, SaveHistoryToolbar } from '../../shared/project-shell';
 import CronogramaKanbanView from './CronogramaKanbanView';
 import CronogramaListaView from './CronogramaListaView';
 import CronogramaCalendarioView from './CronogramaCalendarioView';
@@ -1393,6 +1393,9 @@ export default function AgendaView({
     }
   }, [projectId, perspective, tenantKey]);
 
+  const lastSavedAgendaSnapRef = useRef<{ key: string; map: Map<string, string> }>({ key: '', map: new Map() });
+  const [pendingAgendaChangesCount, setPendingAgendaChangesCount] = useState(0);
+
   // En Reuniones 2 las agendas no se sobrescriben con el cronograma Gantt maestro de Supabase ni con qaway-gantt-items
   // Persistencia aislada por proyecto activo para Reuniones 2
   useEffect(() => {
@@ -1404,8 +1407,39 @@ export default function AgendaView({
       } catch {
         /* fallback */
       }
+      if (lastSavedAgendaSnapRef.current.key !== r2Key) {
+        const snap = new Map<string, string>();
+        items.forEach((it) => snap.set(it.id, JSON.stringify(it)));
+        lastSavedAgendaSnapRef.current = { key: r2Key, map: snap };
+        setPendingAgendaChangesCount(0);
+        return;
+      }
+      let changed = 0;
+      const currentIds = new Set<string>();
+      items.forEach((it) => {
+        currentIds.add(it.id);
+        if (lastSavedAgendaSnapRef.current.map.get(it.id) !== JSON.stringify(it)) changed++;
+      });
+      lastSavedAgendaSnapRef.current.map.forEach((_v, k) => {
+        if (!currentIds.has(k)) changed++;
+      });
+      setPendingAgendaChangesCount(changed);
     }
   }, [items, projectId, isActive]);
+
+  const handleSaveAgendaChanges = () => {
+    const r2Key = `qaway-reuniones2-meetings-v2:${projectId || 'default'}`;
+    try {
+      localStorage.setItem(r2Key, JSON.stringify(items));
+      const snap = new Map<string, string>();
+      items.forEach((it) => snap.set(it.id, JSON.stringify(it)));
+      lastSavedAgendaSnapRef.current = { key: r2Key, map: snap };
+      setPendingAgendaChangesCount(0);
+      notify('Cambios de Agenda guardados correctamente');
+    } catch {
+      notify('No se pudieron guardar los cambios localmente', 'warn');
+    }
+  };
 
   const [resizingCol, setResizingCol] = useState<ColKey | null>(null);
   const prevVisibleColsRef = useRef<ColKey[]>([...DEFAULT_VISIBLE_COLS]);
@@ -7101,32 +7135,14 @@ export default function AgendaView({
                 {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
               </button>
               <div className="filter-group-divider" aria-hidden="true" />
-              <button
-                type="button"
-                className={`btn secondary qm-btn-icon ${history.length === 0 ? 'disabled' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleUndo();
-                }}
-                disabled={history.length === 0}
-                title={history.length > 0 ? 'Retroceder / Deshacer (Ctrl+Z)' : 'Sin cambios para retroceder'}
-                aria-label="Retroceder o deshacer último cambio"
-              >
-                <Undo2 size={14} />
-              </button>
-              <button
-                type="button"
-                className={`btn secondary qm-btn-icon ${redoHistory.length === 0 ? 'disabled' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleRedo();
-                }}
-                disabled={redoHistory.length === 0}
-                title={redoHistory.length > 0 ? 'Adelantar / Rehacer (Ctrl+Y)' : 'Sin cambios para adelantar'}
-                aria-label="Adelantar o rehacer último cambio"
-              >
-                <Redo2 size={14} />
-              </button>
+              <SaveHistoryToolbar
+                canUndo={history.length > 0}
+                canRedo={redoHistory.length > 0}
+                onUndo={handleUndo}
+                onRedo={handleRedo}
+                pendingCount={pendingAgendaChangesCount}
+                onSave={handleSaveAgendaChanges}
+              />
             </div>
             <div className="view-mode-switcher" role="tablist" aria-label="Modo de presentación">
               <button
@@ -7921,34 +7937,15 @@ export default function AgendaView({
             {/* Separador vertical: Ajustes | Historial de Deshacer */}
             <div className="filter-group-divider" aria-hidden="true" />
 
-            {/* Bloque 6: Historial de Deshacer y Rehacer */}
-            <button
-              type="button"
-              className={`btn secondary qm-btn-icon ${history.length === 0 ? 'disabled' : ''}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleUndo();
-              }}
-              disabled={history.length === 0}
-              data-tooltip={history.length > 0 ? "Retroceder / Deshacer (Ctrl+Z)" : "Sin cambios para retroceder"}
-              aria-label="Retroceder o deshacer último cambio"
-            >
-              <Undo2 size={14} />
-            </button>
-
-            <button
-              type="button"
-              className={`btn secondary qm-btn-icon ${redoHistory.length === 0 ? 'disabled' : ''}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleRedo();
-              }}
-              disabled={redoHistory.length === 0}
-              data-tooltip={redoHistory.length > 0 ? "Adelantar / Rehacer (Ctrl+Y)" : "Sin cambios para adelantar"}
-              aria-label="Adelantar o rehacer último cambio"
-            >
-              <Redo2 size={14} />
-            </button>
+            {/* Bloque 6: Historial de Deshacer, Rehacer y Guardar */}
+            <SaveHistoryToolbar
+              canUndo={history.length > 0}
+              canRedo={redoHistory.length > 0}
+              onUndo={handleUndo}
+              onRedo={handleRedo}
+              pendingCount={pendingAgendaChangesCount}
+              onSave={handleSaveAgendaChanges}
+            />
 
             {/* Separador vertical: Historial | Restablecer filtros */}
             <div className="filter-group-divider" aria-hidden="true" />

@@ -35,7 +35,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { ProjectShellFilters, ProjectShellHeader, ProjectShellWorkspace } from '../../shared/project-shell';
+import { ProjectShellFilters, ProjectShellHeader, ProjectShellWorkspace, SaveHistoryToolbar } from '../../shared/project-shell';
 import '../../shared/workspace.css';
 import {
   getRegionCoordinador,
@@ -855,12 +855,13 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
                 {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
               </button>
               <div className="filter-group-divider" aria-hidden="true" />
-              <button type="button" className="btn secondary qm-btn-icon disabled" disabled aria-label="Deshacer">
-                <Undo2 size={14} />
-              </button>
-              <button type="button" className="btn secondary qm-btn-icon disabled" disabled aria-label="Rehacer">
-                <Redo2 size={14} />
-              </button>
+              <SaveHistoryToolbar
+                canUndo={false}
+                canRedo={false}
+                onUndo={() => {}}
+                onRedo={() => {}}
+                pendingCount={0}
+              />
               <div className="filter-group-divider" aria-hidden="true" />
               <button
                 type="button"

@@ -37,7 +37,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { ProjectShellFilters, ProjectShellHeader, ProjectShellWorkspace } from '../../shared/project-shell';
+import { ProjectShellFilters, ProjectShellHeader, ProjectShellWorkspace, SaveHistoryToolbar } from '../../shared/project-shell';
 import '../../shared/workspace.css';
 import ReportesAnalyticsCanvas, { type ReportSaveState } from './ReportesAnalyticsCanvas';
 import {
@@ -1245,40 +1245,15 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
                 {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
               </button>
               <div className="filter-group-divider" aria-hidden="true" />
-              <button type="button" className="btn secondary qm-btn-icon disabled" disabled aria-label="Deshacer">
-                <Undo2 size={14} />
-              </button>
-              <button type="button" className="btn secondary qm-btn-icon disabled" disabled aria-label="Rehacer">
-                <Redo2 size={14} />
-              </button>
-              <div className="filter-group-divider" aria-hidden="true" />
-              <span
-                style={{ display: 'inline-flex' }}
-                data-tooltip={
-                  reportSaveState?.isSaving
-                    ? 'Guardando cambios...'
-                    : (reportSaveState?.pendingCount || 0) > 0
-                    ? `Guardar ${reportSaveState?.pendingCount} cambio(s) pendiente(s)`
-                    : 'Todos los cambios están guardados'
-                }
-              >
-                <button
-                  type="button"
-                  className={`btn ${(reportSaveState?.pendingCount || 0) > 0 ? 'primary' : 'secondary'} qm-btn-icon`}
-                  style={{ position: 'relative' }}
-                  disabled={!reportSaveState || reportSaveState.isSaving || reportSaveState.pendingCount === 0}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void reportSaveState?.onSave();
-                  }}
-                  aria-label="Guardar cambios"
-                >
-                  <Save size={15} />
-                  {(reportSaveState?.pendingCount || 0) > 0 && (
-                    <span className="custom-filter-counter-badge">{reportSaveState?.pendingCount}</span>
-                  )}
-                </button>
-              </span>
+              <SaveHistoryToolbar
+                canUndo={false}
+                canRedo={false}
+                onUndo={() => {}}
+                onRedo={() => {}}
+                pendingCount={reportSaveState?.pendingCount || 0}
+                isSaving={Boolean(reportSaveState?.isSaving)}
+                onSave={() => void reportSaveState?.onSave()}
+              />
               <div className="filter-group-divider" aria-hidden="true" />
               <button
                 type="button"

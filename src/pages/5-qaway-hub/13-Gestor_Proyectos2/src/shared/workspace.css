@@ -13634,7 +13634,7 @@ body.gantt-resizing {
 
 .gantt-v2 .ficha-hero-left {
   padding: 0;
-  overflow: hidden;
+  overflow: visible;
   position: relative;
   min-height: 248px;
 }
@@ -13644,6 +13644,7 @@ body.gantt-resizing {
   flex: 1;
   width: 100%;
   min-height: 248px;
+  border-radius: 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -13660,6 +13661,7 @@ body.gantt-resizing {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  border-radius: 14px;
 }
 
 .gantt-v2 .ficha-cover-top {
@@ -13668,7 +13670,7 @@ body.gantt-resizing {
   justify-content: space-between;
   gap: 10px;
   position: relative;
-  z-index: 1;
+  z-index: 30;
 }
 
 .gantt-v2 .ficha-cover-badge {

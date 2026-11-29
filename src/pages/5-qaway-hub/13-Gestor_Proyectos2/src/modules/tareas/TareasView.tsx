@@ -19,14 +19,13 @@ import '../../shared/workspace.css';
 import {
   Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from 'recharts';
-import { ProjectShellHeader, ProjectShellWorkspace, ProjectShellFilters } from '../../shared/project-shell';
+import { ProjectShellHeader, ProjectShellWorkspace, ProjectShellFilters, SaveHistoryToolbar } from '../../shared/project-shell';
 import AsignarTareaDrawer from './AsignarTareaDrawer';
 import TareasSideCards, { PERSON_AVATARS } from './TareasSideCards';
 import TareasDashboardView from './TareasDashboardView';
 import CronogramaKanbanView from './CronogramaKanbanView';
 import CronogramaListaView from './CronogramaListaView';
 import CronogramaCalendarioView from './CronogramaCalendarioView';
-import MapaTerritorialView, { type TerritorialSubView } from '../sedes/MapaTerritorialView';
 import type { AsignacionViva, UnidadOrganizacional } from '../../shared/equipos/types';
 import TareaNuevaModal, { type TaskNature } from './TareaNuevaModal';
 import type { DeliverableFormat, DeliverableType } from '../../shared/deliverableTypes';
@@ -1519,19 +1518,52 @@ export default function TareasView({
           /* fallback */
         }
       }
-      // Sincronización a Supabase con debounce de 2.5s para no saturar la red ni congelar la UI.
-      // Si el contenido ya está sincronizado, el timer corre pero no viaja a la red.
-      if (isMaestro && items.length > 0) {
-        const timer = setTimeout(() => {
-          const synced = lastSyncedJsonRef.current;
-          if (synced.key === storageKey && synced.json === json) return;
+      if (items.length > 0) {
+        if (lastSyncedJsonRef.current.key !== storageKey) {
+          const snap = new Map<string, string>();
+          items.forEach((it) => snap.set(it.id, JSON.stringify(it)));
+          lastSyncedSnapshotRef.current = snap;
           lastSyncedJsonRef.current = { key: storageKey, json };
-          syncAllCronogramaItemsToSupabase(projectId, items as GanttItemData[]);
-        }, 2500);
-        return () => clearTimeout(timer);
+          setPendingChangesCount(0);
+          return;
+        }
+        let changed = 0;
+        items.forEach((it) => {
+          if (lastSyncedSnapshotRef.current.get(it.id) !== JSON.stringify(it)) changed++;
+        });
+        setPendingChangesCount(changed);
       }
     }
   }, [items, projectId, isActive, perspective]);
+
+  const lastSyncedSnapshotRef = useRef<Map<string, string>>(new Map());
+  const [pendingChangesCount, setPendingChangesCount] = useState(0);
+  const [isSavingToSupabase, setIsSavingToSupabase] = useState(false);
+
+  const sincronizarTareasConSupabase = async (manualTrigger = false) => {
+    if (isSavingToSupabase) return;
+    const changedItems = items.filter((it) => lastSyncedSnapshotRef.current.get(it.id) !== JSON.stringify(it));
+    if (changedItems.length === 0) {
+      setPendingChangesCount(0);
+      if (manualTrigger) notify('No hay cambios pendientes por guardar');
+      return;
+    }
+    setIsSavingToSupabase(true);
+    try {
+      const ok = await syncAllCronogramaItemsToSupabase(projectId, changedItems as GanttItemData[]);
+      if (ok) {
+        const nextSnap = new Map<string, string>();
+        items.forEach((it) => nextSnap.set(it.id, JSON.stringify(it)));
+        lastSyncedSnapshotRef.current = nextSnap;
+        setPendingChangesCount(0);
+        if (manualTrigger) notify('Cambios guardados correctamente');
+      } else if (manualTrigger) {
+        notify('No se pudieron guardar algunos cambios. Siguen pendientes localmente.', 'warn');
+      }
+    } finally {
+      setIsSavingToSupabase(false);
+    }
+  };
 
   const [resizingCol, setResizingCol] = useState<ColKey | null>(null);
   const prevVisibleColsRef = useRef<ColKey[]>([...DEFAULT_VISIBLE_COLS]);
@@ -2899,7 +2931,7 @@ export default function TareasView({
   
   type FilterMenuKey = 'region' | 'gestor' | 'state' | 'type' | 'dates' | 'wbsLevel' | 'vencimientos' | 'macro' | 'sede' | 'phase' | 'edtComponent' | 'equipoSede' | 'equipoEstado' | 'equipoCuenta' | 'equipoArea' | null;
   const [activeMenu, setActiveMenu] = useState<FilterMenuKey>(null);
-  const [mapSubView, setMapSubView] = useState<TerritorialSubView>('geo-real');
+  const [mapSubView, setMapSubView] = useState<string>('geo-real');
   const [calOpen, setCalOpen] = useState<'from' | 'to' | null>(null);
   const [colsMenuOpen, setColsMenuOpen] = useState(false);
   const [colFilterOpen, setColFilterOpen] = useState<ColKey | null>(null);
@@ -7461,15 +7493,6 @@ export default function TareasView({
                     <CalendarDays size={14} />
                     <span>Calendario</span>
                   </button>
-                  <button
-                    type="button"
-                    className={`view-mode-btn ${viewMode === 'mapa' ? 'active' : ''}`}
-                    onClick={() => handleViewModeChange('mapa')}
-                    title="Vista Mapa Territorial"
-                  >
-                    <MapPin size={14} />
-                    <span>Mapa</span>
-                  </button>
             </div>
           </nav>
 
@@ -8216,34 +8239,16 @@ export default function TareasView({
             {/* Separador vertical: Ajustes | Historial de Deshacer */}
             <div className="filter-group-divider" aria-hidden="true" />
 
-            {/* Bloque 6: Historial de Deshacer y Rehacer */}
-            <button
-              type="button"
-              className={`btn secondary qm-btn-icon ${history.length === 0 ? 'disabled' : ''}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleUndo();
-              }}
-              disabled={history.length === 0}
-              data-tooltip={history.length > 0 ? "Retroceder / Deshacer (Ctrl+Z)" : "Sin cambios para retroceder"}
-              aria-label="Retroceder o deshacer último cambio"
-            >
-              <Undo2 size={14} />
-            </button>
-
-            <button
-              type="button"
-              className={`btn secondary qm-btn-icon ${redoHistory.length === 0 ? 'disabled' : ''}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                handleRedo();
-              }}
-              disabled={redoHistory.length === 0}
-              data-tooltip={redoHistory.length > 0 ? "Adelantar / Rehacer (Ctrl+Y)" : "Sin cambios para adelantar"}
-              aria-label="Adelantar o rehacer último cambio"
-            >
-              <Redo2 size={14} />
-            </button>
+            {/* Bloque 6: Historial de Deshacer, Rehacer y Guardar */}
+            <SaveHistoryToolbar
+              canUndo={history.length > 0}
+              canRedo={redoHistory.length > 0}
+              onUndo={handleUndo}
+              onRedo={handleRedo}
+              pendingCount={pendingChangesCount}
+              isSaving={isSavingToSupabase}
+              onSave={() => void sincronizarTareasConSupabase(true)}
+            />
 
             {/* Separador vertical: Historial | Restablecer filtros */}
             <div className="filter-group-divider" aria-hidden="true" />
@@ -9600,28 +9605,6 @@ export default function TareasView({
               showBarLabels={calShowBarLabels}
               showBaseline={calShowBaseline}
               showBarAvatars={showBarAvatars}
-            />
-          )}
-
-          {/* Presentación Mapa Territorial */}
-          {viewMode === 'mapa' && (
-            <MapaTerritorialView
-              items={shown}
-              allItems={items}
-              subView={mapSubView}
-              onSubViewChange={setMapSubView}
-              selectedRegion={selectedRegions.length > 0 ? (selectedRegions[0] ?? 'Todas') : 'Todas'}
-              onSelectRegion={(reg) => {
-                if (reg === 'Todas') {
-                  setSelectedRegions([]);
-                } else {
-                  setSelectedRegions([reg]);
-                }
-              }}
-              selectedPhase={phaseFilter}
-              unidades={unidades}
-              isFullscreen={isFullscreen}
-              onToggleFullscreen={toggleFullscreen}
             />
           )}
 

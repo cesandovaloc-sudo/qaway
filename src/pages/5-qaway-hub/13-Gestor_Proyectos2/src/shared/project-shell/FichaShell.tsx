@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 export interface FichaMetaItem {
   id: string;
@@ -18,6 +18,9 @@ export interface FichaShellProps {
   /** Acción al pulsar el botón volver (←) */
   onBack?: () => void;
   backLabel?: string;
+  /** Acción al pulsar el botón avanzar (→) */
+  onForward?: () => void;
+  forwardLabel?: string;
   /** Ícono principal de la ficha */
   icon?: React.ReactNode;
   /** Etiqueta superior de tipo (ej. "Paquete de trabajo", "Componente", "Sede") */
@@ -67,6 +70,8 @@ export interface FichaShellProps {
 export default function FichaShell({
   onBack,
   backLabel = 'Volver',
+  onForward,
+  forwardLabel = 'Avanzar',
   icon,
   eyebrow,
   code,
@@ -120,6 +125,17 @@ export default function FichaShell({
               title={backLabel}
             >
               <ArrowLeft size={18} aria-hidden="true" />
+            </button>
+          )}
+          {onForward && (
+            <button
+              type="button"
+              className="ficha-back-btn"
+              onClick={onForward}
+              aria-label={forwardLabel}
+              title={forwardLabel}
+            >
+              <ArrowRight size={18} aria-hidden="true" />
             </button>
           )}
           {icon && <span className="ficha-icon-badge" aria-hidden="true">{icon}</span>}

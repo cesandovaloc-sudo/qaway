@@ -42,6 +42,8 @@ interface TopbarProps {
   perfilVisible?: PerfilVisible | null;
   /** Etiqueta adicional en el breadcrumb (ej. "Ficha" al abrir un elemento). */
   breadcrumbDetail?: string;
+  /** Acción al hacer clic en el módulo padre del breadcrumb (para volver desde Ficha). */
+  onBreadcrumbModuleClick?: () => void;
 }
 
 const MODULE_LABELS: Record<ModuleKey, string> = {
@@ -75,6 +77,7 @@ export default function Topbar({
   onOpenConfig,
   perfilVisible,
   breadcrumbDetail,
+  onBreadcrumbModuleClick,
 }: TopbarProps) {
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -161,7 +164,26 @@ export default function Topbar({
         <ChevronRight size={13} color="#94a3b8" />
         {breadcrumbDetail ? (
           <>
-            <span>{MODULE_LABELS[activeModule] || 'Panel'}</span>
+            {onBreadcrumbModuleClick ? (
+              <button
+                type="button"
+                onClick={onBreadcrumbModuleClick}
+                style={{
+                  border: 'none',
+                  background: 'none',
+                  padding: 0,
+                  font: 'inherit',
+                  color: '#475569',
+                  cursor: 'pointer',
+                  fontWeight: 500,
+                }}
+                title={`Volver a ${MODULE_LABELS[activeModule] || 'módulo'}`}
+              >
+                {MODULE_LABELS[activeModule] || 'Panel'}
+              </button>
+            ) : (
+              <span>{MODULE_LABELS[activeModule] || 'Panel'}</span>
+            )}
             <ChevronRight size={13} color="#94a3b8" />
             <b>{breadcrumbDetail}</b>
           </>

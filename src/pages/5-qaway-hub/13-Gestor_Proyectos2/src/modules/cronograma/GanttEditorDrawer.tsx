@@ -1,5 +1,5 @@
 // Verificación de tipado activada: este archivo será validado por tsc -b
-import { claveTareasLocal } from '../../services/gestorTareasLocalService';
+import { guardarTareasGp, leerTareasGp } from '../../services/gpTareasService';
 import React, { useState, useEffect, useRef, useMemo, memo } from 'react';
 import {
   ChevronLeft,
@@ -416,14 +416,16 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
 
   // Nonce local: fuerza relectura del listado de tareas vinculadas tras crear/toggle desde el Drawer
   const [forceTasksNonce, setForceTasksNonce] = useState(0);
-  const rawTasks = useMemo(() => {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(claveTareasLocal()) || '[]');
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }, [forceTasksNonce]);
+  const [rawTasks, setRawTasks] = useState<any[]>([]);
+  const ganttProjectId = String((activeProject as any)?.id ?? (activeProject as any)?.projectId ?? '');
+  useEffect(() => {
+    if (!ganttProjectId) { setRawTasks([]); return; }
+    let cancelado = false;
+    void leerTareasGp(ganttProjectId)
+      .then((tareas) => { if (!cancelado) setRawTasks(Array.isArray(tareas) ? tareas : []); })
+      .catch((err) => { console.warn('[GanttEditorDrawer] no se pudieron cargar tareas:', err); if (!cancelado) setRawTasks([]); });
+    return () => { cancelado = true; };
+  }, [ganttProjectId, forceTasksNonce]);
 
   // Derivados estables del elemento activo. El panel contiene varios controles
   // que cambian estado de forma independiente; estos datos no deben recalcularse
@@ -646,13 +648,14 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
 
   const handleConfirmCreateTask = () => {
     if (!newTaskForm.title.trim()) {
-      notify('Ingresa el título de la tarea');
+      notify('Ingresa el ttítulo de la tarea');
       return;
     }
-    try {
-      const raw = JSON.parse(localStorage.getItem(claveTareasLocal()) || '[]');
-      const list = Array.isArray(raw) ? raw : [];
-      const newTask = {
+    if (!ganttProjectId) {
+      notify('No se encontró el proyecto activo para guardar la tarea');
+      return;
+    }
+    const newTask = {
         id: Math.max(0, ...list.map((x: any) => x.id || 0)) + 1,
         title: newTaskForm.title.trim(),
         milestone: taskModalMilestone || activeItem?.name || 'Hito del cronograma',
@@ -669,36 +672,34 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
         attachments: [],
         history: [{ text: 'Tarea creada desde el cronograma maestro', date: new Date().toLocaleString('es-PE') }],
       };
-      const nextList = [newTask, ...list];
-      localStorage.setItem(claveTareasLocal(), JSON.stringify(nextList));
-      setForceTasksNonce((n) => n + 1);
-      setCreateTaskModalOpen(false);
-      notify(`Tarea "${newTaskForm.title.trim()}" vinculada y agregada al módulo Tareas`);
-      window.dispatchEvent(new CustomEvent('qaway-tasks-updated'));
-    } catch {
+    const nextList = [newTask, ...rawTasks];
+    setRawTasks(nextList);
+    setForceTasksNonce((n) => n + 1);
+    setCreateTaskModalOpen(false);
+    notify(`Tarea "${newTaskForm.title.trim()}" vinculada y agregada al módulo Tareas`);
+    void guardarTareasGp(ganttProjectId, nextList).catch((err) => {
+      console.warn('[GanttEditorDrawer] no se pudo guardar tarea:', err);
       notify('Error al crear tarea vinculada');
-    }
+      setForceTasksNonce((n) => n + 1);
+    });
   };
 
   const handleToggleTask = (taskId: number) => {
-    try {
-      const raw = JSON.parse(localStorage.getItem(claveTareasLocal()) || '[]');
-      if (Array.isArray(raw)) {
-        const nextList = raw.map((t: any) => {
-          if (t.id === taskId) {
-            const isDone = t.status === 'Cumple' || t.status === 'Completado' || t.status === 'Completada';
-            return { ...t, status: isDone ? 'Pendiente' : 'Cumple' };
-          }
-          return t;
-        });
-        localStorage.setItem(claveTareasLocal(), JSON.stringify(nextList));
-        window.dispatchEvent(new CustomEvent('qaway-tasks-updated'));
-        setForceTasksNonce((n) => n + 1);
-        notify('Estado de tarea operativa actualizado');
+    if (!ganttProjectId) return;
+    const nextList = rawTasks.map((t: any) => {
+      if (t.id === taskId) {
+        const isDone = t.status === 'Cumple' || t.status === 'Completado' || t.status === 'Completada';
+        return { ...t, status: isDone ? 'Pendiente' : 'Cumple' };
       }
-    } catch {
-      /* fallback */
-    }
+      return t;
+    });
+    setRawTasks(nextList);
+    setForceTasksNonce((n) => n + 1);
+    notify('Estado de tarea operativa actualizado');
+    void guardarTareasGp(ganttProjectId, nextList).catch((err) => {
+      console.warn('[GanttEditorDrawer] no se pudo actualizar tarea:', err);
+      setForceTasksNonce((n) => n + 1);
+    });
   };
 
   const handleSwitchActiveHito = (targetHito: Item) => {

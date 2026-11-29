@@ -660,6 +660,7 @@ function GestorProyectosApp() {
           onOpenConfig={handleOpenConfig}
           perfilVisible={perfilVisible}
           breadcrumbDetail={isElementDetailRoute ? 'Ficha' : undefined}
+          onBreadcrumbModuleClick={isElementDetailRoute ? () => navigate(MODULE_SLUGS[active]) : undefined}
         />
         <main ref={canvasRef} className="qm-canvas">
           {isElementDetailRoute && (
