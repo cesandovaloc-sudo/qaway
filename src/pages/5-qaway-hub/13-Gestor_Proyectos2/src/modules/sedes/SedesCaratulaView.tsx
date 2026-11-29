@@ -12,6 +12,8 @@ import {
   Compass,
   ChevronRight,
   ChevronDown,
+  ArrowUpDown,
+  PanelRightOpen,
 } from 'lucide-react';
 import PERU_GEOJSON from '../../../Bases de Datos/geocoding/New/peru_departamental_simple.json';
 import 'leaflet/dist/leaflet.css';
@@ -76,7 +78,10 @@ export default function SedesCaratulaView({
   items = [],
   unidades = [],
   onSelectSede,
-}: SedesCaratulaViewProps) {
+  onUpdateProgress,
+}: SedesCaratulaViewProps & {
+  onUpdateProgress?: (sedeId: string, nextProgress: number) => void;
+}) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const leafletMapRef = useRef<any>(null);
   const geoContainerRef = useRef<HTMLDivElement>(null);
@@ -84,6 +89,10 @@ export default function SedesCaratulaView({
   const [activeMacro, setActiveMacro] = useState<string>('todas');
   const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null);
   const [expandedDreKey, setExpandedDreKey] = useState<string | null>(null);
+  const [editingProgressId, setEditingProgressId] = useState<string | null>(null);
+  const [editingProgressVal, setEditingProgressVal] = useState<string>('');
+  const [listSortField, setListSortField] = useState<'name' | 'estado' | 'progress' | null>(null);
+  const [listSortDir, setListSortDir] = useState<'asc' | 'desc'>('asc');
   const [mapMode, setMapMode] = useState<CaratulaMapMode>('macro');
   const [isMapFullscreen, setIsMapFullscreen] = useState(false);
 
@@ -729,7 +738,7 @@ export default function SedesCaratulaView({
       }}>
         {/* 1. Cobertura por macrorregión */}
         <div>
-          <h3 style={{ fontSize: '12px', fontWeight: 750, color: '#0f172a', margin: '0 0 8px', letterSpacing: '-0.01em' }}>
+          <h3 style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a', margin: '0 0 8px', letterSpacing: '-0.01em' }}>
             Cobertura por macrorregión
           </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -754,9 +763,9 @@ export default function SedesCaratulaView({
             >
               <span style={{ width: '14px', height: '14px', borderRadius: '4px', background: '#1e40af', flexShrink: 0 }} />
               <div>
-                <strong style={{ display: 'block', fontSize: '13px', fontWeight: 750, color: '#0f172a', lineHeight: 1.25 }}>Norte</strong>
-                <small style={{ fontSize: '11px', color: '#475569', fontWeight: 600 }}>
-                  {macroStats.norte.regions} regiones · {macroStats.norte.entities} DRE
+                <strong style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#0f172a', lineHeight: 1.3 }}>Norte</strong>
+                <small style={{ fontSize: '12px', color: '#475569', fontWeight: 500 }}>
+                  {macroStats.norte.regions} regiones · {macroStats.norte.entities} sedes
                 </small>
               </div>
             </button>
@@ -782,9 +791,9 @@ export default function SedesCaratulaView({
             >
               <span style={{ width: '14px', height: '14px', borderRadius: '4px', background: '#3b82f6', flexShrink: 0 }} />
               <div>
-                <strong style={{ display: 'block', fontSize: '13px', fontWeight: 750, color: '#0f172a', lineHeight: 1.25 }}>Centro</strong>
-                <small style={{ fontSize: '11px', color: '#475569', fontWeight: 600 }}>
-                  {macroStats.centro.regions} regiones · {macroStats.centro.entities} DRE
+                <strong style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#0f172a', lineHeight: 1.3 }}>Centro</strong>
+                <small style={{ fontSize: '12px', color: '#475569', fontWeight: 500 }}>
+                  {macroStats.centro.regions} regiones · {macroStats.centro.entities} sedes
                 </small>
               </div>
             </button>
@@ -810,9 +819,9 @@ export default function SedesCaratulaView({
             >
               <span style={{ width: '14px', height: '14px', borderRadius: '4px', background: '#93c5fd', flexShrink: 0 }} />
               <div>
-                <strong style={{ display: 'block', fontSize: '13px', fontWeight: 750, color: '#0f172a', lineHeight: 1.25 }}>Sur</strong>
-                <small style={{ fontSize: '11px', color: '#475569', fontWeight: 600 }}>
-                  {macroStats.sur.regions} regiones · {macroStats.sur.entities} DRE
+                <strong style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: '#0f172a', lineHeight: 1.3 }}>Sur</strong>
+                <small style={{ fontSize: '12px', color: '#475569', fontWeight: 500 }}>
+                  {macroStats.sur.regions} regiones · {macroStats.sur.entities} sedes
                 </small>
               </div>
             </button>
@@ -824,23 +833,23 @@ export default function SedesCaratulaView({
           background: '#f8fafc',
           border: '1px solid #e2e8f0',
           borderRadius: '10px',
-          padding: '10px 12px',
+          padding: '11px 12px',
         }}>
-          <h3 style={{ fontSize: '11.5px', fontWeight: 750, color: '#0f172a', margin: '0 0 8px', letterSpacing: '-0.01em' }}>
+          <h3 style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a', margin: '0 0 8px', letterSpacing: '-0.01em' }}>
             Leyenda del mapa
           </h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '11.5px', color: '#334155', fontWeight: 500 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '7px', fontSize: '12.5px', color: '#334155', fontWeight: 400 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
               <span style={{ width: 15, height: 15, borderRadius: '50%', background: '#0f172a', display: 'grid', placeItems: 'center', color: '#fff', flexShrink: 0 }}>
                 <MapPin size={8} />
               </span>
-              <span>DRE (Sede regional)</span>
+              <span>Sede principal</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
               <span style={{ width: 15, height: 15, borderRadius: '50%', background: '#0284c7', display: 'grid', placeItems: 'center', color: '#fff', flexShrink: 0 }}>
                 <MapPin size={8} />
               </span>
-              <span>UGEL</span>
+              <span>Unidad operativa</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
               <span style={{ width: 11, height: 11, borderRadius: '50%', border: '2px solid #38bdf8', background: 'transparent', flexShrink: 0, marginLeft: 2 }} />
@@ -869,13 +878,13 @@ export default function SedesCaratulaView({
           gap: '6px',
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <span style={{ fontSize: '10.5px', fontWeight: 750, color: '#475569', textTransform: 'uppercase' }}>Avance DRE</span>
-            <strong style={{ fontSize: '17px', fontWeight: 800, color: '#0f172a' }}>{macroStats.avg}%</strong>
+            <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569', textTransform: 'uppercase' }}>Avance territorial</span>
+            <strong style={{ fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>{macroStats.avg}%</strong>
           </div>
           <div style={{ height: 7, borderRadius: 99, background: '#e2e8f0', overflow: 'hidden' }}>
             <div style={{ width: `${macroStats.avg}%`, height: '100%', background: '#1e40af', borderRadius: 99 }} />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 600, color: '#475569' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 500, color: '#475569' }}>
             <span>● {macroStats.totalCumple} cumplen</span>
             <span>● {macroStats.totalProceso} proc.</span>
           </div>
@@ -928,186 +937,300 @@ export default function SedesCaratulaView({
         overflow: 'hidden',
         boxSizing: 'border-box',
       }}>
-        {/* Cabecera oficial alineada al 100% sin desborde horizontal */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) 104px 104px',
-          alignItems: 'center',
-          background: '#f1f5f9',
-          borderBottom: '1px solid #e2e8f0',
-          padding: '0 10px',
-          height: '40px',
-          flexShrink: 0,
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minWidth: 0, paddingRight: '8px' }}>
-            <span style={{ fontSize: '11.5px', fontWeight: 750, color: '#1e3a8a', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-              Sede Regional (DRE)
+        {/* Cabecera oficial idéntica a Modo Lista de Cronograma */}
+        <div
+          className="table-head"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'minmax(0, 1fr) 104px 104px',
+            alignItems: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <button
+            type="button"
+            className="col-head"
+            onClick={() => {
+              setListSortDir((d) => (listSortField === 'name' && d === 'asc' ? 'desc' : 'asc'));
+              setListSortField('name');
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              minWidth: 0,
+              padding: '0 10px',
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              height: '100%',
+            }}
+          >
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span>SEDE / UNIDAD</span>
+              <ArrowUpDown size={12} opacity={listSortField === 'name' ? 1 : 0.45} />
             </span>
-            <span style={{
-              fontSize: '11px',
-              fontWeight: 700,
-              color: '#1e40af',
-              background: '#dbeafe',
-              padding: '2px 7px',
-              borderRadius: '999px',
-            }}>
-              {groupedDres.length} DREs
-            </span>
-          </div>
-          <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155', paddingLeft: '6px' }}>
-            Estado
-          </span>
-          <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155', paddingLeft: '6px' }}>
-            Avance
-          </span>
+            <span className="wbs-level-badge">{groupedDres.length}</span>
+          </button>
+          <button
+            type="button"
+            className="col-head"
+            onClick={() => {
+              setListSortDir((d) => (listSortField === 'estado' && d === 'asc' ? 'desc' : 'asc'));
+              setListSortField('estado');
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 5,
+              padding: '0 8px',
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              height: '100%',
+            }}
+          >
+            <span>ESTADO</span>
+            <ArrowUpDown size={12} opacity={listSortField === 'estado' ? 1 : 0.45} />
+          </button>
+          <button
+            type="button"
+            className="col-head"
+            onClick={() => {
+              setListSortDir((d) => (listSortField === 'progress' && d === 'asc' ? 'desc' : 'asc'));
+              setListSortField('progress');
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 5,
+              padding: '0 8px',
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              height: '100%',
+            }}
+          >
+            <span>AVANCE</span>
+            <ArrowUpDown size={12} opacity={listSortField === 'progress' ? 1 : 0.45} />
+          </button>
         </div>
 
-        {/* Filas con scroll vertical limpio (cero scroll horizontal) */}
-        <div style={{
-          flex: '1 1 0%',
-          minHeight: 0,
-          overflowY: 'auto',
-          overflowX: 'hidden',
-        }}>
-          {groupedDres.map((group, idx) => {
-            const isExpanded = expandedDreKey === group.key;
-            const dre = group.dre;
-            const isDreSelected = selectedEntityId === dre.id;
-            const dotColor = dre.progress >= 80 ? '#10b981' : dre.progress > 0 ? '#f59e0b' : '#ef4444';
-            const statusTextColor = dre.progress >= 80 ? '#047857' : dre.progress > 0 ? '#b45309' : '#dc2626';
+        {/* Filas con clases oficiales de Modo Lista (gantt-scroll / row / cell) */}
+        <div
+          className="gantt-scroll"
+          style={{
+            flex: '1 1 0%',
+            minHeight: 0,
+            overflowY: 'auto',
+            overflowX: 'hidden',
+          }}
+        >
+          {[...groupedDres]
+            .sort((a, b) => {
+              if (!listSortField) return 0;
+              const dir = listSortDir === 'asc' ? 1 : -1;
+              if (listSortField === 'name') return a.dre.name.localeCompare(b.dre.name, 'es') * dir;
+              if (listSortField === 'estado') return a.dre.estadoAvance.localeCompare(b.dre.estadoAvance, 'es') * dir;
+              return (a.dre.progress - b.dre.progress) * dir;
+            })
+            .map((group, idx) => {
+              const isExpanded = expandedDreKey === group.key;
+              const dre = group.dre;
+              const isDreSelected = selectedEntityId === dre.id;
+              const badgeCls =
+                dre.progress >= 80 ? 'badge-cumple' : dre.progress > 0 ? 'badge-enproceso' : 'badge-pendiente';
+              const barColor = dre.progress >= 80 ? '#10b981' : dre.progress > 0 ? '#f59e0b' : '#ef4444';
 
-            return (
-              <React.Fragment key={group.key}>
-                {/* Fila DRE Padre */}
-                <div
-                  onClick={() => {
-                    setSelectedEntityId(dre.id);
-                    setExpandedDreKey((prev) => (prev === group.key ? null : group.key));
-                    onSelectSede?.(dre);
-                  }}
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'minmax(0, 1fr) 104px 104px',
-                    alignItems: 'center',
-                    padding: '9px 10px',
-                    borderBottom: '1px solid #f1f5f9',
-                    cursor: 'pointer',
-                    background: isDreSelected || isExpanded ? '#eff6ff' : idx % 2 === 1 ? '#f8fafc' : '#ffffff',
-                    transition: 'background 0.12s ease',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0, paddingRight: '8px' }}>
-                    {group.ugels.length > 0 ? (
-                      isExpanded ? (
-                        <ChevronDown size={14} color="#1e40af" style={{ flexShrink: 0 }} />
+              const commitProgress = (id: string) => {
+                const parsed = Math.max(0, Math.min(100, Math.round(Number(editingProgressVal) || 0)));
+                onUpdateProgress?.(id, parsed);
+                setEditingProgressId(null);
+              };
+
+              return (
+                <React.Fragment key={group.key}>
+                  {/* Fila Padre: clic selecciona, doble clic o icono abre detalle */}
+                  <div
+                    className={`row hito ${idx % 2 ? 'stripe' : ''} ${isDreSelected ? 'selected' : ''}`}
+                    onClick={() => setSelectedEntityId(dre.id)}
+                    onDoubleClick={() => onSelectSede?.(dre)}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'minmax(0, 1fr) 104px 104px',
+                      alignItems: 'center',
+                      cursor: 'pointer',
+                      minHeight: '42px',
+                    }}
+                  >
+                    <div className="cell" style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, padding: '6px 8px' }}>
+                      {group.ugels.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setExpandedDreKey((prev) => (prev === group.key ? null : group.key));
+                          }}
+                          style={{ background: 'none', border: 'none', padding: 2, cursor: 'pointer', display: 'inline-flex', flexShrink: 0 }}
+                          aria-label={isExpanded ? 'Colapsar' : 'Expandir'}
+                        >
+                          {isExpanded ? <ChevronDown size={14} color="#1e40af" /> : <ChevronRight size={14} color="#64748b" />}
+                        </button>
                       ) : (
-                        <ChevronRight size={14} color="#64748b" style={{ flexShrink: 0 }} />
-                      )
-                    ) : (
-                      <span style={{ width: 14, flexShrink: 0 }} />
-                    )}
-                    <Building2 size={14} style={{ color: '#1e40af', flexShrink: 0 }} />
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{
-                        color: '#0f172a',
-                        fontWeight: 650,
-                        fontSize: '12.5px',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}>
-                        {dre.name}
+                        <span style={{ width: 18, flexShrink: 0 }} />
+                      )}
+                      <Building2 size={14} style={{ color: '#1e40af', flexShrink: 0 }} />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div className="name" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>
+                          {dre.name}
+                        </div>
                       </div>
-                      <div style={{ fontSize: '10px', color: '#64748b', fontWeight: 500 }}>
-                        {dre.region} · {group.ugels.length} UGEL
-                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectSede?.(dre);
+                        }}
+                        title="Abrir detalle (o doble clic en la fila)"
+                        style={{ background: 'none', border: 'none', padding: 3, cursor: 'pointer', color: '#64748b', display: 'inline-flex', flexShrink: 0 }}
+                      >
+                        <PanelRightOpen size={13} />
+                      </button>
                     </div>
-                  </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '5px', paddingLeft: '6px', minWidth: 0 }}>
-                    <span style={{ width: 7, height: 7, borderRadius: '50%', background: dotColor, flexShrink: 0 }} />
-                    <span style={{
-                      fontSize: '11.5px',
-                      fontWeight: 600,
-                      color: statusTextColor,
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}>
-                      {dre.estadoAvance}
-                    </span>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', paddingLeft: '6px' }}>
-                    <div style={{ flex: 1, height: 6, borderRadius: 99, background: '#e2e8f0', overflow: 'hidden' }}>
-                      <div style={{ width: `${dre.progress}%`, height: '100%', background: dotColor, borderRadius: 99 }} />
+                    <div className="cell" style={{ padding: '6px 6px', minWidth: 0 }}>
+                      <span className={`badge ${badgeCls}`}>{dre.estadoAvance}</span>
                     </div>
-                    <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#334155', minWidth: '30px', textAlign: 'right' }}>
-                      {dre.progress}%
-                    </span>
-                  </div>
-                </div>
 
-                {/* Filas UGEL Hijas (solo al expandir su DRE) */}
-                {isExpanded && group.ugels.map((ugel) => {
-                  const isUgelSelected = selectedEntityId === ugel.id;
-                  const uDotColor = ugel.progress >= 80 ? '#10b981' : ugel.progress > 0 ? '#f59e0b' : '#ef4444';
-                  const uStatusColor = ugel.progress >= 80 ? '#047857' : ugel.progress > 0 ? '#b45309' : '#dc2626';
-
-                  return (
                     <div
-                      key={ugel.id}
+                      className="cell"
+                      style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 8px' }}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setSelectedEntityId(ugel.id);
-                        onSelectSede?.(ugel);
+                        setEditingProgressId(dre.id);
+                        setEditingProgressVal(String(dre.progress));
                       }}
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'minmax(0, 1fr) 104px 104px',
-                        alignItems: 'center',
-                        padding: '7px 10px 7px 26px',
-                        borderBottom: '1px solid #f1f5f9',
-                        cursor: 'pointer',
-                        background: isUgelSelected ? '#e0f2fe' : '#f8fafc',
-                        transition: 'background 0.12s ease',
-                      }}
+                      title="Clic para editar % de avance"
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, paddingRight: '8px' }}>
-                        <Building size={12} style={{ color: '#0284c7', flexShrink: 0 }} />
-                        <span style={{
-                          color: '#1e293b',
-                          fontWeight: 550,
-                          fontSize: '12px',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                        }}>
-                          {ugel.name}
-                        </span>
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', paddingLeft: '6px', minWidth: 0 }}>
-                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: uDotColor, flexShrink: 0 }} />
-                        <span style={{ fontSize: '11px', fontWeight: 600, color: uStatusColor, whiteSpace: 'nowrap' }}>
-                          {ugel.estadoAvance}
-                        </span>
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '7px', paddingLeft: '6px' }}>
-                        <div style={{ flex: 1, height: 5, borderRadius: 99, background: '#e2e8f0', overflow: 'hidden' }}>
-                          <div style={{ width: `${ugel.progress}%`, height: '100%', background: uDotColor, borderRadius: 99 }} />
-                        </div>
-                        <span style={{ fontSize: '11px', fontWeight: 650, color: '#475569', minWidth: '30px', textAlign: 'right' }}>
-                          {ugel.progress}%
-                        </span>
-                      </div>
+                      {editingProgressId === dre.id ? (
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          autoFocus
+                          value={editingProgressVal}
+                          onChange={(e) => setEditingProgressVal(e.target.value)}
+                          onBlur={() => commitProgress(dre.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') commitProgress(dre.id);
+                            if (e.key === 'Escape') setEditingProgressId(null);
+                          }}
+                          style={{ width: '58px', height: '24px', fontSize: '12px', padding: '0 4px', border: '1px solid #2563eb', borderRadius: 4 }}
+                        />
+                      ) : (
+                        <>
+                          <div style={{ flex: 1, height: 6, borderRadius: 99, background: '#e2e8f0', overflow: 'hidden' }}>
+                            <div style={{ width: `${dre.progress}%`, height: '100%', background: barColor, borderRadius: 99 }} />
+                          </div>
+                          <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155', minWidth: '32px', textAlign: 'right' }}>
+                            {dre.progress}%
+                          </span>
+                        </>
+                      )}
                     </div>
-                  );
-                })}
-              </React.Fragment>
-            );
-          })}
+                  </div>
+
+                  {/* Filas Hijas */}
+                  {isExpanded && group.ugels.map((ugel, uIdx) => {
+                    const isUgelSelected = selectedEntityId === ugel.id;
+                    const uBadgeCls =
+                      ugel.progress >= 80 ? 'badge-cumple' : ugel.progress > 0 ? 'badge-enproceso' : 'badge-pendiente';
+                    const uBarColor = ugel.progress >= 80 ? '#10b981' : ugel.progress > 0 ? '#f59e0b' : '#ef4444';
+
+                    return (
+                      <div
+                        key={ugel.id}
+                        className={`row sub ${uIdx % 2 ? 'stripe' : ''} ${isUgelSelected ? 'selected' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedEntityId(ugel.id);
+                        }}
+                        onDoubleClick={(e) => {
+                          e.stopPropagation();
+                          onSelectSede?.(ugel);
+                        }}
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'minmax(0, 1fr) 104px 104px',
+                          alignItems: 'center',
+                          cursor: 'pointer',
+                          minHeight: '38px',
+                        }}
+                      >
+                        <div className="cell" style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, padding: '5px 8px 5px 28px' }}>
+                          <Building size={13} style={{ color: '#0284c7', flexShrink: 0 }} />
+                          <span className="name" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: '13px', fontWeight: 400, color: '#1e293b', flex: 1 }}>
+                            {ugel.name}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onSelectSede?.(ugel);
+                            }}
+                            title="Abrir detalle (o doble clic en la fila)"
+                            style={{ background: 'none', border: 'none', padding: 2, cursor: 'pointer', color: '#64748b', display: 'inline-flex', flexShrink: 0 }}
+                          >
+                            <PanelRightOpen size={12} />
+                          </button>
+                        </div>
+
+                        <div className="cell" style={{ padding: '5px 6px', minWidth: 0 }}>
+                          <span className={`badge ${uBadgeCls}`}>{ugel.estadoAvance}</span>
+                        </div>
+
+                        <div
+                          className="cell"
+                          style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '5px 8px' }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setEditingProgressId(ugel.id);
+                            setEditingProgressVal(String(ugel.progress));
+                          }}
+                          title="Clic para editar % de avance"
+                        >
+                          {editingProgressId === ugel.id ? (
+                            <input
+                              type="number"
+                              min={0}
+                              max={100}
+                              autoFocus
+                              value={editingProgressVal}
+                              onChange={(e) => setEditingProgressVal(e.target.value)}
+                              onBlur={() => commitProgress(ugel.id)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') commitProgress(ugel.id);
+                                if (e.key === 'Escape') setEditingProgressId(null);
+                              }}
+                              style={{ width: '58px', height: '24px', fontSize: '12px', padding: '0 4px', border: '1px solid #2563eb', borderRadius: 4 }}
+                            />
+                          ) : (
+                            <>
+                              <div style={{ flex: 1, height: 5, borderRadius: 99, background: '#e2e8f0', overflow: 'hidden' }}>
+                                <div style={{ width: `${ugel.progress}%`, height: '100%', background: uBarColor, borderRadius: 99 }} />
+                              </div>
+                              <span style={{ fontSize: '12px', fontWeight: 500, color: '#475569', minWidth: '32px', textAlign: 'right' }}>
+                                {ugel.progress}%
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </React.Fragment>
+              );
+            })}
         </div>
       </section>
     </div>

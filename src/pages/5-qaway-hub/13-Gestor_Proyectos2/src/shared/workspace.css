@@ -10528,9 +10528,8 @@ body.gantt-resizing {
 /* Fila 1: PestaÃ±as Superiores y Filtros Universales (Nivel WBS y Vencimientos) */
 .gantt-v2 .tabs {
   position: relative;
-  z-index: 95 !important;
-  overflow-y: visible !important;
-  overflow-x: auto;
+  z-index: 1200 !important;
+  overflow: visible !important;
 }
 
 .gantt-v2 .tabs-list {
@@ -10538,8 +10537,7 @@ body.gantt-resizing {
   align-items: center !important;
   gap: 14px !important;
   height: 48px !important;
-  overflow-y: visible !important;
-  overflow-x: auto;
+  overflow: visible !important;
 }
 
 .gantt-v2 .tabs-list > button {
@@ -10581,7 +10579,7 @@ body.gantt-resizing {
 
 .gantt-v2 .tabs-list .filter-card-popover {
   top: calc(100% + 4px) !important;
-  z-index: 120 !important;
+  z-index: 1200 !important;
 }
 
 .gantt-v2 .filter-card-popover.popover-align-right {
@@ -10808,7 +10806,7 @@ body.gantt-resizing {
   position: absolute !important;
   top: calc(100% + 4px) !important;
   left: 0 !important;
-  z-index: 300 !important;
+  z-index: 1200 !important;
   background: #ffffff !important;
   border: 1px solid #cbd5e1 !important;
   border-radius: 8px !important;

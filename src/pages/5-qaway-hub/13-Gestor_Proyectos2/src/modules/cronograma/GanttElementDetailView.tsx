@@ -23,7 +23,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AttachmentItem, DeliverableItem, Item, Status } from './CronogramaView';
 import { OFFICIAL_WBS_DEPENDENCIES } from './CronogramaView';
 import { PROJECT_PHASES_CATALOG } from './edtPmbokModel';
@@ -214,6 +214,16 @@ export default function GanttElementDetailView() {
     deliverable: item?.deliverable || '',
   }));
   const [savedFlash, setSavedFlash] = useState(false);
+  const configSectionRef = useRef<HTMLDivElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  const handleEditClick = () => {
+    setTab('config');
+    window.setTimeout(() => {
+      configSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      nameInputRef.current?.focus({ preventScroll: true });
+    }, 50);
+  };
   useEffect(() => {
     setTab('config');
   }, [elementoId]);
@@ -393,7 +403,7 @@ export default function GanttElementDetailView() {
       headerActions={
         <>
           {savedFlash && <em className="gantt-element-saved">Cambios guardados</em>}
-          <button type="button" className="btn secondary" onClick={() => setTab('config')}>
+          <button type="button" className="btn secondary" onClick={handleEditClick}>
             <Edit3 size={15} />
             <span>Editar elemento</span>
           </button>
@@ -526,11 +536,11 @@ export default function GanttElementDetailView() {
       }
     >
       {tab === 'config' && (
-        <div className="gantt-element-config">
+        <div ref={configSectionRef} className="gantt-element-config">
           <section className="gantt-element-card gantt-element-span-4">
             <h3><ListChecks size={17} /> Información general</h3>
             <label>Nombre del elemento
-              <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              <input ref={nameInputRef} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             </label>
             <label>Descripción
               <textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />

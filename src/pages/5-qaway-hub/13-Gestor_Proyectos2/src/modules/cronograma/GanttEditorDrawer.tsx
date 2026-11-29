@@ -955,7 +955,7 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
                       e.preventDefault();
-                      onOpenFullDetail(activeItem);
+                      requestCloseDrawer(() => onOpenFullDetail(activeItem));
                     }
                   }}
                   title="Abrir ficha completa (Ctrl+Clic para nueva pestaña)"
@@ -1473,7 +1473,9 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
                           if (!event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0) {
                             event.preventDefault();
                             event.stopPropagation();
-                            onOpenFullDetail?.(activeItem);
+                            if (onOpenFullDetail) {
+                              requestCloseDrawer(() => onOpenFullDetail(activeItem));
+                            }
                           }
                         }}
                       >

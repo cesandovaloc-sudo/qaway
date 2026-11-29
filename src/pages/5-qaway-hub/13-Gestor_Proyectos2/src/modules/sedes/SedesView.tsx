@@ -1439,7 +1439,7 @@ export default function SedesView({
 
   // Carga asíncrona de datos desde Supabase (respaldo en nube permanente)
   useEffect(() => {
-    if (!isActive || perspective !== 'maestro') return;
+    if (!isActive || (perspective !== 'maestro' && perspective !== 'territorial')) return;
     let isCancelled = false;
     if (!projectId) return;
     fetchCronogramaFromSupabase(projectId, { maestroOnly: perspective === 'maestro' }).then((cloudItems) => {
@@ -1518,13 +1518,7 @@ export default function SedesView({
           return;
         }
 
-        if (projectId === 'p1' && (cleanCloudItems.length < 5000 || !cleanCloudItems.some((it) => it.id === 'pt-2.1-unit-001'))) {
-          setItems(TERRITORIAL_INITIAL_ITEMS);
-          try {
-            localStorage.setItem(storageKey, JSON.stringify(TERRITORIAL_INITIAL_ITEMS));
-            window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
-          } catch {}
-        } else if (cleanCloudItems.length >= 5000) {
+        if (cleanCloudItems.length > 0) {
           const recomputed = computeWbsHierarchy(cleanCloudItems, rawTasks);
           setItems(recomputed);
           try {
@@ -2673,6 +2667,37 @@ export default function SedesView({
       alive = false;
     };
   }, [tenantKey, cargandoPerfilGp]);
+
+  // En perspectiva territorial (Sedes), si aún no hay ítems territoriales cargados en `items`,
+  // poblar Lista y Kanban directamente desde `unidades` (gp_sedes) para evitar vistas vacías.
+  useEffect(() => {
+    if (perspective !== 'territorial' || items.length > 0 || unidades.length === 0) return;
+    const mappedFromSedes: Item[] = unidades.map((u, idx) => {
+      const isMain = u.unitType === 'dre' || u.unitType === 'central';
+      const pct = typeof u.progress === 'number' ? u.progress : 0;
+      const st: Status = pct >= 100 ? 'Completado' : pct > 0 ? 'En proceso' : 'Pendiente';
+      return {
+        id: u.id || `sede-${idx}`,
+        code: u.code || String(idx + 1),
+        name: u.name,
+        kind: isMain ? 'hito' : 'subproceso',
+        edtType: isMain ? 'COMPONENTE' : 'PAQUETE_TRABAJO',
+        start: '2026-09-01',
+        end: '2026-12-31',
+        progress: pct,
+        status: st,
+        expanded: true,
+        region: u.region || 'Nacional',
+        sede: u.name,
+        isSede: true,
+        unitType: u.unitType,
+        gestor: 'Sin asignar',
+        gestores: [],
+        dependencies: [],
+      } as Item;
+    });
+    setItems(computeWbsHierarchy(mappedFromSedes, rawTasks));
+  }, [perspective, items.length, unidades, rawTasks]);
 
   const availableSedes = useMemo(() => {
     const set = new Set<string>();
@@ -11318,6 +11343,28 @@ export default function SedesView({
               onSelectSede={(sede) => {
                 const target = items.find((x) => x.id === sede.id || x.name === sede.name);
                 if (target) openEditorForItem(target);
+              }}
+              onUpdateProgress={(sedeId, nextProgress) => {
+                setUnidades((prev) =>
+                  prev.map((u) => (u.id === sedeId ? { ...u, progress: nextProgress } : u))
+                );
+                setItems((prev) =>
+                  prev.map((it) =>
+                    it.id === sedeId
+                      ? {
+                          ...it,
+                          progress: nextProgress,
+                          status:
+                            nextProgress >= 100
+                              ? 'Completado'
+                              : nextProgress > 0
+                                ? 'En proceso'
+                                : 'Pendiente',
+                        }
+                      : it
+                  )
+                );
+                notify(`Avance actualizado a ${nextProgress}%`);
               }}
             />
           )}
