@@ -293,3 +293,40 @@ export async function createGestorUnit(unit: Partial<GestorUnit>): Promise<Gesto
   return mapUnit(data);
 }
 
+/** Persiste avance y estado de cumplimiento en `gp_sedes.metadata` para una sede. */
+export async function updateGpSedeProgress(
+  sedeId: string,
+  progress: number,
+  complianceStatus?: string,
+): Promise<boolean> {
+  if (!supabase || !sedeId) return false;
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sedeId);
+  if (!isUuid) return false;
+  try {
+    const { data: existing } = await supabase
+      .from('gp_sedes')
+      .select('metadata')
+      .eq('id', sedeId)
+      .maybeSingle();
+    const prevMeta = (existing?.metadata && typeof existing.metadata === 'object' ? existing.metadata : {}) as Record<string, unknown>;
+    const nextMeta = {
+      ...prevMeta,
+      progress,
+      ...(complianceStatus ? { compliance_status: complianceStatus } : {}),
+    };
+    const { error } = await supabase
+      .from('gp_sedes')
+      .update({ metadata: nextMeta, updated_at: new Date().toISOString() })
+      .eq('id', sedeId);
+    if (error) {
+      console.warn('[gp_sedes] Error actualizando avance:', error.message);
+      return false;
+    }
+    inFlightUnits.clear();
+    return true;
+  } catch (err) {
+    console.warn('[gp_sedes] Excepción actualizando avance:', err);
+    return false;
+  }
+}
+

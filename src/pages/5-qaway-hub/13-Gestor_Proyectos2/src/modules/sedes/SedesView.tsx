@@ -30,7 +30,7 @@ import CronogramaKanbanView, {
 } from '../cronograma/CronogramaKanbanView';
 import CronogramaListaView from '../cronograma/CronogramaListaView';
 import { PERSON_AVATARS } from '../../shared/personAvatars';
-const SedesCaratulaView = lazy(() => import('./SedesCaratulaView'));
+const SedesGeneralView = lazy(() => import('./SedesGeneralView'));
 import SedeNuevaModal from './SedeNuevaModal';
 import {
   fetchEquipoIntegrantesFromSupabase,
@@ -72,7 +72,7 @@ import {
   normalizeRegionKey,
 } from '../../shared/cronograma-core/regionalCoordinationModel';
 import { ALL_SEDES_EDT_ITEMS } from '../../shared/cronograma-core/sedesCatalogSeeds';
-import { listGestorUnits } from '../../services/gestorOrganizacionService';
+import { listGestorUnits, updateGpSedeProgress } from '../../services/gestorOrganizacionService';
 import { usePermisosGpModulo } from '../../services/gpPermisosService';
 import { EVENTO_PARAMS_CRONOGRAMA, getParametrosCronograma, isDowLaboral, reconciliarAlertasColchonConItems } from '../../services/gpCronogramaConfigService';
 import { syncScheduleAlertNotifications } from '../../components/NotificationPopover';
@@ -2672,21 +2672,41 @@ export default function SedesView({
   // poblar Lista y Kanban directamente desde `unidades` (gp_sedes) para evitar vistas vacías.
   useEffect(() => {
     if (perspective !== 'territorial' || items.length > 0 || unidades.length === 0) return;
-    const mappedFromSedes: Item[] = unidades.map((u, idx) => {
-      const isMain = u.unitType === 'dre' || u.unitType === 'central';
+    const isMainUnit = (u: UnidadRemotaGantt) =>
+      u.unitType === 'dre' || u.unitType === 'central' || u.unitType === 'regional';
+    const sortedUnits = [...unidades].sort((a, b) => {
+      const aMain = isMainUnit(a) ? 0 : 1;
+      const bMain = isMainUnit(b) ? 0 : 1;
+      if (aMain !== bMain) return aMain - bMain;
+      return (a.name || '').localeCompare(b.name || '', 'es');
+    });
+    const parentByRegion = new Map<string, string>();
+    sortedUnits.forEach((u, idx) => {
+      if (isMainUnit(u) && u.region) {
+        const key = normalizeRegionKey(u.region);
+        if (!parentByRegion.has(key)) parentByRegion.set(key, u.id || `sede-${idx}`);
+      }
+    });
+
+    const mappedFromSedes: Item[] = sortedUnits.map((u, idx) => {
+      const isMain = isMainUnit(u);
+      const id = u.id || `sede-${idx}`;
+      const regKey = u.region ? normalizeRegionKey(u.region) : '';
+      const parentId = !isMain && regKey ? parentByRegion.get(regKey) : undefined;
       const pct = typeof u.progress === 'number' ? u.progress : 0;
       const st: Status = pct >= 100 ? 'Completado' : pct > 0 ? 'En proceso' : 'Pendiente';
       return {
-        id: u.id || `sede-${idx}`,
+        id,
         code: u.code || String(idx + 1),
         name: u.name,
         kind: isMain ? 'hito' : 'subproceso',
         edtType: isMain ? 'COMPONENTE' : 'PAQUETE_TRABAJO',
+        parentId: parentId && parentId !== id ? parentId : undefined,
         start: '2026-09-01',
         end: '2026-12-31',
         progress: pct,
         status: st,
-        expanded: true,
+        expanded: false,
         region: u.region || 'Nacional',
         sede: u.name,
         isSede: true,
@@ -4666,11 +4686,18 @@ export default function SedesView({
     update(x.id, { end: shiftDays(x.start, d - 1) });
   };
 
-  const setProgress = (x: Item, v: number) =>
+  const setProgress = (x: Item, v: number) => {
+    const nextStatus: Status = v >= 100 ? 'Cumple' : v === 0 ? 'Pendiente' : 'En proceso';
     update(x.id, {
       progress: v,
-      status: v >= 100 ? 'Cumple' : v === 0 ? 'Pendiente' : 'En proceso',
+      status: nextStatus,
     });
+    if (perspective === 'territorial' && x.isSede) {
+      setUnidades((prev) => prev.map((u) => (u.id === x.id ? { ...u, progress: v } : u)));
+      UNIDADES_REMOTAS_POR_TENANT.delete(tenantKey);
+      void updateGpSedeProgress(x.id, v, nextStatus);
+    }
+  };
 
   /* Sincronización bidireccional Estado <-> Avance */
   const setStatusWithSync = (x: Item, s: Status) => {
@@ -4685,6 +4712,11 @@ export default function SedesView({
       if (newProgress === 100) newProgress = 50;
     }
     update(x.id, { status: s, progress: newProgress });
+    if (perspective === 'territorial' && x.isSede) {
+      setUnidades((prev) => prev.map((u) => (u.id === x.id ? { ...u, progress: newProgress } : u)));
+      UNIDADES_REMOTAS_POR_TENANT.delete(tenantKey);
+      void updateGpSedeProgress(x.id, newProgress, s);
+    }
     notify(`Estado: ${s} (${newProgress}%)`);
   };
 
@@ -6035,7 +6067,7 @@ export default function SedesView({
       );
     }
     if (colKey === 'name') {
-      const colLabelText = getColLabel('name', viewMode === 'lista' ? 'Nombre' : 'COMPONENTE / PRODUCTO');
+      const colLabelText = getColLabel('name', viewMode === 'portada' ? 'Sede / Unidad' : viewMode === 'lista' ? 'Nombre' : 'COMPONENTE / PRODUCTO');
       return (
         <div key="name" className="name-head">
           <span className="name-head-label" title={colLabelText}>
@@ -6262,7 +6294,7 @@ export default function SedesView({
               )}
             </>
           )}
-          {Boolean(x.code) && (
+          {Boolean(x.code) && !(viewMode === 'portada' && isSedeItem(x)) && (
             <span className="code" style={{ fontWeight: 500, color: '#64748b', fontSize: '12.5px', flexShrink: 0 }}>
               {x.code}
             </span>
@@ -6333,7 +6365,7 @@ export default function SedesView({
                 const rect = e.currentTarget.getBoundingClientRect();
                 setHoveredCellTip({
                   text: x.name,
-                  hint: 'Clic para editar',
+                  hint: viewMode === 'portada' ? 'Clic para ubicar en el mapa · Doble clic en icono para detalle' : 'Clic para editar',
                   x: Math.min(window.innerWidth - 360, e.clientX + 18),
                   y: Math.min(window.innerHeight - 40, rect.bottom + 8),
                 });
@@ -6343,7 +6375,9 @@ export default function SedesView({
                 e.stopPropagation();
                 setHoveredCellTip(null);
                 setSelectedId(x.id);
-                toggleEdit(x, 'name');
+                if (viewMode !== 'portada') {
+                  toggleEdit(x, 'name');
+                }
               }}
             >
               {x.name}
@@ -6800,7 +6834,7 @@ export default function SedesView({
 
     if (colKey === 'progress') {
       const statusTone = x.progress === 100 ? 'green' : x.status === 'Con retraso' ? 'red' : x.status === 'Pendiente' ? 'gray' : 'blue';
-      const hasRealChildren = Boolean((x.children && x.children.length > 0) || childrenByParent.has(x.id) || x.wbsNodeType === 'COMPONENTE');
+      const hasRealChildren = Boolean((x.children && x.children.length > 0) || childrenByParent.has(x.id) || (perspective === 'maestro' && x.wbsNodeType === 'COMPONENTE'));
       const format = percentGraphFormats['progress'] || 'bar';
 
       if (hasRealChildren) {
@@ -11337,9 +11371,10 @@ export default function SedesView({
 
           {/* Presentación Carátula Territorial Oficial (Sedes) */}
           {perspective === 'territorial' && viewMode === 'portada' && (
-            <SedesCaratulaView
+            <SedesGeneralView
               items={items}
               unidades={unidades}
+              selectedItem={selectedId ? items.find((it) => it.id === selectedId) || null : null}
               onSelectSede={(sede) => {
                 const target = items.find((x) => x.id === sede.id || x.name === sede.name);
                 if (target) openEditorForItem(target);
@@ -11366,6 +11401,47 @@ export default function SedesView({
                 );
                 notify(`Avance actualizado a ${nextProgress}%`);
               }}
+              renderEmbeddedListaTable={() => (
+                <>
+                  <div className="table-head" style={{ flexShrink: 0, width: '100%', minWidth: 0 }}>
+                    <div
+                      className="fixed-cols"
+                      style={{
+                        width: '100%',
+                        minWidth: 0,
+                        gridTemplateColumns: 'minmax(0, 1fr) 104px 104px',
+                      }}
+                    >
+                      {(['name', 'status', 'progress'] as ColKey[]).map((colKey) => renderHeaderCell(colKey))}
+                    </div>
+                  </div>
+                  <div className="gantt-scroll" style={{ flex: '1 1 0%', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', width: '100%' }}>
+                    <div className="gantt" style={{ width: '100%', minWidth: 0 }}>
+                      {shown.slice(0, renderedRowCount).map((x, i) => (
+                        <div
+                          key={x.id}
+                          className={`row ${x.kind === 'hito' ? 'hito' : 'sub'} ${i % 2 ? 'stripe' : ''} ${
+                            selectedId === x.id ? 'selected' : ''
+                          } ${selectedRowIds.has(x.id) ? 'batch-selected-row' : ''} ${edit?.id === x.id ? 'is-editing-row' : ''}`}
+                          style={{ width: '100%', minWidth: 0 }}
+                          onClick={() => setSelectedId(x.id)}
+                        >
+                          <div
+                            className="fixed-cols"
+                            style={{
+                              width: '100%',
+                              minWidth: 0,
+                              gridTemplateColumns: 'minmax(0, 1fr) 104px 104px',
+                            }}
+                          >
+                            {(['name', 'status', 'progress'] as ColKey[]).map((colKey) => renderRowCell(x, colKey))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
             />
           )}
 

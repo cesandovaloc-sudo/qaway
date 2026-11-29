@@ -9,3 +9,5 @@ export {
   type FichaMetaItem,
   type FichaTabItem,
 } from './FichaShell';
+export { default as AppDatePicker, type AppDatePickerProps } from './AppDatePicker';
+export { default as AppSelect, type AppSelectProps, type AppSelectOption } from './AppSelect';

@@ -12439,8 +12439,11 @@ export default function CronogramaView({
            }}
             onOpenFullDetail={(item) => {
               setPanelOpen(false);
-              window.history.pushState({}, '', `/hub/gestor_proyectos/proyecto/gantt/elemento/${encodeURIComponent(item.id)}`);
-              window.dispatchEvent(new PopStateEvent('popstate'));
+              window.dispatchEvent(
+                new CustomEvent('qaway-navigate', {
+                  detail: { path: `/hub/gestor_proyectos/proyecto/gantt/elemento/${encodeURIComponent(item.id)}` },
+                })
+              );
             }}
          />
 

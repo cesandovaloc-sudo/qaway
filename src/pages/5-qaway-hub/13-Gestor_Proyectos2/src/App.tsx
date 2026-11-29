@@ -21,7 +21,7 @@ const AgendaView = lazy(() => import('./modules/agenda/AgendaView'));
 const ReportesView = lazy(() => import('./modules/reportes/ReportesView'));
 const SedesView = lazy(() => import('./modules/sedes/SedesView'));
 const CronogramaView = lazy(() => import('./modules/cronograma/CronogramaView'));
-const GanttElementDetailView = lazy(() => import('./modules/cronograma/GanttElementDetailView'));
+const FichaElementoView = lazy(() => import('./shared/project-shell/FichaElementoView'));
 const EquipoView = lazy(() => import('./modules/equipos/EquipoView'));
 const ConfiguracionView = lazy(() => import('./modules/configuracion/ConfiguracionView'));
 const ModuloModeloView = lazy(() => import('./modules/modulo-modelo/ModuloModeloView'));
@@ -99,6 +99,16 @@ function ModuleLoadingFallback(_props: { text?: string }) {
 function GestorProyectosApp() {
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Navegación interna unificada vía React Router (preserva historial Back/Forward)
+  useEffect(() => {
+    const onQawayNavigate = (e: Event) => {
+      const path = (e as CustomEvent<{ path?: string }>).detail?.path;
+      if (path) navigate(path);
+    };
+    window.addEventListener('qaway-navigate', onQawayNavigate);
+    return () => window.removeEventListener('qaway-navigate', onQawayNavigate);
+  }, [navigate]);
 
   // Módulo activo unificado: la URL canónica es la fuente única de verdad (cero rebotes)
   const isElementDetailRoute = /\/hub\/gestor_proyectos\/proyecto\/gantt\/elemento\/[^/]+/.test(location.pathname);
@@ -655,7 +665,7 @@ function GestorProyectosApp() {
           {isElementDetailRoute && (
             <div className="gantt-v2 qm-pane-active">
               <Suspense fallback={<ModuleLoadingFallback text="Cargando detalle…" />}>
-                <GanttElementDetailView />
+                <FichaElementoView />
               </Suspense>
             </div>
           )}

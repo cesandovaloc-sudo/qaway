@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 
 export interface FichaMetaItem {
@@ -38,6 +38,10 @@ export interface FichaShellProps {
   progressTitle?: string;
   /** Porcentaje de avance (0 - 100) */
   progressPercent?: number;
+  /** Si se provee, la barra de avance se vuelve editable con el slider oficial */
+  onProgressChange?: (nextPercent: number) => void;
+  /** Nota informativa opcional bajo el progreso (ej. rollup) */
+  progressHint?: string;
   /** Grilla de metadatos clave bajo la barra de avance */
   metaItems?: FichaMetaItem[];
   /** Contenido adicional opcional debajo de metaItems en la tarjeta derecha */
@@ -73,6 +77,8 @@ export default function FichaShell({
   summaryLeft,
   progressTitle = 'Avance',
   progressPercent,
+  onProgressChange,
+  progressHint,
   metaItems = [],
   summaryRightExtra,
   tabs = [],
@@ -83,6 +89,18 @@ export default function FichaShell({
   footer,
   className = '',
 }: FichaShellProps) {
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [lockedMinHeight, setLockedMinHeight] = useState<number>(630);
+
+  useLayoutEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    const h = el.scrollHeight;
+    if (h > lockedMinHeight) {
+      setLockedMinHeight(h);
+    }
+  }, [activeTab, children, lockedMinHeight]);
+
   const safeProgress =
     typeof progressPercent === 'number'
       ? Math.max(0, Math.min(100, Math.round(progressPercent)))
@@ -135,19 +153,40 @@ export default function FichaShell({
             <div className="ficha-card ficha-hero-right">
               {safeProgress !== undefined && (
                 <div className="ficha-progress-block">
-                  <span className="ficha-progress-label">{progressTitle}</span>
+                  <div className="ficha-progress-label-row">
+                    <span className="ficha-progress-label">{progressTitle}</span>
+                    {progressHint && <span className="ficha-progress-hint">{progressHint}</span>}
+                  </div>
                   <div className="ficha-progress-row">
                     <strong>{safeProgress}%</strong>
-                    <div
-                      className="ficha-progress-track"
-                      role="progressbar"
-                      aria-valuenow={safeProgress}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-label={progressTitle}
-                    >
-                      <span className="ficha-progress-fill" style={{ width: `${safeProgress}%` }} />
-                    </div>
+                    {onProgressChange ? (
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={safeProgress}
+                        onChange={(e) => onProgressChange(Number(e.target.value))}
+                        aria-label={progressTitle}
+                        className="drawer-progress-range"
+                        style={{
+                          marginTop: 0,
+                          flex: 1,
+                          background: `linear-gradient(to right, #2563eb ${safeProgress}%, #e2e8f0 ${safeProgress}%)`,
+                        }}
+                      />
+                    ) : (
+                      <div
+                        className="ficha-progress-track"
+                        role="progressbar"
+                        aria-valuenow={safeProgress}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={progressTitle}
+                      >
+                        <span className="ficha-progress-fill" style={{ width: `${safeProgress}%` }} />
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -199,7 +238,13 @@ export default function FichaShell({
             </nav>
           )}
 
-          <div className="ficha-workspace-body">{children}</div>
+          <div
+            ref={bodyRef}
+            className="ficha-workspace-body"
+            style={{ minHeight: `${lockedMinHeight}px` }}
+          >
+            {children}
+          </div>
 
           {footer && <footer className="ficha-footer">{footer}</footer>}
         </section>

@@ -56,7 +56,7 @@ const REGION_CENTERS: Record<string, [number, number]> = {
 const normRegKey = (val: any = '') =>
   String(val || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
 
-interface SedesCaratulaViewProps {
+interface SedesGeneralViewProps {
   items?: any[];
   unidades?: any[];
   onSelectSede?: (sede: any) => void;
@@ -74,16 +74,21 @@ const MACRO_BOUNDS: Record<string, [[number, number], [number, number]]> = {
   todas: PERU_BOUNDS,
 };
 
-export default function SedesCaratulaView({
+export default function SedesGeneralView({
   items = [],
   unidades = [],
   onSelectSede,
   onUpdateProgress,
-}: SedesCaratulaViewProps & {
+  renderEmbeddedListaTable,
+  selectedItem,
+}: SedesGeneralViewProps & {
   onUpdateProgress?: (sedeId: string, nextProgress: number) => void;
+  renderEmbeddedListaTable: () => React.ReactNode;
+  selectedItem?: { id: string; name: string; region?: string } | null;
 }) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const leafletMapRef = useRef<any>(null);
+  const geoJsonLayerRef = useRef<any>(null);
   const geoContainerRef = useRef<HTMLDivElement>(null);
   const geoMapRef = useRef<any>(null);
   const [activeMacro, setActiveMacro] = useState<string>('todas');
@@ -354,6 +359,7 @@ export default function SedesCaratulaView({
       }
 
       leafletMapRef.current = map;
+      geoJsonLayerRef.current = geoJsonLayer;
     });
 
     return () => {
@@ -366,8 +372,52 @@ export default function SedesCaratulaView({
         leafletMapRef.current.remove();
         leafletMapRef.current = null;
       }
+      geoJsonLayerRef.current = null;
     };
   }, []);
+
+  // Sincroniza selección de fila en tabla General -> enfoca y resalta región en el mapa Leaflet
+  useEffect(() => {
+    if (!selectedItem || !leafletMapRef.current) return;
+    const raw = selectedItem.region || selectedItem.name || '';
+    let regKey = normRegKey(raw);
+    if (regKey.includes('LIMA')) regKey = 'LIMA';
+
+    const norteRegiones = new Set(['AMAZONAS', 'CAJAMARCA', 'LA LIBERTAD', 'LAMBAYEQUE', 'PIURA', 'TUMBES', 'SAN MARTIN', 'LORETO']);
+    const centroRegiones = new Set(['ANCASH', 'JUNIN', 'LIMA', 'HUANUCO', 'PASCO', 'HUANCAVELICA', 'AYACUCHO', 'ICA', 'UCAYALI']);
+    const surRegiones = new Set(['AREQUIPA', 'CUSCO', 'PUNO', 'TACNA', 'MOQUEGUA', 'APURIMAC', 'MADRE DE DIOS']);
+
+    let matchedLayer: any = null;
+    if (geoJsonLayerRef.current?.eachLayer) {
+      geoJsonLayerRef.current.eachLayer((layer: any) => {
+        const depRaw = (layer?.feature?.properties?.NOMBDEP || layer?.feature?.properties?.name || '').toUpperCase();
+        const depNorm = depRaw.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        let fillColor = '#cbd5e1';
+        if (norteRegiones.has(depNorm)) fillColor = '#1e40af';
+        else if (centroRegiones.has(depNorm)) fillColor = '#3b82f6';
+        else if (surRegiones.has(depNorm)) fillColor = '#93c5fd';
+
+        const isMatch = Boolean(regKey && (depNorm === regKey || regKey.includes(depNorm) || depNorm.includes(regKey)));
+        if (isMatch) matchedLayer = layer;
+        layer.setStyle?.(
+          isMatch
+            ? { fillColor: '#0284c7', weight: 2, color: '#ffffff', fillOpacity: 0.95 }
+            : { fillColor, weight: 1.2, color: '#ffffff', fillOpacity: 0.85 }
+        );
+      });
+    }
+
+    if (matchedLayer?.getBounds?.().isValid?.()) {
+      leafletMapRef.current.flyToBounds(matchedLayer.getBounds(), {
+        duration: 0.65,
+        easeLinearity: 0.2,
+        padding: [28, 28],
+        maxZoom: 7,
+      });
+    } else if (REGION_CENTERS[regKey]) {
+      leafletMapRef.current.flyTo(REGION_CENTERS[regKey], 7, { duration: 0.65 });
+    }
+  }, [selectedItem?.id]);
 
   // Animación suave de cámara en Leaflet al seleccionar macrorregión (sin saltos de pantalla)
   const handleMacroClick = (macroKey: string, e: React.MouseEvent) => {
@@ -838,7 +888,7 @@ export default function SedesCaratulaView({
           <h3 style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a', margin: '0 0 8px', letterSpacing: '-0.01em' }}>
             Leyenda del mapa
           </h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '7px', fontSize: '12.5px', color: '#334155', fontWeight: 400 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '6px 10px', fontSize: '12px', color: '#334155', fontWeight: 400 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
               <span style={{ width: 15, height: 15, borderRadius: '50%', background: '#0f172a', display: 'grid', placeItems: 'center', color: '#fff', flexShrink: 0 }}>
                 <MapPin size={8} />
@@ -923,7 +973,7 @@ export default function SedesCaratulaView({
       </div>
 
       {/* =========================================================================
-          COLUMNA 3: Tablero Oficial de Sedes (Estilo Lista, colapsado por DRE)
+          COLUMNA 3: Misma tabla aprobada de Modo Lista (Cronograma)
           ========================================================================= */}
       <section ref={col3SectionRef} className="gantt-table-card" style={{
         background: '#ffffff',
@@ -937,301 +987,7 @@ export default function SedesCaratulaView({
         overflow: 'hidden',
         boxSizing: 'border-box',
       }}>
-        {/* Cabecera oficial idéntica a Modo Lista de Cronograma */}
-        <div
-          className="table-head"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'minmax(0, 1fr) 104px 104px',
-            alignItems: 'center',
-            flexShrink: 0,
-          }}
-        >
-          <button
-            type="button"
-            className="col-head"
-            onClick={() => {
-              setListSortDir((d) => (listSortField === 'name' && d === 'asc' ? 'desc' : 'asc'));
-              setListSortField('name');
-            }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              minWidth: 0,
-              padding: '0 10px',
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              height: '100%',
-            }}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              <span>SEDE / UNIDAD</span>
-              <ArrowUpDown size={12} opacity={listSortField === 'name' ? 1 : 0.45} />
-            </span>
-            <span className="wbs-level-badge">{groupedDres.length}</span>
-          </button>
-          <button
-            type="button"
-            className="col-head"
-            onClick={() => {
-              setListSortDir((d) => (listSortField === 'estado' && d === 'asc' ? 'desc' : 'asc'));
-              setListSortField('estado');
-            }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '0 8px',
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              height: '100%',
-            }}
-          >
-            <span>ESTADO</span>
-            <ArrowUpDown size={12} opacity={listSortField === 'estado' ? 1 : 0.45} />
-          </button>
-          <button
-            type="button"
-            className="col-head"
-            onClick={() => {
-              setListSortDir((d) => (listSortField === 'progress' && d === 'asc' ? 'desc' : 'asc'));
-              setListSortField('progress');
-            }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '0 8px',
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              height: '100%',
-            }}
-          >
-            <span>AVANCE</span>
-            <ArrowUpDown size={12} opacity={listSortField === 'progress' ? 1 : 0.45} />
-          </button>
-        </div>
-
-        {/* Filas con clases oficiales de Modo Lista (gantt-scroll / row / cell) */}
-        <div
-          className="gantt-scroll"
-          style={{
-            flex: '1 1 0%',
-            minHeight: 0,
-            overflowY: 'auto',
-            overflowX: 'hidden',
-          }}
-        >
-          {[...groupedDres]
-            .sort((a, b) => {
-              if (!listSortField) return 0;
-              const dir = listSortDir === 'asc' ? 1 : -1;
-              if (listSortField === 'name') return a.dre.name.localeCompare(b.dre.name, 'es') * dir;
-              if (listSortField === 'estado') return a.dre.estadoAvance.localeCompare(b.dre.estadoAvance, 'es') * dir;
-              return (a.dre.progress - b.dre.progress) * dir;
-            })
-            .map((group, idx) => {
-              const isExpanded = expandedDreKey === group.key;
-              const dre = group.dre;
-              const isDreSelected = selectedEntityId === dre.id;
-              const badgeCls =
-                dre.progress >= 80 ? 'badge-cumple' : dre.progress > 0 ? 'badge-enproceso' : 'badge-pendiente';
-              const barColor = dre.progress >= 80 ? '#10b981' : dre.progress > 0 ? '#f59e0b' : '#ef4444';
-
-              const commitProgress = (id: string) => {
-                const parsed = Math.max(0, Math.min(100, Math.round(Number(editingProgressVal) || 0)));
-                onUpdateProgress?.(id, parsed);
-                setEditingProgressId(null);
-              };
-
-              return (
-                <React.Fragment key={group.key}>
-                  {/* Fila Padre: clic selecciona, doble clic o icono abre detalle */}
-                  <div
-                    className={`row hito ${idx % 2 ? 'stripe' : ''} ${isDreSelected ? 'selected' : ''}`}
-                    onClick={() => setSelectedEntityId(dre.id)}
-                    onDoubleClick={() => onSelectSede?.(dre)}
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'minmax(0, 1fr) 104px 104px',
-                      alignItems: 'center',
-                      cursor: 'pointer',
-                      minHeight: '42px',
-                    }}
-                  >
-                    <div className="cell" style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, padding: '6px 8px' }}>
-                      {group.ugels.length > 0 ? (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setExpandedDreKey((prev) => (prev === group.key ? null : group.key));
-                          }}
-                          style={{ background: 'none', border: 'none', padding: 2, cursor: 'pointer', display: 'inline-flex', flexShrink: 0 }}
-                          aria-label={isExpanded ? 'Colapsar' : 'Expandir'}
-                        >
-                          {isExpanded ? <ChevronDown size={14} color="#1e40af" /> : <ChevronRight size={14} color="#64748b" />}
-                        </button>
-                      ) : (
-                        <span style={{ width: 18, flexShrink: 0 }} />
-                      )}
-                      <Building2 size={14} style={{ color: '#1e40af', flexShrink: 0 }} />
-                      <div style={{ minWidth: 0, flex: 1 }}>
-                        <div className="name" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>
-                          {dre.name}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectSede?.(dre);
-                        }}
-                        title="Abrir detalle (o doble clic en la fila)"
-                        style={{ background: 'none', border: 'none', padding: 3, cursor: 'pointer', color: '#64748b', display: 'inline-flex', flexShrink: 0 }}
-                      >
-                        <PanelRightOpen size={13} />
-                      </button>
-                    </div>
-
-                    <div className="cell" style={{ padding: '6px 6px', minWidth: 0 }}>
-                      <span className={`badge ${badgeCls}`}>{dre.estadoAvance}</span>
-                    </div>
-
-                    <div
-                      className="cell"
-                      style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 8px' }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingProgressId(dre.id);
-                        setEditingProgressVal(String(dre.progress));
-                      }}
-                      title="Clic para editar % de avance"
-                    >
-                      {editingProgressId === dre.id ? (
-                        <input
-                          type="number"
-                          min={0}
-                          max={100}
-                          autoFocus
-                          value={editingProgressVal}
-                          onChange={(e) => setEditingProgressVal(e.target.value)}
-                          onBlur={() => commitProgress(dre.id)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') commitProgress(dre.id);
-                            if (e.key === 'Escape') setEditingProgressId(null);
-                          }}
-                          style={{ width: '58px', height: '24px', fontSize: '12px', padding: '0 4px', border: '1px solid #2563eb', borderRadius: 4 }}
-                        />
-                      ) : (
-                        <>
-                          <div style={{ flex: 1, height: 6, borderRadius: 99, background: '#e2e8f0', overflow: 'hidden' }}>
-                            <div style={{ width: `${dre.progress}%`, height: '100%', background: barColor, borderRadius: 99 }} />
-                          </div>
-                          <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155', minWidth: '32px', textAlign: 'right' }}>
-                            {dre.progress}%
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Filas Hijas */}
-                  {isExpanded && group.ugels.map((ugel, uIdx) => {
-                    const isUgelSelected = selectedEntityId === ugel.id;
-                    const uBadgeCls =
-                      ugel.progress >= 80 ? 'badge-cumple' : ugel.progress > 0 ? 'badge-enproceso' : 'badge-pendiente';
-                    const uBarColor = ugel.progress >= 80 ? '#10b981' : ugel.progress > 0 ? '#f59e0b' : '#ef4444';
-
-                    return (
-                      <div
-                        key={ugel.id}
-                        className={`row sub ${uIdx % 2 ? 'stripe' : ''} ${isUgelSelected ? 'selected' : ''}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedEntityId(ugel.id);
-                        }}
-                        onDoubleClick={(e) => {
-                          e.stopPropagation();
-                          onSelectSede?.(ugel);
-                        }}
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: 'minmax(0, 1fr) 104px 104px',
-                          alignItems: 'center',
-                          cursor: 'pointer',
-                          minHeight: '38px',
-                        }}
-                      >
-                        <div className="cell" style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, padding: '5px 8px 5px 28px' }}>
-                          <Building size={13} style={{ color: '#0284c7', flexShrink: 0 }} />
-                          <span className="name" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontSize: '13px', fontWeight: 400, color: '#1e293b', flex: 1 }}>
-                            {ugel.name}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onSelectSede?.(ugel);
-                            }}
-                            title="Abrir detalle (o doble clic en la fila)"
-                            style={{ background: 'none', border: 'none', padding: 2, cursor: 'pointer', color: '#64748b', display: 'inline-flex', flexShrink: 0 }}
-                          >
-                            <PanelRightOpen size={12} />
-                          </button>
-                        </div>
-
-                        <div className="cell" style={{ padding: '5px 6px', minWidth: 0 }}>
-                          <span className={`badge ${uBadgeCls}`}>{ugel.estadoAvance}</span>
-                        </div>
-
-                        <div
-                          className="cell"
-                          style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '5px 8px' }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setEditingProgressId(ugel.id);
-                            setEditingProgressVal(String(ugel.progress));
-                          }}
-                          title="Clic para editar % de avance"
-                        >
-                          {editingProgressId === ugel.id ? (
-                            <input
-                              type="number"
-                              min={0}
-                              max={100}
-                              autoFocus
-                              value={editingProgressVal}
-                              onChange={(e) => setEditingProgressVal(e.target.value)}
-                              onBlur={() => commitProgress(ugel.id)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') commitProgress(ugel.id);
-                                if (e.key === 'Escape') setEditingProgressId(null);
-                              }}
-                              style={{ width: '58px', height: '24px', fontSize: '12px', padding: '0 4px', border: '1px solid #2563eb', borderRadius: 4 }}
-                            />
-                          ) : (
-                            <>
-                              <div style={{ flex: 1, height: 5, borderRadius: 99, background: '#e2e8f0', overflow: 'hidden' }}>
-                                <div style={{ width: `${ugel.progress}%`, height: '100%', background: uBarColor, borderRadius: 99 }} />
-                              </div>
-                              <span style={{ fontSize: '12px', fontWeight: 500, color: '#475569', minWidth: '32px', textAlign: 'right' }}>
-                                {ugel.progress}%
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </React.Fragment>
-              );
-            })}
-        </div>
+        {renderEmbeddedListaTable()}
       </section>
     </div>
   );

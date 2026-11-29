@@ -32,7 +32,6 @@ import {
 } from 'recharts';
 import { ProjectShellHeader, ProjectShellWorkspace, ProjectShellFilters } from '../../shared/project-shell';
 import { PERSON_AVATARS } from '../../shared/personAvatars';
-const SedesCaratulaView = lazy(() => import('../sedes/SedesCaratulaView'));
 import EquipoOrganigramaFlowView from '../../shared/equipos/EquipoOrganigramaFlowView';
 import EquipoSedesView from '../../shared/equipos/EquipoSedesView';
 import EquipoCargaView from '../../shared/equipos/EquipoCargaView';
