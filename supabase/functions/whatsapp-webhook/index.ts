@@ -617,7 +617,7 @@ serve(async (req: Request) => {
                       metadataUpdate.is_ctwa = true
                       metadataUpdate.ctwa_ad_id = referral.source_id || referral.ad_id
                       metadataUpdate.ctwa_headline = referral.headline
-                      metadataUpdate.ctwa_expires_at = new Date(timestampEpoch + 72 * 3600 * 1000).toISOString()
+                      metadataUpdate.ctwa_clicked_at = new Date(timestampEpoch).toISOString()
                     }
 
                     if (isHumanRequested) {
@@ -659,7 +659,7 @@ serve(async (req: Request) => {
                     metadataNew.is_ctwa = true
                     metadataNew.ctwa_ad_id = referral.source_id || referral.ad_id
                     metadataNew.ctwa_headline = referral.headline
-                    metadataNew.ctwa_expires_at = new Date(timestampEpoch + 72 * 3600 * 1000).toISOString()
+                    metadataNew.ctwa_clicked_at = new Date(timestampEpoch).toISOString()
                   }
 
                   const { error: insertErr } = await supabase
@@ -712,7 +712,7 @@ serve(async (req: Request) => {
                     try {
                       const { data: currentLeadList } = await supabase
                         .from('leads')
-                        .select('id, history')
+                        .select('id, history, metadata')
                         .or(`whatsapp.eq.${senderPhone},contact_info.eq.${senderPhone}`)
                         .order('created_at', { ascending: false })
                         .limit(1)
@@ -732,41 +732,136 @@ serve(async (req: Request) => {
                       const aiReply = await dispatchMultiModelAi(richSettings, messageText, activeHistory)
 
                       if (aiReply) {
-                        console.log(`[whatsapp-webhook] Auto-respuesta despachada para ${senderPhone} vía ${aiSettings.provider || 'gemini'} (${aiSettings.mode || 'managed'})`)
                         const outWamid = await sendWhatsAppDirect(senderPhone, aiReply, phoneNumberIdIncoming, activeToken)
 
-                      const agentTitle = activeTenant?.name ? `${activeTenant.name} AI Agent` : 'Qaway AI Agent'
-                      const aiMsgObj = {
-                        id: outWamid || `ai_${Date.now()}`,
-                        wamid: outWamid || `ai_${Date.now()}`,
-                        sender: 'agent',
-                        text: aiReply,
-                        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                        timestamp: Date.now()
-                      }
+                        if (!outWamid) {
+                          // Meta rechazó el envío (p. ej. 131047 fuera de ventana): NO se registra como enviado.
+                          console.error(`[whatsapp-webhook] Auto-respuesta NO entregada a ${senderPhone}: Meta rechazó el mensaje. No se registra en el historial ni se marca el FEP.`)
+                        } else {
+                          console.log(`[whatsapp-webhook] Auto-respuesta entregada a ${senderPhone} vía ${aiSettings.provider || 'gemini'} (${aiSettings.mode || 'managed'})`)
+                          const agentTitle = activeTenant?.name ? `${activeTenant.name} AI Agent` : 'Qaway AI Agent'
+                          const aiMsgObj = {
+                            id: outWamid,
+                            wamid: outWamid,
+                            sender: 'agent',
+                            text: aiReply,
+                            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                            timestamp: Date.now(),
+                            status: 'sent'
+                          }
 
-                      const finalHistory = Array.isArray(activeHistory) ? [...activeHistory, aiMsgObj] : [aiMsgObj]
-                      if (currentLeadData?.id) {
-                        await supabase.from('leads').update({
-                          history: finalHistory,
-                          last_message: aiReply,
-                          agent: agentTitle
-                        }).eq('id', currentLeadData.id)
-                      }
-                      // v31: reflejar la respuesta del agente en conversations/messages
-                      await syncAgentsConversation(supabase, {
-                        tenantId: activeTenant?.id,
-                        userId: senderPhone,
-                        userName: senderName,
-                        wamid: outWamid || `ai_${Date.now()}`,
-                        text: aiReply,
-                        sender: 'agent'
-                      })
+                          const finalHistory = Array.isArray(activeHistory) ? [...activeHistory, aiMsgObj] : [aiMsgObj]
+
+                          // El FEP lo abre la PRIMERA respuesta del negocio a un lead Click-to-WhatsApp.
+                          // El vencimiento real llega después en el webhook de statuses (free_entry_point).
+                          const metadataFix: Record<string, any> = { ...(currentLeadData?.metadata || {}) }
+                          if (!metadataFix.fep_reply_sent_at && (metadataFix.is_ctwa || metadataFix.referral)) {
+                            metadataFix.fep_reply_sent_at = new Date().toISOString()
+                            metadataFix.fep_started_at = metadataFix.fep_reply_sent_at
+                            metadataFix.fep_reply_wamid = outWamid
+                          }
+
+                          if (currentLeadData?.id) {
+                            await supabase.from('leads').update({
+                              history: finalHistory,
+                              last_message: aiReply,
+                              agent: agentTitle,
+                              metadata: metadataFix
+                            }).eq('id', currentLeadData.id)
+                          }
+                          // v31: reflejar la respuesta del agente en conversations/messages
+                          await syncAgentsConversation(supabase, {
+                            tenantId: activeTenant?.id,
+                            userId: senderPhone,
+                            userName: senderName,
+                            wamid: outWamid,
+                            text: aiReply,
+                            sender: 'agent'
+                          })
+                        }
                     }
                   } catch (aiErr) {
                     console.error('[whatsapp-webhook] Error ejecutando auto-respuesta Multi-Modelo:', aiErr)
                   }
                 }
+              }
+            }
+          }
+
+          // ── STATUSES: entrega, facturación realizada y vencimiento REAL del Free Entry Point ──
+          // Meta es la única fuente del vencimiento: conversation.expiration_timestamp.
+          if (change.value && Array.isArray(change.value.statuses)) {
+            for (const st of change.value.statuses) {
+              const wamid = st?.id
+              if (!wamid) continue
+              try {
+                const conversation = st.conversation || null
+                const pricing = st.pricing || null
+                const deliveryStatus = st.status || 'unknown'
+                const originType = conversation?.origin?.type || null
+                const expirationEpoch = conversation?.expiration_timestamp
+                  ? Number(conversation.expiration_timestamp) * 1000
+                  : null
+                const statusTimestamp = st.timestamp ? Number(st.timestamp) * 1000 : Date.now()
+
+                const { data: statusRows } = await supabase
+                  .from('leads')
+                  .select('id, history, metadata')
+                  .contains('history', [{ wamid }])
+                  .limit(1)
+
+                const lead = statusRows?.[0] || null
+                if (!lead) {
+                  console.warn(`[whatsapp-webhook] Status ${deliveryStatus} sin lead para wamid ${wamid}`)
+                  continue
+                }
+
+                const history = Array.isArray(lead.history) ? lead.history : []
+                let touched = false
+                const nextHistory = history.map((m: any) => {
+                  if (m?.wamid !== wamid && m?.id !== wamid) return m
+                  touched = true
+                  return {
+                    ...m,
+                    status: deliveryStatus,
+                    ...(pricing ? { pricing } : {}),
+                    ...(originType ? { conversationOrigin: originType } : {}),
+                    ...(expirationEpoch ? { windowExpiresAt: expirationEpoch } : {})
+                  }
+                })
+                if (!touched) continue
+
+                const metadataStatus: Record<string, any> = {
+                  ...(lead.metadata || {}),
+                  last_delivery_status: deliveryStatus,
+                  last_message_wamid: wamid,
+                  last_pricing: pricing,
+                  last_billing_at: new Date().toISOString()
+                }
+
+                // Vencimiento oficial del FEP reportado por Meta (no se calcula localmente).
+                if (originType === 'free_entry_point' && expirationEpoch) {
+                  metadataStatus.fep_origin = 'meta'
+                  metadataStatus.fep_started_at = new Date(statusTimestamp).toISOString()
+                  metadataStatus.fep_expires_at = new Date(expirationEpoch).toISOString()
+                }
+
+                if (deliveryStatus === 'failed' && st.errors?.[0]) {
+                  metadataStatus.last_delivery_error = {
+                    code: st.errors[0].code ?? null,
+                    title: st.errors[0].title ?? null,
+                    message: st.errors[0].message ?? null
+                  }
+                }
+
+                await supabase
+                  .from('leads')
+                  .update({ history: nextHistory, metadata: metadataStatus })
+                  .eq('id', lead.id)
+
+                console.log(`[whatsapp-webhook] Status ${deliveryStatus} en ${wamid} · origen: ${originType || 'service'} · billable: ${pricing?.billable ?? 'n/d'} · tipo: ${pricing?.type || 'n/d'}`)
+              } catch (statusErr) {
+                console.error('[whatsapp-webhook] Error procesando status:', statusErr)
               }
             }
           }

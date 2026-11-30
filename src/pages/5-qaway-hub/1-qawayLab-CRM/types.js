@@ -44,7 +44,7 @@ export const CRM_ROLES = {
  * @property {string} [media_type] - Tipo de contenido ('image' | 'video')
  * @property {string} [image_url] - Miniatura del anuncio
  * @property {string} [video_url] - URL de vista previa del video
- * @property {number} [ctwa_timestamp] - Marca de tiempo del clic para ventana de 72h gratuita
+ * @property {number} [ctwa_timestamp] - Marca de tiempo del clic (por sí solo NO abre ventana: el FEP lo abre la primera respuesta del negocio)
  */
 
 /**
@@ -92,6 +92,8 @@ export const CRM_ROLES = {
 export const WABA_SERVICE_WINDOW_MS = 24 * 60 * 60 * 1000
 
 /**
- * Duración de la ventana gratuita de conversación por Click-to-WhatsApp (72 horas en milisegundos)
+ * Tope máximo del Free Entry Point (7 días). Solo se usa como guarda de cordura sobre el
+ * `conversation.expiration_timestamp` que Meta envía en el webhook de statuses; NUNCA
+ * se usa para calcular el vencimiento por cuenta propia.
  */
-export const CTWA_FREE_WINDOW_MS = 72 * 60 * 60 * 1000
+export const WABA_FEP_MAX_WINDOW_MS = 7 * 24 * 60 * 60 * 1000

@@ -44,10 +44,28 @@ const WABA_CATALOG = [
   }
 ]
 
+const formatRemaining = (expiresAt, now) => {
+  if (!expiresAt) return ''
+  const diff = expiresAt - now
+  if (diff <= 0) return 'vencido'
+  const totalMinutes = Math.ceil(diff / 60000)
+  const days = Math.floor(totalMinutes / 1440)
+  const hours = Math.floor((totalMinutes % 1440) / 60)
+  const minutes = totalMinutes % 60
+  if (days > 0) return `${days}d ${hours}h`
+  if (hours > 0) return `${hours}h ${minutes}m`
+  return `${minutes}m`
+}
+
 export default function WhatsAppInboxView() {
-  const { leads, selectedLead, setSelectedLeadId, sendChatMessage, updateLeadStatus, is24hWindowActive } = useCRM()
-  const is24hOpen = is24hWindowActive ? is24hWindowActive(selectedLead) : true
+  const { leads, selectedLead, setSelectedLeadId, sendChatMessage, updateLeadStatus, getWindow } = useCRM()
+  const windowInfo = getWindow
+    ? getWindow(selectedLead)
+    : { source: 'service', canSendFreeText: true, expiresAt: null, fepStartedAt: null, fepExpiresAt: null }
+  // Texto libre permitido si hay CSW de 24 h o un Free Entry Point vigente (no si solo queda "pendiente").
+  const is24hOpen = windowInfo.canSendFreeText
   const [inputText, setInputText] = useState('')
+  const [now, setNow] = useState(() => Date.now())
   const [actionTab, setActionTab] = useState('templates') // 'templates' | 'flows' | 'catalog'
   const chatContainerRef = useRef(null)
   
@@ -90,6 +108,13 @@ export default function WhatsAppInboxView() {
     }
   }, [])
 
+  // Contador real de la ventana vigente (se recalcula cada minuto, no cada render)
+  useEffect(() => {
+    if (!windowInfo.expiresAt) return
+    const id = setInterval(() => setNow(Date.now()), 60000)
+    return () => clearInterval(id)
+  }, [windowInfo.expiresAt])
+
   // Desplazar el chat de forma aislada sin afectar el scroll global de la ventana
   useEffect(() => {
     if (chatContainerRef.current) {
@@ -97,32 +122,41 @@ export default function WhatsAppInboxView() {
     }
   }, [selectedLead?.history])
 
-  const handleSend = (e) => {
+  const notifySendResult = (result) => {
+    if (result && result.success === false) {
+      alert(result.detail?.error || result.detail || result.error?.message || 'Meta no aceptó el mensaje. No se registró en el historial.')
+      return false
+    }
+    return true
+  }
+
+  const handleSend = async (e) => {
     e.preventDefault()
     if (!inputText.trim() || !is24hOpen) return
-    sendChatMessage(selectedLead.id, inputText, 'text')
+    const result = await sendChatMessage(selectedLead.id, inputText, 'text')
+    if (!notifySendResult(result)) return
     setInputText('')
   }
 
-  const handleSendTemplate = (templateText) => {
-    sendChatMessage(selectedLead.id, templateText, 'template')
+  const handleSendTemplate = async (templateText) => {
+    notifySendResult(await sendChatMessage(selectedLead.id, templateText, 'template'))
   }
 
-  const handleSendFlow = (flow) => {
-    sendChatMessage(selectedLead.id, flow.body, 'flow', {
+  const handleSendFlow = async (flow) => {
+    notifySendResult(await sendChatMessage(selectedLead.id, flow.body, 'flow', {
       flowId: flow.id,
       title: flow.title,
       cta: flow.cta
-    })
+    }))
   }
 
-  const handleSendCatalog = (prod) => {
-    sendChatMessage(selectedLead.id, `${prod.title} - $${prod.price.toFixed(2)} USD`, 'product', {
+  const handleSendCatalog = async (prod) => {
+    notifySendResult(await sendChatMessage(selectedLead.id, `${prod.title} - $${prod.price.toFixed(2)} USD`, 'product', {
       productId: prod.id,
       title: prod.title,
       price: prod.price,
       cta: prod.cta
-    })
+    }))
   }
 
   // --- EMPTY STATE PARA EVITAR PANTALLA BLANCA ---
@@ -244,12 +278,20 @@ export default function WhatsAppInboxView() {
                 <span className="w-1.5 h-1.5 rounded-full bg-red-600" /> ⚠️ Asesor Requerido
               </span>
             )}
-            {is24hOpen ? (
-              <span className="text-[10px] text-emerald-700 font-bold flex items-center gap-1.5 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200/60" title="Ventana de 24h abierta: Mensajes de texto libre permitidos">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Ventana 24h Activa
+            {windowInfo.source === 'fep' ? (
+              <span className="text-[10px] text-emerald-700 font-bold flex items-center gap-1.5 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200/60" title="Free Entry Point abierto por el anuncio Click-to-WhatsApp: mensajes gratis hasta el vencimiento que reporta Meta">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> FEP activo · {formatRemaining(windowInfo.expiresAt, now)}
+              </span>
+            ) : is24hOpen ? (
+              <span className="text-[10px] text-emerald-700 font-bold flex items-center gap-1.5 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200/60" title="Ventana de servicio de 24 h abierta: mensajes de texto libre permitidos">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Ventana 24h · {formatRemaining(windowInfo.expiresAt, now)}
+              </span>
+            ) : windowInfo.source === 'pending' ? (
+              <span className="text-[10px] text-amber-700 font-bold flex items-center gap-1.5 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200/60" title="Se respondió al anuncio pero Meta aún no reportó el vencimiento del Free Entry Point">
+                <Lock className="w-3 h-3 text-amber-600" /> Confirmando ventana con Meta
               </span>
             ) : (
-              <span className="text-[10px] text-amber-700 font-bold flex items-center gap-1.5 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200/60" title="Ventana de 24h cerrada: Meta requiere plantilla aprobada (HSM)">
+              <span className="text-[10px] text-amber-700 font-bold flex items-center gap-1.5 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200/60" title="Sin ventana de servicio ni Free Entry Point: Meta solo acepta plantillas aprobadas (HSM)">
                 <Lock className="w-3 h-3 text-amber-600" /> Fuera de Ventana (Plantilla Requerida)
               </span>
             )}
@@ -364,7 +406,7 @@ export default function WhatsAppInboxView() {
 
             {!is24hOpen && (
               <span className="text-[10px] font-bold text-amber-800 flex items-center gap-1 bg-amber-100/90 border border-amber-200 px-2.5 py-1 rounded-lg shrink-0">
-                <Lock className="w-3 h-3 text-amber-700" /> Fuera de ventana de 24h: usa una plantilla para reabrir
+                <Lock className="w-3 h-3 text-amber-700" /> Fuera de ventana (24 h / FEP): Meta rechaza el texto libre, usa una plantilla
               </span>
             )}
           </div>
@@ -427,7 +469,7 @@ export default function WhatsAppInboxView() {
             placeholder={
               is24hOpen
                 ? `Escribe a ${selectedLead.name}...`
-                : 'Ventana de 24h cerrada. Selecciona una plantilla aprobada arriba para reactivar el chat...'
+                : 'Fuera de ventana (24 h / FEP). Envía una plantilla aprobada para reabrir el chat...'
             }
             className={`flex-1 rounded-[15px] px-4 py-3 text-[13px] transition-all ${
               is24hOpen
@@ -502,7 +544,15 @@ export default function WhatsAppInboxView() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1">
                     <p className="text-[9px] text-emerald-700 font-bold uppercase">Meta Ads (CTWA)</p>
-                    <span className="text-[8px] bg-emerald-100 text-emerald-800 font-extrabold px-1.5 py-0.5 rounded">72h Gratis</span>
+                    <span className={`text-[8px] font-extrabold px-1.5 py-0.5 rounded ${
+                      windowInfo.source === 'fep'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-zinc-100 text-zinc-600'
+                    }`} title="Ventana gratuita real: la abre tu primera respuesta y la cierra Meta (no son 72 h fijas)">
+                      {windowInfo.source === 'fep'
+                        ? `FEP · ${formatRemaining(windowInfo.expiresAt, now)}`
+                        : (windowInfo.fepStartedAt ? 'FEP vencido' : 'CTWA sin FEP')}
+                    </span>
                   </div>
                   <p className="text-zinc-900 font-bold text-[11px] truncate mt-0.5">{selectedLead.referral.headline || 'Campaña Click-to-WhatsApp'}</p>
                   <p className="text-zinc-400 text-[9px] font-mono truncate">Ad ID: {selectedLead.referral.ad_id || 'N/A'}</p>

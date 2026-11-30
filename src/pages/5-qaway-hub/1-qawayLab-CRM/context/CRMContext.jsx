@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react'
-import { crmAdapter, checkIs24hWindowActive } from '../adapters/crmAdapter'
+import { crmAdapter, checkIs24hWindowActive, getMessagingWindow } from '../adapters/crmAdapter'
 
 const CRMContext = createContext()
 
@@ -100,10 +100,22 @@ export function CRMProvider({ children }) {
     await crmAdapter.updateLeadStatus(leadId, newStatus)
   }, [])
 
-  // Enviar mensaje de chat (simulado para UI, guardado en DB con timestamp)
+  // Enviar mensaje de chat: valida la ventana ANTES de escribir y solo registra si Meta aceptó.
   const sendChatMessage = useCallback(async (leadId, text, messageType = 'text', payload = null) => {
     const lead = leads.find(l => l.id === leadId)
-    if (!lead) return
+    if (!lead) return { success: false, code: 'LEAD_NOT_FOUND' }
+
+    const effectiveType = payload?.type || messageType
+    const messagingWindow = lead.window || getMessagingWindow(lead)
+
+    // F-BILLING: fuera de CSW/FEP Meta rechaza el texto libre (error 131047).
+    if (effectiveType !== 'template' && !messagingWindow.canSendFreeText) {
+      return {
+        success: false,
+        code: 'WINDOW_CLOSED',
+        detail: 'Fuera de la ventana de servicio (24 h) y sin Free Entry Point abierto: Meta solo acepta plantillas aprobadas.'
+      }
+    }
 
     const timestamp = Date.now()
     const newMessage = {
@@ -114,9 +126,34 @@ export function CRMProvider({ children }) {
       type: messageType,
       ...(payload ? { payload } : {})
     }
-    const updatedHistory = [...(lead.history || []), newMessage]
 
-    // 1. Optimistic UI Update
+    // 1. Envío real a Meta. Sin wamid no existe mensaje: no se registra nada en el historial.
+    let sendResult = { success: true, mode: 'local' }
+    if (lead.whatsapp) {
+      sendResult = await crmAdapter.sendWhatsAppMessage({
+        to: lead.whatsapp,
+        text,
+        leadId,
+        type: effectiveType,
+        templateName: payload?.templateName || null
+      })
+      if (!sendResult.success) {
+        console.warn('[CRMContext] Envío rechazado, no se registra en el historial:', sendResult)
+        return sendResult
+      }
+    }
+
+    const persistedMessage = sendResult.wamid
+      ? {
+          ...newMessage,
+          id: sendResult.wamid,
+          wamid: sendResult.wamid,
+          status: sendResult.mode === 'simulation' ? 'simulated' : 'sent'
+        }
+      : newMessage
+    const updatedHistory = [...(lead.history || []), persistedMessage]
+
+    // 2. Persistencia + UI solo tras confirmación de Meta
     setLeads(prev => prev.map(l => {
       if (l.id === leadId) {
         return {
@@ -129,20 +166,8 @@ export function CRMProvider({ children }) {
       return l
     }))
 
-    // 2. DB Update desacoplado
     await crmAdapter.updateLeadChat(leadId, text, updatedHistory, 0)
-
-    // 3. Envío saliente hacia WhatsApp Cloud API vía Edge Function
-    const targetLead = leads.find(l => l.id === leadId)
-    if (targetLead?.whatsapp) {
-      crmAdapter.sendWhatsAppMessage({
-        to: targetLead.whatsapp,
-        text,
-        leadId,
-        type: payload?.type || 'text',
-        templateName: payload?.templateName || null
-      }).catch(err => console.warn('[CRMContext] Fallback saliente:', err))
-    }
+    return sendResult
   }, [leads])
 
   // Simular la llegada de un lead por webhook (Insert vía Adaptador)
@@ -220,6 +245,12 @@ export function CRMProvider({ children }) {
     return checkIs24hWindowActive(lead.lastCustomerMessageTimestamp)
   }, [])
 
+  // Ventana completa (servicio 24 h + Free Entry Point reportado por Meta)
+  const getWindow = useCallback((lead) => {
+    if (!lead) return getMessagingWindow(null)
+    return lead.window || getMessagingWindow(lead)
+  }, [])
+
   const activeTenant = useMemo(() => {
     return tenants.find(t => t.id === selectedTenantId) || null
   }, [tenants, selectedTenantId])
@@ -241,6 +272,7 @@ export function CRMProvider({ children }) {
     simulateIncomingWebhook,
     getGlobalStats,
     is24hWindowActive,
+    getWindow,
     currentRole,
     setCurrentRole,
     customMetrics,
@@ -262,6 +294,7 @@ export function CRMProvider({ children }) {
     simulateIncomingWebhook,
     getGlobalStats,
     is24hWindowActive,
+    getWindow,
     addCustomMetric,
     removeCustomMetric
   ])

@@ -6,6 +6,52 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
+// Ventanas oficiales de Meta (vigentes desde 2026-10-01):
+//  · CSW: 24 h desde el último mensaje del cliente → texto libre gratis.
+//  · FEP: lo abre la primera respuesta a un lead CTWA; vence en el
+//    conversation.expiration_timestamp que Meta reporta (nunca se calcula aquí).
+const WABA_SERVICE_WINDOW_MS = 24 * 60 * 60 * 1000
+const WABA_FEP_MAX_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+const WINDOW_CLOSED_MESSAGE = 'Fuera de la ventana de servicio (24 h) y sin Free Entry Point abierto: Meta solo acepta plantillas aprobadas.'
+
+function toEpoch(value: unknown): number | null {
+  if (!value) return null
+  if (typeof value === 'number') return value
+  const parsed = new Date(String(value)).getTime()
+  return Number.isNaN(parsed) ? null : parsed
+}
+
+function resolveMessagingWindow(lead: any, now = Date.now()) {
+  const history = Array.isArray(lead?.history) ? lead.history : []
+  let lastCustomerMessageAt: number | null = null
+  for (let i = history.length - 1; i >= 0; i--) {
+    const msg = history[i]
+    if (msg && (msg.sender === 'lead' || msg.sender === 'customer') && msg.timestamp) {
+      lastCustomerMessageAt = Number(msg.timestamp)
+      break
+    }
+  }
+  if (!lastCustomerMessageAt) lastCustomerMessageAt = toEpoch(lead?.created_at)
+
+  const serviceOpen = Boolean(lastCustomerMessageAt && now - lastCustomerMessageAt <= WABA_SERVICE_WINDOW_MS)
+
+  const metadata = lead?.metadata || {}
+  const fepStartedAt = toEpoch(metadata.fep_started_at)
+  const rawFepExpiresAt = toEpoch(metadata.fep_expires_at)
+  const fepExpiresAt = rawFepExpiresAt && fepStartedAt
+    ? Math.min(rawFepExpiresAt, fepStartedAt + WABA_FEP_MAX_WINDOW_MS)
+    : rawFepExpiresAt
+  const fepActive = Boolean(fepExpiresAt && fepExpiresAt > now)
+
+  return {
+    serviceOpen,
+    fepActive,
+    canSendFreeText: serviceOpen || fepActive,
+    lastCustomerMessageAt,
+    fepExpiresAt: fepExpiresAt || null
+  }
+}
+
 serve(async (req: Request) => {
   // Manejo de Preflight CORS
   if (req.method === 'OPTIONS') {
@@ -53,6 +99,59 @@ serve(async (req: Request) => {
 
     const phoneNumberId = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID')
     const accessToken = Deno.env.get('WHATSAPP_ACCESS_TOKEN')
+
+    // ── F-BILLING: puerta de ventana oficial antes de tocar Graph API ──
+    // Fuera de CSW/FEP Meta rechaza el texto libre (131047): se corta aquí, sin llamada facturable.
+    if (type === 'template' && !templateName) {
+      return new Response(JSON.stringify({
+        success: false,
+        code: 'TEMPLATE_NAME_REQUIRED',
+        error: 'El envío de plantilla requiere templateName.'
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      })
+    }
+
+    // En modo simulación (sin credenciales Meta) no hay envío real ni facturación: no se bloquea.
+    if (type !== 'template' && phoneNumberId && accessToken) {
+      const gateTo = String(to).replace(/[^0-9]/g, '')
+      const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
+      const adminClient = createClient(supabaseUrl, serviceRoleKey)
+      const leadQuery = adminClient.from('leads').select('id, created_at, history, metadata')
+      const { data: gateLead, error: gateLeadError } = leadId
+        ? await leadQuery.eq('id', leadId).maybeSingle()
+        : await leadQuery
+            .or(`whatsapp.eq.${gateTo},contact_info.eq.${gateTo}`)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle()
+
+      if (gateLeadError) {
+        console.error('[whatsapp-mensaje-enviar] No se pudo resolver la ventana:', gateLeadError.message)
+        return new Response(JSON.stringify({
+          success: false,
+          code: 'WINDOW_UNKNOWN',
+          error: 'No se pudo verificar la ventana de mensajería del destinatario.'
+        }), {
+          status: 409,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        })
+      }
+
+      const windowState = resolveMessagingWindow(gateLead)
+      if (!windowState.canSendFreeText) {
+        return new Response(JSON.stringify({
+          success: false,
+          code: 'WINDOW_CLOSED',
+          error: WINDOW_CLOSED_MESSAGE,
+          window: windowState
+        }), {
+          status: 409,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        })
+      }
+    }
 
     // Si los secrets de Meta no están configurados en desarrollo/demo, operar en simulación controlada
     if (!phoneNumberId || !accessToken) {
