@@ -1246,10 +1246,10 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
               </button>
               <div className="filter-group-divider" aria-hidden="true" />
               <SaveHistoryToolbar
-                canUndo={false}
-                canRedo={false}
-                onUndo={() => {}}
-                onRedo={() => {}}
+                canUndo={Boolean(reportSaveState?.canUndo)}
+                canRedo={Boolean(reportSaveState?.canRedo)}
+                onUndo={() => reportSaveState?.onUndo?.()}
+                onRedo={() => reportSaveState?.onRedo?.()}
                 pendingCount={reportSaveState?.pendingCount || 0}
                 isSaving={Boolean(reportSaveState?.isSaving)}
                 onSave={() => void reportSaveState?.onSave()}

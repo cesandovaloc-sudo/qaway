@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Info } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Info, Search, X } from 'lucide-react';
 
 export interface SelectOption {
   value: string;
@@ -9,6 +9,7 @@ export interface SelectOption {
   badge?: string;
   description?: string;
   infoTooltip?: string;
+  scope?: 'principal' | 'externas';
 }
 
 interface SelectEstilizadoProps {
@@ -18,6 +19,8 @@ interface SelectEstilizadoProps {
   onChange: (value: string) => void;
   disabled?: boolean;
   saved?: boolean;
+  searchable?: boolean;
+  searchPlaceholder?: string;
 }
 
 function normalizarBusqueda(texto: string): string {
@@ -35,13 +38,18 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
   onChange,
   disabled = false,
   saved = false,
+  searchable = false,
+  searchPlaceholder = 'Buscar...',
 }) => {
   const [open, setOpen] = useState(false);
   const [highlightedIdx, setHighlightedIdx] = useState<number>(-1);
   const [expandidos, setExpandidos] = useState<Record<string, boolean>>({});
+  const [query, setQuery] = useState('');
+  const [activeScope, setActiveScope] = useState<'principal' | 'externas'>('principal');
   const [popoverWidth, setPopoverWidth] = useState<number | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const bufferRef = useRef('');
   const bufferTimerRef = useRef<number | null>(null);
@@ -50,6 +58,16 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
     () => options.some((o) => o.nivel !== undefined || o.parentValue !== undefined),
     [options],
   );
+
+  const { hasBothScopes, countPrincipal, countExternas } = useMemo(() => {
+    let p = 0;
+    let ex = 0;
+    for (const o of options) {
+      if (o.scope === 'principal') p += 1;
+      else if (o.scope === 'externas') ex += 1;
+    }
+    return { hasBothScopes: p > 0 && ex > 0, countPrincipal: p, countExternas: ex };
+  }, [options]);
 
   const padresConHijos = useMemo(() => {
     const set = new Set<string>();
@@ -60,10 +78,36 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
   }, [options]);
 
   const opcionesVisibles = useMemo(() => {
-    if (!esJerarquico) return options;
+    const q = searchable ? normalizarBusqueda(query) : '';
     const padreDe = new Map<string, string | null | undefined>();
     for (const o of options) padreDe.set(o.value, o.parentValue);
-    return options.filter((o) => {
+
+    if (q) {
+      const incluidos = new Set<string>();
+      for (const o of options) {
+        if (o.value === '') continue;
+        const matchLabel = normalizarBusqueda(o.label).includes(q);
+        const matchBadge = o.badge ? normalizarBusqueda(o.badge).includes(q) : false;
+        if (matchLabel || matchBadge) {
+          incluidos.add(o.value);
+          let cur = o.parentValue;
+          const visitados = new Set<string>();
+          while (cur && !visitados.has(cur)) {
+            visitados.add(cur);
+            incluidos.add(cur);
+            cur = padreDe.get(cur) ?? null;
+          }
+        }
+      }
+      return options.filter((o) => o.value !== '' && incluidos.has(o.value));
+    }
+
+    const base = hasBothScopes
+      ? options.filter((o) => o.value === '' || !o.scope || o.scope === activeScope)
+      : options;
+
+    if (!esJerarquico) return base;
+    return base.filter((o) => {
       let cur = o.parentValue;
       const visitados = new Set<string>();
       while (cur) {
@@ -74,7 +118,7 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
       }
       return true;
     });
-  }, [esJerarquico, options, expandidos]);
+  }, [esJerarquico, options, expandidos, searchable, query, hasBothScopes, activeScope]);
 
   const iniciarRedimension = (e: React.MouseEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -115,7 +159,19 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
     if (bufferTimerRef.current) window.clearTimeout(bufferTimerRef.current);
   }, []);
 
-  // Al abrir, resaltar y desplazar la lista hasta la opción actualmente seleccionada
+  // Al abrir, sincronizar ámbito, enfocar buscador y resaltar la opción seleccionada
+  useEffect(() => {
+    if (!open) {
+      setQuery('');
+      return;
+    }
+    const sel = options.find((o) => o.value === value);
+    if (sel?.scope) setActiveScope(sel.scope);
+    if (searchable) {
+      requestAnimationFrame(() => searchInputRef.current?.focus());
+    }
+  }, [open, value, options, searchable]);
+
   useEffect(() => {
     if (!open) return;
     const activeIdx = opcionesVisibles.findIndex((o) => o.value === value);
@@ -125,7 +181,8 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
   }, [open, value, opcionesVisibles]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (disabled || opcionesVisibles.length === 0) return;
+    const enInputBusqueda = e.target instanceof HTMLInputElement;
+    if (disabled) return;
 
     if (e.key === 'Escape') {
       if (open) {
@@ -134,6 +191,8 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
       }
       return;
     }
+
+    if (opcionesVisibles.length === 0) return;
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -165,6 +224,8 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
       setOpen(false);
       return;
     }
+
+    if (enInputBusqueda) return;
 
     // Búsqueda por teclado (ej. escribir "call" salta a "Callao")
     if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -253,6 +314,106 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
             overflow: 'hidden',
           }}
         >
+          {(hasBothScopes || searchable) && (
+            <div
+              style={{
+                padding: '8px 10px 6px',
+                borderBottom: '1px solid #f1f5f9',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '6px',
+                backgroundColor: '#ffffff',
+              }}
+            >
+              {hasBothScopes && (
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: '4px',
+                    padding: '3px',
+                    borderRadius: '8px',
+                    backgroundColor: '#f1f5f9',
+                  }}
+                >
+                  {([
+                    { id: 'principal', label: `Sede principal (${countPrincipal})` },
+                    { id: 'externas', label: `Sedes externas (${countExternas})` },
+                  ] as const).map((tab) => {
+                    const isTabActive = activeScope === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveScope(tab.id);
+                        }}
+                        style={{
+                          padding: '5px 8px',
+                          borderRadius: '6px',
+                          border: 'none',
+                          backgroundColor: isTabActive ? '#ffffff' : 'transparent',
+                          color: isTabActive ? '#0f172a' : '#64748b',
+                          boxShadow: isTabActive ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
+                          fontSize: '12px',
+                          fontWeight: isTabActive ? 600 : 500,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {searchable && (
+                <div className="te-search">
+                  <Search size={13} />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    placeholder={searchPlaceholder}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    aria-label={searchPlaceholder}
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      border: 'none',
+                      outline: 'none',
+                      background: 'transparent',
+                      fontSize: '12.5px',
+                      color: '#0f172a',
+                    }}
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setQuery('');
+                        searchInputRef.current?.focus();
+                      }}
+                      title="Limpiar búsqueda"
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#94a3b8',
+                        cursor: 'pointer',
+                        padding: 0,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           <div
             ref={listRef}
             style={{
@@ -265,14 +426,19 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
               gap: '2px',
             }}
           >
-            {opcionesVisibles.map((opt, idx) => {
-              const active = opt.value === value;
-              const highlighted = idx === highlightedIdx;
-              const tieneHijos = padresConHijos.has(opt.value);
-              const estaExpandido = Boolean(expandidos[opt.value]);
-              const nivel = opt.nivel ?? 1;
-              const indentPx = esJerarquico && opt.value !== '' ? Math.max(0, nivel - 1) * 18 : 0;
-              const esOpcionNeutra = esJerarquico && opt.value === '';
+            {opcionesVisibles.length === 0 ? (
+              <div style={{ padding: '14px 10px', textAlign: 'center', fontSize: '12.5px', color: '#94a3b8' }}>
+                Sin coincidencias
+              </div>
+            ) : (
+              opcionesVisibles.map((opt, idx) => {
+                const active = opt.value === value;
+                const highlighted = idx === highlightedIdx;
+                const tieneHijos = padresConHijos.has(opt.value);
+                const estaExpandido = Boolean(query.trim()) || Boolean(expandidos[opt.value]);
+                const nivel = opt.nivel ?? 1;
+                const indentPx = esJerarquico && opt.value !== '' ? Math.max(0, nivel - 1) * 18 : 0;
+                const esOpcionNeutra = esJerarquico && opt.value === '';
               return (
                 <React.Fragment key={opt.value}>
                   <div
@@ -408,7 +574,8 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
                   )}
                 </React.Fragment>
               );
-            })}
+            })
+            )}
           </div>
           {esJerarquico && (
             <div

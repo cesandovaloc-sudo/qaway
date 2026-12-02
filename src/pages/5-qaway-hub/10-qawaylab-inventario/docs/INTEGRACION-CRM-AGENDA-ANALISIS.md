@@ -20,6 +20,8 @@
 | Router | `react-router-dom` v7 con rutas anidadas bajo `AppLayout` |
 | Sidebar | 20 items, colapsable, scrollable |
 
+> **Obsoleto (histórico):** app `7-qawaylab-crm` eliminada el 30 nov 2026; esta ficha describe una copia recortada que ya no existe.
+
 ### 1.2 CRM (`7-qawaylab-crm`)
 
 | Aspecto | Estado |

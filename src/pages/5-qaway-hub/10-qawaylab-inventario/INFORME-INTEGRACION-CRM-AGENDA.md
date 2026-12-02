@@ -1,5 +1,7 @@
 # 📋 INFORME DE INTEGRACIÓN: CRM y Agenda como Módulos
 
+> **Obsoleto (histórico):** app `7-qawaylab-crm` eliminada el 30 nov 2026; este informe se conserva como histórico.
+
 **Fecha:** 15 de agosto, 2026
 **Proyecto base:** 10-qawaylab-inventario (commit `743ec0f`)
 **Apps a integrar:** 7-qawaylab-crm, 8-qawaylab-agenda

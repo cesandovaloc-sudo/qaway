@@ -59,7 +59,17 @@ function resolveHubAccessRule(pathname) {
 export default function HubAccessGuard({ children, loadingFallback = null }) {
   const location = useLocation()
   const [tenantContextVersion, setTenantContextVersion] = useState(0)
-  const [state, setState] = useState({ checking: true, redirect: null, locked: false, moduleKey: null })
+  const [state, setState] = useState({
+    checking: true,
+    redirect: null,
+    locked: false,
+    moduleKey: null,
+    appSlug: null,
+    tenantName: null,
+    tenantId: null,
+    userEmail: null,
+    requestedPath: null,
+  })
 
   useEffect(() => {
     const onTenantContextChanged = () => setTenantContextVersion((v) => v + 1)
@@ -76,9 +86,23 @@ export default function HubAccessGuard({ children, loadingFallback = null }) {
 
     const loginHref = `/login?redirect=${encodeURIComponent(location.pathname + location.search)}`
 
+    // Contexto de la solicitud de acceso: viaja al candado y al mensaje de
+    // WhatsApp para que el administrador sepa qué app y qué empresa habilitar.
+    const accessContext = {
+      moduleKey: rule.moduleKey ?? null,
+      appSlug: rule.type === 'app' ? rule.appSlug : null,
+      tenantName: null,
+      tenantId: null,
+      userEmail: null,
+      requestedPath: location.pathname + location.search,
+    }
+
     const resolve = (next, locked = false, moduleKey = rule.moduleKey ?? null) => {
       clearTimeout(timeoutId)
-      if (alive) setState({ checking: false, redirect: next, locked, moduleKey })
+      if (alive) {
+        accessContext.moduleKey = moduleKey ?? accessContext.moduleKey
+        setState({ checking: false, redirect: next, locked, ...accessContext })
+      }
     }
 
     const timeoutId = setTimeout(() => {
@@ -137,6 +161,8 @@ export default function HubAccessGuard({ children, loadingFallback = null }) {
         resolve(loginHref)
         return
       }
+
+      accessContext.userEmail = user.email || session.user.email || null
 
       const isPlatformAdmin = user.is_platform_admin === true
         || session.user.app_metadata?.role === 'platform_admin'
@@ -243,6 +269,9 @@ export default function HubAccessGuard({ children, loadingFallback = null }) {
         return
       }
 
+      accessContext.tenantId = tenant.id || resolvedTenantId
+      accessContext.tenantName = tenant.name || tenant.legal_name || null
+
       // ONBOARDING GATE: deshabilitado temporalmente (no eliminado) para validar
       // el flujo operativo de la app primero. Rehabilitar poniendo en false.
       const ONBOARDING_GATE_DISABLED = true
@@ -292,7 +321,18 @@ export default function HubAccessGuard({ children, loadingFallback = null }) {
   }, [location.pathname, tenantContextVersion])
 
   if (state.checking) return loadingFallback || <RouteLoading />
-  if (state.locked) return <AppAccessLockedView moduleKey={state.moduleKey} />
+  if (state.locked) {
+    return (
+      <AppAccessLockedView
+        moduleKey={state.moduleKey}
+        appSlug={state.appSlug}
+        tenantName={state.tenantName}
+        tenantId={state.tenantId}
+        userEmail={state.userEmail}
+        requestedPath={state.requestedPath}
+      />
+    )
+  }
   if (state.redirect) return <Navigate to={state.redirect} replace />
   return children
 }

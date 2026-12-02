@@ -56,6 +56,20 @@ const REGION_CENTERS: Record<string, [number, number]> = {
 const normRegKey = (val: any = '') =>
   String(val || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
 
+const toGeoDepKey = (val: any = '') => {
+  const k = normRegKey(val);
+  if (k.includes('CALLAO')) return 'CALLAO';
+  if (k.includes('LIMA')) return 'LIMA';
+  return k;
+};
+
+const getProgressFillColor = (progress: number | undefined): string => {
+  if (progress === undefined) return '#e2e8f0'; // Sin asignación
+  if (progress >= 80) return '#16a36a'; // Cumple
+  if (progress > 0) return '#f59e0b'; // En proceso
+  return '#94a3b8'; // Pendiente (0%)
+};
+
 interface SedesGeneralViewProps {
   items?: any[];
   unidades?: any[];
@@ -89,6 +103,8 @@ export default function SedesGeneralView({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const leafletMapRef = useRef<any>(null);
   const geoJsonLayerRef = useRef<any>(null);
+  const pinsLayerGroupRef = useRef<any>(null);
+  const leafletModRef = useRef<any>(null);
   const geoContainerRef = useRef<HTMLDivElement>(null);
   const geoMapRef = useRef<any>(null);
   const [activeMacro, setActiveMacro] = useState<string>('todas');
@@ -99,6 +115,7 @@ export default function SedesGeneralView({
   const [listSortField, setListSortField] = useState<'name' | 'estado' | 'progress' | null>(null);
   const [listSortDir, setListSortDir] = useState<'asc' | 'desc'>('asc');
   const [mapMode, setMapMode] = useState<CaratulaMapMode>('macro');
+  const [mapReady, setMapReady] = useState(0);
   const [isMapFullscreen, setIsMapFullscreen] = useState(false);
 
   // Anchos móviles de columnas (Columna 2 por defecto a 280px, igual al panel analítico de Vista Mapa)
@@ -207,6 +224,8 @@ export default function SedesGeneralView({
           progress,
           estadoAvance,
           estado: progress >= 80 ? 'Activa' : progress > 0 ? 'En proceso' : 'Inactiva',
+          lat: typeof u.lat === 'number' ? u.lat : typeof u.latitude === 'number' ? u.latitude : undefined,
+          lng: typeof u.lng === 'number' ? u.lng : typeof u.longitude === 'number' ? u.longitude : undefined,
         };
       });
     }
@@ -214,6 +233,26 @@ export default function SedesGeneralView({
     // Sin unidades del tenant: carátula vacía, nunca sedes MINEDU de otro tenant.
     return [];
   }, [unidades, itemsProgressByName]);
+
+  // Avance consolidado por departamento calculado directamente desde entidadesAsignadas (tablas reales)
+  const regionStats = useMemo(() => {
+    const acc = new Map<string, { sum: number; count: number }>();
+    entidadesAsignadas.forEach((ent) => {
+      const depKey = toGeoDepKey(ent.region || ent.name);
+      if (!depKey) return;
+      const cur = acc.get(depKey) || { sum: 0, count: 0 };
+      cur.sum += typeof ent.progress === 'number' ? ent.progress : 0;
+      cur.count += 1;
+      acc.set(depKey, cur);
+    });
+    const result = new Map<string, { progress: number; count: number; estado: string }>();
+    acc.forEach((v, k) => {
+      const progress = Math.round(v.sum / v.count);
+      const estado = progress >= 80 ? 'Cumple' : progress > 0 ? 'En proceso' : 'Pendiente';
+      result.set(k, { progress, count: v.count, estado });
+    });
+    return result;
+  }, [entidadesAsignadas]);
 
   // 2. Conteos por macrorregión y resumen compacto SOLO sobre DREs / Sedes Matrices
   const macroStats = useMemo(() => {
@@ -269,69 +308,24 @@ export default function SedesGeneralView({
         maxZoom: 16,
       }).addTo(map);
 
-      // Colorear departamentos asignados según macrorregión
-      const norteRegiones = new Set(['AMAZONAS', 'CAJAMARCA', 'LA LIBERTAD', 'LAMBAYEQUE', 'PIURA', 'TUMBES', 'SAN MARTIN', 'LORETO']);
-      const centroRegiones = new Set(['ANCASH', 'JUNIN', 'LIMA', 'HUANUCO', 'PASCO', 'HUANCAVELICA', 'AYACUCHO', 'ICA', 'UCAYALI']);
-      const surRegiones = new Set(['AREQUIPA', 'CUSCO', 'PUNO', 'TACNA', 'MOQUEGUA', 'APURIMAC', 'MADRE DE DIOS']);
+      leafletModRef.current = L;
+      const pinsGroup = L.layerGroup().addTo(map);
+      pinsLayerGroupRef.current = pinsGroup;
 
       let geoJsonLayer: any = null;
       try {
         geoJsonLayer = L.geoJSON(PERU_GEOJSON as any, {
-          style: (feature: any) => {
-            const rawName = (feature?.properties?.NOMBDEP || feature?.properties?.name || '').toUpperCase();
-            const normName = rawName.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-
-            let fillColor = '#cbd5e1';
-            if (norteRegiones.has(normName)) {
-              fillColor = '#1e40af'; // Azul intenso (Norte)
-            } else if (centroRegiones.has(normName)) {
-              fillColor = '#3b82f6'; // Azul medio (Centro)
-            } else if (surRegiones.has(normName)) {
-              fillColor = '#93c5fd'; // Azul claro (Sur)
-            }
-
-            return {
-              fillColor: fillColor,
-              weight: 1.2,
-              opacity: 1,
-              color: '#ffffff',
-              fillOpacity: 0.85,
-            };
-          },
+          style: () => ({
+            fillColor: '#e2e8f0',
+            weight: 1.2,
+            opacity: 1,
+            color: '#ffffff',
+            fillOpacity: 0.85,
+          }),
         }).addTo(map);
       } catch (err) {
         console.warn('Error cargando GeoJSON territorial:', err);
       }
-
-      // Pines territoriales representativos
-      const cityPins = [
-        { name: 'DRE Junín', coords: [-12.0651, -75.2049], isDre: true },
-        { name: 'UGEL Huancayo', coords: [-12.072, -75.215], isDre: false },
-        { name: 'UGEL Tarma', coords: [-11.419, -75.69], isDre: false },
-        { name: 'DRE Piura', coords: [-5.1945, -80.6328], isDre: true },
-        { name: 'DRE La Libertad', coords: [-8.116, -79.03], isDre: true },
-        { name: 'DRE Arequipa', coords: [-16.409, -71.537], isDre: true },
-        { name: 'DRE Cusco', coords: [-13.5319, -71.9675], isDre: true },
-        { name: 'DRE Ayacucho', coords: [-13.1588, -74.2239], isDre: true },
-        { name: 'DRE Puno', coords: [-15.8422, -70.0199], isDre: true },
-      ];
-
-      cityPins.forEach((pin) => {
-        const iconHtml = pin.isDre
-          ? `<div style="background:#0f172a;color:#ffffff;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:2px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>`
-          : `<div style="background:#0284c7;color:#ffffff;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;border:2px solid #ffffff;box-shadow:0 2px 4px rgba(0,0,0,0.25);"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>`;
-
-        const customIcon = L.divIcon({
-          html: iconHtml,
-          className: 'sd-map-pin',
-          iconSize: [22, 22],
-          iconAnchor: [11, 11],
-        });
-
-        L.marker(pin.coords as [number, number], { icon: customIcon })
-          .bindTooltip(pin.name, { direction: 'top', offset: [0, -10] })
-          .addTo(map);
-      });
 
       // Calibrar encuadre exacto sobre Perú usando los límites del polígono GeoJSON
       const peruBounds = geoJsonLayer && geoJsonLayer.getBounds && geoJsonLayer.getBounds().isValid()
@@ -360,6 +354,7 @@ export default function SedesGeneralView({
 
       leafletMapRef.current = map;
       geoJsonLayerRef.current = geoJsonLayer;
+      setMapReady((v) => v + 1);
     });
 
     return () => {
@@ -373,51 +368,92 @@ export default function SedesGeneralView({
         leafletMapRef.current = null;
       }
       geoJsonLayerRef.current = null;
+      pinsLayerGroupRef.current = null;
     };
   }, []);
 
-  // Sincroniza selección de fila en tabla General -> enfoca y resalta región en el mapa Leaflet
+  // Sincroniza colores por avance real (desde tablas), tooltips, pines reales y selección en mapa Leaflet
   useEffect(() => {
-    if (!selectedItem || !leafletMapRef.current) return;
-    const raw = selectedItem.region || selectedItem.name || '';
-    let regKey = normRegKey(raw);
-    if (regKey.includes('LIMA')) regKey = 'LIMA';
+    const map = leafletMapRef.current;
+    const L = leafletModRef.current;
+    if (!map || !geoJsonLayerRef.current) return;
 
-    const norteRegiones = new Set(['AMAZONAS', 'CAJAMARCA', 'LA LIBERTAD', 'LAMBAYEQUE', 'PIURA', 'TUMBES', 'SAN MARTIN', 'LORETO']);
-    const centroRegiones = new Set(['ANCASH', 'JUNIN', 'LIMA', 'HUANUCO', 'PASCO', 'HUANCAVELICA', 'AYACUCHO', 'ICA', 'UCAYALI']);
-    const surRegiones = new Set(['AREQUIPA', 'CUSCO', 'PUNO', 'TACNA', 'MOQUEGUA', 'APURIMAC', 'MADRE DE DIOS']);
-
+    const selectedRegKey = selectedItem ? toGeoDepKey(selectedItem.region || selectedItem.name || '') : '';
     let matchedLayer: any = null;
-    if (geoJsonLayerRef.current?.eachLayer) {
-      geoJsonLayerRef.current.eachLayer((layer: any) => {
-        const depRaw = (layer?.feature?.properties?.NOMBDEP || layer?.feature?.properties?.name || '').toUpperCase();
-        const depNorm = depRaw.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        let fillColor = '#cbd5e1';
-        if (norteRegiones.has(depNorm)) fillColor = '#1e40af';
-        else if (centroRegiones.has(depNorm)) fillColor = '#3b82f6';
-        else if (surRegiones.has(depNorm)) fillColor = '#93c5fd';
 
-        const isMatch = Boolean(regKey && (depNorm === regKey || regKey.includes(depNorm) || depNorm.includes(regKey)));
-        if (isMatch) matchedLayer = layer;
-        layer.setStyle?.(
-          isMatch
-            ? { fillColor: '#0284c7', weight: 2, color: '#ffffff', fillOpacity: 0.95 }
-            : { fillColor, weight: 1.2, color: '#ffffff', fillOpacity: 0.85 }
-        );
+    geoJsonLayerRef.current.eachLayer((layer: any) => {
+      const depRaw = layer?.feature?.properties?.NOMBDEP || layer?.feature?.properties?.name || '';
+      const depNorm = toGeoDepKey(depRaw);
+      const stat = regionStats.get(depNorm);
+      const fillColor = getProgressFillColor(stat?.progress);
+
+      const isMatch = Boolean(
+        selectedRegKey &&
+          (depNorm === selectedRegKey || selectedRegKey.includes(depNorm) || depNorm.includes(selectedRegKey))
+      );
+      if (isMatch) matchedLayer = layer;
+
+      layer.setStyle?.(
+        isMatch
+          ? { fillColor, weight: 2.5, color: '#0f172a', fillOpacity: 0.95 }
+          : { fillColor, weight: 1.2, color: '#ffffff', fillOpacity: 0.85 }
+      );
+
+      const tooltipHtml = stat
+        ? `<div style="font-family:inherit;font-size:12px;line-height:1.4;">
+             <strong style="color:#0f172a;">${depRaw}</strong><br/>
+             <span style="color:#64748b;">Avance:</span> <b>${stat.progress}%</b><br/>
+             <span style="color:#64748b;">Estado:</span> <b style="color:${fillColor};">${stat.estado}</b><br/>
+             <span style="color:#64748b;">Sedes:</span> <b>${stat.count}</b>
+           </div>`
+        : `<div style="font-family:inherit;font-size:12px;line-height:1.4;">
+             <strong style="color:#0f172a;">${depRaw}</strong><br/>
+             <span style="color:#64748b;">Sin asignación</span>
+           </div>`;
+
+      layer.unbindTooltip?.();
+      layer.bindTooltip?.(tooltipHtml, { sticky: true });
+    });
+
+    if (pinsLayerGroupRef.current && L) {
+      pinsLayerGroupRef.current.clearLayers();
+      const drePins = entidadesAsignadas.filter((e) => e.type === 'DRE');
+      drePins.forEach((ent) => {
+        const regKey = normRegKey(ent.region);
+        const geoKey = toGeoDepKey(ent.region);
+        const coords: [number, number] | undefined =
+          typeof ent.lat === 'number' && typeof ent.lng === 'number'
+            ? [ent.lat, ent.lng]
+            : REGION_CENTERS[regKey] || REGION_CENTERS[geoKey];
+        if (!coords) return;
+
+        const pinBg = getProgressFillColor(ent.progress);
+        const iconHtml = `<div style="background:${pinBg};color:#ffffff;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;border:2px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>`;
+        const customIcon = L.divIcon({
+          html: iconHtml,
+          className: 'sd-map-pin',
+          iconSize: [20, 20],
+          iconAnchor: [10, 10],
+        });
+        L.marker(coords, { icon: customIcon })
+          .bindTooltip(`${ent.name} · ${ent.progress}% (${ent.estadoAvance})`, { direction: 'top', offset: [0, -10] })
+          .addTo(pinsLayerGroupRef.current);
       });
     }
 
-    if (matchedLayer?.getBounds?.().isValid?.()) {
-      leafletMapRef.current.flyToBounds(matchedLayer.getBounds(), {
-        duration: 0.65,
-        easeLinearity: 0.2,
-        padding: [28, 28],
-        maxZoom: 7,
-      });
-    } else if (REGION_CENTERS[regKey]) {
-      leafletMapRef.current.flyTo(REGION_CENTERS[regKey], 7, { duration: 0.65 });
+    if (selectedItem) {
+      if (matchedLayer?.getBounds?.().isValid?.()) {
+        map.flyToBounds(matchedLayer.getBounds(), {
+          duration: 0.65,
+          easeLinearity: 0.2,
+          padding: [28, 28],
+          maxZoom: 7,
+        });
+      } else if (REGION_CENTERS[selectedRegKey]) {
+        map.flyTo(REGION_CENTERS[selectedRegKey], 7, { duration: 0.65 });
+      }
     }
-  }, [selectedItem?.id]);
+  }, [mapReady, regionStats, entidadesAsignadas, selectedItem?.id]);
 
   // Animación suave de cámara en Leaflet al seleccionar macrorregión (sin saltos de pantalla)
   const handleMacroClick = (macroKey: string, e: React.MouseEvent) => {
@@ -449,13 +485,17 @@ export default function SedesGeneralView({
       const center = REGION_CENTERS[rKey] || [-9.2, -75.0];
       const seed = (ent.id?.charCodeAt(ent.id.length - 1) || idx) % 15 - 7;
       const seed2 = (ent.id?.charCodeAt(0) || idx) % 15 - 7;
-      const progress = ent.estado === 'Activa' ? 85 : ent.estado === 'En proceso' ? 52 : 15;
-      const state = ent.estado === 'Activa' ? 'Cumple' : ent.estado === 'En proceso' ? 'En proceso' : 'No cumple';
+      const progress = typeof ent.progress === 'number' ? ent.progress : 0;
+      const state = ent.estadoAvance || (progress >= 80 ? 'Cumple' : progress > 0 ? 'En proceso' : 'Pendiente');
+      const coords: [number, number] =
+        typeof ent.lat === 'number' && typeof ent.lng === 'number'
+          ? [ent.lat, ent.lng]
+          : [center[0] + seed * 0.06, center[1] + seed2 * 0.06];
       return {
         ...ent,
         progress,
         state,
-        coords: [center[0] + seed * 0.06, center[1] + seed2 * 0.06] as [number, number],
+        coords,
       };
     });
   }, [filteredEntidades, entidadesAsignadas]);
@@ -890,28 +930,26 @@ export default function SedesGeneralView({
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '6px 10px', fontSize: '12px', color: '#334155', fontWeight: 400 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-              <span style={{ width: 15, height: 15, borderRadius: '50%', background: '#0f172a', display: 'grid', placeItems: 'center', color: '#fff', flexShrink: 0 }}>
-                <MapPin size={8} />
-              </span>
-              <span>Sede principal</span>
+              <span style={{ width: 15, height: 9, borderRadius: '2px', background: '#16a36a', flexShrink: 0 }} />
+              <span>Cumple (≥80%)</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-              <span style={{ width: 15, height: 15, borderRadius: '50%', background: '#0284c7', display: 'grid', placeItems: 'center', color: '#fff', flexShrink: 0 }}>
-                <MapPin size={8} />
-              </span>
-              <span>Unidad operativa</span>
+              <span style={{ width: 15, height: 9, borderRadius: '2px', background: '#f59e0b', flexShrink: 0 }} />
+              <span>En proceso</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-              <span style={{ width: 11, height: 11, borderRadius: '50%', border: '2px solid #38bdf8', background: 'transparent', flexShrink: 0, marginLeft: 2 }} />
-              <span>Unidad intervención</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-              <span style={{ width: 15, height: 9, borderRadius: '2px', background: '#bfdbfe', flexShrink: 0 }} />
-              <span>Región asignada</span>
+              <span style={{ width: 15, height: 9, borderRadius: '2px', background: '#94a3b8', flexShrink: 0 }} />
+              <span>Pendiente (0%)</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
               <span style={{ width: 15, height: 9, borderRadius: '2px', background: '#e2e8f0', flexShrink: 0 }} />
               <span>Sin asignación</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+              <span style={{ width: 15, height: 15, borderRadius: '50%', background: '#0f172a', display: 'grid', placeItems: 'center', color: '#fff', flexShrink: 0 }}>
+                <MapPin size={8} />
+              </span>
+              <span>Sede principal (DRE)</span>
             </div>
           </div>
         </div>

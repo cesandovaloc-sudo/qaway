@@ -43,11 +43,13 @@ import {
   fetchEquipoIntegrantesFromSupabase,
   fetchEquipoSedesFromSupabase,
   updateCachedIntegrante,
+  upsertEquipoIntegrantesInSupabase,
 } from '../../services/gestorEquipoService';
 import {
   fetchCronogramaFromSupabase,
   syncAllCronogramaItemsToSupabase,
   deleteCronogramaItemFromSupabase,
+  deleteCronogramaItemsVerified,
   type GanttItemData
 } from '../../services/gestorCronogramaService';
 import {
@@ -1470,7 +1472,89 @@ export default function ResumenView({
     };
   }, [projectId, isActive]);
 
-  // Persistencia segura por proyecto activo (Doble capa: LocalStorage inmediato + Sincronización Supabase)
+  const [pendingChangesCount, setPendingChangesCount] = useState(0);
+  const [pendingEquipoUpdates, setPendingEquipoUpdates] = useState<Record<string, any>>({});
+  const [isSavingToSupabase, setIsSavingToSupabase] = useState(false);
+  const modoSync = cronoParamsLive.modoSincronizacionCronograma;
+  const lastSyncedSnapshotRef = useRef<Map<string, string>>(new Map());
+  const lastSyncedPidRef = useRef<string>('');
+
+  const computeSyncDiff = (sourceItems: Item[]) => {
+    const snap = lastSyncedSnapshotRef.current;
+    const changedItems: Item[] = [];
+    const nextSnap = new Map<string, string>();
+    const currentIdSet = new Set<string>();
+    sourceItems.forEach((it) => {
+      currentIdSet.add(it.id);
+      const serialized = JSON.stringify(it);
+      nextSnap.set(it.id, serialized);
+      if (snap.get(it.id) !== serialized) {
+        changedItems.push(it);
+      }
+    });
+    const removedIds: string[] = [];
+    snap.forEach((_prevVal, prevId) => {
+      if (!currentIdSet.has(prevId)) {
+        removedIds.push(prevId);
+      }
+    });
+    return { changedItems, removedIds, nextSnap };
+  };
+
+  const sincronizarCambiosConSupabase = async (manualTrigger = false): Promise<boolean> => {
+    if (isSavingToSupabase) return false;
+    const { changedItems, removedIds, nextSnap } = computeSyncDiff(items);
+    const equipoList = Object.values(pendingEquipoUpdates);
+    if (changedItems.length === 0 && removedIds.length === 0 && equipoList.length === 0) {
+      setPendingChangesCount(0);
+      if (manualTrigger) notify('No hay cambios pendientes por guardar');
+      return true;
+    }
+    setIsSavingToSupabase(true);
+    try {
+      const [upsertOk, delRes, equipoOk] = await Promise.all([
+        changedItems.length > 0
+          ? syncAllCronogramaItemsToSupabase(projectId, changedItems as GanttItemData[])
+          : Promise.resolve(true),
+        removedIds.length > 0
+          ? deleteCronogramaItemsVerified(projectId, removedIds)
+          : Promise.resolve({ ok: true, deletedIds: [] as string[], blockedIds: [] as string[], error: undefined }),
+        equipoList.length > 0
+          ? upsertEquipoIntegrantesInSupabase(equipoList)
+          : Promise.resolve(true),
+      ]);
+      if (upsertOk && delRes.ok && equipoOk) {
+        lastSyncedSnapshotRef.current = nextSnap;
+        setPendingEquipoUpdates({});
+        setPendingChangesCount(0);
+        if (manualTrigger) {
+          notify('Cambios guardados correctamente');
+        }
+        return true;
+      }
+      notify(
+        !delRes.ok
+          ? delRes.error || 'No se pudieron eliminar algunos registros.'
+          : 'No se pudieron guardar algunos cambios. Siguen pendientes localmente.',
+        'warn'
+      );
+      return false;
+    } finally {
+      setIsSavingToSupabase(false);
+    }
+  };
+
+  useEffect(() => {
+    if (modoSync !== 'manual' || pendingChangesCount <= 0) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [modoSync, pendingChangesCount]);
+
+  // Persistencia segura por proyecto activo (LocalStorage inmediato + Supabase manual o auto 2.5s)
   useEffect(() => {
     if (!isActive) return;
     if (currentPidRef.current === projectId) {
@@ -1482,15 +1566,31 @@ export default function ResumenView({
       } catch {
         /* fallback */
       }
-      // Sincronización a Supabase con debounce de 2.5s para no saturar la red ni congelar la UI
-      if (isMaestro && items.length > 0) {
-        const timer = setTimeout(() => {
-          syncAllCronogramaItemsToSupabase(projectId, items as GanttItemData[]);
-        }, 2500);
-        return () => clearTimeout(timer);
+      if (items.length > 0) {
+        const prevPid = lastSyncedPidRef.current;
+        if (prevPid !== projectId) {
+          const nextSnap = new Map<string, string>();
+          items.forEach((it) => nextSnap.set(it.id, JSON.stringify(it)));
+          lastSyncedSnapshotRef.current = nextSnap;
+          lastSyncedPidRef.current = projectId;
+          setPendingChangesCount(Object.keys(pendingEquipoUpdates).length);
+          return;
+        }
+        const { changedItems, removedIds } = computeSyncDiff(items);
+        const totalPending = changedItems.length + removedIds.length + Object.keys(pendingEquipoUpdates).length;
+        setPendingChangesCount(totalPending);
+
+        if (modoSync === 'auto' && totalPending > 0) {
+          const timer = setTimeout(() => {
+            void sincronizarCambiosConSupabase(false);
+          }, 2500);
+          return () => clearTimeout(timer);
+        }
+      } else {
+        setPendingChangesCount(Object.keys(pendingEquipoUpdates).length);
       }
     }
-  }, [items, projectId, isActive, perspective]);
+  }, [items, projectId, isActive, perspective, modoSync, pendingEquipoUpdates]);
 
   const [resizingCol, setResizingCol] = useState<ColKey | null>(null);
   const prevVisibleColsRef = useRef<ColKey[]>([...DEFAULT_VISIBLE_COLS]);
@@ -2104,13 +2204,16 @@ export default function ResumenView({
     const next = equipoIntegrantes.map((i) => (i.id === updated.id ? updated : i));
     setEquipoIntegrantes(next);
     updateCachedIntegrante(updated);
-    notify(`Integrante "${updated.nombreCompleto}" actualizado`);
+    setPendingEquipoUpdates((prev) => ({ ...prev, [updated.id]: updated }));
+    notify(`Integrante "${updated.nombreCompleto}" actualizado${modoSync === 'manual' ? ' (pendiente de guardar)' : ''}`);
   };
 
   const handleCreateIntegrante = (nuevo: any) => {
     const next = [nuevo, ...equipoIntegrantes];
     setEquipoIntegrantes(next);
-    notify(`Integrante "${nuevo.nombreCompleto}" registrado exitosamente`);
+    updateCachedIntegrante(nuevo);
+    setPendingEquipoUpdates((prev) => ({ ...prev, [nuevo.id]: nuevo }));
+    notify(`Integrante "${nuevo.nombreCompleto}" registrado${modoSync === 'manual' ? ' (pendiente de guardar)' : ' exitosamente'}`);
   };
 
   const handleCreateSede = (nueva: any) => {
@@ -7652,7 +7755,10 @@ export default function ResumenView({
                 canRedo={redoHistory.length > 0}
                 onUndo={handleUndo}
                 onRedo={handleRedo}
-                showSave={false}
+                showSave={modoSync === 'manual'}
+                pendingCount={pendingChangesCount}
+                isSaving={isSavingToSupabase}
+                onSave={() => void sincronizarCambiosConSupabase(true)}
               />
               <div className="filter-group-divider" aria-hidden="true" />
               <button
@@ -10093,7 +10199,7 @@ export default function ResumenView({
            }}
             onOpenFullDetail={(item) => {
               setPanelOpen(false);
-              window.history.pushState({}, '', `/hub/gestor_proyectos/proyecto/gantt/elemento/${encodeURIComponent(item.id)}`);
+              window.history.pushState({}, '', `/hub/gestor_proyectos/proyecto/elemento/${encodeURIComponent(item.id)}`);
               window.dispatchEvent(new PopStateEvent('popstate'));
             }}
          />

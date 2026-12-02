@@ -1,5 +1,6 @@
 import type { Integrante, SedeFrente } from '../shared/equipos/types';
 import { listGestorUnits } from './gestorOrganizacionService';
+import { supabase } from './supabaseClient';
 import type { GestorUnit } from './gestorOrganizacionService';
 
 // Cache en memoria para navegación instantánea sin descargas duplicadas
@@ -120,7 +121,80 @@ export async function fetchEquipoSedesFromSupabase(): Promise<SedeFrente[]> {
  */
 export function updateCachedIntegrante(updated: Integrante): void {
   if (cachedIntegrantes) {
-    cachedIntegrantes = cachedIntegrantes.map((i) => (i.id === updated.id ? updated : i));
+    const exists = cachedIntegrantes.some((i) => i.id === updated.id);
+    cachedIntegrantes = exists
+      ? cachedIntegrantes.map((i) => (i.id === updated.id ? updated : i))
+      : [updated, ...cachedIntegrantes];
+  }
+}
+
+/**
+ * Persiste integrantes modificados o creados en `gestor_unidades.metadata.directorio` en Supabase.
+ */
+export async function upsertEquipoIntegrantesInSupabase(integrantes: Integrante[]): Promise<boolean> {
+  if (!supabase || integrantes.length === 0) return integrantes.length === 0;
+  try {
+    const bySede = new Map<string, Integrante[]>();
+    for (const item of integrantes) {
+      if (!item.sedeId) continue;
+      const list = bySede.get(item.sedeId) || [];
+      list.push(item);
+      bySede.set(item.sedeId, list);
+    }
+
+    if (bySede.size === 0) return true;
+
+    const results = await Promise.all(
+      Array.from(bySede.entries()).map(async ([sedeId, members]) => {
+        const { data: existing, error: fetchErr } = await supabase!
+          .from('gestor_unidades')
+          .select('metadata')
+          .eq('id', sedeId)
+          .maybeSingle();
+
+        if (fetchErr || !existing) {
+          console.warn('[gestorEquipoService] No se encontró unidad para persistir integrantes:', sedeId, fetchErr?.message);
+          return false;
+        }
+
+        const prevMeta = (existing.metadata && typeof existing.metadata === 'object'
+          ? existing.metadata
+          : {}) as Record<string, any>;
+        const prevDir: any[] = Array.isArray(prevMeta.directorio) ? [...prevMeta.directorio] : [];
+
+        for (const member of members) {
+          const idx = prevDir.findIndex((d) => d.id === member.id);
+          if (idx >= 0) {
+            prevDir[idx] = { ...prevDir[idx], ...member };
+          } else {
+            prevDir.unshift(member);
+          }
+        }
+
+        const { error: updateErr } = await supabase!
+          .from('gestor_unidades')
+          .update({
+            metadata: { ...prevMeta, directorio: prevDir },
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', sedeId);
+
+        if (updateErr) {
+          console.warn('[gestorEquipoService] Error guardando integrantes en Supabase:', updateErr.message);
+          return false;
+        }
+        return true;
+      }),
+    );
+
+    const allOk = results.every(Boolean);
+    if (allOk) {
+      integrantes.forEach(updateCachedIntegrante);
+    }
+    return allOk;
+  } catch (err) {
+    console.warn('[gestorEquipoService] Excepción guardando integrantes:', err);
+    return false;
   }
 }
 

@@ -259,7 +259,15 @@ export function TerritoryReporterV2Tab({
   onBack?: () => void
   notify?: (m: string) => void
   onRegisterPrintAction?: (fn: (() => void) | null) => void
-  onRegisterSaveState?: (state: { pendingCount: number; isSaving: boolean; onSave: () => Promise<void> } | null) => void
+  onRegisterSaveState?: (state: {
+    pendingCount: number
+    isSaving: boolean
+    onSave: () => Promise<void>
+    canUndo?: boolean
+    canRedo?: boolean
+    onUndo?: () => void
+    onRedo?: () => void
+  } | null) => void
 }) {
   useEffect(() => {
     if (!onRegisterPrintAction) return
@@ -373,7 +381,20 @@ export function TerritoryReporterV2Tab({
       setLastUpdatedAt(null)
     }
     setPendingChanges({})
+    setHistory([])
+    setRedoHistory([])
+    lastQueuedKeyRef.current = ''
   }, [lastUpdatedStorageKey])
+
+  const [history, setHistory] = useState<Array<{ ugels: UgelMonitoringV2Row[]; pendingChanges: Record<string, UgelMonitoringV2Row> }>>([])
+  const [redoHistory, setRedoHistory] = useState<Array<{ ugels: UgelMonitoringV2Row[]; pendingChanges: Record<string, UgelMonitoringV2Row> }>>([])
+  const rawUgelsRef = useRef<UgelMonitoringV2Row[]>([])
+  const pendingChangesRef = useRef<Record<string, UgelMonitoringV2Row>>({})
+  const lastQueuedKeyRef = useRef('')
+
+  useEffect(() => {
+    pendingChangesRef.current = pendingChanges
+  }, [pendingChanges])
 
   const formattedLastUpdated = useMemo(() => {
     if (!lastUpdatedAt) return 'Sin modificaciones registradas'
@@ -389,8 +410,45 @@ export function TerritoryReporterV2Tab({
   }, [lastUpdatedAt])
 
   const queuePendingChange = useCallback((updated: UgelMonitoringV2Row) => {
+    const key = `${updated.id}:${JSON.stringify(updated)}`
+    if (lastQueuedKeyRef.current !== key) {
+      lastQueuedKeyRef.current = key
+      setHistory((prev) => [
+        ...prev.slice(-29),
+        { ugels: rawUgelsRef.current, pendingChanges: pendingChangesRef.current },
+      ])
+      setRedoHistory([])
+    }
     setPendingChanges((prev) => ({ ...prev, [updated.id]: updated }))
   }, [])
+
+  const handleUndo = useCallback(() => {
+    if (history.length === 0) return
+    const prevSnap = history[history.length - 1]
+    setHistory((prev) => prev.slice(0, -1))
+    setRedoHistory((prev) => [
+      ...prev.slice(-29),
+      { ugels: rawUgelsRef.current, pendingChanges: pendingChangesRef.current },
+    ])
+    setUgels(prevSnap.ugels)
+    setPendingChanges(prevSnap.pendingChanges)
+    lastQueuedKeyRef.current = ''
+    notify?.('Último cambio deshecho')
+  }, [history, notify])
+
+  const handleRedo = useCallback(() => {
+    if (redoHistory.length === 0) return
+    const nextSnap = redoHistory[redoHistory.length - 1]
+    setRedoHistory((prev) => prev.slice(0, -1))
+    setHistory((prev) => [
+      ...prev.slice(-29),
+      { ugels: rawUgelsRef.current, pendingChanges: pendingChangesRef.current },
+    ])
+    setUgels(nextSnap.ugels)
+    setPendingChanges(nextSnap.pendingChanges)
+    lastQueuedKeyRef.current = ''
+    notify?.('Último cambio reestablecido')
+  }, [redoHistory, notify])
 
   const handleSaveAllPending = useCallback(async () => {
     const rows = Object.values(pendingChanges)
@@ -408,6 +466,9 @@ export function TerritoryReporterV2Tab({
         // ignore
       }
       setPendingChanges({})
+      setHistory([])
+      setRedoHistory([])
+      lastQueuedKeyRef.current = ''
       notify?.(`Se guardaron ${rows.length} cambio(s) en ${activeRegionName} (${activeMilestoneCode})`)
     } catch (err) {
       console.error('[TerritoryV2] Error guardando cambios:', err)
@@ -423,8 +484,12 @@ export function TerritoryReporterV2Tab({
       pendingCount: Object.keys(pendingChanges).length,
       isSaving: isSavingChanges,
       onSave: handleSaveAllPending,
+      canUndo: history.length > 0,
+      canRedo: redoHistory.length > 0,
+      onUndo: handleUndo,
+      onRedo: handleRedo,
     })
-  }, [onRegisterSaveState, pendingChanges, isSavingChanges, handleSaveAllPending])
+  }, [onRegisterSaveState, pendingChanges, isSavingChanges, handleSaveAllPending, history.length, redoHistory.length, handleUndo, handleRedo])
 
   useEffect(() => {
     return () => {
@@ -433,6 +498,9 @@ export function TerritoryReporterV2Tab({
   }, [onRegisterSaveState])
 
   const [rawUgels, setUgels] = useState<UgelMonitoringV2Row[]>([])
+  useEffect(() => {
+    rawUgelsRef.current = rawUgels
+  }, [rawUgels])
 
   const excludeDrePasco = isPasco && (is51a || is17)
   const ugels = useMemo(

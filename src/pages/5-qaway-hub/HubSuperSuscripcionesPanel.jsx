@@ -23,8 +23,10 @@ import {
   KeyRound,
   Copy,
   Check,
+  Plus,
 } from "lucide-react";
 import { supabase } from "@/config/supabase";
+import { invalidarCacheAcceso } from "@/router/sessionCache";
 import { useDismissOnEscapeOrOutside } from "./hooks/useDismissOnEscapeOrOutside";
 import NewTenantModal, { resolvePrimaryAppRoute } from "./components/NewTenantModal";
 
@@ -69,6 +71,29 @@ const statusMeta = {
     text: "text-red-600",
   },
 };
+
+const APP_STATUS_LABEL = {
+  active: "Activa",
+  trialing: "En prueba",
+  pending: "Pendiente",
+  suspended: "Suspendida",
+  cancelled: "Cancelada",
+  expired: "Vencida",
+};
+
+// La BD solo acepta "basico", "intermedio" y "premium" (sin tildes).
+// La UI usa etiquetas como "Básico", por eso se normaliza antes de escribir.
+const PLAN_DB_VALUES = {
+  basico: "basico",
+  básico: "basico",
+  intermedio: "intermedio",
+  premium: "premium",
+};
+
+function normalizePlanValue(value, fallback = "basico") {
+  const key = String(value || "").trim().toLowerCase();
+  return PLAN_DB_VALUES[key] || fallback;
+}
 
 function Logo({ subscription }) {
   return (
@@ -343,6 +368,11 @@ export default function SuscripcionesPanel({
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedSub, setSelectedSub] = useState(null);
+  const [catalog, setCatalog] = useState([]);
+  const [tenantApps, setTenantApps] = useState([]);
+  const [tenantAppsLoading, setTenantAppsLoading] = useState(false);
+  const [appActionBusy, setAppActionBusy] = useState(null);
+  const [refreshTick, setRefreshTick] = useState(0);
   const [modalPlan, setModalPlan] = useState("Básico");
   const [modalRateMode, setModalRateMode] = useState("oferta"); // "oferta" | "regular" | "custom"
   const [modalCatalogOption, setModalCatalogOption] = useState("none"); // "none" | "promo_free" | "paid"
@@ -365,8 +395,42 @@ export default function SuscripcionesPanel({
     return basePrice + catalogPrice;
   }, [modalPlan, modalRateMode, modalCatalogOption, modalCustomPrice]);
 
+  const ensureCatalog = async () => {
+    if (catalog.length > 0) return catalog;
+    const { data, error } = await supabase
+      .from("app_catalog")
+      .select("id, slug, name")
+      .order("name");
+    if (!error) {
+      const rows = data || [];
+      setCatalog(rows);
+      return rows;
+    }
+    return [];
+  };
+
+  const loadTenantApps = async (tenantId) => {
+    if (!tenantId) {
+      setTenantApps([]);
+      return;
+    }
+    setTenantAppsLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("tenant_app_subscriptions")
+        .select("id, tenant_id, app_id, plan, status, trial_ends_at, contracted_price")
+        .eq("tenant_id", tenantId);
+      if (!error) setTenantApps(data || []);
+    } finally {
+      setTenantAppsLoading(false);
+    }
+  };
+
   const openDetailModal = (item) => {
     setSelectedSub(item);
+    setTenantApps([]);
+    void loadTenantApps(item.tenant_id);
+    void ensureCatalog();
     setModalPlan(item.plan !== "Sin plan" ? item.plan : "Básico");
     const isOffer = item.amount === 30 || item.amount === 50 || item.amount === 70 || item.amount === 90 || item.amount === 120;
     setModalRateMode(isOffer ? "oferta" : "regular");
@@ -375,6 +439,72 @@ export default function SuscripcionesPanel({
     setModalCustomPrice(item.amount || "");
     setActionFeedback(null);
     onOpenSubscription?.(item);
+  };
+
+  const handleEnableTenantApp = async (app) => {
+    const tenantId = selectedSub?.tenant_id;
+    if (!tenantId || !app?.id) return;
+
+    const plan = normalizePlanValue(modalPlan);
+    const appName = app.name || app.slug || "Aplicación";
+    const previous = tenantApps.find((s) => s.app_id === app.id);
+    setAppActionBusy(app.id);
+    setActionFeedback(null);
+
+    try {
+      const payload = {
+        tenant_id: tenantId,
+        app_id: app.id,
+        plan,
+        status: "active",
+        billing_type: "recurring",
+        auto_renew: true,
+        contracted_price: previous?.contracted_price ?? null,
+        trial_started_at: null,
+        trial_ends_at: null,
+      };
+
+      if (payload.contracted_price == null) {
+        const { data: pricing } = await supabase
+          .from("app_plan_pricing")
+          .select("price")
+          .eq("app_id", app.id)
+          .eq("plan", plan)
+          .maybeSingle();
+        payload.contracted_price = pricing?.price ?? null;
+      }
+
+      const { error } = await supabase
+        .from("tenant_app_subscriptions")
+        .upsert(payload, { onConflict: "tenant_id,app_id" });
+
+      if (error) throw error;
+
+      await loadTenantApps(tenantId);
+      setRefreshTick((value) => value + 1);
+      invalidarCacheAcceso();
+
+      setSelectedSub((prev) =>
+        prev
+          ? {
+              ...prev,
+              apps: Array.from(new Set([...(prev.apps || []), appName])),
+            }
+          : prev
+      );
+      setActionFeedback({
+        type: "success",
+        message: `App "${appName}" habilitada para ${selectedSub.company}.`,
+      });
+      window.dispatchEvent(new Event("qaway:tenant-context-changed"));
+    } catch (err) {
+      setActionFeedback({
+        type: "error",
+        message: `No se pudo habilitar "${appName}": ${err?.message || "error desconocido"}`,
+      });
+    } finally {
+      setAppActionBusy(null);
+    }
   };
 
   const [query, setQuery] = useState("");
@@ -427,6 +557,7 @@ export default function SuscripcionesPanel({
           realTenants = (tenantsRes.data || []).filter((t) => !t.deleted_at);
           realSubs = subsRes.data || [];
           realApps = appsRes.data || [];
+          setCatalog(realApps);
         }
 
         if (realTenants && realTenants.length > 0) {
@@ -541,14 +672,14 @@ export default function SuscripcionesPanel({
     return () => {
       alive = false;
     };
-  }, [rawTenants, rawSubs, rawApps]);
+  }, [rawTenants, rawSubs, rawApps, refreshTick]);
 
   const handleApproveSubscription = async (id, options = null) => {
     const target = items.find((x) => x.id === id);
     if (!target) return;
 
     const planToUse = options?.plan || modalPlan || (target.plan !== "Sin plan" ? target.plan : "Básico");
-    const rawPlan = planToUse.toLowerCase();
+    const rawPlan = normalizePlanValue(planToUse);
     const finalAmount = options?.amount !== undefined ? options.amount : calculatedApprovalAmount;
     const catalogOpt = options?.catalogOption || modalCatalogOption;
     const includeCatalog = catalogOpt !== "none";
@@ -719,14 +850,26 @@ export default function SuscripcionesPanel({
           ? "active"
           : newStatus === "En prueba"
           ? "trialing"
-          : "past_due";
+          : newStatus === "Pendiente"
+          ? "pending"
+          : "expired";
+      const subscriptionId = target.rawSub?.id;
+      if (!subscriptionId) return;
       try {
-        await supabase
+        const { error } = await supabase
           .from("tenant_app_subscriptions")
           .update({ status: dbStatus })
-          .eq("tenant_id", target.tenant_id);
+          .eq("id", subscriptionId);
+        if (error) throw error;
+        await loadTenantApps(target.tenant_id);
+        invalidarCacheAcceso();
+        window.dispatchEvent(new Event("qaway:tenant-context-changed"));
       } catch (err) {
         console.error("Error al actualizar estado en Supabase:", err);
+        setActionFeedback({
+          type: "error",
+          message: `No se pudo actualizar el estado: ${err?.message || "error desconocido"}`,
+        });
       }
     }
   };
@@ -787,7 +930,7 @@ export default function SuscripcionesPanel({
 
             <p className="mt-1 text-sm text-zinc-500">
               Gestiona las suscripciones activas del ecosistema Qaway Lab.
-              Visualiza su estado, planes, renovaciones y acciones.
+              Visualiza su estado, planes, renovaciones y habilita nuevas apps por empresa.
             </p>
           </div>
 
@@ -1045,6 +1188,18 @@ export default function SuscripcionesPanel({
                               e.stopPropagation();
                               openDetailModal(item);
                             }}
+                            title="Agregar o habilitar una aplicación para esta empresa"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#ff4b0b]/30 bg-orange-50 px-2 py-1 text-[11px] font-bold text-[#ff4b0b] transition hover:bg-orange-100 cursor-pointer"
+                          >
+                            <Plus size={12} />
+                            Agregar app
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openDetailModal(item);
+                            }}
                             className="flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-200 bg-white text-zinc-500 transition hover:border-zinc-300 hover:text-zinc-900 cursor-pointer"
                             aria-label={`Acciones de ${item.company}`}
                           >
@@ -1186,10 +1341,16 @@ export default function SuscripcionesPanel({
                   className={`mt-4 flex items-center gap-2 rounded-xl p-3 text-xs font-bold ${
                     actionFeedback.type === "success"
                       ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                      : actionFeedback.type === "error"
+                      ? "bg-red-50 text-red-800 border border-red-200"
                       : "bg-blue-50 text-blue-800 border border-blue-200"
                   }`}
                 >
-                  <CheckCircle2 size={16} className="shrink-0" />
+                  {actionFeedback.type === "error" ? (
+                    <AlertCircle size={16} className="shrink-0" />
+                  ) : (
+                    <CheckCircle2 size={16} className="shrink-0" />
+                  )}
                   <span>{actionFeedback.message}</span>
                 </div>
               )}
@@ -1382,6 +1543,77 @@ export default function SuscripcionesPanel({
                     <span className="text-[10px] text-zinc-400 block">/ mes</span>
                   </div>
                 </div>
+              </div>
+
+              {/* Aplicaciones del tenant: alta directa en tenant_app_subscriptions */}
+              <div className="mt-4 rounded-2xl border border-zinc-200 bg-white p-4">
+                <div className="flex items-start justify-between gap-3 border-b border-zinc-100 pb-3">
+                  <div>
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-800">
+                      Aplicaciones de la empresa
+                    </p>
+                    <p className="mt-1 text-[11px] text-zinc-500">
+                      Habilita otra app sin crear una empresa nueva. Se guarda al instante.
+                    </p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-[10px] font-bold text-zinc-600">
+                    {tenantApps.filter((s) => s.status === "active" || s.status === "trialing").length} activas
+                  </span>
+                </div>
+
+                {tenantAppsLoading ? (
+                  <div className="flex items-center justify-center gap-2 py-6 text-xs font-semibold text-zinc-500">
+                    <Loader2 size={15} className="animate-spin text-[#ff4b0b]" />
+                    Cargando apps de la empresa...
+                  </div>
+                ) : catalog.length === 0 ? (
+                  <p className="py-5 text-center text-xs text-zinc-400">
+                    No se pudo cargar el catálogo de aplicaciones.
+                  </p>
+                ) : (
+                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {catalog.map((app) => {
+                      const sub = tenantApps.find((s) => s.app_id === app.id);
+                      const enabled = sub && (sub.status === "active" || sub.status === "trialing");
+                      const busy = appActionBusy === app.id;
+
+                      return (
+                        <div
+                          key={app.id}
+                          className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 ${
+                            enabled ? "border-emerald-200 bg-emerald-50/60" : "border-zinc-200 bg-zinc-50/60"
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-bold text-zinc-900">{app.name}</p>
+                            <p className="mt-0.5 truncate text-[10px] text-zinc-400">{app.slug}</p>
+                          </div>
+
+                          {enabled ? (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2 py-1 text-[10px] font-bold text-emerald-700">
+                              <CheckCircle2 size={11} />
+                              {APP_STATUS_LABEL[sub.status] || "Activa"}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleEnableTenantApp(app)}
+                              disabled={busy}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#ff4b0b] px-2.5 py-1.5 text-[10px] font-bold text-white transition hover:bg-[#e03f06] disabled:opacity-60 cursor-pointer"
+                            >
+                              {busy ? (
+                                <Loader2 size={11} className="animate-spin" />
+                              ) : (
+                                <Plus size={11} />
+                              )}
+                              Habilitar
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               {/* Acciones de Super Administrador */}

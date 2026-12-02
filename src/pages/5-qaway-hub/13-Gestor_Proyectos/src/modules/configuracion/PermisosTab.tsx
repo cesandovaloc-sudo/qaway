@@ -247,6 +247,23 @@ export default function PermisosTab() {
           return 0;
         };
         const ordenadas = [...rows].sort((a, b) => ordenarPorRuta(a.id, b.id));
+        const filaPorId = new Map(rows.map((r) => [r.id, r]));
+        const esExternaDirecta = (u: (typeof rows)[number]): boolean => {
+          const tipo = (u.unitType ?? '').toLowerCase();
+          if (tipo === 'dre' || tipo === 'gre' || tipo === 'ugel' || tipo === 'red' || tipo === 'externa') return true;
+          const nom = u.name.trim().toUpperCase();
+          return nom.startsWith('DRE ') || nom.startsWith('GRE ') || nom.startsWith('UGEL ');
+        };
+        const resolverScope = (u: (typeof rows)[number]): 'principal' | 'externas' => {
+          let cur: (typeof rows)[number] | undefined = u;
+          const visitados = new Set<string>();
+          while (cur && !visitados.has(cur.id)) {
+            if (esExternaDirecta(cur)) return 'externas';
+            visitados.add(cur.id);
+            cur = cur.parentUnitId ? filaPorId.get(cur.parentUnitId) : undefined;
+          }
+          return 'principal';
+        };
         const opciones: SelectOption[] = ordenadas.map((u) => {
           const info = mapa.get(u.id);
           return {
@@ -255,6 +272,7 @@ export default function PermisosTab() {
             badge: info?.ruta,
             nivel: info?.nivel ?? 1,
             parentValue: u.parentUnitId,
+            scope: resolverScope(u),
           };
         });
         setUnidadesArea(opciones);
@@ -819,6 +837,7 @@ export default function PermisosTab() {
                     value={inviteUnidadId}
                     placeholder="Sin área asignada (opcional)"
                     options={[{ value: '', label: 'Sin área asignada (opcional)' }, ...unidadesArea]}
+                    searchable
                     onChange={(val) => setInviteUnidadId(val)}
                   />
                 </div>
@@ -858,6 +877,7 @@ export default function PermisosTab() {
                       value={inviteUnidadLote}
                       placeholder="Sin área asignada (aplicar a filas)"
                       options={[{ value: '', label: 'Sin área asignada (opcional)' }, ...unidadesArea]}
+                      searchable
                       onChange={(val) => {
                         setInviteUnidadLote(val);
                         setInviteFilas((prev) => prev.map((f) => ({ ...f, unidadId: val })));
@@ -936,6 +956,7 @@ export default function PermisosTab() {
                         value={fila.unidadId}
                         placeholder="Área / Unidad"
                         options={[{ value: '', label: 'Sin área asignada' }, ...unidadesArea]}
+                        searchable
                         onChange={(val) => setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, unidadId: val } : f)))}
                       />
                     </div>

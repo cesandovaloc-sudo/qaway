@@ -12380,7 +12380,7 @@ export default function CronogramaView({
               setPanelOpen(false);
               window.dispatchEvent(
                 new CustomEvent('qaway-navigate', {
-                  detail: { path: `/hub/gestor_proyectos/proyecto/gantt/elemento/${encodeURIComponent(item.id)}` },
+                  detail: { path: `/hub/gestor_proyectos/proyecto/elemento/${encodeURIComponent(item.id)}` },
                 })
               );
             }}

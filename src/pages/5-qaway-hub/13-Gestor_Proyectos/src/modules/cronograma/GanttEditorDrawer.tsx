@@ -952,7 +952,7 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
               </div>
               {onOpenFullDetail && (
                 <a
-                  href={`/hub/gestor_proyectos/proyecto/gantt/elemento/${encodeURIComponent(activeItem.id)}`}
+                  href={`/hub/gestor_proyectos/proyecto/elemento/${encodeURIComponent(activeItem.id)}`}
                   onClick={(e) => {
                     if (!e.ctrlKey && !e.metaKey && !e.shiftKey && e.button === 0) {
                       e.preventDefault();
@@ -1156,7 +1156,7 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
                       ((activeItem.children && activeItem.children.some((c) => !isSedeItem(c))) ||
                         nonSedeChildren.length > 0))
                   );
-                  const fullDetailHref = `/hub/gestor_proyectos/proyecto/gantt/elemento/${encodeURIComponent(activeItem.id)}`;
+                  const fullDetailHref = `/hub/gestor_proyectos/proyecto/elemento/${encodeURIComponent(activeItem.id)}`;
                   return (
                     <div
                       className="drawer-summary-card"

@@ -111,7 +111,7 @@ function GestorProyectosApp() {
   }, [navigate]);
 
   // Módulo activo unificado: la URL canónica es la fuente única de verdad (cero rebotes)
-  const isElementDetailRoute = /\/hub\/gestor_proyectos\/proyecto\/gantt\/elemento\/[^/]+/.test(location.pathname);
+  const isElementDetailRoute = /\/hub\/gestor_proyectos\/proyecto(?:\/gantt)?\/elemento\/[^/]+/.test(location.pathname);
   const active: ModuleKey = resolveModuleFromPath(location.pathname);
   const [visitedModules, setVisitedModules] = useState<Set<ModuleKey>>(() => new Set([active]));
   const [tasksCount] = useState<number>(0);

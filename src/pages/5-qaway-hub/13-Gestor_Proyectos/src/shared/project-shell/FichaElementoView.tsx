@@ -35,6 +35,7 @@ import AppDatePicker from './AppDatePicker';
 import AppSelect from './AppSelect';
 import EdtTreePopover from './EdtTreePopover';
 import FichaShell, { type FichaMetaItem } from './FichaShell';
+import { useModoSync } from './useModoSync';
 import '../workspace.css';
 
 /* Tipos que viven solo en CronogramaGanttView: se replican aquí para no importar
@@ -257,9 +258,14 @@ export default function FichaElementoView() {
   const [heroStatusOpen, setHeroStatusOpen] = useState(false);
   const heroStatusRef = useRef<HTMLDivElement>(null);
 
+  const modoSync = useModoSync();
+  const pendingSyncIdsRef = useRef<Set<string>>(new Set());
+  const pendingTasksRef = useRef<any[] | null>(null);
+  const [pendingManualCount, setPendingManualCount] = useState(0);
+
   const buildSnapshot = (f: typeof form) => JSON.stringify(f);
   const [initialFormSnapshot, setInitialFormSnapshot] = useState(() => buildSnapshot(form));
-  const isDirty = buildSnapshot(form) !== initialFormSnapshot;
+  const isDirty = buildSnapshot(form) !== initialFormSnapshot || pendingManualCount > 0;
 
   useEffect(() => {
     if (!heroStatusOpen) return;
@@ -322,7 +328,7 @@ export default function FichaElementoView() {
 
   if (!item) {
     return <main className="gantt-element-page">
-      <button className="btn secondary" onClick={() => navigate('/hub/gestor_proyectos/proyecto/gantt')}><ArrowLeft size={15} /> Volver al cronograma</button>
+      <button className="btn secondary" onClick={() => navigate('/hub/gestor_proyectos/proyecto')}><ArrowLeft size={15} /> Volver al cronograma</button>
       <h1>Elemento no encontrado</h1>
     </main>;
   }
@@ -332,7 +338,7 @@ export default function FichaElementoView() {
   const isRollupNode = childEntries.length > 0 || wbsType === 'COMPONENTE';
   const duration = durationDays(form.start || item.start, form.end || item.end);
 
-  const persistItems = (mutate: (list: Item[]) => Item[], syncItemIds?: string | string[]) => {
+  const persistItems = (mutate: (list: Item[]) => Item[], syncItemIds?: string | string[], forceImmediateSync = false) => {
     try {
       const pid = projectId;
       const maestroKey = `qaway-gantt-items-${pid}-maestro`;
@@ -346,14 +352,19 @@ export default function FichaElementoView() {
       window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated', { detail: { projectId: pid, items: next } }));
       if (pid && syncItemIds) {
         const ids = Array.isArray(syncItemIds) ? syncItemIds : [syncItemIds];
-        ids.forEach((id) => {
-          const updated = next.find((x) => String(x.id) === String(id));
-          if (updated) {
-            void upsertCronogramaItemInSupabase(pid, updated as any).catch((err) => {
-              console.warn('[FichaElemento] no se pudo sincronizar item:', err);
-            });
-          }
-        });
+        if (modoSync === 'manual' && !forceImmediateSync) {
+          ids.forEach((id) => pendingSyncIdsRef.current.add(String(id)));
+          setPendingManualCount(pendingSyncIdsRef.current.size + (pendingTasksRef.current ? 1 : 0));
+        } else {
+          ids.forEach((id) => {
+            const updated = next.find((x) => String(x.id) === String(id));
+            if (updated) {
+              void upsertCronogramaItemInSupabase(pid, updated as any).catch((err) => {
+                console.warn('[FichaElemento] no se pudo sincronizar item:', err);
+              });
+            }
+          });
+        }
       }
       return true;
     } catch {
@@ -385,6 +396,7 @@ export default function FichaElementoView() {
 
   const handleSave = () => {
     const selectedFase = PROJECT_PHASES_CATALOG.find((f) => f.id === form.faseId);
+    const idsToFlush = Array.from(new Set([...pendingSyncIdsRef.current, String(item.id)]));
     const ok = persistItems(
       (list) => list.map((x) => (String(x.id) === String(item.id) ? {
         ...x,
@@ -408,9 +420,20 @@ export default function FichaElementoView() {
         distrito: form.distrito.trim() || undefined,
         edtType: form.isDeliverableNode ? 'ENTREGABLE' : (x.edtType === 'ENTREGABLE' ? undefined : x.edtType),
       } : x)),
-      item.id
+      idsToFlush,
+      true,
     );
+    if (projectId && pendingTasksRef.current) {
+      const tasksToSave = pendingTasksRef.current;
+      pendingTasksRef.current = null;
+      void guardarTareasGp(projectId, tasksToSave).catch((err) => {
+        console.warn('[FichaElemento] no se pudieron guardar tareas pendientes:', err);
+        setTasksVersion((v) => v + 1);
+      });
+    }
     if (ok) {
+      pendingSyncIdsRef.current.clear();
+      setPendingManualCount(0);
       setInitialFormSnapshot(buildSnapshot(form));
       setSavedFlash(true);
       window.setTimeout(() => setSavedFlash(false), 2600);
@@ -425,16 +448,17 @@ export default function FichaElementoView() {
         .filter((x) => String(x.id) !== String(item.id))
         .map((x) => (String(x.parentId) === String(item.id) ? ({ ...x, parentId: undefined }) : x)),
       childIds,
+      true,
     );
     if (projectId) {
       void deleteCronogramaItemFromSupabase(projectId, String(item.id)).catch((err) => {
         console.warn('[FichaElemento] no se pudo eliminar item en Supabase:', err);
       });
     }
-    if (ok) navigate('/hub/gestor_proyectos/proyecto/gantt');
+    if (ok) navigate('/hub/gestor_proyectos/proyecto');
   };
 
-  const openChild = (childId: string) => navigate(`/hub/gestor_proyectos/proyecto/gantt/elemento/${encodeURIComponent(childId)}`);
+  const openChild = (childId: string) => navigate(`/hub/gestor_proyectos/proyecto/elemento/${encodeURIComponent(childId)}`);
 
   const statusCounts = {
     completados: childEntries.filter((c) => c.status === 'Completado' || c.status === 'Cumple').length,
@@ -1395,10 +1419,15 @@ export default function FichaElementoView() {
               const nextList = [nextTask, ...allTasks];
               setAllTasks(nextList);
               setNewTaskTitle('');
-              void guardarTareasGp(projectId, nextList).catch((err) => {
-                console.warn('[FichaElemento] no se pudo guardar tarea:', err);
-                setTasksVersion((v) => v + 1);
-              });
+              if (modoSync === 'manual') {
+                pendingTasksRef.current = nextList;
+                setPendingManualCount(pendingSyncIdsRef.current.size + 1);
+              } else {
+                void guardarTareasGp(projectId, nextList).catch((err) => {
+                  console.warn('[FichaElemento] no se pudo guardar tarea:', err);
+                  setTasksVersion((v) => v + 1);
+                });
+              }
             }}
           >
             <Plus size={14} />
@@ -1422,10 +1451,15 @@ export default function FichaElementoView() {
                         String(it.id) === String(t.id) ? { ...it, status: isDone ? 'Pendiente' : 'Cumplida' } : it
                       );
                       setAllTasks(updated);
-                      void guardarTareasGp(projectId, updated).catch((err) => {
-                        console.warn('[FichaElemento] no se pudo actualizar tarea:', err);
-                        setTasksVersion((v) => v + 1);
-                      });
+                      if (modoSync === 'manual') {
+                        pendingTasksRef.current = updated;
+                        setPendingManualCount(pendingSyncIdsRef.current.size + 1);
+                      } else {
+                        void guardarTareasGp(projectId, updated).catch((err) => {
+                          console.warn('[FichaElemento] no se pudo actualizar tarea:', err);
+                          setTasksVersion((v) => v + 1);
+                        });
+                      }
                     }}
                     style={{ width: 16, height: 16, accentColor: '#16a34a', cursor: 'pointer' }}
                   />

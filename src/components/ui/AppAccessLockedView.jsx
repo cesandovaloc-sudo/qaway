@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Lock, MessageCircle, ArrowLeft } from 'lucide-react'
-import { WHATSAPP_LINK } from '@/data/navigation'
+import { Lock, MessageCircle, ArrowLeft, Copy, Check } from 'lucide-react'
+import { WHATSAPP_PHONE_LINK } from '@/data/navigation'
 
 const APP_LABELS = {
   'gestor-proyectos': 'Gestor de Proyectos',
@@ -12,15 +13,59 @@ const APP_LABELS = {
   panel: 'Hub Panel',
 }
 
-function buildWhatsappAccessUrl(moduleLabel) {
-  const base = WHATSAPP_LINK.split('?')[0]
-  const text = `Hola Qaway Lab, necesito solicitar acceso al módulo "${moduleLabel}" para mi cuenta.`
-  return `${base}?text=${encodeURIComponent(text)}`
+function buildAccessRequest({ moduleLabel, moduleKey, tenantName, tenantId, userEmail, requestedPath }) {
+  const lines = [
+    'Hola Qaway Lab, necesito habilitar el acceso a una app del Hub.',
+    '',
+    `App: ${moduleLabel}${moduleKey ? ` (${moduleKey})` : ''}`,
+    tenantName ? `Empresa / tenant: ${tenantName}${tenantId ? ` (${tenantId})` : ''}` : null,
+    userEmail ? `Usuario: ${userEmail}` : null,
+    requestedPath ? `Ruta solicitada: ${requestedPath}` : null,
+    '',
+    'Por favor, habiliten la suscripción de esta app para mi empresa.',
+  ]
+
+  return lines.filter((line) => line !== null).join('\n')
 }
 
-export default function AppAccessLockedView({ moduleKey = null }) {
-  const moduleLabel = (moduleKey && APP_LABELS[moduleKey]) || 'este módulo'
-  const whatsappHref = buildWhatsappAccessUrl(moduleLabel)
+function buildWhatsappAccessUrl(message) {
+  // wa.me/message/... es un enlace corto que ignora el texto prellenado.
+  // Usamos el número directo para que WhatsApp abra el chat con el mensaje.
+  const base = WHATSAPP_PHONE_LINK.split('?')[0]
+  return `${base}?text=${encodeURIComponent(message)}`
+}
+
+export default function AppAccessLockedView({
+  moduleKey = null,
+  appSlug = null,
+  tenantName = null,
+  tenantId = null,
+  userEmail = null,
+  requestedPath = null,
+}) {
+  const moduleLabel =
+    (moduleKey && APP_LABELS[moduleKey]) ||
+    (appSlug ? appSlug.replace(/-/g, ' ') : 'este módulo')
+  const accessRequest = buildAccessRequest({
+    moduleLabel,
+    moduleKey,
+    tenantName,
+    tenantId,
+    userEmail,
+    requestedPath,
+  })
+  const whatsappHref = buildWhatsappAccessUrl(accessRequest)
+  const [copied, setCopied] = useState(false)
+
+  const handleCopyRequest = async () => {
+    try {
+      await navigator.clipboard.writeText(accessRequest)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2200)
+    } catch {
+      setCopied(false)
+    }
+  }
 
   return (
     <main
@@ -37,13 +82,20 @@ export default function AppAccessLockedView({ moduleKey = null }) {
         </p>
 
         <h1 className="no-qw text-2xl font-bold tracking-[-0.02em] text-[#191918]">
-          Módulo no habilitado
+          Módulo {moduleLabel} no habilitado
         </h1>
 
         <p className="mt-3 text-[15px] leading-relaxed text-[#4e4d4a]">
-          Tu organización no cuenta con permisos activos para ingresar a{' '}
-          <span className="font-semibold text-[#191918]">{moduleLabel}</span>.
-          Solicita acceso a tu administrador o comunícate con Qaway Lab para activarlo.
+          {tenantName ? (
+            <>
+              Hola, <span className="font-semibold text-[#191918]">{tenantName}</span>.{' '}
+            </>
+          ) : (
+            <>Hola.{' '}</>
+          )}
+          Por el momento no tienes acceso a{' '}
+          <span className="font-semibold text-[#191918]">{moduleLabel}</span>. Si quieres una prueba o
+          suscribirte a esta app, contáctanos.
         </p>
 
         <div className="mt-7 flex flex-col gap-3">
@@ -56,6 +108,19 @@ export default function AppAccessLockedView({ moduleKey = null }) {
             <MessageCircle size={18} strokeWidth={2} aria-hidden="true" />
             Solicitar permiso por WhatsApp
           </a>
+
+          <button
+            type="button"
+            onClick={handleCopyRequest}
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-black/12 bg-white px-5 py-2.5 text-[14.5px] font-semibold text-[#3e3d3b] transition-colors hover:bg-black/[0.03]"
+          >
+            {copied ? (
+              <Check size={16} strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <Copy size={16} strokeWidth={1.9} aria-hidden="true" />
+            )}
+            {copied ? 'Solicitud copiada' : 'Copiar solicitud'}
+          </button>
 
           <Link
             to="/"

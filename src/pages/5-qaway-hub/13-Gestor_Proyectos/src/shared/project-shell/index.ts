@@ -12,4 +12,5 @@ export {
 export { default as AppDatePicker, type AppDatePickerProps } from './AppDatePicker';
 export { default as AppSelect, type AppSelectProps, type AppSelectOption } from './AppSelect';
 export { default as SaveHistoryToolbar, type SaveHistoryToolbarProps } from './SaveHistoryToolbar';
+export { useModoSync } from './useModoSync';
 export { default as EdtTreePopover, type EdtTreePopoverProps, type EdtTreeNode } from './EdtTreePopover';

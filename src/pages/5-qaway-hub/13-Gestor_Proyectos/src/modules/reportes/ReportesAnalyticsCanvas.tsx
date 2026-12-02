@@ -182,6 +182,10 @@ export interface ReportSaveState {
   pendingCount: number;
   isSaving: boolean;
   onSave: () => Promise<void>;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
 }
 
 export default function ReportesAnalyticsCanvas({

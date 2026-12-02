@@ -41,6 +41,7 @@ import {
   fetchEquipoIntegrantesFromSupabase,
   fetchEquipoSedesFromSupabase,
   updateCachedIntegrante,
+  upsertEquipoIntegrantesInSupabase,
 } from '../../services/gestorEquipoService';
 import {
   fetchCronogramaFromSupabase,
@@ -1655,6 +1656,7 @@ export default function EquipoView({
   }, [projectId, isActive]);
 
   const [pendingChangesCount, setPendingChangesCount] = useState(0);
+  const [pendingEquipoUpdates, setPendingEquipoUpdates] = useState<Record<string, any>>({});
   const [isSavingToSupabase, setIsSavingToSupabase] = useState(false);
   const modoSync = cronoParams.modoSincronizacionCronograma;
 
@@ -1685,23 +1687,28 @@ export default function EquipoView({
   const sincronizarCambiosConSupabase = async (manualTrigger = false): Promise<boolean> => {
     if (isSavingToSupabase) return false;
     const { changedItems, removedIds, nextSnap } = computeSyncDiff(items);
-    if (changedItems.length === 0 && removedIds.length === 0) {
+    const equipoList = Object.values(pendingEquipoUpdates);
+    if (changedItems.length === 0 && removedIds.length === 0 && equipoList.length === 0) {
       setPendingChangesCount(0);
       if (manualTrigger) notify('No hay cambios pendientes por guardar');
       return true;
     }
     setIsSavingToSupabase(true);
     try {
-      const [upsertOk, delRes] = await Promise.all([
+      const [upsertOk, delRes, equipoOk] = await Promise.all([
         changedItems.length > 0
           ? syncAllCronogramaItemsToSupabase(projectId, changedItems as GanttItemData[])
           : Promise.resolve(true),
         removedIds.length > 0
           ? deleteCronogramaItemsVerified(projectId, removedIds)
           : Promise.resolve({ ok: true, deletedIds: [] as string[], blockedIds: [] as string[], error: undefined }),
+        equipoList.length > 0
+          ? upsertEquipoIntegrantesInSupabase(equipoList)
+          : Promise.resolve(true),
       ]);
-      if (upsertOk && delRes.ok) {
+      if (upsertOk && delRes.ok && equipoOk) {
         lastSyncedSnapshotRef.current = nextSnap;
+        setPendingEquipoUpdates({});
         setPendingChangesCount(0);
         if (manualTrigger) {
           notify('Cambios guardados correctamente');
@@ -1753,7 +1760,7 @@ export default function EquipoView({
           return;
         }
         const { changedItems, removedIds } = computeSyncDiff(items);
-        const totalPending = changedItems.length + removedIds.length;
+        const totalPending = changedItems.length + removedIds.length + Object.keys(pendingEquipoUpdates).length;
         setPendingChangesCount(totalPending);
 
         if (modoSync === 'auto' && totalPending > 0) {
@@ -1763,10 +1770,10 @@ export default function EquipoView({
           return () => clearTimeout(timer);
         }
       } else {
-        setPendingChangesCount(0);
+        setPendingChangesCount(Object.keys(pendingEquipoUpdates).length);
       }
     }
-  }, [items, projectId, isActive, perspective, modoSync]);
+  }, [items, projectId, isActive, perspective, modoSync, pendingEquipoUpdates]);
 
   const lastSyncedSnapshotRef = useRef<Map<string, string>>(new Map());
   const lastSyncedPidRef = useRef<string>('');
@@ -2403,13 +2410,16 @@ export default function EquipoView({
     const next = equipoIntegrantes.map((i) => (i.id === updated.id ? updated : i));
     setEquipoIntegrantes(next);
     updateCachedIntegrante(updated);
-    notify(`Integrante "${updated.nombreCompleto}" actualizado`);
+    setPendingEquipoUpdates((prev) => ({ ...prev, [updated.id]: updated }));
+    notify(`Integrante "${updated.nombreCompleto}" actualizado${modoSync === 'manual' ? ' (pendiente de guardar)' : ''}`);
   };
 
   const handleCreateIntegrante = (nuevo: any) => {
     const next = [nuevo, ...equipoIntegrantes];
     setEquipoIntegrantes(next);
-    notify(`Integrante "${nuevo.nombreCompleto}" registrado exitosamente`);
+    updateCachedIntegrante(nuevo);
+    setPendingEquipoUpdates((prev) => ({ ...prev, [nuevo.id]: nuevo }));
+    notify(`Integrante "${nuevo.nombreCompleto}" registrado${modoSync === 'manual' ? ' (pendiente de guardar)' : ' exitosamente'}`);
   };
 
   const handleCreateSede = (nueva: any) => {
@@ -12441,7 +12451,7 @@ export default function EquipoView({
            }}
             onOpenFullDetail={(item) => {
               setPanelOpen(false);
-              window.history.pushState({}, '', `/hub/gestor_proyectos/proyecto/gantt/elemento/${encodeURIComponent(item.id)}`);
+              window.history.pushState({}, '', `/hub/gestor_proyectos/proyecto/elemento/${encodeURIComponent(item.id)}`);
               window.dispatchEvent(new PopStateEvent('popstate'));
             }}
          />

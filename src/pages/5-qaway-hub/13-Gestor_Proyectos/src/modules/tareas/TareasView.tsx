@@ -9779,7 +9779,7 @@ export default function TareasView({
            activeProject={activeProject}
             onOpenFullDetail={(item) => {
               setPanelOpen(false);
-              window.history.pushState({}, '', `/hub/gestor_proyectos/proyecto/gantt/elemento/${encodeURIComponent(item.id)}`);
+              window.history.pushState({}, '', `/hub/gestor_proyectos/proyecto/elemento/${encodeURIComponent(item.id)}`);
               window.dispatchEvent(new PopStateEvent('popstate'));
             }}
          />
