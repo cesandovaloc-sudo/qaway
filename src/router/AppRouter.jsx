@@ -66,7 +66,7 @@ const CriteriosAppPage = lazy(() => import('@/pages/5-qaway-hub/12-qaway_empresa
 const PreguntasFrecuentesAppPage = lazy(() => import('@/pages/5-qaway-hub/12-qaway_empresarial/3-Preguntas frecuentes/PreguntasFrecuentesAppPage'))
 const PreguntasFrecuentesAdminAppPage = lazy(() => import('@/pages/5-qaway-hub/12-qaway_empresarial/3-Preguntas frecuentes/PreguntasFrecuentesAdminAppPage'))
 // Centro de Notificaciones y Perfiles (núcleo compartido del Hub)
-const NotificacionesAppPage = lazy(() => import('@/pages/5-qaway-hub/14-Librerías/NotificacionesAppPage'))
+const NotificacionesAppPage = lazy(() => import('@/pages/5-qaway-hub/14-Librerías/1-Notificaciones/NotificacionesAppPage'))
 // Tienda de cliente: las páginas viven en inventario y se sirven aquí, dentro
 // del Layout, para que lleven el navbar oficial de Qaway Lab.
 const TiendaClientePage = lazy(() => import('@/pages/5-qaway-hub/10-qawaylab-inventario/TiendaClientePage'))
