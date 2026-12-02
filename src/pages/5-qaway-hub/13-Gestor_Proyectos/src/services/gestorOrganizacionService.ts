@@ -41,12 +41,6 @@ export interface GestorUnitMember {
   status: 'active' | 'inactive';
 }
 
-export interface GestorProjectUnit {
-  projectId: string;
-  unitId: string;
-  responsibility: string | null;
-}
-
 const mapUnit = (row: any): GestorUnit => ({
   id: row.id,
   tenantId: row.tenant_id ?? null,
@@ -118,7 +112,6 @@ const mapMember = (row: any): GestorUnitMember => ({
  */
 const inFlightUnits = new Map<string, Promise<GestorUnit[]>>();
 const inFlightUnitMembers = new Map<string, Promise<GestorUnitMember[]>>();
-const inFlightProjectUnits = new Map<string, Promise<GestorProjectUnit[]>>();
 
 export async function listGestorUnits(tenantId?: string | null): Promise<GestorUnit[]> {
   if (!supabase) return []; // modo local explícito: no hay datos que filtrar (fail-closed)
@@ -191,32 +184,6 @@ export async function listGestorUnitMembers(unitId: string): Promise<GestorUnitM
     return await run;
   } finally {
     inFlightUnitMembers.delete(key);
-  }
-}
-
-export async function listGestorProjectUnits(projectId: string): Promise<GestorProjectUnit[]> {
-  if (!supabase) return [];
-  const db = supabase;
-  const key = `project:${projectId}`;
-  const existing = inFlightProjectUnits.get(key);
-  if (existing) return existing;
-  const run = (async (): Promise<GestorProjectUnit[]> => {
-    const { data, error } = await db
-      .from('gestor_proyecto_unidades')
-      .select('project_id, unit_id, responsibility')
-      .eq('project_id', projectId);
-    if (error) throw error;
-    return (data ?? []).map((row: any) => ({
-      projectId: row.project_id,
-      unitId: row.unit_id,
-      responsibility: row.responsibility ?? null,
-    }));
-  })();
-  inFlightProjectUnits.set(key, run);
-  try {
-    return await run;
-  } finally {
-    inFlightProjectUnits.delete(key);
   }
 }
 

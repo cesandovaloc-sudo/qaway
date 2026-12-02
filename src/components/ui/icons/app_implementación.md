@@ -8,7 +8,7 @@
 - `6-qawaylab-theme` solo fábrica dormida.
 
 ## 2. Compatibilidad Hub (página por página)
-- `src/pages/5-qaway-hub/_shared/` solo re-exporta canónicos. Sin lógica duplicada.
+- Sin capas intermedias: importar directo de `@/components/ui/icons` y `src/styles/hub/*`.
 - Migración piloto: 1 vista CRM + 1 Gestor v2, solo cosmético.
 
 ## 3. Uso

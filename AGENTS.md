@@ -59,6 +59,22 @@
   2. Marcarlo como **[EJECUTADO Y VALIDADO]** (con fecha y resultado) dentro de `3-Cambios_y_validacion.md` y actualizar el índice/bitácora general para que ningún agente intente re-ejecutarlo.
 * **Verificación de `dist/` antes de publicar:** Revisar si la app está subiendo los docs al `dist` que se publica (`find dist -name "*.md"`). Si aparece cualquier `.md`, `docs/` o `doc/` dentro de `dist/`, quitarlo del artefacto antes del despliegue.
 
+## 🧩 Ubicación Única y Uso de Skills
+
+* **Una sola casa por nivel — nunca por app ni por empresa:**
+  * **Máquina (canónica):** `C:\Users\csand\.agents\skills\`. Aquí viven **todas** las skills: oficiales, las de la app y las creadas por el dueño. Es la única fuente que ven los agentes fuera del repo.
+  * **Repo (legado en retiro):** `.agents\skills\`. Se conserva como referencia mientras dura la migración; **no** se crean skills nuevas ahí.
+  * **Prohibido:** `...\QAWAY LAB\skills\`, `...\1-QawayLab-Digital\skills\`, `skills-lock.json` en la raíz de la empresa y cualquier carpeta padre del repo. No se crea repo, rama ni carpeta contenedora.
+* **Orden de resolución (se detiene en la primera coincidencia):**
+  1. `.agents\skills\<nombre>\` (app).
+  2. `C:\Users\csand\.agents\skills\<nombre>\` (máquina).
+  3. Si no existe en ninguno, se crea en el home con `SKILL.md` y nombre en kebab-case.
+* **Sin duplicados:** una skill existe en un solo lugar. Si el mismo nombre está en el repo y en el home, gana el home y la copia del repo se retira. No usar `docs\3-skills\` como fuente: es copia zombi que ningún agente lee.
+* **Las skills no van a producción:** no son contenido runtime. No se importan desde `src\`, no se copian a `dist\` ni a `public\` y no viajan en el despliegue.
+* **Prohibido publicar la ruta absoluta del home:** todo JSON importado desde `src\` se minifica dentro de `dist\assets\`. Los seeds usan la etiqueta `maquina` / `repo`, nunca `C:\Users\...\`. Caso vigente a corregir: `biblioteca\skills-matrix.seed.json` publica 17 rutas absolutas.
+* **Reportes de skills → `docs\`, nunca al repo de producción:** todo informe generado por una skill (auditoría, diagnóstico, revisión, plan) se registra en `docs\N-Nombre_del_tema\` con numeración correlativa, según la sección `📂 Registro Documental Correlativo`. Si se usa el `docs\` propio de un módulo dentro de `src\`, esa carpeta **debe** estar en `.gitignore` antes de escribir; si no lo está, el reporte se registra en la `docs\` de la raíz. Nunca suelto en la raíz de `docs\` ni dentro de `.agents\`.
+* **Verificación antes de publicar:** `find dist -name "*.md"` y `grep -al "Users" dist/assets/*.js` deben salir vacíos.
+
 ## 🚫 PROHIBICIÓN ABSOLUTA DE OPERACIONES DESTRUCTIVAS
 
 * Nunca ejecutes los siguientes comandos ni ningún comando equivalente que pueda borrar trabajo, sobrescribir cambios, eliminar archivos, regresar el repositorio a un commit anterior, reescribir historial o afectar avances que estén fuera de la tarea actual:
