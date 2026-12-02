@@ -31,6 +31,7 @@ import {
 import {
   ErrorSesion,
   invalidarContexto,
+  invalidarUsuarioSesion,
   resolverContextoSesion,
   verificarAutorizacionSesion,
 } from './contextoSesion';
@@ -52,6 +53,20 @@ vi.mock('./supabaseClient', () => ({
   get supabase() {
     return h.cliente;
   },
+}));
+
+vi.mock('../../../../../router/sessionCache', () => ({
+  getSesionCompartida: () =>
+    Promise.resolve({
+      data: {
+        session: estado.userId
+          ? { user: { id: estado.userId, email: estado.email, user_metadata: {} } }
+          : null,
+      },
+      error: null,
+    }),
+  consultaCacheada: (_k: string, fn: () => Promise<unknown>) => fn(),
+  invalidarCacheAcceso: () => undefined,
 }));
 
 // ---------------------------------------------------------------------------
@@ -100,29 +115,29 @@ let filasUnidades: Array<Record<string, unknown>> = [];
 function filasGestorUnidades(): Array<Record<string, unknown>> {
   return [
     {
-      id: 'propia-1', tenant_id: TENANT_A, parent_unit_id: null, name: 'Sede Central A',
-      code: 'SEDE-CENTRAL-A-AA01', unit_type: 'central', region: 'LIMA', macroregion: null,
-      address: null, status: 'active', metadata: { progress: 40 }, orden: 1,
+      id: 'propia-1', empresa_id: TENANT_A, sede_padre_id: null, nombre: 'Sede Central A',
+      codigo: 'SEDE-CENTRAL-A-AA01', tipo_codigo: 'central', departamento: 'LIMA', macrodepartamento: null,
+      direccion: null, estado: 'active', is_deleted: false, metadata: { progress: 40 }, orden: 1,
     },
     {
-      id: 'propia-2', tenant_id: TENANT_A, parent_unit_id: 'propia-1', name: 'Obra A1',
-      code: 'OBRA-A1-AA02', unit_type: 'obra', region: 'LIMA', macroregion: null,
-      address: null, status: 'active', metadata: {}, orden: 1,
+      id: 'propia-2', empresa_id: TENANT_A, sede_padre_id: 'propia-1', nombre: 'Obra A1',
+      codigo: 'OBRA-A1-AA02', tipo_codigo: 'obra', departamento: 'LIMA', macrodepartamento: null,
+      direccion: null, estado: 'active', is_deleted: false, metadata: {}, orden: 1,
     },
     {
-      id: 'unit-001', tenant_id: null, parent_unit_id: null, name: 'DRE AMAZONAS',
-      code: 'DRE-AMAZONAS', unit_type: 'dre', region: 'AMAZONAS', macroregion: null,
-      address: null, status: 'active', metadata: { source: 'catalogo' }, orden: null,
+      id: 'unit-001', empresa_id: null, sede_padre_id: null, nombre: 'DRE AMAZONAS',
+      codigo: 'DRE-AMAZONAS', tipo_codigo: 'dre', departamento: 'AMAZONAS', macrodepartamento: null,
+      direccion: null, estado: 'active', is_deleted: false, metadata: { source: 'catalogo' }, orden: null,
     },
     {
-      id: 'unit-002', tenant_id: null, parent_unit_id: null, name: 'UGEL BAGUA',
-      code: 'UGEL-BAGUA', unit_type: 'ugel', region: 'AMAZONAS', macroregion: null,
-      address: null, status: 'active', metadata: { source: 'catalogo' }, orden: null,
+      id: 'unit-002', empresa_id: null, sede_padre_id: null, nombre: 'UGEL BAGUA',
+      codigo: 'UGEL-BAGUA', tipo_codigo: 'ugel', departamento: 'AMAZONAS', macrodepartamento: null,
+      direccion: null, estado: 'active', is_deleted: false, metadata: { source: 'catalogo' }, orden: null,
     },
     {
-      id: 'ajena-1', tenant_id: TENANT_B, parent_unit_id: null, name: 'Sede Central B',
-      code: 'SEDE-CENTRAL-B-BB01', unit_type: 'central', region: 'CUSCO', macroregion: null,
-      address: null, status: 'active', metadata: {}, orden: 1,
+      id: 'ajena-1', empresa_id: TENANT_B, sede_padre_id: null, nombre: 'Sede Central B',
+      codigo: 'SEDE-CENTRAL-B-BB01', tipo_codigo: 'central', departamento: 'CUSCO', macrodepartamento: null,
+      direccion: null, estado: 'active', is_deleted: false, metadata: {}, orden: 1,
     },
   ];
 }
@@ -164,10 +179,11 @@ function asegurarClienteFalso(): SupabaseClient {
         select: () => u,
         eq: () => u,
         single: () => Promise.resolve({ data: estado.perfil, error: null }),
+        maybeSingle: () => Promise.resolve({ data: estado.perfil, error: null }),
       };
       return u;
     }
-    if (tabla === 'gestor_unidades') {
+    if (tabla === 'gp_sedes') {
       const st: {
         or?: string;
         eqs: Array<readonly [string, unknown]>;
@@ -232,8 +248,8 @@ function asegurarClienteFalso(): SupabaseClient {
                 if (filasUnidades.some((f) => f['id'] === fila['id'])) {
                   return { data: null, error: { message: '[23505] duplicate key value: id' } };
                 }
-                if (filasUnidades.some((f) => f['code'] === fila['code'])) {
-                  return { data: null, error: { message: '[23505] duplicate key value: uq_gestor_unidades_code' } };
+                if (filasUnidades.some((f) => f['codigo'] === fila['codigo'])) {
+                  return { data: null, error: { message: '[23505] duplicate key value: uq_gp_sedes_codigo' } };
                 }
                 grab.inserts.push({ ...fila });
                 filasUnidades.push({ ...fila, created_at: new Date().toISOString() });
@@ -288,6 +304,7 @@ function instalarSesion(parche: Partial<EstadoSesion> = {}): void {
   filasUnidades = filasGestorUnidades();
   h.cliente = asegurarClienteFalso(); // MISMO objeto siempre (singleton del adaptador)
   invalidarContexto();
+  invalidarUsuarioSesion();
 }
 
 // ---------------------------------------------------------------------------
@@ -308,38 +325,39 @@ class AlmacenFalso implements AdaptadorBD {
         const n = String(i + 1).padStart(3, '0');
         return {
           id: `unit-${n}`,
-          tenant_id: null,
-          parent_unit_id: null,
-          name: `Semilla ${n}`,
-          code: `SEED-${n}`,
-          unit_type: i % 2 === 0 ? 'ugel' : 'dre',
-          region: null,
-          macroregion: null,
-          address: null,
-          status: 'active',
+          empresa_id: null,
+          sede_padre_id: null,
+          nombre: `Semilla ${n}`,
+          codigo: `SEED-${n}`,
+          tipo_codigo: i % 2 === 0 ? 'ugel' : 'dre',
+          departamento: null,
+          macrodepartamento: null,
+          direccion: null,
+          estado: 'active',
+          is_deleted: false,
           metadata: { source: 'catalogo_inicial' },
           orden: null,
           created_at: `2025-01-01T00:00:00.${n}Z`,
         } as Record<string, unknown>;
       }),
       {
-        id: 'ajena-b', tenant_id: TENANT_B, parent_unit_id: null, name: 'Sede B',
-        code: 'SEDE-B-BB01', unit_type: 'central', region: null, macroregion: null,
-        address: null, status: 'active', metadata: {}, orden: 1,
+        id: 'ajena-b', empresa_id: TENANT_B, sede_padre_id: null, nombre: 'Sede B',
+      codigo: 'SEDE-B-BB01', tipo_codigo: 'central', departamento: null, macrodepartamento: null,
+        direccion: null, estado: 'active', is_deleted: false, metadata: {}, orden: 1,
         created_at: '2025-02-01T00:00:00.000Z',
       },
     ];
   }
 
   conteoSemillas(): number {
-    return this.filas.filter((f) => f['tenant_id'] === null && String(f['id']).startsWith('unit-')).length;
+    return this.filas.filter((f) => f['empresa_id'] === null && String(f['id']).startsWith('unit-')).length;
   }
 
   async seleccionar(tabla: string, consulta: ConsultaSeleccion): Promise<Array<Record<string, unknown>>> {
     if (tabla !== TABLA_UNIDADES) throw new Error(`tabla no mockeada: ${tabla}`);
     const pideOrden = consulta.columnas.split(',').some((c) => c.trim() === 'orden');
     if (!this.columnaOrden && pideOrden) {
-      throw new ErrorBD({ code: '42703', message: 'column gestor_unidades.orden does not exist' });
+      throw new ErrorBD({ code: '42703', message: 'column gp_sedes.orden does not exist' });
     }
     let resultado = this.filas.filter((fila) => {
       for (const [col, valor] of consulta.eq ?? []) {
@@ -361,19 +379,20 @@ class AlmacenFalso implements AdaptadorBD {
     if (tabla !== TABLA_UNIDADES) throw new Error(`tabla no mockeada: ${tabla}`);
     this.contadorInsert += 1;
     if (this.filas.some((f) => f['id'] === fila['id'])) {
-      throw new ErrorBD({ code: '23505', message: 'duplicate key value violates unique constraint "gestor_unidades_pkey"' });
+      throw new ErrorBD({ code: '23505', message: 'duplicate key value violates unique constraint "gp_sedes_pkey"' });
     }
-    if (this.filas.some((f) => f['code'] === fila['code'])) {
-      throw new ErrorBD({ code: '23505', message: 'duplicate key value violates unique constraint "uq_gestor_unidades_code"' });
+    if (this.filas.some((f) => f['codigo'] === fila['codigo'])) {
+      throw new ErrorBD({ code: '23505', message: 'duplicate key value violates unique constraint "uq_gp_sedes_codigo"' });
     }
     if (this.falloEnInsert !== null && this.contadorInsert === this.falloEnInsert) {
       throw new ErrorBD({ code: 'XX000', message: `Fallo simulado en el INSERT #${this.contadorInsert}` });
     }
     const nueva: Record<string, unknown> = {
-      region: null,
-      macroregion: null,
-      address: null,
-      status: 'active',
+      departamento: null,
+      macrodepartamento: null,
+      direccion: null,
+      estado: 'active',
+      is_deleted: false,
       metadata: null,
       orden: null,
       created_at: `2026-06-01T00:00:00.${String(++this.reloj).padStart(4, '0')}Z`,
@@ -449,8 +468,8 @@ describe('3 · Usuario con rol viewer', () => {
     instalarSesion({ rolApp: 'viewer' });
     const unidades = await listGestorUnits();
     const ids = unidades.map((u) => u.id).sort();
-    expect(ids).toEqual(['propia-1', 'propia-2', 'unit-001', 'unit-002']);
-    expect(grab.filtrosOr).toEqual([`tenant_id.is.null,tenant_id.eq.${TENANT_A}`]);
+    expect(ids).toEqual(['propia-1', 'propia-2']);
+    expect(grab.filtrosEq).toContainEqual(['empresa_id', TENANT_A]);
   });
 
   it('NO puede escribir (ROL_INSUFICIENTE en servicio y vía 2b runtime)', async () => {
@@ -473,7 +492,7 @@ describe('4 · Usuario con rol editor', () => {
     const creada = await createGestorUnit({ name: 'Nueva Sede Editor', unitType: 'central' });
     expect(creada.name).toBe('Nueva Sede Editor');
     expect(grab.inserts).toHaveLength(1);
-    expect(grab.inserts[0]?.['tenant_id']).toBe(TENANT_A); // identidad real, jamás otro tenant
+    expect(grab.inserts[0]?.['empresa_id']).toBe(TENANT_A); // identidad real, jamás otro tenant
     expect(grab.upserts).toBe(0); // el upsert falso LANZA: haberlo llamado rompería la prueba
   });
 
@@ -496,7 +515,7 @@ describe('5 · Usuario con rol admin', () => {
     const unidad = await crearUnidad({ tenantId: TENANT_A, name: 'Sede Admin', unitType: 'ugel' });
     expect(unidad.name).toBe('Sede Admin');
     expect(grab.inserts).toHaveLength(1);
-    expect(grab.inserts[0]?.['tenant_id']).toBe(TENANT_A);
+    expect(grab.inserts[0]?.['empresa_id']).toBe(TENANT_A);
     expect(grab.upserts).toBe(0);
   });
 
@@ -520,7 +539,7 @@ describe('6 · Administrador de plataforma', () => {
       ['ajena-1', 'propia-1', 'propia-2', 'unit-001', 'unit-002'],
     );
     expect(grab.filtrosOr).toHaveLength(0);
-    expect(grab.filtrosEq).toHaveLength(0);
+    expect(grab.filtrosEq.filter(([col]) => col === 'empresa_id')).toHaveLength(0);
   });
 
   it('puede crear unidad de catálogo nacional (tenant NULL) y de cualquier empresa', async () => {
@@ -530,10 +549,10 @@ describe('6 · Administrador de plataforma', () => {
       puedeUsarApp: false,
     });
     const nacional = await createGestorUnit({ name: 'Nueva GRE', unitType: 'dre' });
-    expect(grab.inserts[0]?.['tenant_id']).toBeNull();
+    expect(grab.inserts[0]?.['empresa_id']).toBeNull();
 
     const deB = await createGestorUnit({ name: 'Sede B Plataforma', unitType: 'central', tenantId: TENANT_B });
-    expect(grab.inserts[1]?.['tenant_id']).toBe(TENANT_B);
+    expect(grab.inserts[1]?.['empresa_id']).toBe(TENANT_B);
     expect(nacional.tenantId).toBeNull();
     expect(deB.tenantId).toBe(TENANT_B);
     expect(grab.upserts).toBe(0);
@@ -625,7 +644,7 @@ describe('10 · Insert sin tenant', () => {
   it('empresa sin tenantId en el payload ⇒ se estampa el tenant AUTENTICADO (obligatorio)', async () => {
     instalarSesion({ rolApp: 'editor' });
     await createGestorUnit({ name: 'Sede sin tenant', unitType: 'central' });
-    expect(grab.inserts[0]?.['tenant_id']).toBe(TENANT_A);
+    expect(grab.inserts[0]?.['empresa_id']).toBe(TENANT_A);
   });
 
   it('vía 2b: tenantId vacío ⇒ TENANT_INVALIDO (jamás NULL)', async () => {
@@ -681,7 +700,7 @@ describe('12 · Fallos de persistencia y compensación de lotes', () => {
     await expect(
       crearEstructuraDesdePlantilla({ origen: 'desde-cero', tenantId: TENANT_A, borradoresPersonalizados: borradores, db: almacen }),
     ).rejects.toMatchObject({ codigoError: 'INSERCION_LOTE' });
-    expect(almacen.filas.filter((f) => f['tenant_id'] === TENANT_A)).toHaveLength(0); // lote revertido
+    expect(almacen.filas.filter((f) => f['empresa_id'] === TENANT_A)).toHaveLength(0); // lote revertido
     expect(almacen.conteoSemillas()).toBe(251);
     expect(grab.upserts).toBe(0);
   });
@@ -710,7 +729,7 @@ describe('13 · Regresión de los consumidores existentes', () => {
     // la vista de tareas filtra archived y mapea name/region/unitType/status
     const mapeoVista = unidades
       .filter((u) => u.status !== 'archived')
-      .map((u) => ({ name: u.name, region: u.region, unitType: u.unitType, status: u.status }));
+      .map((u) => ({ name: u.name, departamento: u.region, unitType: u.unitType, estado: u.status }));
     expect(mapeoVista.length).toBeGreaterThan(0);
   });
 

@@ -33,6 +33,8 @@ interface UnidadRow {
   alias: string | null;
   nivel: number;
   ruta?: string;
+  parentUnitId: string | null;
+  unitType: string;
 }
 
 interface ConfigGestionRow {
@@ -267,6 +269,8 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
             alias: null,
             nivel: num?.nivel ?? (u.parentUnitId ? 2 : 1),
             ruta: num?.ruta ?? '',
+            parentUnitId: u.parentUnitId,
+            unitType: u.unitType,
           };
         })
         .sort((a, b) => {
@@ -369,16 +373,18 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
     setConfirmandoReinicio(false);
     try {
       const { data: borradas, error: delErr } = await supabase
-        .from('gestor_unidades')
+        .from('gp_sedes')
         .delete()
-        .eq('tenant_id', perfil.tenantId)
+        .eq('empresa_id', perfil.tenantId)
+        .eq('es_principal', false)
+        .not('metadata->>origen_unit_type', 'is', null)
         .select('id');
       if (delErr) {
         setFeedback({ type: 'err', text: `No se pudo limpiar la estructura en Supabase: ${delErr.message}` });
         return;
       }
       if (!borradas || borradas.length === 0) {
-        setFeedback({ type: 'err', text: 'Supabase no permitió eliminar las filas (revisa política DELETE/RLS en gestor_unidades).' });
+        setFeedback({ type: 'err', text: 'Supabase no permitió eliminar las filas (revisa política DELETE/RLS en gp_sedes).' });
         return;
       }
       setUnidades([]);
@@ -410,10 +416,10 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
       const resultados = await Promise.all(
         cambios.map(([id, val]) =>
           supabase!
-            .from('gestor_unidades')
-            .update({ name: val.trim() })
+            .from('gp_sedes')
+            .update({ nombre: val.trim() })
             .eq('id', id)
-            .eq('tenant_id', perfil?.tenantId ?? ''),
+            .eq('empresa_id', perfil?.tenantId ?? ''),
         ),
       );
       const err = resultados.find((r) => r.error)?.error;
@@ -1976,10 +1982,35 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                 <SelectEstilizado
                   value={unidadResponsableId}
                   placeholder="Selecciona un área"
-                  options={unidades.map((u) => ({
-                    value: u.id,
-                    label: `${u.ruta ? `${u.ruta} · ` : ''}${u.alias || u.nombre_estandar}`,
-                  }))}
+                  searchable
+                  searchPlaceholder="Buscar sede, DRE, UGEL o área..."
+                  options={(() => {
+                    const porId = new Map(unidades.map((x) => [x.id, x]));
+                    const esExternaDirecta = (x: UnidadRow): boolean => {
+                      const tipo = (x.unitType ?? '').toLowerCase();
+                      if (tipo === 'dre' || tipo === 'gre' || tipo === 'ugel' || tipo === 'red' || tipo === 'externa' || tipo === 'sede_operativa') return true;
+                      const nom = x.nombre_estandar.trim().toUpperCase();
+                      return nom.startsWith('DRE ') || nom.startsWith('GRE ') || nom.startsWith('UGEL ');
+                    };
+                    const resolverScope = (x: UnidadRow): 'principal' | 'externas' => {
+                      let cur: UnidadRow | undefined = x;
+                      const visitados = new Set<string>();
+                      while (cur && !visitados.has(cur.id)) {
+                        if (esExternaDirecta(cur)) return 'externas';
+                        visitados.add(cur.id);
+                        cur = cur.parentUnitId ? porId.get(cur.parentUnitId) : undefined;
+                      }
+                      return 'principal';
+                    };
+                    return unidades.map((u) => ({
+                      value: u.id,
+                      label: u.alias || u.nombre_estandar,
+                      ...(u.ruta ? { badge: u.ruta } : {}),
+                      nivel: u.nivel,
+                      parentValue: u.parentUnitId,
+                      scope: resolverScope(u),
+                    }));
+                  })()}
                   onChange={(val) => setUnidadResponsableId(val)}
                 />
               </label>

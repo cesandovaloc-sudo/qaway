@@ -95,8 +95,8 @@ const mapGpSedeToUnit = (row: any): GestorUnit => {
 
 const mapMember = (row: any): GestorUnitMember => ({
   id: row.id,
-  tenantId: row.tenant_id ?? null,
-  unitId: row.unit_id,
+  tenantId: row.empresa_id ?? row.tenant_id ?? null,
+  unitId: row.sede_id ?? row.unit_id,
   userId: row.user_id ?? null,
   responsibility: row.responsibility ?? null,
   isPrimary: Boolean(row.is_primary),
@@ -172,15 +172,15 @@ export async function listGestorUnitMembers(unitId: string): Promise<GestorUnitM
     // P2 (gstack 08): columnas explícitas (superset de los campos que mapea mapMember + created_at del orden)
     // Tolerante al esquema: si alguna columna aún no existe en la BD, relee con select=*.
     let respuesta = await db
-      .from('gestor_unidad_miembros')
-      .select('id,tenant_id,unit_id,user_id,responsibility,is_primary,status,created_at')
-      .eq('unit_id', unitId)
+      .from('gp_sede_miembros')
+      .select('id,empresa_id,sede_id,user_id,responsibility,is_primary,status,created_at')
+      .eq('sede_id', unitId)
       .order('created_at');
     if (respuesta.error) {
       respuesta = await db
-        .from('gestor_unidad_miembros')
+        .from('gp_sede_miembros')
         .select('*')
-        .eq('unit_id', unitId)
+        .eq('sede_id', unitId)
         .order('created_at');
     }
     if (respuesta.error) throw respuesta.error;
@@ -257,19 +257,26 @@ export async function createGestorUnit(unit: Partial<GestorUnit>): Promise<Gesto
   const newId = typeof unit.id === 'string' && unit.id.trim() !== '' ? unit.id.trim() : generarIdUnidad();
   const cleanCode = (unit.code || unit.name?.replace(/\s+/g, '-').toUpperCase() || `UNIT-${Date.now()}`).trim();
 
+  const tipoSede = unit.unitType === 'central'
+    ? 'oficina'
+    : (unit.unitType === 'dre' || unit.unitType === 'ugel' || unit.unitType === 'obra' ? 'sede_operativa' : 'otra');
+
   const row = {
     id: newId,
-    tenant_id: tenantIdFinal,
-    parent_unit_id: unit.parentUnitId ?? null,
-    name: unit.name?.trim() || 'Nueva Sede',
-    code: cleanCode,
-    unit_type: unit.unitType || 'ugel',
-    region: unit.region ?? null,
-    macroregion: unit.macroregion ?? null,
-    address: unit.address ?? null,
-    status: unit.status || 'active',
+    empresa_id: tenantIdFinal,
+    sede_padre_id: unit.parentUnitId ?? null,
+    nombre: unit.name?.trim() || 'Nueva Sede',
+    codigo: cleanCode,
+    tipo_codigo: tipoSede,
+    departamento: unit.region ?? null,
+    direccion: unit.address ?? null,
+    es_principal: false,
+    activo: (unit.status || 'active') === 'active',
+    estado: (unit.status || 'active') === 'active' ? 'activo' : 'inactivo',
+    is_deleted: false,
     metadata: {
       ...(unit.metadata || {}),
+      origen_unit_type: unit.unitType || 'ugel',
       ...(unit.gestor ? { gestor: unit.gestor } : {}),
       ...(typeof unit.progress === 'number' ? { progress: unit.progress } : {}),
       ...(unit.complianceStatus ? { compliance_status: unit.complianceStatus } : {}),
@@ -278,9 +285,9 @@ export async function createGestorUnit(unit: Partial<GestorUnit>): Promise<Gesto
   };
 
   const { data, error } = await supabase
-    .from('gestor_unidades')
+    .from('gp_sedes')
     .insert(row)
-    .select('id,tenant_id,parent_unit_id,name,code,unit_type,region,macroregion,address,status,metadata')
+    .select('id,empresa_id,sede_padre_id,nombre,codigo,tipo_codigo,departamento,direccion,activo,estado,metadata')
     .single();
   if (error) {
     throw new Error(`No se pudo crear la unidad: ${error.message}`);
@@ -290,7 +297,7 @@ export async function createGestorUnit(unit: Partial<GestorUnit>): Promise<Gesto
   }
 
   inFlightUnits.clear();
-  return mapUnit(data);
+  return mapGpSedeToUnit(data);
 }
 
 /** Persiste avance y estado de cumplimiento en `gp_sedes.metadata` para una sede. */

@@ -42,7 +42,7 @@ serve(async (req: Request) => {
     const isBrandAdmin = callerRow.role === 'admin' && callerRow.tenant_id !== null
     if (!isGlobalAdmin && !isBrandAdmin) return json({ error: 'No tienes permisos para realizar esta acción.' })
 
-    const { email, tenant_id, role = 'viewer', app_slugs = [], unidad_id = null, full_name = null, last_name = null } = await req.json()
+    const { email, tenant_id, role = 'viewer', app_slugs = [], sede_id = null, unidad_id = null, full_name = null, last_name = null } = await req.json()
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email))) return json({ error: 'Introduce un correo válido.' })
     if (!ROLES.includes(role)) return json({ error: 'Rol inválido.' })
     // Solo el global puede crear otros admin; el de marca invita viewer/editor/guest en SU marca.
@@ -55,16 +55,18 @@ serve(async (req: Request) => {
     // un draft que vota invitar ya pasó registro). Fail-closed para lo demás.
     if (!tenant || !['active', 'draft'].includes(tenant.status)) return json({ error: 'La empresa destino no es válida.' })
 
-    let validUnidadId: string | null = null
-    if (unidad_id !== null && unidad_id !== undefined && String(unidad_id).trim() !== '') {
-      const { data: unitRow } = await admin
-        .from('gestor_unidades')
+    const rawSedeId = sede_id ?? unidad_id ?? null
+    let validSedeId: string | null = null
+    if (rawSedeId !== null && rawSedeId !== undefined && String(rawSedeId).trim() !== '') {
+      const { data: sedeRow } = await admin
+        .from('gp_sedes')
         .select('id')
-        .eq('id', String(unidad_id).trim())
-        .eq('tenant_id', String(tenant_id))
+        .eq('id', String(rawSedeId).trim())
+        .eq('empresa_id', String(tenant_id))
+        .eq('is_deleted', false)
         .maybeSingle()
-      if (!unitRow) return json({ error: 'El área seleccionada no pertenece a tu empresa.' })
-      validUnidadId = unitRow.id
+      if (!sedeRow) return json({ error: 'El área seleccionada no pertenece a tu empresa.' })
+      validSedeId = sedeRow.id
     }
 
     const { data: apps } = await admin.from('app_catalog').select('slug').in('slug', app_slugs)
@@ -74,7 +76,7 @@ serve(async (req: Request) => {
     const inviteEmail = String(email).toLowerCase()
 
     const { error: invErr } = await admin.from('user_invites').upsert(
-      { email: inviteEmail, tenant_id, role, app_slugs: validSlugs, unidad_id: validUnidadId, expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), accepted_at: null, created_by: caller.id },
+      { email: inviteEmail, tenant_id, role, app_slugs: validSlugs, sede_id: validSedeId, expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), accepted_at: null, created_by: caller.id },
       { onConflict: 'email,tenant_id' },
     )
     if (invErr) return json({ error: 'No se pudo enviar la invitación. Intenta nuevamente.' })
@@ -117,10 +119,10 @@ serve(async (req: Request) => {
 
           const alreadyMember = membershipRow?.status === 'active'
           if (alreadyMember) {
-            if (validUnidadId) {
-              await admin.from('gestor_unidad_miembros').upsert(
-                { tenant_id, unit_id: validUnidadId, user_id: existingUser.id, is_primary: true, status: 'active' },
-                { onConflict: 'unit_id,user_id' },
+            if (validSedeId) {
+              await admin.from('gp_sede_miembros').upsert(
+                { empresa_id: tenant_id, sede_id: validSedeId, user_id: existingUser.id, is_primary: true, status: 'active' },
+                { onConflict: 'sede_id,user_id' },
               )
             }
             return json({ status: 'already_member' })
@@ -151,10 +153,10 @@ serve(async (req: Request) => {
             }
           }
 
-          if (validUnidadId) {
-            await admin.from('gestor_unidad_miembros').upsert(
-              { tenant_id, unit_id: validUnidadId, user_id: existingUser.id, is_primary: true, status: 'active' },
-              { onConflict: 'unit_id,user_id' },
+          if (validSedeId) {
+            await admin.from('gp_sede_miembros').upsert(
+              { empresa_id: tenant_id, sede_id: validSedeId, user_id: existingUser.id, is_primary: true, status: 'active' },
+              { onConflict: 'sede_id,user_id' },
             )
           }
           return json({ ok: true, status: 'member_added' })

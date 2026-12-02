@@ -276,7 +276,26 @@ async function verificarAcceso(opciones: VerificacionAcceso, tenantId: string): 
   return true;
 }
 
-/** Probe de la columna `orden`: BLOQUEA la escritura si 0005 no está aplicada. */
+/** Mapea el unitType organizacional a un código válido de `gp_tipos_sede_c`. */
+function mapearTipoCodigoSede(unitType: string): string {
+  switch (unitType) {
+    case 'central':
+    case 'oficina':
+    case 'jefatura':
+    case 'departamento':
+      return 'oficina';
+    case 'dre':
+    case 'ugel':
+    case 'obra':
+      return 'sede_operativa';
+    case 'tienda':
+      return 'sucursal';
+    default:
+      return 'otra';
+  }
+}
+
+/** Probe de la columna `orden`: BLOQUEA la escritura si aún no existe en gp_sedes. */
 async function exigirColumnaOrden(db: AdaptadorBD): Promise<void> {
   try {
     await db.seleccionar(TABLA_UNIDADES, { columnas: 'orden', limit: 1 });
@@ -284,8 +303,8 @@ async function exigirColumnaOrden(db: AdaptadorBD): Promise<void> {
     if (esErrorColumnaAusente(error)) {
       throw new ErrorOrganizacion(
         'MIGRACION_0005_PENDIENTE',
-        'La columna orden no existe en gestor_unidades: aplica la migración ' +
-        '20261114_0005_gestor_unidades_orden_idx.sql antes de crear estructuras. ' +
+        'La columna orden no existe en gp_sedes: aplica la migración ' +
+        '20261202000000_cutover_gp_sedes_drop_gestor_unidades.sql antes de crear estructuras. ' +
         'La operación se detuvo sin insertar nada.',
         { causaOriginal: mensajeDe(error) },
       );
@@ -294,15 +313,15 @@ async function exigirColumnaOrden(db: AdaptadorBD): Promise<void> {
   }
 }
 
-/** Pre-vuelo: columnas vigentes + ids/codes existentes (unicidad GLOBAL). */
+/** Pre-vuelo: columnas vigentes + ids/códigos existentes (unicidad GLOBAL). */
 async function prepararEntorno(db: AdaptadorBD): Promise<{ ids: Set<string>; codes: Set<string> }> {
   await exigirColumnaOrden(db);
-  const filas = await db.seleccionar(TABLA_UNIDADES, { columnas: 'id,code' });
+  const filas = await db.seleccionar(TABLA_UNIDADES, { columnas: 'id,codigo' });
   const ids = new Set<string>();
   const codes = new Set<string>();
   for (const fila of filas) {
     ids.add(String(fila['id']));
-    const code = fila['code'];
+    const code = fila['codigo'];
     if (typeof code === 'string') codes.add(code);
   }
   return { ids, codes };
@@ -523,7 +542,7 @@ async function compensarLote(
 
   for (const fila of insertadas) {
     try {
-      const borradas = await db.eliminar(TABLA_UNIDADES, { eq: [['id', fila.id], ['tenant_id', tenantId]] });
+      const borradas = await db.eliminar(TABLA_UNIDADES, { eq: [['id', fila.id], ['empresa_id', tenantId]] });
       const primera = borradas[0];
       if (borradas.length !== 1 || primera === undefined || String(primera['id']) !== fila.id) {
         marcarPendiente({
@@ -541,26 +560,26 @@ async function compensarLote(
   // Barrido: filas del lote cuya respuesta de INSERT se perdió.
   try {
     const candidatas = await db.seleccionar(TABLA_UNIDADES, {
-      columnas: 'id,code,name,metadata',
-      eq: [['tenant_id', tenantId]],
+      columnas: 'id,codigo,nombre,metadata',
+      eq: [['empresa_id', tenantId]],
     });
     for (const resto of candidatas) {
       const id = String(resto['id']);
       if (loteDeMetadata(resto['metadata']) === loteId && !limpiadas.includes(id) && !enPendientes.has(id)) {
         try {
-          const borradas = await db.eliminar(TABLA_UNIDADES, { eq: [['id', id], ['tenant_id', tenantId]] });
+          const borradas = await db.eliminar(TABLA_UNIDADES, { eq: [['id', id], ['empresa_id', tenantId]] });
           if (borradas.length === 1) limpiadas.push(id);
           else {
             marcarPendiente({
-              id, code: typeof resto['code'] === 'string' ? (resto['code'] as string) : null,
-              name: typeof resto['name'] === 'string' ? (resto['name'] as string) : null,
+              id, code: typeof resto['codigo'] === 'string' ? (resto['codigo'] as string) : null,
+              name: typeof resto['nombre'] === 'string' ? (resto['nombre'] as string) : null,
               motivo: `Resto del lote: DELETE devolvió ${borradas.length} fila(s).`,
             });
           }
         } catch (error) {
           marcarPendiente({
-            id, code: typeof resto['code'] === 'string' ? (resto['code'] as string) : null,
-            name: typeof resto['name'] === 'string' ? (resto['name'] as string) : null,
+            id, code: typeof resto['codigo'] === 'string' ? (resto['codigo'] as string) : null,
+            name: typeof resto['nombre'] === 'string' ? (resto['nombre'] as string) : null,
             motivo: `Resto del lote: DELETE falló: ${mensajeDe(error)}`,
           });
         }
@@ -622,16 +641,18 @@ export async function crearEstructuraDesdePlantilla(
       const sello = paso.borrador.metadata.plantilla;
       const fila: FilaBD = {
         id: paso.id,
-        tenant_id: tenantId,
-        parent_unit_id: paso.parentUnitId,
-        name: paso.borrador.name,
-        code: paso.code,
-        unit_type: paso.borrador.unitType,
-        region: null,
-        macroregion: null,
-        address: null,
-        status: 'active',
-        metadata: { plantilla: { ...sello, lote: loteId } },
+        empresa_id: tenantId,
+        sede_padre_id: paso.parentUnitId,
+        nombre: paso.borrador.name,
+        codigo: paso.code,
+        tipo_codigo: mapearTipoCodigoSede(paso.borrador.unitType),
+        departamento: null,
+        direccion: null,
+        es_principal: false,
+        activo: true,
+        estado: 'activo',
+        is_deleted: false,
+        metadata: { plantilla: { ...sello, lote: loteId }, origen_unit_type: paso.borrador.unitType },
         orden: paso.orden,
       };
       await db.insertar(TABLA_UNIDADES, fila);
@@ -693,10 +714,10 @@ async function leerUnidadPorIdYTenant(
   unidadId: string,
   tenantId: string | null,
 ): Promise<FilaBD | null> {
-  const filtros: Array<readonly [string, unknown]> = [['id', unidadId]];
-  if (tenantId !== null) filtros.push(['tenant_id', tenantId]);
+  const filtros: Array<readonly [string, unknown]> = [['id', unidadId], ['is_deleted', false]];
+  if (tenantId !== null) filtros.push(['empresa_id', tenantId]);
   const filas = await db.seleccionar(TABLA_UNIDADES, {
-    columnas: 'id,code,name,tenant_id,parent_unit_id',
+    columnas: 'id,codigo,nombre,empresa_id,sede_padre_id',
     eq: filtros,
   });
   return filas[0] ?? null;
@@ -705,29 +726,29 @@ async function leerUnidadPorIdYTenant(
 /**
  * Verifica que un padre EXISTS y pertenece al tenant del llamador.
  * Rechaza explícitamente: padre inexistente, padre de otra empresa y padre
- * semilla del catálogo (tenant NULL — decisión de negocio pendiente).
+ * semilla del catálogo (empresa_id NULL — decisión de negocio pendiente).
  */
 async function exigirPadreDelTenant(db: AdaptadorBD, parentUnitId: string, tenantId: string): Promise<string> {
   const global = await leerUnidadPorIdYTenant(db, parentUnitId, null);
   if (global === null) {
     throw new ErrorOrganizacion('FUERA_DE_TENANT', `La unidad padre "${parentUnitId}" no existe.`, { parentUnitId });
   }
-  if (global['tenant_id'] == null) {
+  if (global['empresa_id'] == null) {
     throw new ErrorOrganizacion(
       'FUERA_DE_TENANT',
-      `La unidad padre "${parentUnitId}" es una semilla del catálogo global (tenant NULL): ` +
+      `La unidad padre "${parentUnitId}" es una semilla del catálogo global (empresa_id NULL): ` +
       'no se permiten hijos de empresa bajo semillas en esta etapa.',
       { parentUnitId },
     );
   }
-  if (String(global['tenant_id']) !== tenantId) {
+  if (String(global['empresa_id']) !== tenantId) {
     throw new ErrorOrganizacion(
       'FUERA_DE_TENANT',
       `La unidad padre "${parentUnitId}" pertenece a otra empresa; el tenant "${tenantId}" no puede operar sobre ella.`,
       { parentUnitId, tenantId },
     );
   }
-  return String(global['code'] ?? '');
+  return String(global['codigo'] ?? '');
 }
 
 async function calcularSiguienteOrden(
@@ -735,9 +756,9 @@ async function calcularSiguienteOrden(
   tenantId: string,
   parentUnitId: string | null,
 ): Promise<number> {
-  const filtros: ConsultaLocal = { columnas: 'orden', eq: [['tenant_id', tenantId]] };
-  if (parentUnitId === null) filtros.isNull = ['parent_unit_id'];
-  else filtros.eq = [...filtros.eq, ['parent_unit_id', parentUnitId]];
+  const filtros: ConsultaLocal = { columnas: 'orden', eq: [['empresa_id', tenantId], ['is_deleted', false]] };
+  if (parentUnitId === null) filtros.isNull = ['sede_padre_id'];
+  else filtros.eq = [...filtros.eq, ['sede_padre_id', parentUnitId]];
   const filas = await db.seleccionar(TABLA_UNIDADES, filtros);
   let maximo = 0;
   for (const fila of filas) {
@@ -792,16 +813,18 @@ export async function crearUnidad(opciones: OpcionesCrearUnidad): Promise<Unidad
 
   const fila: FilaBD = {
     id,
-    tenant_id: tenantId,
-    parent_unit_id: parentUnitId,
-    name: nombre,
-    code,
-    unit_type: unitType,
-    region: opciones.region ?? null,
-    macroregion: null,
-    address: opciones.address ?? null,
-    status: 'active',
-    metadata: { ...(opciones.metadata ?? {}) },
+    empresa_id: tenantId,
+    sede_padre_id: parentUnitId,
+    nombre: nombre,
+    codigo: code,
+    tipo_codigo: mapearTipoCodigoSede(unitType),
+    departamento: opciones.region ?? null,
+    direccion: opciones.address ?? null,
+    es_principal: false,
+    activo: true,
+    estado: 'activo',
+    is_deleted: false,
+    metadata: { ...(opciones.metadata ?? {}), origen_unit_type: unitType },
     orden,
   };
   await db.insertar(TABLA_UNIDADES, fila);
@@ -829,9 +852,9 @@ async function leerHermanos(
   tenantId: string,
   parentUnitId: string | null,
 ): Promise<HermanoActual[]> {
-  const filtros: ConsultaLocal = { columnas: 'id,orden', eq: [['tenant_id', tenantId]] };
-  if (parentUnitId === null) filtros.isNull = ['parent_unit_id'];
-  else filtros.eq = [...filtros.eq, ['parent_unit_id', parentUnitId]];
+  const filtros: ConsultaLocal = { columnas: 'id,orden', eq: [['empresa_id', tenantId], ['is_deleted', false]] };
+  if (parentUnitId === null) filtros.isNull = ['sede_padre_id'];
+  else filtros.eq = [...filtros.eq, ['sede_padre_id', parentUnitId]];
   try {
     const filas = await db.seleccionar(TABLA_UNIDADES, filtros);
     return filas.map((fila) => ({
@@ -842,7 +865,7 @@ async function leerHermanos(
     if (esErrorColumnaAusente(error)) {
       throw new ErrorOrganizacion(
         'MIGRACION_0005_PENDIENTE',
-        'La columna orden no existe (aplica 20261114_0005 antes de reordenar/mover).',
+        'La columna orden no existe en gp_sedes (aplica 20261202000000 antes de reordenar/mover).',
         { causaOriginal: mensajeDe(error) },
       );
     }
@@ -859,7 +882,7 @@ async function actualizarVerificado(
   contexto: string,
 ): Promise<FilaBD> {
   const filas = await db.actualizar(TABLA_UNIDADES, parche, {
-    eq: [['id', unidadId], ['tenant_id', tenantId]],
+    eq: [['id', unidadId], ['empresa_id', tenantId]],
   });
   const primera = filas[0];
   if (filas.length !== 1 || primera === undefined || String(primera['id']) !== unidadId) {
@@ -950,7 +973,7 @@ export async function moverUnidad(opciones: {
       { unidadId: opciones.unidadId, tenantId },
     );
   }
-  const padreAnterior = unidad['parent_unit_id'] == null ? null : String(unidad['parent_unit_id']);
+  const padreAnterior = unidad['sede_padre_id'] == null ? null : String(unidad['sede_padre_id']);
   const nuevoPadre = opciones.nuevoPadreId;
   if (nuevoPadre !== null && nuevoPadre === opciones.unidadId) {
     throw new ErrorOrganizacion('CICLO_ORGANIZACIONAL', 'Una unidad no puede ser su propio padre.', { unidadId: opciones.unidadId });
@@ -990,7 +1013,7 @@ export async function moverUnidad(opciones: {
 
   await actualizarVerificado(
     db, tenantId, opciones.unidadId,
-    { parent_unit_id: nuevoPadre, orden: ordenDestino, updated_at: new Date().toISOString() },
+    { sede_padre_id: nuevoPadre, orden: ordenDestino, updated_at: new Date().toISOString() },
     'mover (jerarquía)',
   );
 
@@ -1049,7 +1072,7 @@ export async function renombrarUnidad(opciones: {
   const nombre = validarNombre(opciones.nuevoNombre);
   await actualizarVerificado(
     db, tenantId, opciones.unidadId,
-    { name: nombre, updated_at: new Date().toISOString() },
+    { nombre: nombre, updated_at: new Date().toISOString() },
     'renombrar',
   );
   return { unidadId: opciones.unidadId, name: nombre };

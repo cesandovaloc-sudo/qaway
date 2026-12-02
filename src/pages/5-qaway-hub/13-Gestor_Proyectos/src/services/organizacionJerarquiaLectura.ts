@@ -28,10 +28,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from './supabaseClient';
 import { exigirContextoLectura, ErrorSesion } from './contextoSesion';
 
-export const TABLA_UNIDADES = 'gestor_unidades';
+export const TABLA_UNIDADES = 'gp_sedes';
 
-const COLUMNAS_JERARQUIA = 'id,tenant_id,parent_unit_id,name,code,unit_type,orden,created_at';
-const COLUMNAS_SIN_ORDEN = 'id,tenant_id,parent_unit_id,name,code,unit_type,created_at';
+const COLUMNAS_JERARQUIA = 'id,empresa_id,sede_padre_id,nombre,codigo,tipo_codigo,orden,metadata,created_at';
+const COLUMNAS_SIN_ORDEN = 'id,empresa_id,sede_padre_id,nombre,codigo,tipo_codigo,metadata,created_at';
 
 // ---------------------------------------------------------------------------
 // Adaptador de BD (inyectable; supabase-js solo vía crearAdaptadorSupabase)
@@ -159,13 +159,17 @@ export interface UnidadJerarquia {
 
 function mapearUnidadJerarquia(fila: FilaBD, ordenDisponible: boolean): UnidadJerarquia {
   const ordenBruta = fila['orden'];
+  const meta = fila['metadata'] as { origen_unit_type?: unknown } | null | undefined;
+  const origenTipo = typeof meta?.origen_unit_type === 'string' && meta.origen_unit_type.trim() !== ''
+    ? meta.origen_unit_type
+    : null;
   return {
     id: String(fila['id']),
-    tenantId: fila['tenant_id'] == null ? null : String(fila['tenant_id']),
-    parentUnitId: fila['parent_unit_id'] == null ? null : String(fila['parent_unit_id']),
-    name: String(fila['name']),
-    code: String(fila['code']),
-    unitType: String(fila['unit_type'] ?? 'other'),
+    tenantId: fila['empresa_id'] == null ? null : String(fila['empresa_id']),
+    parentUnitId: fila['sede_padre_id'] == null ? null : String(fila['sede_padre_id']),
+    name: String(fila['nombre'] ?? ''),
+    code: String(fila['codigo'] ?? ''),
+    unitType: origenTipo ?? String(fila['tipo_codigo'] ?? 'otra'),
     orden:
       ordenDisponible && typeof ordenBruta === 'number' && Number.isFinite(ordenBruta) ? ordenBruta : null,
     createdAt: typeof fila['created_at'] === 'string' ? (fila['created_at'] as string) : null,
@@ -175,8 +179,11 @@ function mapearUnidadJerarquia(fila: FilaBD, ordenDisponible: boolean): UnidadJe
 
 /** Ruta por adaptador (inyectado en pruebas; contrato Etapa 2b intacto). */
 async function listarViaAdaptador(db: AdaptadorBD, tenantId?: string | null): Promise<UnidadJerarquia[]> {
-  const filtros: ConsultaSeleccion = { columnas: COLUMNAS_JERARQUIA };
-  if (tenantId != null) filtros.eq = [['tenant_id', tenantId]];
+  const filtros: ConsultaSeleccion = {
+    columnas: COLUMNAS_JERARQUIA,
+    eq: [['is_deleted', false]],
+  };
+  if (tenantId != null) filtros.eq!.push(['empresa_id', tenantId]);
 
   let filas: FilaBD[];
   let ordenDisponible = true;

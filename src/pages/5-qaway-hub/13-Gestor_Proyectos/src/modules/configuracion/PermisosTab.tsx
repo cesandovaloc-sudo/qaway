@@ -218,11 +218,11 @@ export default function PermisosTab() {
         listarUnidadesParaJerarquia({ tenantId: perfil.tenantId }).catch(() => []),
         supabase
           ? supabase
-              .from('gestor_unidad_miembros')
-              .select('user_id, unit_id')
-              .eq('tenant_id', perfil.tenantId)
+              .from('gp_sede_miembros')
+              .select('user_id, sede_id')
+              .eq('empresa_id', perfil.tenantId)
               .eq('status', 'active')
-              .then((res) => (res.data ?? []) as Array<{ user_id: string | null; unit_id: string }>, () => [])
+              .then((res) => (res.data ?? []) as Array<{ user_id: string | null; sede_id: string }>, () => [])
           : Promise.resolve([]),
         supabase
           ? supabase
@@ -250,7 +250,7 @@ export default function PermisosTab() {
         const filaPorId = new Map(rows.map((r) => [r.id, r]));
         const esExternaDirecta = (u: (typeof rows)[number]): boolean => {
           const tipo = (u.unitType ?? '').toLowerCase();
-          if (tipo === 'dre' || tipo === 'gre' || tipo === 'ugel' || tipo === 'red' || tipo === 'externa') return true;
+          if (tipo === 'dre' || tipo === 'gre' || tipo === 'ugel' || tipo === 'red' || tipo === 'externa' || tipo === 'sede_operativa') return true;
           const nom = u.name.trim().toUpperCase();
           return nom.startsWith('DRE ') || nom.startsWith('GRE ') || nom.startsWith('UGEL ');
         };
@@ -279,7 +279,7 @@ export default function PermisosTab() {
 
         const mapaMiembros: Record<string, string> = {};
         for (const m of miembros) {
-          if (m.user_id && m.unit_id) mapaMiembros[m.user_id] = m.unit_id;
+          if (m.user_id && m.sede_id) mapaMiembros[m.user_id] = m.sede_id;
         }
         setMiembrosUnidad(mapaMiembros);
       });
@@ -503,7 +503,7 @@ export default function PermisosTab() {
               tenant_id: perfil.tenantId,
               role: item.rol,
               app_slugs: [APP_SLUG],
-              unidad_id: item.unidadId || null,
+              sede_id: item.unidadId || null,
               full_name: item.nombre || null,
               last_name: item.apellido || null,
             },
@@ -535,7 +535,7 @@ export default function PermisosTab() {
               tenant_id: perfil.tenantId,
               role: item.rol,
               app_slugs: [APP_SLUG],
-              unidad_id: item.unidadId || null,
+              sede_id: item.unidadId || null,
               full_name: item.nombre || null,
               last_name: item.apellido || null,
               phone: item.telefono || null,

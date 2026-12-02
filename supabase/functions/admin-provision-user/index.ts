@@ -79,6 +79,7 @@ serve(async (req: Request) => {
       last_name,
       password,
       must_change_password = true,
+      sede_id = null,
       unidad_id = null,
       phone = null,
     } = await req.json()
@@ -100,16 +101,18 @@ serve(async (req: Request) => {
       const { data: tenant } = await admin.from('tenants').select('id, status').eq('id', tenant_id).single()
       if (!tenant || !['active', 'draft'].includes(tenant.status)) return json({ error: 'La empresa destino no es válida.' })
 
-      let validUnidadId: string | null = null
-      if (unidad_id !== null && unidad_id !== undefined && String(unidad_id).trim() !== '') {
-        const { data: unitRow } = await admin
-          .from('gestor_unidades')
+      const rawSedeId = sede_id ?? unidad_id ?? null
+      let validSedeId: string | null = null
+      if (rawSedeId !== null && rawSedeId !== undefined && String(rawSedeId).trim() !== '') {
+        const { data: sedeRow } = await admin
+          .from('gp_sedes')
           .select('id')
-          .eq('id', String(unidad_id).trim())
-          .eq('tenant_id', String(tenant_id))
+          .eq('id', String(rawSedeId).trim())
+          .eq('empresa_id', String(tenant_id))
+          .eq('is_deleted', false)
           .maybeSingle()
-        if (!unitRow) return json({ error: 'El área seleccionada no pertenece a tu empresa.' })
-        validUnidadId = unitRow.id
+        if (!sedeRow) return json({ error: 'El área seleccionada no pertenece a tu empresa.' })
+        validSedeId = sedeRow.id
       }
 
       const { data: apps } = await admin.from('app_catalog').select('slug').in('slug', app_slugs)
@@ -131,10 +134,10 @@ serve(async (req: Request) => {
         : provisionalPassword()
 
       // Invitación pendiente: handle_new_user la consume al crear la cuenta
-      // auth y vincula tenant + rol + apps + unidad. Aquí no se envía ningún correo.
+      // auth y vincula tenant + rol + apps + sede. Aquí no se envía ningún correo.
       const { error: invErr } = await admin.from('user_invites').upsert(
         {
-          email: inviteEmail, tenant_id, role, app_slugs: validSlugs, unidad_id: validUnidadId,
+          email: inviteEmail, tenant_id, role, app_slugs: validSlugs, sede_id: validSedeId,
           expires_at: new Date(Date.now() + INVITE_TTL_MS).toISOString(),
           accepted_at: null, created_by: caller.id,
         },

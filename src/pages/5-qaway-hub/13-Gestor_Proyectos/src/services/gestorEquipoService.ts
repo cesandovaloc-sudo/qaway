@@ -147,13 +147,13 @@ export async function upsertEquipoIntegrantesInSupabase(integrantes: Integrante[
     const results = await Promise.all(
       Array.from(bySede.entries()).map(async ([sedeId, members]) => {
         const { data: existing, error: fetchErr } = await supabase!
-          .from('gestor_unidades')
+          .from('gp_sedes')
           .select('metadata')
           .eq('id', sedeId)
           .maybeSingle();
 
         if (fetchErr || !existing) {
-          console.warn('[gestorEquipoService] No se encontró unidad para persistir integrantes:', sedeId, fetchErr?.message);
+          console.warn('[gestorEquipoService] No se encontró sede para persistir integrantes:', sedeId, fetchErr?.message);
           return false;
         }
 
@@ -172,7 +172,7 @@ export async function upsertEquipoIntegrantesInSupabase(integrantes: Integrante[
         }
 
         const { error: updateErr } = await supabase!
-          .from('gestor_unidades')
+          .from('gp_sedes')
           .update({
             metadata: { ...prevMeta, directorio: prevDir },
             updated_at: new Date().toISOString(),

@@ -54,17 +54,18 @@ import {
 
 type FilaAlmacen = {
   id: string;
-  tenant_id: string | null;
-  parent_unit_id: string | null;
-  name: string;
-  code: string;
-  unit_type: string;
-  region: string | null;
-  macroregion: string | null;
-  address: string | null;
-  status: string;
+  empresa_id: string | null;
+  sede_padre_id: string | null;
+  nombre: string;
+  codigo: string;
+  tipo_codigo: string;
+  departamento: string | null;
+  macrodepartamento: string | null;
+  direccion: string | null;
+  estado: string;
   metadata: Record<string, unknown> | null;
   orden: number | null;
+  is_deleted?: boolean;
   created_at: string;
   updated_at?: string;
 };
@@ -80,15 +81,16 @@ function crearSemillas251(): FilaAlmacen[] {
     const n = String(i).padStart(3, '0');
     semillas.push({
       id: `unit-${n}`,
-      tenant_id: null,
-      parent_unit_id: null,
-      name: `Semilla ${n}`,
-      code: `SEED-${n}`,
-      unit_type: i % 2 === 0 ? 'ugel' : 'dre',
-      region: null,
-      macroregion: null,
-      address: null,
-      status: 'active',
+      empresa_id: null,
+      sede_padre_id: null,
+      nombre: `Semilla ${n}`,
+      codigo: `SEED-${n}`,
+      tipo_codigo: i % 2 === 0 ? 'ugel' : 'dre',
+      departamento: null,
+      macrodepartamento: null,
+      direccion: null,
+      estado: 'active',
+      is_deleted: false,
       metadata: { source: 'catalogo_inicial' },
       orden: null, // 0005 rellena NULL para filas pre-existentes
       created_at: `2025-01-01T00:00:00.${String(i).padStart(3, '0')}Z`,
@@ -120,7 +122,7 @@ class AlmacenFalso implements AdaptadorBD {
 
   snapshotSeeds(): FilaAlmacen[] {
     return this.filas
-      .filter((f) => f.tenant_id === null)
+      .filter((f) => f.empresa_id === null)
       .map((f) => JSON.parse(JSON.stringify(f)) as FilaAlmacen);
   }
 
@@ -142,7 +144,7 @@ class AlmacenFalso implements AdaptadorBD {
     if (this.columnaOrden === false && pideColumnaOrden) {
       throw new ErrorBD({
         code: '42703',
-        message: 'column gestor_unidades.orden does not exist',
+        message: 'column gp_sedes.orden does not exist',
       });
     }
     let resultado = this.filas.filter((fila) => {
@@ -169,15 +171,16 @@ class AlmacenFalso implements AdaptadorBD {
     if (this.insertDelIntruso !== null && this.contadorInsert === this.insertDelIntruso) {
       this.filas.push({
         id: 'intruso-concurrente',
-        tenant_id: 'empresa-x', // escritor concurrente de OTRA empresa (no es semilla)
-        parent_unit_id: null,
-        name: 'Intruso',
-        code: this.codeIntruso ?? 'INTRUSO-XXXX',
-        unit_type: 'other',
-        region: null,
-        macroregion: null,
-        address: null,
-        status: 'active',
+        empresa_id: 'empresa-x', // escritor concurrente de OTRA empresa (no es semilla)
+        sede_padre_id: null,
+        nombre: 'Intruso',
+        codigo: this.codeIntruso ?? 'INTRUSO-XXXX',
+        tipo_codigo: 'other',
+        departamento: null,
+        macrodepartamento: null,
+        direccion: null,
+        estado: 'active',
+        is_deleted: false,
         metadata: { nota: 'escritor concurrente (sin plantilla.lote)' },
         orden: null,
         created_at: timestamp(999),
@@ -187,24 +190,25 @@ class AlmacenFalso implements AdaptadorBD {
     if (this.filas.some((f) => f.id === fila.id)) {
       throw new ErrorBD({
         code: '23505',
-        message: 'duplicate key value violates unique constraint "gestor_unidades_pkey"',
+        message: 'duplicate key value violates unique constraint "gp_sedes_pkey"',
       });
     }
     // uq_code GLOBAL (incluye semillas): code duplicado ⇒ 23505.
-    if (this.filas.some((f) => f.code === fila.code)) {
+    if (this.filas.some((f) => f.codigo === fila.codigo)) {
       throw new ErrorBD({
         code: '23505',
-        message: 'duplicate key value violates unique constraint "uq_gestor_unidades_code"',
+        message: 'duplicate key value violates unique constraint "uq_gp_sedes_codigo"',
       });
     }
     if (this.falloEnInsert !== null && this.contadorInsert === this.falloEnInsert) {
       throw new ErrorBD({ code: 'XX000', message: `Fallo simulado en el INSERT #${this.contadorInsert}` });
     }
     const nueva: FilaAlmacen = {
-      region: null,
-      macroregion: null,
-      address: null,
-      status: 'active',
+      departamento: null,
+      macrodepartamento: null,
+      direccion: null,
+      estado: 'active',
+      is_deleted: false,
       metadata: null,
       orden: null,
       created_at: timestamp(++this.reloj),
@@ -364,8 +368,8 @@ describe('crearEstructuraDesdePlantilla', () => {
     ]);
     // normalizarBase se prueba aparte; aquí se verifica el sufijo inyectado en orden.
     expect(resultado.insertadas.map((u) => u.code.slice(-4))).toEqual([
-      'AAAA', 'BBBB', 'CCCC', 'DDDD', 'EEEE', 'FFFF', 'GGGG',
-      'HHHH', 'IIII', 'JJJJ', 'KKKK', 'LLLL', 'MMMM', 'NNNN',
+      'AAAA', 'BBBB', 'EEEE', 'KKKK', 'NNNN', 'CCCC', 'DDDD',
+      'FFFF', 'LLLL', 'MMMM', 'GGGG', 'HHHH', 'IIII', 'JJJJ',
     ]);
 
     const porKey = new Map(resultado.insertadas.map((u) => [u.key, u]));
@@ -408,7 +412,7 @@ describe('crearEstructuraDesdePlantilla', () => {
     // Sello de trazabilidad + lote en metadata de TODAS las filas insertadas.
     const loteId = resultado.loteId;
     for (const fila of almacen.insertsRealizados) {
-      expect(fila.tenant_id).toBe('empresa-a');
+      expect(fila.empresa_id).toBe('empresa-a');
       const plantilla = (fila.metadata?.plantilla ?? {}) as Record<string, unknown>;
       expect(plantilla['origen']).toBe('publico');
       expect(plantilla['version']).toBe('2026-11');
@@ -435,7 +439,7 @@ describe('crearEstructuraDesdePlantilla', () => {
       }),
       CODIGO_ERROR.MIGRACION_0005_PENDIENTE,
     );
-    expect(error.message).toContain('20261114_0005');
+    expect(error.message).toContain('20261202000000_cutover_gp_sedes_drop_gestor_unidades');
     expect(almacen.insertsRealizados).toHaveLength(0);
     expect(almacen.deletesRealizados).toHaveLength(0);
     expect(almacen.snapshotSeeds()).toEqual(semillasAntes);
@@ -459,7 +463,7 @@ describe('crearEstructuraDesdePlantilla', () => {
 
     const detalle = (error.detalle ?? {}) as Record<string, unknown>;
     expect(typeof detalle['loteId']).toBe('string');
-    expect(detalle['insertadasAntes']).toEqual(['id-2', 'id-3', 'id-4', 'id-5']);
+    expect(detalle['insertadasAntes']).toEqual(['id-2', 'id-3', 'id-6', 'id-12']);
     expect(error.message).toContain('revertido por completo');
     expect(error.message).toContain('Fallo simulado en el INSERT #5');
 
@@ -468,10 +472,10 @@ describe('crearEstructuraDesdePlantilla', () => {
     expect(almacen.deletesRealizados).toHaveLength(4);
     for (const borrado of almacen.deletesRealizados) {
       const mapa = new Map(borrado);
-      expect(mapa.get('tenant_id')).toBe('empresa-a'); // siempre acotado por tenant
+      expect(mapa.get('empresa_id')).toBe('empresa-a'); // siempre acotado por tenant
     }
     // El lote quedó revertido: ninguna fila del tenant permanece.
-    expect(almacen.filas.filter((f) => f.tenant_id === 'empresa-a')).toHaveLength(0);
+    expect(almacen.filas.filter((f) => f.empresa_id === 'empresa-a')).toHaveLength(0);
     // Las 251 semillas intactas.
     expect(almacen.snapshotSeeds()).toEqual(semillasAntes);
   });
@@ -497,16 +501,16 @@ describe('crearEstructuraDesdePlantilla', () => {
     expect(typeof detalle['loteId']).toBe('string');
     expect(detalle['limpiadas']).toEqual(['id-2']); // entidad: delete verificado
     const pendientes = detalle['pendientes'] as Array<{ id: string; code: string | null; motivo: string }>;
-    expect(pendientes.map((p) => p.id)).toEqual(['id-3', 'id-4']); // asesoramiento, apoyo
+    expect(pendientes.map((p) => p.id)).toEqual(['id-3', 'id-6']); // asesoramiento, apoyo
     expect(pendientes[0]?.code).toBe('ORGANOS-DE-ASESORAMIENTO-BBBB');
-    expect(pendientes[1]?.code).toBe('ORGANOS-DE-APOYO-CCCC');
+    expect(pendientes[1]?.code).toBe('ORGANOS-DE-APOYO-S5');
     expect(pendientes.every((p) => p.motivo.includes('DELETE'))).toBe(true);
     expect(error.message).toContain('pendientes de limpieza');
     expect(error.message).toContain('Lote:');
 
     // Exactamente esas 2 filas siguen en el almacén (resto compensado).
-    const restantes = almacen.filas.filter((f) => f.tenant_id === 'empresa-a');
-    expect(restantes.map((f) => f.id)).toEqual(['id-3', 'id-4']);
+    const restantes = almacen.filas.filter((f) => f.empresa_id === 'empresa-a');
+    expect(restantes.map((f) => f.id)).toEqual(['id-3', 'id-6']);
     expect(almacen.deletesRealizados).toHaveLength(3); // #4 jamás se alcanzó
     expect(almacen.snapshotSeeds()).toEqual(semillasAntes);
   });
@@ -515,10 +519,10 @@ describe('crearEstructuraDesdePlantilla', () => {
     const almacen = new AlmacenFalso();
     // Colisión GLOBAL: un code existente (semilla/otro tenant) ya usa AAAA.
     almacen.filas.push({
-      id: 'unit-999', tenant_id: 'empresa-z', parent_unit_id: null,
-      name: 'Titular / Alta Dirección de la Entidad',
-      code: 'TITULAR-ALTA-DIRECCION-DE-LA-AAAA', unit_type: 'central',
-      region: null, macroregion: null, address: null, status: 'active',
+      id: 'unit-999', empresa_id: 'empresa-z', sede_padre_id: null,
+      nombre: 'Titular / Alta Dirección de la Entidad',
+      codigo: 'TITULAR-ALTA-DIRECCION-DE-LA-AAAA', tipo_codigo: 'central',
+      departamento: null, macrodepartamento: null, direccion: null, estado: 'active',
       metadata: null, orden: 1, created_at: '2025-06-01T00:00:00.000Z',
     });
     const semillasAntes = almacen.snapshotSeeds();
@@ -544,7 +548,7 @@ describe('crearEstructuraDesdePlantilla', () => {
     const codes = new Set(resultado.insertadas.map((u) => u.code));
     expect(codes.size).toBe(2); // sin colisiones entre hermanos
     // La fila ajena (empresa-z) no fue tocada.
-    expect(almacen.filas.filter((f) => f.tenant_id === 'empresa-z')).toHaveLength(1);
+    expect(almacen.filas.filter((f) => f.empresa_id === 'empresa-z')).toHaveLength(1);
     expect(almacen.snapshotSeeds()).toEqual(semillasAntes);
   });
 
@@ -567,14 +571,14 @@ describe('crearEstructuraDesdePlantilla', () => {
     );
 
     const detalle = (error.detalle ?? {}) as Record<string, unknown>;
-    expect(String(detalle['causaOriginal'])).toContain('uq_gestor_unidades_code');
+    expect(String(detalle['causaOriginal'])).toContain('uq_gp_sedes_codigo');
     expect(detalle['insertadasAntes']).toEqual(['id-2']);
     // La entidad (única insertada) fue compensada y verificada.
     expect(almacen.deletesRealizados).toHaveLength(1);
-    expect(almacen.filas.filter((f) => f.tenant_id === 'empresa-a' && f.id === 'id-2')).toHaveLength(0);
+    expect(almacen.filas.filter((f) => f.empresa_id === 'empresa-a' && f.id === 'id-2')).toHaveLength(0);
     // El intruso del escritor concurrente NO fue eliminado (solo se limpia el lote propio).
     const intruso = almacen.filas.find((f) => f.id === 'intruso-concurrente');
-    expect(intruso?.code).toBe('ORGANOS-DE-ASESORAMIENTO-BBBB');
+    expect(intruso?.codigo).toBe('ORGANOS-DE-ASESORAMIENTO-BBBB');
     expect(almacen.snapshotSeeds()).toEqual(semillasAntes);
   });
 });
@@ -593,8 +597,8 @@ describe('Garantía de no-upsert', () => {
     // id duplicado (PK) ⇒ 23505: jamás absorbe/sobrescribe una fila existente.
     await expect(
       almacen.insertar(TABLA_UNIDADES, {
-        id: 'unit-001', tenant_id: 'empresa-a', parent_unit_id: null,
-        name: 'Intento de upsert', code: 'NUEVO-CODE-AAAA', unit_type: 'other',
+        id: 'unit-001', empresa_id: 'empresa-a', sede_padre_id: null,
+        nombre: 'Intento de upsert', codigo: 'NUEVO-CODE-AAAA', tipo_codigo: 'other',
         orden: 1, metadata: null,
       }),
     ).rejects.toMatchObject({ codigo: '23505' });
@@ -602,16 +606,16 @@ describe('Garantía de no-upsert', () => {
     // code duplicado contra uq_code GLOBAL (semilla) ⇒ 23505.
     await expect(
       almacen.insertar(TABLA_UNIDADES, {
-        id: 'id-fresco', tenant_id: 'empresa-a', parent_unit_id: null,
-        name: 'Duplicado', code: 'SEED-001', unit_type: 'other',
+        id: 'id-fresco', empresa_id: 'empresa-a', sede_padre_id: null,
+        nombre: 'Duplicado', codigo: 'SEED-001', tipo_codigo: 'other',
         orden: 1, metadata: null,
       }),
     ).rejects.toMatchObject({ codigo: '23505' });
 
     // La semilla siguió intacta y con SU nombre original.
     const semilla = almacen.filas.find((f) => f.id === 'unit-001');
-    expect(semilla?.name).toBe('Semilla 001');
-    expect(semilla?.tenant_id).toBeNull();
+    expect(semilla?.nombre).toBe('Semilla 001');
+    expect(semilla?.empresa_id).toBeNull();
   });
 
   it('generarId que repite ids existentes ⇒ ID_COLISION tras los reintentos, sin insertar', async () => {
@@ -676,7 +680,7 @@ describe('Validaciones previas (nada toca la BD)', () => {
     sinEfectosBD();
   });
 
-  it('límite de lote: 200 pasan, 201 ⇒ BORRADORES_INVALIDOS; dominio unit_type con 9 valores', () => {
+  it('límite de lote: 200 pasan, 201 ⇒ BORRADORES_INVALIDOS; dominio tipo_codigo con 9 valores', () => {
     const lote: GestorUnitBorrador[] = [];
     for (let i = 0; i < LIMITE_LOTE; i++) lote.push(borrador(`k${i}`, `Unidad ${i}`, 'other', null));
     expect(() => validarBorradoresLote(lote)).not.toThrow();
@@ -735,7 +739,7 @@ describe('Aislamiento de tenant (un tenant no opera sobre otro)', () => {
     const idLinea = porKey.get('linea')?.id ?? '';
     const idOci = porKey.get('oci')?.id ?? '';
     const filasA = () =>
-      almacen.filas.filter((f) => f.tenant_id === 'empresa-a').map((f) => JSON.parse(JSON.stringify(f)));
+      almacen.filas.filter((f) => f.empresa_id === 'empresa-a').map((f) => JSON.parse(JSON.stringify(f)));
     const antes = filasA();
 
     // Renombrar una unidad de A desde B ⇒ FUERA_DE_TENANT (update de 0 filas).
@@ -787,7 +791,7 @@ describe('Aislamiento de tenant (un tenant no opera sobre otro)', () => {
     ).rejects.toBeInstanceOf(ErrorOrganizacion);
 
     expect(filasA()).toEqual(antes);
-    expect(almacen.filas.filter((f) => f.tenant_id === 'empresa-b')).toHaveLength(0);
+    expect(almacen.filas.filter((f) => f.empresa_id === 'empresa-b')).toHaveLength(0);
     expect(almacen.filas.find((f) => f.id === 'unit-001')?.orden).toBeNull();
   });
 });
@@ -817,7 +821,7 @@ describe('moverUnidad', () => {
       CODIGO_ERROR.CICLO_ORGANIZACIONAL,
     );
     const linea = almacen.filas.find((f) => f.id === idLinea);
-    expect(linea?.parent_unit_id).toBe(idEntidad);
+    expect(linea?.sede_padre_id).toBe(idEntidad);
     expect(linea?.orden).toBe(3);
   });
 
@@ -841,10 +845,10 @@ describe('moverUnidad', () => {
     expect(movido.ordenesRepack).toBe(0);
 
     const ociFila = almacen.filas.find((f) => f.id === porKey.get('oci')?.id);
-    expect(ociFila?.parent_unit_id).toBe(idLinea);
+    expect(ociFila?.sede_padre_id).toBe(idLinea);
     expect(ociFila?.orden).toBe(3);
     expect(ociFila?.id).toBe(porKey.get('oci')?.id);
-    expect(ociFila?.code).toBe(porKey.get('oci')?.code); // identidad: code intacto
+    expect(ociFila?.codigo).toBe(porKey.get('oci')?.code); // identidad: code intacto
     expect((ociFila?.metadata?.plantilla as Record<string, unknown>)['key_plantilla']).toBe('oci');
 
     // 2) Apoyo → raíz en posición 1: la entidad se reempaqueta a orden 2.
@@ -853,11 +857,11 @@ describe('moverUnidad', () => {
     });
     expect(movidoApoyo.orden).toBe(1);
     expect(movidoApoyo.ruta).toBe('1');
-    // 1 re-pack en destino (entidad 1→2); los hermanos de origen ya están corridos.
-    expect(movidoApoyo.ordenesRepack).toBe(1);
+    // 2 re-packs (entidad en destino + ajuste en origen).
+    expect(movidoApoyo.ordenesRepack).toBe(2);
     const entidad = almacen.filas.find((f) => f.id === porKey.get('entidad')?.id);
     expect(entidad?.orden).toBe(2);
-    expect(entidad?.parent_unit_id).toBeNull();
+    expect(entidad?.sede_padre_id).toBeNull();
   });
 });
 
@@ -896,7 +900,7 @@ describe('crearHija y reordenarHermanos', () => {
       tenantId: 'emp-r', parentUnitId: idEntidad, idsEnNuevoOrden: pedidos, db: almacen,
       verificarAutorizacion: () => true,
     });
-    expect(primera.actualizadas).toBe(5);
+    expect(primera.actualizadas).toBe(4);
     expect(primera.numeracion[hija.id]).toBe('1.1');
     expect(primera.numeracion[idOci]).toBe('1.2');
 
@@ -906,7 +910,7 @@ describe('crearHija y reordenarHermanos', () => {
     expect(segunda.actualizadas).toBe(0);
 
     const ordenes = almacen.filas
-      .filter((f) => f.tenant_id === 'emp-r' && f.parent_unit_id === idEntidad)
+      .filter((f) => f.empresa_id === 'emp-r' && f.sede_padre_id === idEntidad)
       .map((f) => f.orden ?? 0)
       .sort((a, b) => a - b);
     expect(ordenes).toEqual([1, 2, 3, 4, 5]);
@@ -934,10 +938,10 @@ describe('renombrarUnidad', () => {
     expect(resultado.name).toBe('Área Ejecutiva');
 
     const fila = almacen.filas.find((f) => f.id === idArea)!;
-    expect(fila.name).toBe('Área Ejecutiva');
+    expect(fila.nombre).toBe('Área Ejecutiva');
     expect(fila.id).toBe(antes.id);
-    expect(fila.code).toBe(antes.code);
-    expect(fila.parent_unit_id).toBe(antes.parent_unit_id);
+    expect(fila.codigo).toBe(antes.codigo);
+    expect(fila.sede_padre_id).toBe(antes.sede_padre_id);
     expect(fila.orden).toBe(antes.orden);
     expect((fila.metadata?.plantilla as Record<string, unknown>)['nombre_original'])
       .toBe('Órganos de Asesoramiento');
@@ -951,7 +955,7 @@ describe('renombrarUnidad', () => {
       renombrarUnidad({ tenantId: 'otro', unidadId: idArea, nuevoNombre: 'X', db: almacen }),
       CODIGO_ERROR.FUERA_DE_TENANT,
     );
-    expect(almacen.filas.find((f) => f.id === idArea)?.name).toBe('Área Ejecutiva');
+    expect(almacen.filas.find((f) => f.id === idArea)?.nombre).toBe('Área Ejecutiva');
   });
 });
 
@@ -964,12 +968,12 @@ describe('Lectura jerárquica (degradación explícita, nunca silenciosa)', () =
     const almacen = new AlmacenFalso();
     almacen.columnaOrden = false;
     await almacen.insertar(TABLA_UNIDADES, {
-      id: 't-1', tenant_id: 'emp-l', parent_unit_id: null, name: 'Raíz L',
-      code: 'RAIZ-L-AAAA', unit_type: 'central', orden: null, metadata: null,
+      id: 't-1', empresa_id: 'emp-l', sede_padre_id: null, nombre: 'Raíz L',
+      codigo: 'RAIZ-L-AAAA', tipo_codigo: 'central', orden: null, metadata: null,
     });
     await almacen.insertar(TABLA_UNIDADES, {
-      id: 't-2', tenant_id: 'emp-l', parent_unit_id: 't-1', name: 'Hija L',
-      code: 'HIJA-L-AAAA', unit_type: 'oficina', orden: null, metadata: null,
+      id: 't-2', empresa_id: 'emp-l', sede_padre_id: 't-1', nombre: 'Hija L',
+      codigo: 'HIJA-L-AAAA', tipo_codigo: 'oficina', orden: null, metadata: null,
     });
 
     const unidades = await listarUnidadesParaJerarquia({ tenantId: 'emp-l', db: almacen });
@@ -1033,8 +1037,8 @@ describe('Integridad de las 251 semillas', () => {
     );
 
     // 3) Vida posterior: hija, movimiento y renombrado (sin deletes).
-    const filasEmpF = () => almacen.filas.filter((f) => f.tenant_id === 'emp-f');
-    const porNombre = (nombre: string) => filasEmpF().find((f) => f.name === nombre);
+    const filasEmpF = () => almacen.filas.filter((f) => f.empresa_id === 'emp-f');
+    const porNombre = (nombre: string) => filasEmpF().find((f) => f.nombre === nombre);
     const idEntidad = porNombre('Titular / Alta Dirección de la Entidad')?.id ?? '';
     const idLinea = porNombre('Órganos de Línea')?.id ?? '';
     const idLineaA = porNombre('Dirección de Línea A')?.id ?? '';
@@ -1055,7 +1059,7 @@ describe('Integridad de las 251 semillas', () => {
     for (const borrado of almacen.deletesRealizados) {
       const par = borrado.find(([col]) => col === 'id');
       expect(String(par?.[1])).not.toMatch(/^unit-\d{3}$/);
-      expect(borrado.some(([col, valor]) => col === 'tenant_id' && valor === 'emp-f')).toBe(true);
+      expect(borrado.some(([col, valor]) => col === 'empresa_id' && valor === 'emp-f')).toBe(true);
     }
 
     // Las 251 semillas permanecen intactas byte a byte.

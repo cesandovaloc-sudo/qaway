@@ -122,10 +122,10 @@ async function resolver(): Promise<PerfilVisible | null> {
       ? consultaCacheada(
           `user-area:${user.id}:${tenantId}`,
           () => supabase!
-            .from('gestor_unidad_miembros')
-            .select('unit_id, gestor_unidades(name)')
+            .from('gp_sede_miembros')
+            .select('sede_id, gp_sedes(nombre)')
             .eq('user_id', user.id)
-            .eq('tenant_id', tenantId)
+            .eq('empresa_id', tenantId)
             .eq('status', 'active')
             .limit(1)
             .maybeSingle(),
@@ -145,10 +145,10 @@ async function resolver(): Promise<PerfilVisible | null> {
     guest: 'Invitado',
   };
   const rolLegible = rolMap[rol.toLowerCase()] || rol || 'Usuario';
-  const unidadJoin = (membresia as { gestor_unidades?: { name?: string } | Array<{ name?: string }> } | null)?.gestor_unidades;
+  const unidadJoin = (membresia as { gp_sedes?: { nombre?: string } | Array<{ nombre?: string }> } | null)?.gp_sedes;
   const areaNombre = Array.isArray(unidadJoin)
-    ? (unidadJoin[0]?.name ? String(unidadJoin[0].name) : null)
-    : (unidadJoin?.name ? String(unidadJoin.name) : null);
+    ? (unidadJoin[0]?.nombre ? String(unidadJoin[0].nombre) : null)
+    : (unidadJoin?.nombre ? String(unidadJoin.nombre) : null);
 
   const esPlataforma = uRow?.is_platform_admin === true;
   const roleLabel = esPlataforma
