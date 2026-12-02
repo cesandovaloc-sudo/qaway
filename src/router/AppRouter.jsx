@@ -55,6 +55,7 @@ const HubPage = lazy(() => import('@/pages/5-qaway-hub/HubPage'))
 const HubPanelPage = lazy(() => import('@/pages/5-qaway-hub/HubPanelPage'))
 const BlogEditorPage = lazy(() => import('@/pages/5-qaway-hub/blog-editor/BlogEditorPage'))
 const CRMPage = lazy(() => import('@/pages/5-qaway-hub/1-qawayLab-CRM/CRMPage'))
+const ModuloModeloShellPage = lazy(() => import('@/pages/5-qaway-hub/1-qawayLab-CRM/components/ModuloModeloView'))
 const WabaCrmConsolePage = lazy(() => import('@/pages/5-qaway-hub/waba-crm/WabaCrmConsolePage'))
 const GestorProyectosHubPage = lazy(() => import('@/pages/5-qaway-hub/5-gestor-de-proyectos/GestorProyectosHubPage'))
 const ProjectTimelineViewerPage = lazy(() => import('@/pages/5-qaway-hub/5-gestor-de-proyectos/ProjectTimelineViewerPage'))
@@ -647,6 +648,15 @@ export default function AppRouter() {
         <Route
           path="hub/crm"
           element={renderRoute('hub', <HubAccessGuard><CRMPage /></HubAccessGuard>)}
+        />
+        {/* Shell canvas de referencia (ModuloModelo GP) — standalone, sin topbar ni panel derecho */}
+        <Route
+          path="/hub/crm-shell"
+          element={renderRoute('hub', <HubAccessGuard><ModuloModeloShellPage /></HubAccessGuard>)}
+        />
+        <Route
+          path="hub/crm-shell"
+          element={renderRoute('hub', <HubAccessGuard><ModuloModeloShellPage /></HubAccessGuard>)}
         />
         {/* Hub Panel portada (carcasa CRM, sin navbar/footer públicos) */}
           <Route

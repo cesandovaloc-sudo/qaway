@@ -12,8 +12,9 @@ import ClientesView from './components/ClientesView'
 import AutomatizacionesView from './components/AutomatizacionesView'
 import TareasView from './components/TareasView'
 import ConfiguracionView from './components/ConfiguracionView'
-import { AppSwitcherDropdown } from '../5-gestor-de-proyectos/components/AppSwitcherDropdown'
-import { getSupabaseClient } from '@/pages/5-qaway-hub/blog-editor/services/supabaseClient'
+import './shared/styles/crm.css'
+import { AppSwitcherDropdown } from './shared/components/AppSwitcherDropdown'
+import { getSupabaseClient } from './services/supabaseClient'
 import { logoutUser } from '@/config/auth'
 
 class ErrorBoundary extends React.Component {
@@ -87,11 +88,6 @@ const ROLE_TABS = {
   management: ['dashboard', 'leads', 'kanban', 'clientes', 'automatizaciones', 'tareas', 'whatsapp', 'campaigns'],
   marketing:  ['dashboard', 'leads', 'campaigns', 'automatizaciones', 'reportes'],
   sales:      ['dashboard', 'leads', 'kanban', 'clientes', 'tareas', 'whatsapp'],
-}
-
-const displayFont = {
-  fontFamily: "'Oswald', sans-serif",
-  fontStretch: 'condensed',
 }
 
 function CRMContent() {
@@ -292,7 +288,7 @@ function CRMContent() {
   }
 
   return (
-    <div data-mode={themeMode} className={`hub-shell flex h-screen w-full overflow-hidden font-sans transition-colors duration-200 selection:bg-[#ff4b0b] selection:text-white ${isChromeDark ? 'bg-[#111111] text-white' : 'bg-[#f8f9fa] text-zinc-900'}`}>
+    <div data-mode={themeMode} className={`crm-v1 hub-shell flex h-screen w-full overflow-hidden font-sans transition-colors duration-200 selection:bg-[#ff4b0b] selection:text-white ${isChromeDark ? 'bg-[#111111] text-white' : 'bg-[#f8f9fa] text-zinc-900'}`}>
       
       {/* ── LEFT SIDEBAR ────────────────────────────────────────────── */}
       <aside className={`${isSidebarCollapsed ? 'w-[72px]' : 'w-64'} shrink-0 flex flex-col transition-all duration-300 ease-in-out ${isDark ? 'border-r border-white/10 bg-[#111111]' : 'border-r border-zinc-200 bg-white'}`}>

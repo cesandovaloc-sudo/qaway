@@ -57,5 +57,26 @@ export {
   truncatePrompt,
 } from './helpers'
 
+// Loader Supabase con caché e in-flight deduplication
+export {
+  fetchTenantAgentWorkspace,
+  saveTenantAgentConfig,
+  isTenantAgentEnabled,
+  invalidateTenantAgentCache,
+} from './loader'
+
+// Hook headless reutilizable por apps del Hub
+export { useTenantAgent } from './useTenantAgent'
+export type { UseTenantAgentResult } from './useTenantAgent'
+
+// Puente RAG (/hub/rag) y runtime centralizado agent-run
+export { fetchAvailableRagProjects, runTenantAgent } from './ragBridge'
+export type {
+  RagProjectOption,
+  AgentRunHistoryTurn,
+  AgentRunRequest,
+  AgentRunResponse,
+} from './ragBridge'
+
 // Versión del paquete
 export const VERSION = '1.0.0'

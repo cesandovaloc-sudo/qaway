@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, lazy, Suspense } from 'react'
 import {
   Settings2,
   Building2,
   ShieldCheck,
   BellRing,
   Cpu,
+  Bot,
   CheckCircle2,
   AlertTriangle,
   RefreshCw,
@@ -20,9 +21,11 @@ import {
 } from 'lucide-react'
 import { useCRM } from '../context/CRMContext'
 
+const AsistenteIAView = lazy(() => import('./AsistenteIAView'))
+
 export default function ConfiguracionView() {
   const { currentRole, setCurrentRole, leads } = useCRM()
-  const [activeTab, setActiveTab] = useState('general') // 'general' | 'roles' | 'notifications' | 'integrations'
+  const [activeTab, setActiveTab] = useState('general') // 'general' | 'roles' | 'notifications' | 'integrations' | 'asistente'
   const [saveSuccess, setSaveSuccess] = useState(false)
   const [pingLoading, setPingLoading] = useState(false)
   const [pingResult, setPingResult] = useState(null)
@@ -212,6 +215,18 @@ export default function ConfiguracionView() {
         >
           <Cpu className="w-4 h-4" />
           Infraestructura & Conexiones
+        </button>
+
+        <button
+          onClick={() => setActiveTab('asistente')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-semibold transition-all whitespace-nowrap ${
+            activeTab === 'asistente'
+              ? 'bg-[#ff4b0b] text-white shadow-xs'
+              : 'text-zinc-600 hover:bg-zinc-100/80'
+          }`}
+        >
+          <Bot className="w-4 h-4" />
+          Asistente IA
         </button>
       </div>
 
@@ -622,6 +637,13 @@ export default function ConfiguracionView() {
               )}
             </div>
           </div>
+        )}
+
+        {/* PESTAÑA 5: ASISTENTE IA DEL TENANT */}
+        {activeTab === 'asistente' && (
+          <Suspense fallback={<p className="text-xs text-zinc-500">Cargando Asistente IA...</p>}>
+            <AsistenteIAView />
+          </Suspense>
         )}
       </div>
     </div>
