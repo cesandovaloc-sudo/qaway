@@ -50,12 +50,12 @@ import { listGestorUnits, type GestorUnit } from '../../services/gestorOrganizac
 
 interface ReportesViewProps {
   activeProject?: {
-    id?: string;
-    name?: string;
-    moduleDescriptions?: Record<string, string>;
-  };
-  isActive?: boolean;
-  onActions?: (actions: { notify: (msg: string) => void }) => void;
+    id?: string | undefined;
+    name?: string | undefined;
+    moduleDescriptions?: Record<string, string> | undefined;
+  } | undefined;
+  isActive?: boolean | undefined;
+  onActions?: ((actions: { notify: (msg: string) => void }) => void) | undefined;
 }
 
 /**
@@ -131,7 +131,7 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
     ]).then(([cronoItems, units]) => {
       if (!active) return;
       if (cronoItems) {
-        setEdtMaestroItems(cronoItems.filter((it) => !it.sede && !it.isSede));
+        setEdtMaestroItems(cronoItems.filter((it: any) => !it.sede && !it.isSede));
       }
       setSedesUnits((units || []).filter((u) => u.status === 'active'));
     });
@@ -296,6 +296,7 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
         const ancestors = getAncestorChain(targetNode);
         for (let i = ancestors.length - 1; i >= 0; i--) {
           const anc = ancestors[i];
+          if (!anc) continue;
           const children = childrenByParent.get(anc.id) || [];
           const allChildrenChecked =
             children.length > 0 && children.every((ch) => getNodeSelectionState(ch, next) === 'checked');

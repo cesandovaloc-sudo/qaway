@@ -4,12 +4,12 @@ import { Check, ChevronDown, ChevronRight, Info, Search, X } from 'lucide-react'
 export interface SelectOption {
   value: string;
   label: string;
-  parentValue?: string | null;
-  nivel?: number;
-  badge?: string;
-  description?: string;
-  infoTooltip?: string;
-  scope?: 'principal' | 'externas';
+  parentValue?: string | null | undefined;
+  nivel?: number | undefined;
+  badge?: string | undefined;
+  description?: string | undefined;
+  infoTooltip?: string | undefined;
+  scope?: 'principal' | 'externas' | undefined;
 }
 
 interface SelectEstilizadoProps {
@@ -248,7 +248,8 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
           setHighlightedIdx(idx);
           centrarOpcion(idx);
         } else {
-          onChange(opcionesVisibles[idx].value);
+          const opt = opcionesVisibles[idx];
+          if (opt) onChange(opt.value);
         }
       }
     }

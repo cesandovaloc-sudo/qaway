@@ -66,3 +66,9 @@ El módulo Sedes debe conservar su estructura visual oficial completa (Gantt ter
    - Verificar estados de carga, vacío, error, responsive e interacciones.
    - Revisar `git diff` exhaustivamente para confirmar que los cambios están 100% limitados al módulo nuevo y a la integración autorizada.
 
+## 🔒 Regla de Cobertura Transversal Obligatoria (100% de Módulos)
+* **Prohibido aplicar cambios transversales por muestras o ejemplos:** Toda capa común (`src/validations/`, `src/config/`, `src/shared/`, `src/tests/`, `SaveHistoryToolbar`, `useModoSync`, reglas de rutas o CSS scoped) aplica **automáticamente al 100% de las carpetas en `src/modules/`** (excepto plantillas explícitas como `modulo-modelo`).
+* **Inventario automático previo:** Antes de planificar o ejecutar un cambio transversal, el agente **DEBE** listar `src/modules/` completo y cubrir cada módulo sin omitir ninguno.
+* **Candado en tests:** Todo módulo nuevo de negocio creado en `src/modules/` debe quedar registrado en `MODULE_VALIDATORS` (`src/validations/index.ts`); `src/tests/moduleCoverage.test.ts` verifica automáticamente que no falte ninguno.
+
+

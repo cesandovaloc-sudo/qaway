@@ -181,7 +181,7 @@ export const crmAdapter = {
    */
   async getCampaigns(tenantId = null) {
     try {
-      let query = supabase.from('campaigns').select('*')
+      let query = supabase.from('crm_campaigns').select('*')
       if (tenantId && tenantId !== 'all') {
         query = query.eq('tenant_id', tenantId)
       }

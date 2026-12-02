@@ -1,4 +1,4 @@
-// Verificación de tipado activada: este archivo será validado por tsc -b
+﻿// Verificación de tipado activada: este archivo será validado por tsc -b
 import { guardarTareasGp, leerTareasGp } from '../../services/gpTareasService';
 import React, { useState, useEffect, useRef, useMemo, memo } from 'react';
 import {
@@ -40,17 +40,17 @@ import type {
   AttachmentItem,
   DeliverableFormat,
 } from './TareasView';
-import { getDeviationDays } from './scheduleMetrics';
-import { getEdtNodeDisplayLabel, resolveEdtNodeType, PROJECT_PHASES_CATALOG, EDT_NODE_LABELS, isContainerEdtType, normalizeEdtType, type EdtNodeType } from './edtPmbokModel';
+import { getDeviationDays } from '../../shared/cronograma-core/scheduleMetrics';
+import { getEdtNodeDisplayLabel, resolveEdtNodeType, PROJECT_PHASES_CATALOG, EDT_NODE_LABELS, isContainerEdtType, normalizeEdtType, type EdtNodeType } from '../../shared/cronograma-core/edtPmbokModel';
 import { getLinkedTasksSummary } from '../../shared/cronograma-core/wbsHierarchy';
-export { sortWbsHierarchy } from './wbsHierarchy';
+export { sortWbsHierarchy } from '../../shared/cronograma-core/wbsHierarchy';
 
 import {
   REGIONES_PROYECTO,
   MACROREGIONES,
   getRegionCoordinador,
   getMacroById,
-} from './regionalCoordinationModel';
+} from '../../shared/cronograma-core/regionalCoordinationModel';
 
 
 // ── Helpers locales para aislar completamente el Drawer y evitar dependencias circulares ──
@@ -562,7 +562,7 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
       return;
     }
     const newTask = {
-        id: Math.max(0, ...list.map((x: any) => x.id || 0)) + 1,
+        id: Math.max(0, ...rawTasks.map((x: any) => Number(x.id) || 0)) + 1,
         title: newTaskForm.title.trim(),
         milestone: taskModalMilestone || activeItem?.name || 'Hito del cronograma',
         owner: newTaskForm.owner,
@@ -1059,7 +1059,7 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
                           }}
                         >
                           {(() => {
-                            const parent = activeParentItem;
+                            const parent = activeItem?.parentId ? items.find((it) => it.id === activeItem.parentId) : undefined;
                             if (!parent) return 'Selecciona el elemento padre...';
                             return parent.kind === 'hito'
                               ? `[Componente] ${parent.code} ${parent.name}`

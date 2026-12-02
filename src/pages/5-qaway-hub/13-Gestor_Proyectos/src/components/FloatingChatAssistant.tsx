@@ -156,6 +156,14 @@ const MODULE_CONTEXT_INFO: Record<ModuleKey, { title: string; hint: string; sugg
       '🌐 Configuración de zona horaria Perú (UTC-5)',
       '🔐 Permisos de roles Coordinador vs Gestor'
     ]
+  },
+  moduloModelo: {
+    title: 'Módulo Modelo',
+    hint: 'Plantilla base de referencia para nuevos módulos.',
+    suggestions: [
+      '🧩 Estructura estándar de módulo',
+      '🔗 Integración con el shell principal'
+    ]
   }
 };
 

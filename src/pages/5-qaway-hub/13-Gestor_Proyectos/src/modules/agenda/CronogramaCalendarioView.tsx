@@ -22,7 +22,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import './reuniones2Calendar.css';
+import './agendaCalendar.css';
 import { generateGoogleCalendarUrl, downloadIcsFile } from './calendarExport';
 import type { Item, Status } from './AgendaView';
 
@@ -259,7 +259,7 @@ export default function CronogramaCalendarioView({
 
   const toMinutes = (hhmm?: string, fallbackMin = 540) => {
     if (!hhmm || !hhmm.includes(':')) return fallbackMin;
-    const [h, m] = hhmm.split(':').map(Number);
+    const [h = 9, m = 0] = hhmm.split(':').map(Number);
     return (Number.isFinite(h) ? h : 9) * 60 + (Number.isFinite(m) ? m : 0);
   };
 
@@ -419,6 +419,7 @@ export default function CronogramaCalendarioView({
       if (weekIdx === -1) return;
 
       const weekObj = monthWeeks[weekIdx];
+      if (!weekObj) return;
       const dayIdx = weekObj.days.findIndex((d) => d.iso === dateIso);
       if (dayIdx === -1) return;
 
@@ -589,7 +590,12 @@ export default function CronogramaCalendarioView({
                 const rawEvs = weekEvents[week.weekIndex] || [];
                 const visibleIdxSet = new Set(columnasVisibles.map((c) => c.idx + 1));
                 const evs = showWeekends ? rawEvs : rawEvs.filter((e) => visibleIdxSet.has(e.colStart));
-                const visibleDays = columnasVisibles.map((c) => ({ day: week.days[c.idx], laboral: c.laboral }));
+                const visibleDays = columnasVisibles
+                  .map((c) => {
+                    const day = week.days[c.idx];
+                    return day ? { day, laboral: c.laboral } : null;
+                  })
+                  .filter((x): x is { day: NonNullable<(typeof week.days)[number]>; laboral: boolean } => x !== null);
                 const maxRow = evs.reduce((acc, e) => Math.max(acc, e.row), 0);
                 const dynamicMinHeight = Math.max(126, 42 + maxRow * 32);
 

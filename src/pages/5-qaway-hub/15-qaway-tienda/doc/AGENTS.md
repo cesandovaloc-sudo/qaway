@@ -59,7 +59,7 @@ Tu rama - tu ultimo commit - tu carpeta repo.
 ## 🎯 Alineación obligatoria antes de tocar código
 
 * Al iniciar, lee `AGENTS.md` (o `ALINEACION.md`) en la raíz del repo y confírmalo en el chat antes de analizar. Si no existe, avisa y sigue solo con este bloque.
-* Antes de proponer un fix, busca si el caso ya está documentado en `src/pages/5-qaway-hub/0-SOLUCIONES` y en `13-Gestor_Proyectos2/AUDITORIA`. Si existe, reutiliza esa solución; no la reinventes.
+* Antes de proponer un fix, busca si el caso ya está documentado en `docs/11-Soluciones_incidentes_hub` y en `13-Gestor_Proyectos2/AUDITORIA`. Si existe, reutiliza esa solución; no la reinventes.
 * Toda solución es estructural: se elimina la causa. Nunca subir timeouts, añadir fallbacks ni ocultar lentitud apoyándose en la sesión local del navegador.
 
 ## ⚡ Rendimiento (reglas verificables)

@@ -1067,7 +1067,7 @@ function MenuBody<R>({
                     type="button"
                     onClick={() => {
                       setShowCapsulesInfo(false);
-                      onClose();
+                      close();
                       navigate('/gestor_proyectos/configuracion');
                     }}
                     style={{

@@ -1,4 +1,4 @@
-import type { OfficialEdtReferenceRow } from './edtPmbokModel';
+﻿import type { OfficialEdtReferenceRow } from '../../shared/cronograma-core/edtPmbokModel';
 import { MINEDU_UNIDADES } from '../../../Bases de Datos/geocoding/New/mineduUnidades';
 
 export interface SedeEdtItem extends OfficialEdtReferenceRow {

@@ -1868,7 +1868,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                               setColapsadosBorrador((prev) => ({ ...prev, [nodo.key]: false }));
                               setBorradores((prev) => [
                                 ...prev,
-                                crearBorradorExtra(nodo.key, 'Nueva subárea', nodo.unitType === 'institution' ? 'office' : nodo.unitType),
+                                crearBorradorExtra(nodo.key, 'Nueva subárea', nodo.unitType === 'central' ? 'oficina' : nodo.unitType),
                               ]);
                             }}
                             title="Agregar subárea hija"

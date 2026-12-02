@@ -38,16 +38,16 @@ export interface AgendaCorteItemDraft {
 
 export interface AgendaCorteSourceItem {
   id: string;
-  wbsCode?: string;
-  code?: string;
+  wbsCode?: string | undefined;
+  code?: string | undefined;
   name: string;
-  description?: string;
-  observaciones?: string;
-  pautasCumplimiento?: string | null;
-  end?: string | null;
-  deliverable?: string | null;
-  kind?: string;
-  parentId?: string | null;
+  description?: string | undefined;
+  observaciones?: string | undefined;
+  pautasCumplimiento?: string | null | undefined;
+  end?: string | null | undefined;
+  deliverable?: string | null | undefined;
+  kind?: string | undefined;
+  parentId?: string | null | undefined;
 }
 
 const STORAGE_PREFIX = 'qaway-agenda-corte-cfg-v2';
@@ -85,8 +85,8 @@ export function buildDefaultAgendaCorteConfig(entidadNombre?: string): AgendaCor
 }
 
 export function loadAgendaCorteConfig(
-  tenantKey: string,
-  projectId: string,
+  tenantKey = 'default',
+  projectId = 'default',
   fallbackEntidad?: string,
 ): AgendaCorteTenantConfig {
   const defaults = buildDefaultAgendaCorteConfig(fallbackEntidad);
@@ -106,7 +106,7 @@ export function loadAgendaCorteConfig(
             parsed.documentosMarco[2] ?? '',
             ...parsed.documentosMarco.slice(3),
           ]
-        : [parsed.marcoReferencia ?? defaults.documentosMarco[0], '', ''];
+        : [parsed.marcoReferencia ?? defaults.documentosMarco[0] ?? '', '', ''];
     const merged: AgendaCorteTenantConfig = {
       ...defaults,
       ...parsed,
@@ -347,7 +347,9 @@ export async function exportAgendaCortePdf(
     });
     for (let i = 0; i < validSlides.length; i++) {
       if (i > 0) pdf.addPage([297, 167.0625], 'landscape');
-      const canvas = await renderSlideInIsolatedIframe(validSlides[i]);
+      const slideEl = validSlides[i];
+      if (!slideEl) continue;
+      const canvas = await renderSlideInIsolatedIframe(slideEl);
       const imgData = canvas.toDataURL('image/png');
       pdf.addImage(imgData, 'PNG', 0, 0, 297, 167.0625);
     }

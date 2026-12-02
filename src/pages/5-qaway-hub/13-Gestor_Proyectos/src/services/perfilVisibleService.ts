@@ -8,7 +8,7 @@
  * Resultado: al entrar al Gestor se veía "Cargando...", "Sin proyectos" y el
  * formulario de empresa en blanco durante unos milisegundos, hasta que cada
  * consulta respondía. Ese es el destello documentado en
- * 0-SOLUCIONES/1-Pop Up.txt (punto 4) que el parche `cargandoNube` solo tapaba
+ * docs/11-Soluciones_incidentes_hub/2-Popup_y_alta_tenant.md (punto 4) que el parche `cargandoNube` solo tapaba
  * en el Gantt.
  *
  * Aquí se resuelve UNA vez (caché en vuelo, patrón contextoSesion) y se

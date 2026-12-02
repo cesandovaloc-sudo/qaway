@@ -47,12 +47,12 @@ import { ALL_SEDES_EDT_ITEMS } from '../../shared/cronograma-core/sedesCatalogSe
 
 interface ModuloModeloViewProps {
   activeProject?: {
-    id?: string;
-    name?: string;
-    moduleDescriptions?: Record<string, string>;
-  };
-  isActive?: boolean;
-  onActions?: (actions: { notify: (msg: string) => void }) => void;
+    id?: string | undefined;
+    name?: string | undefined;
+    moduleDescriptions?: Record<string, string> | undefined;
+  } | undefined;
+  isActive?: boolean | undefined;
+  onActions?: ((actions: { notify: (msg: string) => void }) => void) | undefined;
 }
 
 /**
@@ -129,7 +129,7 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
     const seenByRegion = new Map<string, Set<string>>();
     ALL_SEDES_EDT_ITEMS.forEach((u) => {
       const region = normalizeRegionKey(u.region);
-      const sedeName = u.sede || u.name;
+      const sedeName = (u as { sede?: string; name?: string }).sede || u.name;
       if (!region || !sedeName) return;
       if (!seenByRegion.has(region)) seenByRegion.set(region, new Set());
       seenByRegion.get(region)!.add(sedeName);

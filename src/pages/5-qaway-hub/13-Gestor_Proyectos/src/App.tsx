@@ -5,7 +5,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import type { ModuleKey, UserRole } from './types';
-import { MODULE_STORAGE_KEY, MODULE_SLUGS, SLUG_TO_MODULE, USER_ROLE_STORAGE_KEY } from './types';
+import { MODULE_STORAGE_KEY, MODULE_SLUGS, USER_ROLE_STORAGE_KEY } from './types';
+import { isElementDetailPath, resolveModuleFromPath, SLUG_TO_MODULE } from './config/routes';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 import CreateProjectModal from './components/CreateProjectModal';
@@ -52,36 +53,6 @@ export interface ProjectItem {
 // NO existen proyectos por defecto. Un tenant nuevo debe arrancar totalmente
 // vacío: cualquier semilla global (p1 / MINEDU) se filtraba a todos los tenants.
 
-const readStoredModule = (): ModuleKey => {
-  try {
-    const saved = localStorage.getItem(MODULE_STORAGE_KEY) as ModuleKey;
-    if (saved === 'tareas') return 'tareas2';
-    if (saved === 'reuniones') return 'reuniones2';
-    const validModules: ModuleKey[] = ['resumen', 'cronograma', 'sedes', 'tareas2', 'reuniones2', 'reportes2', 'usuarios', 'moduloModelo', 'configuracion'];
-    if (validModules.includes(saved)) return saved;
-    return 'cronograma';
-  } catch {
-    return 'cronograma';
-  }
-};
-
-const resolveModuleFromPath = (path: string): ModuleKey => {
-  try {
-    const clean = path.replace(/\/+$/, '') || '/';
-    if (clean.startsWith(`${MODULE_SLUGS.configuracion}/`)) {
-      return 'configuracion';
-    }
-    if (SLUG_TO_MODULE[clean]) {
-      // PRUEBAS, HITOS (Componentes) y ACTAS quedan desactivados del shell principal
-      if (SLUG_TO_MODULE[clean] === 'pruebas' || SLUG_TO_MODULE[clean] === 'hitos' || SLUG_TO_MODULE[clean] === 'actas') return 'cronograma';
-      return SLUG_TO_MODULE[clean];
-    }
-  } catch {
-    /* fallback */
-  }
-  return readStoredModule();
-};
-
 const readStoredRole = (): UserRole => {
   try {
     const saved = localStorage.getItem(USER_ROLE_STORAGE_KEY) as UserRole | null;
@@ -111,7 +82,7 @@ function GestorProyectosApp() {
   }, [navigate]);
 
   // Módulo activo unificado: la URL canónica es la fuente única de verdad (cero rebotes)
-  const isElementDetailRoute = /\/hub\/gestor_proyectos\/proyecto(?:\/gantt)?\/elemento\/[^/]+/.test(location.pathname);
+  const isElementDetailRoute = isElementDetailPath(location.pathname);
   const active: ModuleKey = resolveModuleFromPath(location.pathname);
   const [visitedModules, setVisitedModules] = useState<Set<ModuleKey>>(() => new Set([active]));
   const [tasksCount] = useState<number>(0);
@@ -713,7 +684,6 @@ function GestorProyectosApp() {
            )}
            {visitedModules.has('sedes') && <Suspense fallback={<ModuleLoadingFallback text="Cargando Sedes…" />}><div className={!isElementDetailRoute && active === 'sedes' ? 'gantt-v2 qm-pane-active' : 'gantt-v2 qm-pane'}>
             <SedesView
-              activeProjectId={activeProjectId}
               activeProject={activeProject}
               isActive={!isElementDetailRoute && active === 'sedes'}
               onActions={(h) => { binds.current['sedes'] = h; }}

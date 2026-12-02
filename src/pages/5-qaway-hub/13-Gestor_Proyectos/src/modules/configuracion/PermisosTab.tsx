@@ -325,7 +325,7 @@ export default function PermisosTab() {
       porUnidad.set(key, arr);
     }
 
-    const resultado: Array<{ key: string; badge?: string; label: string; usuarios: UsuarioEmpresa[] }> = [];
+    const resultado: Array<{ key: string; badge?: string | undefined; label: string; usuarios: UsuarioEmpresa[] }> = [];
     for (const area of unidadesArea) {
       const lista = porUnidad.get(area.value);
       if (lista && lista.length > 0) {
@@ -452,7 +452,7 @@ export default function PermisosTab() {
       return;
     }
     const invalidos = items.filter((c) => !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email));
-    if (invalidos.length > 0) {
+    if (invalidos[0]) {
       setAviso({ tipo: 'error', texto: `Correo no válido: ${invalidos[0].email}` });
       return;
     }
@@ -579,15 +579,16 @@ export default function PermisosTab() {
           setInviteUnidadLote('');
           setInviteFilas([{ id: `fila-${Date.now()}`, nombre: '', apellido: '', email: '', telefono: '', clave: '', rol: 'editor', unidadId: '' }]);
           setInvitarAbierto(false);
+          const primerEmail = items[0]?.email ?? '';
           setAviso({
             tipo: 'ok',
             texto: metodoAlta === 'correo'
-              ? `Invitación enviada a "${items[0].email}".`
-              : `Cuenta creada para "${items[0].email}". Ya puedes copiar o enviar su acceso por WhatsApp.`,
+              ? `Invitación enviada a "${primerEmail}".`
+              : `Cuenta creada para "${primerEmail}". Ya puedes copiar o enviar su acceso por WhatsApp.`,
           });
           cargar();
         } else if (existentes === 1) {
-          setAviso({ tipo: 'error', texto: `El correo "${items[0].email}" ya tiene cuenta o ya pertenece a esta empresa.` });
+          setAviso({ tipo: 'error', texto: `El correo "${items[0]?.email ?? ''}" ya tiene cuenta o ya pertenece a esta empresa.` });
         } else {
           setAviso({ tipo: 'error', texto: ultimoError || 'No se pudo completar el alta.' });
         }
@@ -1229,10 +1230,11 @@ export default function PermisosTab() {
                       ? u.nombre
                       : null;
                     const menuLlavesAbierto = llavesMenuAbiertoId === u.id;
+                    const primeraLlave = borrador.permisos[0] ?? '';
                     const resumenLlaves = borrador.permisos.length === 0
                       ? 'Sin llaves delicadas'
                       : borrador.permisos.length === 1
-                        ? (ETIQUETAS_LLAVE[borrador.permisos[0]] ?? borrador.permisos[0])
+                        ? (ETIQUETAS_LLAVE[primeraLlave] ?? primeraLlave)
                         : `${borrador.permisos.length} llaves activas`;
                     const opcionesRol = [
                       ...ROLES_GP.filter((r) => r !== 'admin').map((r) => ({ value: r, label: r })),
@@ -1555,7 +1557,8 @@ export default function PermisosTab() {
                     });
                     cargar();
                   } else {
-                    setAviso({ tipo: 'error', texto: res[0]?.mensaje || 'No se pudo actualizar la llave.' });
+                    const primerError = res[0] && !res[0].ok ? res[0].mensaje : null;
+                    setAviso({ tipo: 'error', texto: primerError || 'No se pudo actualizar la llave.' });
                   }
                 };
                 return (

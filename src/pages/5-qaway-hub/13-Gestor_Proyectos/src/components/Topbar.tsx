@@ -3,6 +3,7 @@ import type { ModuleKey, UserRole } from '../types';
 import { NotificationPopover } from './NotificationPopover';
 import { supabase } from '../services/supabaseClient';
 import type { PerfilVisible } from '../services/perfilVisibleService';
+import { MODULE_LABELS } from '../config/navigation';
 import {
   Bell,
   Check,
@@ -39,30 +40,12 @@ interface TopbarProps {
   /** Abrir Configuración en un tab concreto sin salir del shell del Gestor. */
   onOpenConfig?: (tab: 'perfil' | 'preferencias') => void;
   /** Perfil ya resuelto por App: el Topbar NO consulta ni muestra "Cargando...". */
-  perfilVisible?: PerfilVisible | null;
+  perfilVisible?: PerfilVisible | null | undefined;
   /** Etiqueta adicional en el breadcrumb (ej. "Ficha" al abrir un elemento). */
-  breadcrumbDetail?: string;
+  breadcrumbDetail?: string | undefined;
   /** Acción al hacer clic en el módulo padre del breadcrumb (para volver desde Ficha). */
-  onBreadcrumbModuleClick?: () => void;
+  onBreadcrumbModuleClick?: (() => void) | undefined;
 }
-
-const MODULE_LABELS: Record<ModuleKey, string> = {
-  resumen: 'Resumen del proyecto',
-  cronograma: 'Cronograma',
-  sedes: 'Sedes',
-  tareas: 'Tareas',
-  tareas2: 'Tareas',
-  hitos: 'Componentes del proyecto',
-  reuniones: 'Reuniones',
-  reuniones2: 'Agenda',
-  reportes: 'Reportes y estadísticas',
-  reportes2: 'Reportes',
-  usuarios: 'Equipo del proyecto',
-  actas: 'Actas y acuerdos',
-  pruebas: 'PRUEBAS',
-  moduloModelo: 'Módulo Modelo',
-  configuracion: 'Configuración del sistema',
-};
 
 export default function Topbar({
   activeModule,
@@ -80,6 +63,7 @@ export default function Topbar({
   onBreadcrumbModuleClick,
 }: TopbarProps) {
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [avatarLoadError, setAvatarLoadError] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const profileTriggerRef = useRef<HTMLDivElement | null>(null);
   // Antes aquí había un estado "Cargando..." y una consulta propia (getUser +
@@ -91,8 +75,12 @@ export default function Topbar({
     roleLabel: perfilVisible?.roleLabel || 'Sesión activa',
     empresaLabel: perfilVisible?.empresaLabel || perfilVisible?.roleLabel || 'Sesión activa',
     initials: perfilVisible?.initials || '..',
-    avatarUrl: perfilVisible?.avatarUrl || null,
+    avatarUrl: avatarLoadError ? null : (perfilVisible?.avatarUrl || null),
   };
+
+  useEffect(() => {
+    setAvatarLoadError(false);
+  }, [perfilVisible?.avatarUrl]);
 
   useEffect(() => {
     if (!supabase) return; // modo local explícito: sin redirección
@@ -233,7 +221,7 @@ export default function Topbar({
                 src={authProfile.avatarUrl}
                 alt={authProfile.name}
                 style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                onError={() => setAuthProfile((prev) => ({ ...prev, avatarUrl: null }))}
+                onError={() => setAvatarLoadError(true)}
               />
             ) : (
               authProfile.initials
@@ -296,7 +284,7 @@ export default function Topbar({
                     src={authProfile.avatarUrl}
                     alt={authProfile.name}
                     style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                    onError={() => setAuthProfile((prev) => ({ ...prev, avatarUrl: null }))}
+                    onError={() => setAvatarLoadError(true)}
                   />
                 ) : (
                   authProfile.initials

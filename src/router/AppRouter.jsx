@@ -41,6 +41,16 @@ import NotFoundPage from '@/pages/NotFoundPage'
 // Code-splitting para herramientas administrativas del Hub y páginas secundarias
 const AcademyPage = lazy(() => import('@/pages/4-academy/AcademyPage'))
 const AcademyRealAppPage = lazy(() => import('@/pages/4-academy/2-qawaylab-app-academy-real/AcademyAppPage'))
+// Bootcamp "Cero a Despliegue": app autocontenida (diseño oscuro propio).
+const BootcampLayout = lazy(() => import('@/pages/4-academy/3-bootcamp/BootcampLayout'))
+const BootcampHomePage = lazy(() => import('@/pages/4-academy/3-bootcamp/BootcampHomePage'))
+const BootcampLandingPage = lazy(() => import('@/pages/4-academy/3-bootcamp/landing/BootcampLandingPage'))
+const BootcampCalculadoraPage = lazy(() => import('@/pages/4-academy/3-bootcamp/calculadora/CalculadoraCostosPage'))
+const BootcampFichaNegocioPage = lazy(() => import('@/pages/4-academy/3-bootcamp/ficha-negocio/FichaNegocioPage'))
+const BootcampPromptsPage = lazy(() => import('@/pages/4-academy/3-bootcamp/prompts/PromptsPage'))
+const BootcampLinksPage = lazy(() => import('@/pages/4-academy/3-bootcamp/links/LinksPage'))
+const BootcampChecklistPage = lazy(() => import('@/pages/4-academy/3-bootcamp/checklist/ChecklistPage'))
+const BootcampDashboardPage = lazy(() => import('@/pages/4-academy/3-bootcamp/dashboard/DashboardPage'))
 const HubPage = lazy(() => import('@/pages/5-qaway-hub/HubPage'))
 const HubPanelPage = lazy(() => import('@/pages/5-qaway-hub/HubPanelPage'))
 const BlogEditorPage = lazy(() => import('@/pages/5-qaway-hub/blog-editor/BlogEditorPage'))
@@ -88,15 +98,15 @@ const RestauracionFotograficaPage = lazy(() => import('@/pages/8-landings/4-rest
 const FotografiaLinkedinPage = lazy(() => import('@/pages/8-landings/5-fotografia-linkedin/FotografiaLinkedinPage'))
 const RestauracionFotografica2Page = lazy(() => import('@/pages/8-landings/6-restauracion-fotografica2/RestauracionFotografica2Page'))
 const DesarrolloWebQawayPage = lazy(() => import('@/pages/8-landings/8-desarollo web/DesarrolloWebQawayPage.jsx'))
-const MondayInventarioLandingPage = lazy(() => import('@/pages/5-qaway-hub/0-Landings/10-inventario/MondayInventarioLandingPage.jsx'))
+const MondayInventarioLandingPage = lazy(() => import('@/pages/8-landings/0-hub/3-inventario/MondayInventarioLandingPage.jsx'))
 const BriefBrandingPage = lazy(() => import('@/pages/10-briefs/BriefBrandingPage.jsx'))
 // RutasPage se usa directo en <Route> (sin RouteSuspense): se deja estático.
 import RutasPage from '@/pages/12-rutas/RutasPage.jsx'
 const BibliotecaPage = lazy(() => import('@/pages/5-qaway-hub/biblioteca/BibliotecaPage.jsx'))
 const UsuariosPage = lazy(() => import('@/pages/5-qaway-hub/usuarios/UsuariosPage.jsx'))
-const InvitarPage = lazy(() => import('@/pages/5-qaway-hub/invitar/InvitarPage.jsx'))
+const InvitarPage = lazy(() => import('@/pages/5-qaway-hub/16-Alta_y_acceso/invitar/InvitarPage.jsx'))
 const EmpresasPage = lazy(() => import('@/pages/5-qaway-hub/empresas/EmpresasPage.jsx'))
-const HubOnboardingPage = lazy(() => import('@/pages/5-qaway-hub/HubOnboardingPage.jsx'))
+const HubOnboardingPage = lazy(() => import('@/pages/5-qaway-hub/16-Alta_y_acceso/onboarding/HubOnboardingPage.jsx'))
 // Perfil de empresa con la carátula de UpdatePasswordPage: se carga solo al abrirlo.
 const CompletarPerfilPage = lazy(() => import('@/pages/auth/CompletarPerfilPage.jsx'))
 
@@ -646,6 +656,20 @@ export default function AppRouter() {
         {/* Tienda multi-tenant (15-qaway-tienda): storefront pública standalone */}
         <Route path="/tienda" element={<Navigate to="/tienda/demo" replace />} />
         <Route path="/tienda/*" element={<RouteSuspense><QawayTiendaApp /></RouteSuspense>} />
+
+        {/* Bootcamp "Cero a Despliegue" (4-academy/3-bootcamp).
+            App autocontenida con diseño oscuro propio: se sirve sin navbar ni
+            footer públicos, igual que /epc y /proyectos/coravet. */}
+        <Route path="academy/bootcamp" element={renderRoute('academy', <BootcampLayout />)}>
+          <Route index element={<BootcampHomePage />} />
+          <Route path="landing" element={<BootcampLandingPage />} />
+          <Route path="calculadora" element={<BootcampCalculadoraPage />} />
+          <Route path="ficha-negocio" element={<BootcampFichaNegocioPage />} />
+          <Route path="prompts" element={<BootcampPromptsPage />} />
+          <Route path="links" element={<BootcampLinksPage />} />
+          <Route path="checklist" element={<BootcampChecklistPage />} />
+          <Route path="dashboard" element={<BootcampDashboardPage />} />
+        </Route>
 
         <Route element={<Layout />}>
           <Route index element={<RootIndexRoute />} />

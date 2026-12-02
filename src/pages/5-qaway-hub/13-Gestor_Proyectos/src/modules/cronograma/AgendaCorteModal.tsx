@@ -36,9 +36,9 @@ interface AgendaCorteModalProps {
   onClose: () => void;
   tenantKey: string;
   projectId: string;
-  projectName?: string;
+  projectName?: string | undefined;
   items: AgendaCorteSourceItem[];
-  onNotify?: (text: string, tone?: 'ok' | 'warn') => void;
+  onNotify?: ((text: string, tone?: 'ok' | 'warn') => void) | undefined;
 }
 
 export const AgendaCorteModal: React.FC<AgendaCorteModalProps> = ({
@@ -706,7 +706,7 @@ export const AgendaCorteModal: React.FC<AgendaCorteModalProps> = ({
                     cursor: 'pointer',
                   }}
                 >
-                  Hoja {idx + 2} · Pautas ({detailChunks[idx].map((x) => x.codigo).join(', ')})
+                  Hoja {idx + 2} · Pautas ({(detailChunks[idx] ?? []).map((x) => x.codigo).join(', ')})
                 </button>
               ))}
             </div>

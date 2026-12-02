@@ -98,7 +98,7 @@ export default function SedesGeneralView({
 }: SedesGeneralViewProps & {
   onUpdateProgress?: (sedeId: string, nextProgress: number) => void;
   renderEmbeddedListaTable: () => React.ReactNode;
-  selectedItem?: { id: string; name: string; region?: string } | null;
+  selectedItem?: { id: string; name: string; region?: string | undefined } | null | undefined;
 }) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const leafletMapRef = useRef<any>(null);

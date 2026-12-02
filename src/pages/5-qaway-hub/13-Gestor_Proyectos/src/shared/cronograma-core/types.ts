@@ -81,47 +81,50 @@ export interface Item {
   name: string;
   kind: Kind;
   /** Clasificación metodológica formal PMI/PMBOK de la EDT/WBS */
-  edtType?: EdtNodeType;
-  wbsNodeType?: WbsNodeType;
+  edtType?: EdtNodeType | undefined;
+  wbsNodeType?: WbsNodeType | undefined;
   /** Contenedor macro de ciclo de vida temporal (opcional / nullable) */
   faseId?: string | null | undefined;
   parentId?: string | undefined;
-  children?: Item[];
+  children?: Item[] | undefined;
   start: string;
   end: string;
   progress: number;
   status: Status;
-  expanded?: boolean;
-  description?: string;
-  deliverable?: string;
-  deliverables?: DeliverableItem[];
-  attachments?: AttachmentItem[];
-  reportType?: string;
-  region?: string;
+  expanded?: boolean | undefined;
+  description?: string | undefined;
+  deliverable?: string | undefined;
+  deliverables?: DeliverableItem[] | undefined;
+  attachments?: AttachmentItem[] | undefined;
+  reportType?: string | undefined;
+  region?: string | undefined;
   distrito?: string | undefined;
   sede?: string | undefined;
-  gestor?: string;
-  gestores?: string[];
-  tasks?: number;
-  done?: number;
-  unit?: string;
-  phase?: string | null;
+  isSede?: boolean | undefined;
+  gestor?: string | undefined;
+  gestores?: string[] | undefined;
+  tasks?: number | undefined;
+  done?: number | undefined;
+  unit?: string | undefined;
+  phase?: string | null | undefined;
   /** Línea base aprobada (fechas originales contra las que se mide la desviación). */
-  baselineStart?: string;
+  baselineStart?: string | undefined;
   baselineEnd?: string | undefined;
+  /** Fecha meta interna de seguimiento (editable por administración). */
+  metaInternaEnd?: string | undefined;
   /** Fechas reales de ejecución (se registran al iniciar/completar; editables). */
   actualStart?: string | undefined;
   actualEnd?: string | undefined;
   /** Tareas o hitos predecesores en la cadena de prelación / ruta crítica. */
-  dependencies?: string[];
+  dependencies?: string[] | undefined;
   /** Tipo de dependencia PMI/PMBOK (FS, SS, FF, SF) proveniente de gp_tipos_dependencia_c. */
-  dependencyType?: string;
+  dependencyType?: string | undefined;
   /** Entidad responsable oficial del componente (DRE / UGEL / región). */
   entidadResponsable?: string | undefined;
   /** Estado de Nudo Critico o Solicitud de Prorroga desde sede territorial.
    *  Solo se popula en perspective="territorial"; ignorado en vista central. */
-  blockerInfo?: import('../../types').SedeBlockerRequest;
+  blockerInfo?: import('../../types').SedeBlockerRequest | undefined;
   /** Tipo de tarea oficial (Reunión, Asistencia técnica, Informe, etc.) e icono Lucide */
-  taskType?: string;
-  icon?: string;
+  taskType?: string | undefined;
+  icon?: string | undefined;
 }

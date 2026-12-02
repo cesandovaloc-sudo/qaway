@@ -185,7 +185,7 @@ export const SedeUbicacionFields: React.FC<SedeUbicacionFieldsProps> = ({ valor,
         )).join(', ');
         const datos = await buscarDireccionesNominatim(q, {
           pais: paisEfectivo,
-          contexto: contexto || undefined,
+          ...(contexto ? { contexto } : {}),
           lat: valor.latitud,
           lon: valor.longitud,
           signal: controlador.signal,
@@ -455,7 +455,7 @@ export const SedeUbicacionFields: React.FC<SedeUbicacionFieldsProps> = ({ valor,
               if (e.key === 'Escape') {
                 setSugerencias([]);
                 setBuscando(false);
-              } else if (e.key === 'Enter' && sugerencias.length > 0) {
+              } else if (e.key === 'Enter' && sugerencias[0]) {
                 e.preventDefault();
                 aplicarSugerencia(sugerencias[0]);
               }

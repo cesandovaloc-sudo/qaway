@@ -88,11 +88,11 @@ export function resolverUbicacionDesdeAddress(
   address: Record<string, string | undefined> | undefined,
   paisActual: string,
 ): {
-  pais?: string;
-  departamento?: string;
-  provincia?: string;
-  distrito?: string;
-  ubigeo?: string;
+  pais?: string | undefined;
+  departamento?: string | undefined;
+  provincia?: string | undefined;
+  distrito?: string | undefined;
+  ubigeo?: string | undefined;
 } {
   const a = address || {};
   const paisResp = a.country || paisActual || 'Perú';
@@ -158,13 +158,14 @@ export function resolverUbicacionDesdeAddress(
   // Fallback por nombre de distrito si Nominatim omitió el departamento
   if (rawDist) {
     const hits = searchByName(rawDist, { limit: 3 });
-    if (hits.length === 1) {
+    const hit = hits[0];
+    if (hits.length === 1 && hit) {
       return {
         pais: 'Perú',
-        departamento: hits[0].department,
-        provincia: hits[0].province,
-        distrito: hits[0].district,
-        ubigeo: hits[0].ubigeo,
+        departamento: hit.department,
+        provincia: hit.province,
+        distrito: hit.district,
+        ubigeo: hit.ubigeo,
       };
     }
   }
@@ -229,7 +230,7 @@ function photonAFeatureSugerencia(f: PhotonFeature, idx: number): NominatimSuger
 
 async function buscarConHere(
   query: string,
-  opts: { contexto?: string; latNum: number; lonNum: number; tieneCoords: boolean; signal?: AbortSignal },
+  opts: { contexto?: string | undefined; latNum: number; lonNum: number; tieneCoords: boolean; signal?: AbortSignal | undefined },
 ): Promise<NominatimSugerencia[]> {
   const apiKey = getHereApiKey();
   if (!apiKey) return [];
@@ -243,7 +244,7 @@ async function buscarConHere(
   if (opts.tieneCoords) {
     params.set('at', `${opts.latNum},${opts.lonNum}`);
   }
-  const res = await fetch(`https://geocode.search.hereapi.com/v1/geocode?${params.toString()}`, { signal: opts.signal });
+  const res = await fetch(`https://geocode.search.hereapi.com/v1/geocode?${params.toString()}`, opts.signal ? { signal: opts.signal } : undefined);
   if (!res.ok) return [];
   const json = (await res.json()) as { items?: any[] };
   const items = Array.isArray(json?.items) ? json.items : [];
@@ -272,7 +273,7 @@ async function buscarConHere(
 
 async function consultarProveedores(
   query: string,
-  opts: { iso: string; contexto?: string; latNum: number; lonNum: number; tieneCoords: boolean; signal?: AbortSignal },
+  opts: { iso: string; contexto?: string | undefined; latNum: number; lonNum: number; tieneCoords: boolean; signal?: AbortSignal | undefined },
 ): Promise<NominatimSugerencia[]> {
   // 0) HERE Geocoding (si VITE_HERE_API_KEY está configurada): numeración a puerta e interpolación exacta
   try {
@@ -292,7 +293,7 @@ async function consultarProveedores(
       pParams.set('lat', String(opts.latNum));
       pParams.set('lon', String(opts.lonNum));
     }
-    const pRes = await fetch(`https://photon.komoot.io/api/?${pParams.toString()}`, { signal: opts.signal });
+    const pRes = await fetch(`https://photon.komoot.io/api/?${pParams.toString()}`, opts.signal ? { signal: opts.signal } : undefined);
     if (pRes.ok) {
       const json = (await pRes.json()) as { features?: PhotonFeature[] };
       const features = Array.isArray(json?.features) ? json.features : [];
@@ -320,9 +321,7 @@ async function consultarProveedores(
   });
   if (opts.iso) parametros.set('countrycodes', opts.iso);
 
-  const res = await fetch(`https://nominatim.openstreetmap.org/search?${parametros.toString()}`, {
-    signal: opts.signal,
-  });
+  const res = await fetch(`https://nominatim.openstreetmap.org/search?${parametros.toString()}`, opts.signal ? { signal: opts.signal } : undefined);
   if (!res.ok) return [];
   return (await res.json()) as NominatimSugerencia[];
 }
@@ -387,7 +386,7 @@ export async function geocodificarInversaNominatim(
         limit: '1',
         apiKey: hereKey,
       });
-      const hRes = await fetch(`https://revgeocode.search.hereapi.com/v1/revgeocode?${hParams.toString()}`, { signal });
+      const hRes = await fetch(`https://revgeocode.search.hereapi.com/v1/revgeocode?${hParams.toString()}`, signal ? { signal } : undefined);
       if (hRes.ok) {
         const hJson = (await hRes.json()) as { items?: any[] };
         const it = hJson?.items?.[0];
@@ -427,9 +426,7 @@ export async function geocodificarInversaNominatim(
     'accept-language': 'es',
   });
 
-  const res = await fetch(`https://nominatim.openstreetmap.org/reverse?${parametros.toString()}`, {
-    signal,
-  });
+  const res = await fetch(`https://nominatim.openstreetmap.org/reverse?${parametros.toString()}`, signal ? { signal } : undefined);
   if (!res.ok) return null;
   const dato = (await res.json()) as NominatimSugerencia;
   if (!dato?.display_name) return null;

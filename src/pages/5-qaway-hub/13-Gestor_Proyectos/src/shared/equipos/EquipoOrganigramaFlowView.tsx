@@ -15,6 +15,7 @@ const EMPTY_ORGANIGRAMA_DATASET: OrganigramaDataset = {
   nodes: [],
   edges: [],
   sourceLabel: 'Sin datos registrados',
+  isDemo: false,
 };
 
 export interface EquipoOrganigramaFlowViewProps {

@@ -12,7 +12,7 @@ import {
   getDeviationDays,
   getDeviationTone,
   hasBaseline,
-} from './scheduleMetrics';
+} from '../../shared/cronograma-core/scheduleMetrics';
 import './gantt.css';
 import '../../shared/reportesAnalytics.css';
 import {
@@ -63,8 +63,8 @@ import {
   sortWbsHierarchy,
   compareWbsCodes,
   isLegacyCronogramaItem,
-} from './edtPmbokModel';
-import { computeWbsHierarchy, getLinkedTasksSummary } from './wbsHierarchy';
+} from '../../shared/cronograma-core/edtPmbokModel';
+import { computeWbsHierarchy, getLinkedTasksSummary } from '../../shared/cronograma-core/wbsHierarchy';
 import {
   MACROREGIONES,
   REGIONES_PROYECTO,
@@ -607,6 +607,7 @@ const DEFAULT_COLS: Record<ColKey, number> = {
   region: 140,
   deviation: 120,
   actualEnd: 130,
+  metaInternaEnd: 130,
   reportType: 185,
   actions: 75,
   distrito: 130,
@@ -630,6 +631,7 @@ const MIN_COLS: Record<ColKey, number> = {
   region: 95,
   deviation: 90,
   actualEnd: 100,
+  metaInternaEnd: 100,
   reportType: 140,
   actions: 60,
   distrito: 90,
@@ -1214,7 +1216,7 @@ export default function ResumenView({
     return () => window.removeEventListener(EVENTO_PARAMS_CRONOGRAMA, syncParams);
   }, []);
   const tenantKey = perfilGp?.tenantId ?? '__sin_tenant__';
-  // Se retiró el parche local `cargandoNube` (0-SOLUCIONES/1-Pop Up.txt:16-19):
+  // Se retiró el parche local `cargandoNube` (docs/11-Soluciones_incidentes_hub/2-Popup_y_alta_tenant.md:16-19):
   // App.tsx ya no monta este canvas hasta que identidad y proyectos terminaron.
 
   /* FASE 1 — Aislamiento de UI: claves de configuración de columnas/anchos por módulo+perspectiva
@@ -2830,7 +2832,7 @@ export default function ResumenView({
   
   type FilterMenuKey = 'region' | 'gestor' | 'state' | 'type' | 'dates' | 'wbsLevel' | 'vencimientos' | 'macro' | 'sede' | 'phase' | 'edtComponent' | 'equipoSede' | 'equipoEstado' | 'equipoCuenta' | 'equipoArea' | null;
   const [activeMenu, setActiveMenu] = useState<FilterMenuKey>(null);
-  const [mapSubView, setMapSubView] = useState<TerritorialSubView>('geo-real');
+  const [mapSubView, setMapSubView] = useState<string>('geo-real');
   const [calOpen, setCalOpen] = useState<'from' | 'to' | null>(null);
   const [colsMenuOpen, setColsMenuOpen] = useState(false);
   const [colFilterOpen, setColFilterOpen] = useState<ColKey | null>(null);
@@ -3014,6 +3016,7 @@ export default function ResumenView({
       const idx = prev.findIndex((c) => c.key === columnId);
       if (idx === -1) return prev;
       const target = prev[idx];
+      if (!target) return prev;
       const baseOpts = target.options && target.options.length > 0 ? target.options : DEFAULT_SELECT_OPTIONS;
       const nextOpts = baseOpts.map((o) => (o.label === optionLabel ? { ...o, color } : o));
       const next = prev.map((c, i) => (i === idx ? { ...c, options: nextOpts } : c));
@@ -3423,9 +3426,9 @@ export default function ResumenView({
   // Scroll progresivo: el siguiente bloque se prepara antes de que el usuario
   // llegue al final, evitando pintar miles de filas en el primer render.
 
-  const notify = (s: string) => {
+  const notify = (s: string, tone?: 'ok' | 'warn') => {
     setToast(s);
-    window.setTimeout(() => setToast(''), 2600);
+    window.setTimeout(() => setToast(''), tone === 'warn' ? 5000 : 2600);
   };
 
   useEffect(() => {
@@ -3628,6 +3631,7 @@ export default function ResumenView({
       if (targetKey === 'code' || targetKey === 'name') return prev;
       const next = [...prev];
       const [moved] = next.splice(idx, 1);
+      if (!moved) return prev;
       next.splice(targetIdx, 0, moved);
       const isLista = viewMode === 'lista';
       const storageKey = isLista ? uiKey('visible-cols-lista-v5') : uiKey('visible-cols-gantt-v3');
@@ -4093,9 +4097,6 @@ export default function ResumenView({
       if (!t.closest('.filter-dropdown-wrap')) {
         setActiveMenu(null);
         setCalOpen(null);
-      }
-      if (!t.closest('.kanban-toolbar-menu-wrap')) {
-        setKanbanToolbarMenu(null);
       }
       if (!t.closest('.dr-input-box')) {
         setCalOpen(null);
@@ -7810,7 +7811,6 @@ export default function ResumenView({
                   setShowCriticalPath(false);
                   engine.clearAllFilters();
                   engine.clearSort();
-                  setKanbanResetSignal((n) => n + 1);
                   resetColWidths();
                   closeMenus();
                   if (viewMode === 'calendario') {
@@ -8633,421 +8633,14 @@ export default function ResumenView({
               className="btn secondary qm-btn-icon"
               onClick={(e) => {
                 e.stopPropagation();
-                if (viewMode === 'kanban') {
-                  setKanbanFitColumns(true);
-                  setKanbanFitSignal((n) => n + 1);
-                  setKanbanBoardPrefs((p) => {
-                    const next = { ...p, collapseAllCols: false };
-                    try { localStorage.setItem('qaway-kanban-board-prefs-v1', JSON.stringify(next)); } catch {}
-                    return next;
-                  });
-                  notify('Columnas del tablero ordenadas y ajustadas a pantalla');
-                } else {
-                  resetColWidths();
-                }
+                resetColWidths();
               }}
-              data-tooltip={viewMode === 'kanban' ? 'Ordenar y ajustar columnas a pantalla' : 'Ajustar anchos de columnas automáticamente'}
-              aria-label={viewMode === 'kanban' ? 'Ordenar y ajustar columnas del tablero a pantalla' : 'Ajustar anchos de columnas al contenido'}
+              data-tooltip="Ajustar anchos de columnas automáticamente"
+              aria-label="Ajustar anchos de columnas al contenido"
             >
               <ArrowLeftRight size={14} />
             </button>
 
-            {/* Controles exclusivos de Kanban en Fila 2 (solo ícono, estilo Filtros avanzados) */}
-            {viewMode === 'kanban' && (
-              <>
-                <div className="filter-group-divider" aria-hidden="true" />
-                <div className="filter-dropdown-wrap kanban-toolbar-menu-wrap" style={{ position: 'relative' }}>
-                  <button
-                    type="button"
-                    className={`btn secondary qm-btn-icon ${kanbanToolbarMenu === 'color' ? 'active' : ''}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setKanbanToolbarMenu((m) => (m === 'color' ? null : 'color'));
-                    }}
-                    data-tooltip={kanbanToolbarMenu ? undefined : 'Apariencia y colores de tarjetas'}
-                    aria-label="Apariencia y colores de tarjetas Kanban"
-                  >
-                    <Palette size={15} />
-                  </button>
-                  {kanbanToolbarMenu === 'color' && (
-                    <div className="filter-card-popover" onClick={(e) => e.stopPropagation()} style={{ left: 0, minWidth: 260, maxWidth: 300, zIndex: 140 }}>
-                      <div className="filter-popover-title filter-popover-title-row">
-                        <span>Apariencia de tarjetas</span>
-                      </div>
-                      <div className="filter-popover-list" style={{ maxHeight: 380 }}>
-                        <div className="filter-popover-group-label">
-                          <span>Estilo de tarjeta</span>
-                        </div>
-                        {([
-                          { id: 'simple', label: 'Simple (sin color)' },
-                          { id: 'border', label: 'Estándar (borde de color)' },
-                          { id: 'tinted', label: 'Pintada (fondo de color)' },
-                        ] as const).map((t) => {
-                          const active = kanbanCardTheme === t.id;
-                          return (
-                            <button
-                              key={t.id}
-                              type="button"
-                              className={`filter-item-btn filter-item-check ${active ? 'selected' : ''}`}
-                              onClick={() => {
-                                setKanbanCardTheme(t.id);
-                                try { localStorage.setItem('qaway-kanban-card-theme-v1', t.id); } catch {}
-                              }}
-                            >
-                              <span className="filter-item-main">
-                                <span
-                                  style={{
-                                    width: 14,
-                                    height: 14,
-                                    borderRadius: '50%',
-                                    border: active ? '4px solid #0066ff' : '1.5px solid #cbd5e1',
-                                    background: '#ffffff',
-                                    flexShrink: 0,
-                                  }}
-                                />
-                                <span className="filter-item-text">{t.label}</span>
-                              </span>
-                            </button>
-                          );
-                        })}
-
-                        <div className="filter-popover-group-label" style={{ marginTop: 6 }}>
-                          <span>Criterio de color</span>
-                        </div>
-                        {([
-                          { id: 'status', label: 'Por Estado' },
-                          { id: 'edt', label: 'Por Tipo EDT' },
-                          { id: 'deviation', label: 'Por Desviación' },
-                          { id: 'manual', label: 'Color Manual' },
-                        ] as const).map((c) => {
-                          const active = kanbanColorBy === c.id;
-                          return (
-                            <button
-                              key={c.id}
-                              type="button"
-                              className={`filter-item-btn filter-item-check ${active ? 'selected' : ''}`}
-                              onClick={() => {
-                                setKanbanColorBy(c.id);
-                                try { localStorage.setItem('qaway-kanban-color-mode-v1', c.id); } catch {}
-                                if (kanbanCardTheme === 'simple') {
-                                  setKanbanCardTheme('border');
-                                  try { localStorage.setItem('qaway-kanban-card-theme-v1', 'border'); } catch {}
-                                }
-                              }}
-                            >
-                              <span className="filter-item-main">
-                                <span
-                                  style={{
-                                    width: 14,
-                                    height: 14,
-                                    borderRadius: '50%',
-                                    border: active ? '4px solid #0066ff' : '1.5px solid #cbd5e1',
-                                    background: '#ffffff',
-                                    flexShrink: 0,
-                                  }}
-                                />
-                                <span className="filter-item-text">{c.label}</span>
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="filter-dropdown-wrap kanban-toolbar-menu-wrap" style={{ position: 'relative' }}>
-                  <button
-                    type="button"
-                    className={`btn secondary qm-btn-icon ${kanbanToolbarMenu === 'view' ? 'active' : ''}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setKanbanToolbarMenu((m) => (m === 'view' ? null : 'view'));
-                    }}
-                    data-tooltip={kanbanToolbarMenu ? undefined : 'Densidad de vista Kanban'}
-                    aria-label="Densidad de vista Kanban"
-                  >
-                    <LayoutGrid size={15} />
-                  </button>
-                  {kanbanToolbarMenu === 'view' && (
-                    <div className="filter-card-popover" onClick={(e) => e.stopPropagation()} style={{ left: 0, minWidth: 280, maxWidth: 320, zIndex: 140 }}>
-                      <div className="filter-popover-title filter-popover-title-row">
-                        <span>Personalizar tablero</span>
-                      </div>
-                      <div className="filter-popover-list" style={{ maxHeight: 420 }}>
-                        <div className="filter-popover-group-label">
-                          <span>Tamaño de tarjeta</span>
-                        </div>
-                        {([
-                          { id: 'compact', label: 'Compacta' },
-                          { id: 'standard', label: 'Estándar' },
-                          { id: 'wide', label: 'Amplia' },
-                        ] as const).map((sz) => {
-                          const active = kanbanBoardPrefs.cardSize === sz.id;
-                          return (
-                            <button
-                              key={sz.id}
-                              type="button"
-                              className={`filter-item-btn filter-item-check ${active ? 'selected' : ''}`}
-                              onClick={() => {
-                                setKanbanBoardPrefs((prev) => {
-                                  const next: KanbanBoardPrefs =
-                                    sz.id === 'compact'
-                                      ? { ...prev, cardSize: 'compact', showDates: false, showKeyProps: false }
-                                      : { ...prev, cardSize: sz.id, showDates: true, showKeyProps: true };
-                                  try { localStorage.setItem('qaway-kanban-board-prefs-v1', JSON.stringify(next)); } catch {}
-                                  return next;
-                                });
-                              }}
-                              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 10px', borderRadius: '6px', cursor: 'pointer', background: 'transparent', border: 'none', width: '100%' }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <span className={`filter-radio ${active ? 'checked' : ''}`}>
-                                  {active && <span className="filter-radio-dot" />}
-                                </span>
-                                <span className="filter-item-text">
-                                  <strong style={{ fontSize: '13px', fontWeight: active ? 600 : 500, color: active ? '#0066ff' : '#1e293b' }}>
-                                    {sz.label}
-                                  </strong>
-                                </span>
-                              </div>
-                            </button>
-                          );
-                        })}
-
-                        <div className="filter-popover-group-label" style={{ marginTop: 6 }}>
-                          <span>Campos visibles en la tarjeta</span>
-                        </div>
-                        {([
-                          { key: 'showDates', label: 'Fechas' },
-                          { key: 'showOwner', label: 'Responsable' },
-                          { key: 'showProgress', label: 'Avance' },
-                          { key: 'showRegion', label: 'Región / Ámbito' },
-                        ] as const).map((fld) => {
-                          const checked = kanbanBoardPrefs[fld.key];
-                          return (
-                            <button
-                              key={fld.key}
-                              type="button"
-                              className={`filter-item-btn filter-item-check ${checked ? 'selected' : ''}`}
-                              onClick={() => {
-                                const nextVal = !checked;
-                                if (fld.key === 'showDates' && nextVal && kanbanBoardPrefs.cardSize === 'compact') {
-                                  setKanbanBoardPrefs((prev) => {
-                                    const next = { ...prev, cardSize: 'standard' as const, showDates: true };
-                                    try { localStorage.setItem('qaway-kanban-board-prefs-v1', JSON.stringify(next)); } catch {}
-                                    return next;
-                                  });
-                                } else {
-                                  updateKanbanPref(fld.key, nextVal);
-                                }
-                              }}
-                              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 10px', borderRadius: '6px', cursor: 'pointer', background: 'transparent', border: 'none', width: '100%' }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <span className={`filter-checkbox ${checked ? 'checked' : ''}`}>
-                                  {checked && <Check size={10} strokeWidth={3} />}
-                                </span>
-                                <span className="filter-item-text">
-                                  <strong style={{ fontSize: '13px', fontWeight: 500, color: '#1e293b' }}>
-                                    {fld.label}
-                                  </strong>
-                                </span>
-                              </div>
-                            </button>
-                          );
-                        })}
-
-                        <div className="filter-popover-group-label" style={{ marginTop: 6 }}>
-                          <span>En vista Amplia</span>
-                        </div>
-                        {([
-                          { key: 'showSubtasks', label: 'Checklist de sub-actividades' },
-                          { key: 'showNotes', label: 'Nota / entregable clave' },
-                          { key: 'showCounters', label: 'Contadores (hijos y adjuntos)' },
-                        ] as const).map((wf) => {
-                          const checked = kanbanBoardPrefs[wf.key];
-                          return (
-                            <button
-                              key={wf.key}
-                              type="button"
-                              className={`filter-item-btn filter-item-check ${checked ? 'selected' : ''}`}
-                              onClick={() => updateKanbanPref(wf.key, !checked)}
-                              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 10px', borderRadius: '6px', cursor: 'pointer', background: 'transparent', border: 'none', width: '100%' }}
-                            >
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <span className={`filter-checkbox ${checked ? 'checked' : ''}`}>
-                                  {checked && <Check size={10} strokeWidth={3} />}
-                                </span>
-                                <span className="filter-item-text">
-                                  <strong style={{ fontSize: '13px', fontWeight: 500, color: '#1e293b' }}>
-                                    {wf.label}
-                                  </strong>
-                                </span>
-                              </div>
-                            </button>
-                          );
-                        })}
-
-                        <div className="filter-popover-group-label" style={{ marginTop: 6 }}>
-                          <span>Opciones del tablero</span>
-                        </div>
-                        {([
-                          { key: 'showEmptyCols', label: 'Mostrar columnas vacías' },
-                          { key: 'showKeyProps', label: 'Mostrar propiedades clave' },
-                          { key: 'collapseAllCols', label: 'Contraer todas las columnas' },
-                        ] as const).map((opt) => {
-                          const on = kanbanBoardPrefs[opt.key];
-                          return (
-                            <button
-                              key={opt.key}
-                              type="button"
-                              className="filter-item-btn"
-                              onClick={() => updateKanbanPref(opt.key, !on)}
-                              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 10px', borderRadius: '6px', cursor: 'pointer', background: 'transparent', border: 'none', width: '100%' }}
-                            >
-                              <span style={{ fontSize: '13px', color: '#1e293b', fontWeight: 500 }}>{opt.label}</span>
-                              <span
-                                style={{
-                                  width: 32,
-                                  height: 18,
-                                  borderRadius: 999,
-                                  background: on ? '#0066ff' : '#cbd5e1',
-                                  position: 'relative',
-                                  transition: 'background 0.15s ease',
-                                  flexShrink: 0,
-                                }}
-                              >
-                                <span
-                                  style={{
-                                    position: 'absolute',
-                                    top: 2,
-                                    left: on ? 16 : 2,
-                                    width: 14,
-                                    height: 14,
-                                    borderRadius: '50%',
-                                    background: '#ffffff',
-                                    transition: 'left 0.15s ease',
-                                    boxShadow: '0 1px 2px rgba(0,0,0,0.2)',
-                                  }}
-                                />
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="filter-dropdown-wrap kanban-toolbar-menu-wrap" style={{ position: 'relative' }}>
-                  <button
-                    type="button"
-                    className={`btn secondary qm-btn-icon ${kanbanToolbarMenu === 'board' ? 'active' : ''}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setKanbanToolbarMenu((m) => (m === 'board' ? null : 'board'));
-                    }}
-                    data-tooltip={kanbanToolbarMenu ? undefined : 'Configurar columnas y límites WIP'}
-                    aria-label="Configurar columnas y límites WIP del Kanban"
-                  >
-                    <Settings2 size={15} />
-                  </button>
-                  {kanbanToolbarMenu === 'board' && (
-                    <div className="filter-card-popover" onClick={(e) => e.stopPropagation()} style={{ left: 0, minWidth: 310, maxWidth: 350, zIndex: 140 }}>
-                      <div className="filter-popover-title filter-popover-title-row">
-                        <span>Columnas y límites WIP</span>
-                        <button
-                          type="button"
-                          className="filter-reset-link"
-                          onClick={() => {
-                            setKanbanStatusColumns(STATUS_COLUMNS);
-                            setKanbanWipLimits(KANBAN_DEFAULT_WIP_LIMITS);
-                            try {
-                              localStorage.setItem('qaway-kanban-columns-v1', JSON.stringify(STATUS_COLUMNS));
-                              localStorage.setItem('qaway-kanban-wip-v1', JSON.stringify(KANBAN_DEFAULT_WIP_LIMITS));
-                            } catch {}
-                          }}
-                        >
-                          Restablecer
-                        </button>
-                      </div>
-                      <div className="filter-popover-list" style={{ maxHeight: 340 }}>
-                        <div className="filter-popover-group-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                          <span>Nombre de columna</span>
-                          <span>Límite WIP</span>
-                        </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '4px 6px 8px' }}>
-                          {kanbanStatusColumns.map((c) => (
-                            <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                              <span style={{ width: 9, height: 9, borderRadius: '50%', background: c.dotColor, flexShrink: 0 }} />
-                              <input
-                                type="text"
-                                value={c.label}
-                                onChange={(e) => {
-                                  const next = kanbanStatusColumns.map((x) => (x.id === c.id ? { ...x, label: e.target.value } : x));
-                                  setKanbanStatusColumns(next);
-                                  try { localStorage.setItem('qaway-kanban-columns-v1', JSON.stringify(next)); } catch {}
-                                }}
-                                style={{ flex: 1, minWidth: 0, height: 32, fontSize: 12.5, padding: '0 10px', border: '1px solid #e2e8f0', borderRadius: 8, background: '#f8fafc', color: '#0f172a', outline: 'none' }}
-                              />
-                              <input
-                                type="number"
-                                min={0}
-                                value={kanbanWipLimits[c.id] ?? 0}
-                                onChange={(e) => handleKanbanSaveWip(c.id, Math.max(0, Number(e.target.value) || 0))}
-                                title="Límite WIP (0 = sin límite)"
-                                style={{ width: 54, height: 32, fontSize: 12, padding: '0 6px', border: '1px solid #e2e8f0', borderRadius: 8, background: '#f8fafc', color: '#0f172a', textAlign: 'center', outline: 'none' }}
-                              />
-                              {kanbanStatusColumns.length > 1 && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const next = kanbanStatusColumns.filter((x) => x.id !== c.id);
-                                    setKanbanStatusColumns(next);
-                                    try { localStorage.setItem('qaway-kanban-columns-v1', JSON.stringify(next)); } catch {}
-                                    notify(`Columna "${c.label}" eliminada`);
-                                  }}
-                                  title="Eliminar columna"
-                                  aria-label={`Eliminar columna ${c.label}`}
-                                  style={{ border: 0, background: 'transparent', color: '#94a3b8', cursor: 'pointer', width: 28, height: 28, borderRadius: 7, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                        <div style={{ display: 'flex', gap: 8, padding: '10px 6px 4px', borderTop: '1px solid #e2e8f0' }}>
-                          <input
-                            type="text"
-                            placeholder="Nueva columna..."
-                            value={kanbanNewColTitle}
-                            onChange={(e) => setKanbanNewColTitle(e.target.value)}
-                            style={{ flex: 1, minWidth: 0, height: 32, fontSize: 12.5, padding: '0 10px', border: '1px solid #e2e8f0', borderRadius: 8, background: '#ffffff', color: '#0f172a', outline: 'none' }}
-                          />
-                          <button
-                            type="button"
-                            className="btn primary btn-primary-blue"
-                            style={{ height: 32, padding: '0 12px', fontSize: 12, borderRadius: 8 }}
-                            onClick={() => {
-                              if (!kanbanNewColTitle.trim()) return;
-                              const palette = ['#0066ff', '#16a34a', '#f59e0b', '#7c3aed', '#0891b2', '#ec4899', '#64748b'];
-                              const next = [...kanbanStatusColumns, { id: `custom-${Date.now()}`, label: kanbanNewColTitle.trim(), dotColor: palette[kanbanStatusColumns.length % palette.length], isCustom: true }];
-                              setKanbanStatusColumns(next);
-                              try { localStorage.setItem('qaway-kanban-columns-v1', JSON.stringify(next)); } catch {}
-                              setKanbanNewColTitle('');
-                            }}
-                          >
-                            Agregar
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </>
-            )}
         </ProjectShellFilters>
           )}
 
@@ -9427,7 +9020,7 @@ export default function ResumenView({
                             key={st.id}
                             type="button"
                             className="af-check-row"
-                            onClick={() => toggleStateFilter(st.id)}
+                            onClick={() => toggleState(st.id)}
                           >
                             <span className={`filter-checkbox ${checked ? 'checked' : ''}`}>
                               {checked && <Check size={10} strokeWidth={3} />}
@@ -10232,7 +9825,7 @@ export default function ResumenView({
                 </div>
                 <div>
                   <h3 style={{ margin: '2px 0 4px', fontSize: '16.5px', fontWeight: 750, color: '#0f172a' }}>
-                    ¿Eliminar {getEdtNodeDisplayLabel(resolveEdtNodeType(activeItem)).toLowerCase()}?
+                    ¿Eliminar {getEdtNodeDisplayLabel(activeItem).toLowerCase()}?
                   </h3>
                   <small style={{ fontSize: '12px', color: '#64748b' }}>
                     Esta acción retirará el registro y sus dependencias directas del cronograma maestro.

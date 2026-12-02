@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
@@ -20,8 +20,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { Item, Status } from './CronogramaView';
-import { daysBetween, getDeviationDays, formatDeviation, getDeviationTone } from './scheduleMetrics';
-import { getEdtNodeDisplayLabel, resolveEdtNodeType } from './edtPmbokModel';
+import { daysBetween, getDeviationDays, formatDeviation, getDeviationTone } from '../../shared/cronograma-core/scheduleMetrics';
+import { getEdtNodeDisplayLabel, resolveEdtNodeType } from '../../shared/cronograma-core/edtPmbokModel';
 
 export interface KanbanBoardPrefs {
   cardSize: 'compact' | 'standard' | 'wide';
@@ -470,7 +470,7 @@ export default function CronogramaKanbanView({
     const newCol: ColumnConfig = {
       id: `custom-${Date.now()}`,
       label,
-      dotColor: palette[statusColumns.length % palette.length],
+      dotColor: palette[statusColumns.length % palette.length] ?? '#0066ff',
       isCustom: true,
     };
     persistStatusColumns([...statusColumns, newCol]);
@@ -573,7 +573,7 @@ export default function CronogramaKanbanView({
         col: {
           id: colId,
           label: `${comp.code ? `${comp.code} ` : ''}${comp.name}`,
-          dotColor: palette[idx % palette.length],
+          dotColor: palette[idx % palette.length] ?? '#0066ff',
         },
         items: sortWithOrder(colId, children.length > 0 ? children : [comp]),
       };

@@ -68,7 +68,7 @@ export function EstadoEntregableCatalogoSelect({
       : OPCIONES_FALLBACK;
 
   const actual = value || 'pendiente';
-  const paleta = ESTILO_POR_ESTADO[actual] || ESTILO_POR_ESTADO.pendiente;
+  const paleta = ESTILO_POR_ESTADO[actual] ?? ESTILO_POR_ESTADO.pendiente ?? { border: '#cbd5e1', bg: '#f8fafc', color: '#334155' };
 
   return (
     <select

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   CalendarDays,
   X,
@@ -14,7 +14,7 @@ import {
   Check
 } from 'lucide-react';
 import type { Item } from './TareasView';
-import { MACROREGIONES, REGIONES_PROYECTO } from './regionalCoordinationModel';
+import { MACROREGIONES, REGIONES_PROYECTO } from '../../shared/cronograma-core/regionalCoordinationModel';
 import PrioridadCatalogoSelect from './PrioridadCatalogoSelect';
 
 interface Props {

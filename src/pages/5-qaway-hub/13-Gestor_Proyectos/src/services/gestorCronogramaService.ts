@@ -1,10 +1,11 @@
-/**
+﻿/**
  * QAWAY LAB · Servicio de Persistencia en Supabase para el Gestor de Proyectos
  * Maneja la sincronización bidireccional entre la base de datos Supabase y el estado local.
  */
 import { supabase } from './supabaseClient';
 import { cargarPerfilGp } from './gpPermisosService';
-import { isLegacyCronogramaItem, sortWbsHierarchy } from '../modules/cronograma/edtPmbokModel';
+import { isLegacyCronogramaItem, sortWbsHierarchy } from '../shared/cronograma-core/edtPmbokModel';
+import { validateCronogramaItem } from '../validations/cronograma.schema';
 
 /** Re-export del catálogo único de tipos de nodo EDT (no redefinir aquí). */
 export type { EdtNodeType, Fase } from '../shared/cronograma-core/edtPmbokModel';
@@ -16,47 +17,47 @@ export interface GanttItemData {
   name: string;
   kind: 'hito' | 'subproceso';
   /** Clasificación metodológica oficial PMI/PMBOK (EDT/WBS) */
-  edtType?: EdtNodeType;
+  edtType?: EdtNodeType | undefined;
   /** Identificador opcional de la Fase del ciclo de vida (nullable) */
-  faseId?: string | null;
+  faseId?: string | null | undefined;
   /** Sub-fase operativa opcional vinculada a la Fase (nullable) */
-  subfase?: string;
-  parentId?: string;
-  children?: GanttItemData[];
+  subfase?: string | undefined;
+  parentId?: string | undefined;
+  children?: GanttItemData[] | undefined;
   start: string;
   end: string;
   progress: number;
   status: string;
-  expanded?: boolean;
-  description?: string;
-  deliverable?: string;
-  deliverables?: any[];
-  attachments?: any[];
-  reportType?: string;
-  region?: string;
-  gestor?: string;
-  gestores?: string[];
-  tasks?: number;
-  done?: number;
-  unit?: string;
-  phase?: string | null;
+  expanded?: boolean | undefined;
+  description?: string | undefined;
+  deliverable?: string | undefined;
+  deliverables?: any[] | undefined;
+  attachments?: any[] | undefined;
+  reportType?: string | undefined;
+  region?: string | undefined;
+  gestor?: string | undefined;
+  gestores?: string[] | undefined;
+  tasks?: number | undefined;
+  done?: number | undefined;
+  unit?: string | undefined;
+  phase?: string | null | undefined;
   /** Predecesores de la cadena de prelación (ids de otros ítems del proyecto). */
-  dependencies?: string[];
+  dependencies?: string[] | undefined;
   /** Línea base aprobada y fechas reales (Fase 1 de control de plazos). */
-  baselineStart?: string;
-  baselineEnd?: string;
-  actualStart?: string;
-  actualEnd?: string;
+  baselineStart?: string | undefined;
+  baselineEnd?: string | undefined;
+  actualStart?: string | undefined;
+  actualEnd?: string | undefined;
   /** 3.ª línea exclusiva de meta interna asignada al equipo (no contamina end ni baselineEnd). */
-  metaInternaEnd?: string;
+  metaInternaEnd?: string | undefined;
   /** Entidad responsable declarativa (DRE, UGEL, DRE/UGEL, II.EE.). */
-  entidadResponsable?: string;
+  entidadResponsable?: string | undefined;
   /** Columna de observaciones operativas. */
-  observaciones?: string;
+  observaciones?: string | undefined;
   /** Pautas para el cumplimiento (una viñeta por línea, soporta "Título: descripción"). */
-  pautasCumplimiento?: string;
+  pautasCumplimiento?: string | undefined;
   /** Valores de columnas dinámicas estilo Notion aisladas por tenant/proyecto. */
-  customFields?: Record<string, any>;
+  customFields?: Record<string, any> | undefined;
   /** Tipo oficial de tarea (Reunión, Asistencia técnica, Informe, etc.) e icono Lucide */
   taskType?: string;
   icon?: string;
@@ -483,6 +484,18 @@ export async function fetchCronogramaFromSupabase(
  */
 export async function upsertCronogramaItemInSupabase(projectId: string, item: GanttItemData): Promise<boolean> {
   if (!supabase) return false;
+  const check = validateCronogramaItem({
+    id: item.id,
+    name: item.name,
+    start: item.start || undefined,
+    end: item.end || undefined,
+    progress: item.progress,
+    status: item.status,
+  });
+  if (!check.ok) {
+    console.warn('[Supabase gp_nodos_edt] Payload inválido bloqueado antes de guardar:', item.id, check.errors);
+    return false;
+  }
   try {
     const proj = await resolveGpProject(projectId);
     if (!proj?.id) return false;
@@ -507,19 +520,35 @@ export async function upsertCronogramaItemInSupabase(projectId: string, item: Ga
  */
 export async function syncAllCronogramaItemsToSupabase(projectId: string, items: GanttItemData[]): Promise<boolean> {
   if (!supabase || !items || items.length === 0) return true;
+  const validItems = items.filter((it) => {
+    const check = validateCronogramaItem({
+      id: it.id,
+      name: it.name,
+      start: it.start || undefined,
+      end: it.end || undefined,
+      progress: it.progress,
+      status: it.status,
+    });
+    if (!check.ok) {
+      console.warn('[Supabase gp_nodos_edt] Ítem inválido omitido en lote:', it.id, check.errors);
+      return false;
+    }
+    return true;
+  });
+  if (validItems.length === 0) return false;
   try {
     const proj = await resolveGpProject(projectId);
     if (!proj?.id) return false;
     const empresaId = proj.empresaId || (await resolverTenantId(projectId));
     const idMap = await buildLegacyToUuidMap(proj.id);
     // Pre-asignar UUIDs para padres/hijos creados localmente antes de construir filas
-    for (const it of items) {
+    for (const it of validItems) {
       if (!isUuid(it.id) && !idMap.has(it.id)) {
         const u = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : it.id;
         idMap.set(it.id, u);
       }
     }
-    const rows = items.map((it) => toGpNodoRow(proj.id, it, idMap, empresaId));
+    const rows = validItems.map((it) => toGpNodoRow(proj.id, it, idMap, empresaId));
     const error = await upsertGpNodos(rows);
 
     if (error) {
@@ -623,7 +652,7 @@ export async function deleteCronogramaItemFromSupabase(
  * y multiplicación de mensajes (Fan-Out). Ningún agente debe activarlo sin autorización explícita.
  */
 export function calcularSiguienteCodigoEdtLocal(
-  items: Array<{ id: string; code: string; kind: string; parentId?: string }>,
+  items: Array<{ id: string; code: string; kind: string; parentId?: string | undefined }>,
   kind: 'hito' | 'subproceso',
   parentId?: string
 ): string | null {
@@ -634,7 +663,7 @@ export function calcularSiguienteCodigoEdtLocal(
     for (const it of items) {
       if (it.parentId) continue;
       const m = /^(\d+)\.?$/.exec((it.code || '').trim());
-      if (m) {
+      if (m?.[1]) {
         const n = parseInt(m[1], 10);
         if (n > maxRoot) maxRoot = n;
       }
@@ -653,7 +682,7 @@ export function calcularSiguienteCodigoEdtLocal(
   for (const it of items) {
     if (it.parentId !== parentId) continue;
     const m = /\.(\d+)$/.exec((it.code || '').trim());
-    if (m) {
+    if (m?.[1]) {
       const n = parseInt(m[1], 10);
       if (n > maxChild) maxChild = n;
     }

@@ -74,17 +74,17 @@ export const pushAppNotification = (notification: AppNotification): void => {
 export const syncScheduleAlertNotifications = (
   scheduleItems: Array<{
     id: string;
-    code?: string;
+    code?: string | undefined;
     name: string;
-    start?: string;
-    end?: string;
-    baselineStart?: string;
-    baselineEnd?: string;
+    start?: string | undefined;
+    end?: string | undefined;
+    baselineStart?: string | undefined;
+    baselineEnd?: string | undefined;
     progress: number;
     status: string;
-    kind?: string;
-    wbsNodeType?: string;
-    gestor?: string;
+    kind?: string | undefined;
+    wbsNodeType?: string | undefined;
+    gestor?: string | undefined;
   }>,
   todayIso: string,
 ): void => {
@@ -100,7 +100,11 @@ export const syncScheduleAlertNotifications = (
 
     for (const it of scheduleItems) {
       if (added >= 12) break;
-      const level = getScheduleAlertState(it, todayIso, params);
+      const level = getScheduleAlertState(
+        { ...it, start: it.start ?? '', end: it.end ?? '' },
+        todayIso,
+        params,
+      );
       if (level !== 'por_vencer' && level !== 'desvio_critico') continue;
       const notifId = `sched-${level}-${it.id}-${todayIso}`;
       if (existingIds.has(notifId)) continue;
@@ -147,9 +151,9 @@ export const syncScheduleAlertNotifications = (
 };
 
 interface NotificationPopoverProps {
-  onSelectNotification?: (notification: AppNotification) => void;
+  onSelectNotification?: ((notification: AppNotification) => void) | undefined;
   /** Empresa de la sesión: excluye avisos de otra empresa. Los legados sin tenant se conservan. */
-  tenantId?: string;
+  tenantId?: string | undefined;
 }
 
 export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onSelectNotification, tenantId }) => {

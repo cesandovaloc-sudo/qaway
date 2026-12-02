@@ -240,7 +240,6 @@ export default function PeruEChartsPowerBI({
           shadowBlur: 8,
         },
         emphasis: {
-          focus: 'self',
           label: {
             show: true,
             color: '#0f172a',

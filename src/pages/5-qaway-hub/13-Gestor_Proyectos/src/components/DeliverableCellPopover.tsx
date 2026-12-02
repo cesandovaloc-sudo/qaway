@@ -15,8 +15,8 @@ import type { DeliverableItem } from '../shared/cronograma-core/types';
 import TipoEntregableCatalogoSelect from './TipoEntregableCatalogoSelect';
 
 interface Props {
-  deliverables?: DeliverableItem[];
-  deliverableText?: string;
+  deliverables?: DeliverableItem[] | undefined;
+  deliverableText?: string | undefined;
   itemId: string;
   onChange: (nextDeliverables: DeliverableItem[], summaryText: string) => void;
   onClose: () => void;

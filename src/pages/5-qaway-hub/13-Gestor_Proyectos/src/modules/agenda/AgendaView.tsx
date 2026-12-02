@@ -1,4 +1,4 @@
-import { claveTareasLocal, esTenantMineduPrincipal } from '../../services/gestorTareasLocalService';
+﻿import { claveTareasLocal, esTenantMineduPrincipal } from '../../services/gestorTareasLocalService';
 import { GanttEditorDrawer } from './GanttEditorDrawer';
 // @ts-nocheck
 import React, { useMemo, useRef, useState, useEffect, useCallback } from 'react';
@@ -11,9 +11,9 @@ import {
   getDeviationDays,
   getDeviationTone,
   hasBaseline,
-} from './scheduleMetrics';
+} from '../../shared/cronograma-core/scheduleMetrics';
 import '../../shared/workspace.css';
-import './reuniones2Calendar.css';
+import './agendaCalendar.css';
 import { ProjectShellHeader, ProjectShellWorkspace, ProjectShellFilters, SaveHistoryToolbar } from '../../shared/project-shell';
 import CronogramaKanbanView from './CronogramaKanbanView';
 import CronogramaListaView from './CronogramaListaView';
@@ -42,8 +42,8 @@ import {
   sortWbsHierarchy,
   compareWbsCodes,
   isLegacyCronogramaItem,
-} from './edtPmbokModel';
-import { computeWbsHierarchy, getLinkedTasksSummary } from './wbsHierarchy';
+} from '../../shared/cronograma-core/edtPmbokModel';
+import { computeWbsHierarchy, getLinkedTasksSummary } from '../../shared/cronograma-core/wbsHierarchy';
 import {
   MACROREGIONES,
   REGIONES_PROYECTO,
@@ -55,7 +55,7 @@ import {
   resolveItemRegion,
   MACROREGIONES_NACIONAL,
   normalizeRegionKey,
-} from './regionalCoordinationModel';
+} from '../../shared/cronograma-core/regionalCoordinationModel';
 import { listGestorUnits } from '../../services/gestorOrganizacionService';
 import { usePerfilGp } from '../../services/gpPermisosService';
 
@@ -540,6 +540,7 @@ const DEFAULT_COLS: Record<ColKey, number> = {
   region: 140,
   deviation: 120,
   actualEnd: 130,
+  metaInternaEnd: 130,
   actions: 80,
   distrito: 130,
   sede: 130,
@@ -562,6 +563,7 @@ const MIN_COLS: Record<ColKey, number> = {
   region: 95,
   deviation: 90,
   actualEnd: 100,
+  metaInternaEnd: 100,
   actions: 60,
   distrito: 90,
   sede: 90,
@@ -1257,13 +1259,14 @@ export default function AgendaView({
   ];
 
   const REUNIONES2_MEETINGS_SEED: MeetingAgendaSeedItem[] = RAW_REUNIONES2_SEED.map((m, idx) => {
-    const hito = HITO_PALETTE[m.hitoIdx % HITO_PALETTE.length];
+    const hito = HITO_PALETTE[m.hitoIdx % HITO_PALETTE.length] ?? { hitoLabel: 'General', hitoColor: '#2563eb' };
     return {
       id: `reu2-${idx + 1}`,
       code: m.code,
       name: m.name,
+      kind: 'subproceso',
       type: 'sub',
-      parentId: null,
+      parentId: undefined,
       start: m.date,
       end: m.date,
       meetingTime: m.meetingTime,
@@ -2624,7 +2627,7 @@ export default function AgendaView({
   
   type FilterMenuKey = 'region' | 'gestor' | 'state' | 'type' | 'dates' | 'wbsLevel' | 'vencimientos' | 'macro' | 'sede' | 'phase' | 'edtComponent' | 'equipoSede' | 'equipoEstado' | 'equipoCuenta' | 'equipoArea' | null;
   const [activeMenu, setActiveMenu] = useState<FilterMenuKey>(null);
-  const [mapSubView, setMapSubView] = useState<TerritorialSubView>('geo-real');
+  const [mapSubView, setMapSubView] = useState<string>('geo-real');
   const [calOpen, setCalOpen] = useState<'from' | 'to' | null>(null);
   const [colsMenuOpen, setColsMenuOpen] = useState(false);
   const [colFilterOpen, setColFilterOpen] = useState<ColKey | null>(null);
@@ -2640,6 +2643,8 @@ export default function AgendaView({
     showInList?: boolean;
     appliesTo?: 'all' | 'hitos' | 'subprocesos';
     encapsular?: boolean;
+    options?: Array<{ id?: string; label: string; color: string }>;
+    badgeStyle?: 'dot' | 'solid';
   }
 
   const [customCols, setCustomCols] = useState<CustomColDef[]>(() => {
@@ -2952,7 +2957,7 @@ export default function AgendaView({
 
   // Al conmutar entre vistas, se carga el preset o configuración guardada de ESA vista específica
   const prevViewModeRef = useRef<string>(viewMode);
-  const handleViewModeChange = (newMode: 'gantt' | 'lista' | 'kanban' | 'calendario' | 'mapa' | 'itinerario' | 'arbol' | 'organigrama' | 'directorio' | 'sedes' | 'carga') => {
+  const handleViewModeChange = (newMode: 'gantt' | 'lista' | 'kanban' | 'calendario' | 'mapa' | 'itinerario' | 'actas' | 'arbol' | 'organigrama' | 'directorio' | 'sedes' | 'carga') => {
     if (newMode === viewMode) return;
     try {
       if (viewMode === 'lista' && visibleCols.includes('code')) {
@@ -3224,9 +3229,9 @@ export default function AgendaView({
   // Scroll progresivo: el siguiente bloque se prepara antes de que el usuario
   // llegue al final, evitando pintar miles de filas en el primer render.
 
-  const notify = (s: string) => {
+  const notify = (s: string, tone?: 'ok' | 'warn') => {
     setToast(s);
-    window.setTimeout(() => setToast(''), 2600);
+    window.setTimeout(() => setToast(''), tone === 'warn' ? 5000 : 2600);
   };
 
   useEffect(() => {
@@ -3441,7 +3446,7 @@ export default function AgendaView({
             color: colOptionColors['kind']?.[k] || DEFAULT_KIND_COLORS[k] || '#2563eb',
           }))
         : customCol
-        ? (customCol.options || []).map((o) => ({
+        ? (customCol.options || []).map((o: { id?: string; label: string; color: string }) => ({
             ...o,
             color: colOptionColors[columnId]?.[o.label] || o.color,
           }))
@@ -8331,7 +8336,7 @@ export default function AgendaView({
                     {effectiveRenderedCols.map((colKey) => renderHeaderCell(colKey))}
                   </div>
 
-                  {viewMode === 'gantt' && (
+                  {(viewMode as string) === 'gantt' && (
               <div className="timeline-head-viewport" ref={headScrollRef}>
                 <div className="timeline-head" style={{ width: timelineMinWidth, minWidth: timelineMinWidth }}>
                   <div
@@ -8464,7 +8469,7 @@ export default function AgendaView({
                     {effectiveRenderedCols.map((colKey) => renderRowCell(x, colKey))}
                 </div>
 
-                {viewMode === 'gantt' && (
+                {(viewMode as string) === 'gantt' && (
                   <div className="timeline" style={{ width: timelineMinWidth, minWidth: timelineMinWidth }}>
                     <div className="month-grid" style={{ gridTemplateColumns: segCols }}>
                       {segments.map((s) => (
@@ -8639,7 +8644,7 @@ export default function AgendaView({
               </div>
 
               {/* Capa Overlay de Línea de Tiempo (Mismas dimensiones y alineación absoluta que las barras del timeline) */}
-              {viewMode === 'gantt' && (
+              {(viewMode as string) === 'gantt' && (
               <div
                 className="timeline-grid-overlay"
                 style={{
@@ -8714,7 +8719,7 @@ export default function AgendaView({
             )}
 
             {/* Capa SVG Maestra de Flechas y Líneas de Dependencia / Prelación */}
-            {showCriticalPath && viewMode === 'gantt' && (
+            {showCriticalPath && (viewMode as string) === 'gantt' && (
               <svg
                 className="gantt-dependency-svg"
                 style={{
@@ -9210,9 +9215,7 @@ export default function AgendaView({
               items={shown}
               onSelectItem={(item) => openMeetingModalForItem(item, false)}
               onCreateActa={() => {
-                setMeetingModalDefaultItinerario(false);
-                setMeetingModalEditItem(null);
-                setMeetingModalOpen(true);
+                openMeetingModalForItem(undefined, false);
               }}
               formatDatePE={formatDatePE}
             />

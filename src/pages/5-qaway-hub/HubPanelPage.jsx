@@ -27,16 +27,16 @@ import {
   playNotificationSound,
 } from './14-Librerías/services/hubNotificationService'
 import { AppSwitcherDropdown } from './5-gestor-de-proyectos/components/AppSwitcherDropdown'
-import EmpresasModule from './HubSuperEmpresasModule'
-import UsersModule from './HubSuperUsersModule'
-import AplicacionesModule from './HubsuperAplicacionesModule'
-import PlanesPreciosPage from './HubSuperPlanesPreciosPage'
-import SuscripcionesPanel from './HubSuperSuscripcionesPanel'
-import PagosPanel from './HubSuperPagosPanel'
-import ReportesPanel from './HubSuperReportesPanel'
-import SupportPanel from './HubSuperSupportPanel'
-import ConfiguracionPanel from './HubSuperConfiguracionPanel'
-import HubProfilePanel from './HubSuperAdminProfilePanel'
+import EmpresasModule from './panel/HubSuperEmpresasModule'
+import UsersModule from './panel/HubSuperUsersModule'
+import AplicacionesModule from './panel/HubsuperAplicacionesModule'
+import PlanesPreciosPage from './panel/HubSuperPlanesPreciosPage'
+import SuscripcionesPanel from './panel/HubSuperSuscripcionesPanel'
+import PagosPanel from './panel/HubSuperPagosPanel'
+import ReportesPanel from './panel/HubSuperReportesPanel'
+import SupportPanel from './panel/HubSuperSupportPanel'
+import ConfiguracionPanel from './panel/HubSuperConfiguracionPanel'
+import HubProfilePanel from './panel/HubSuperAdminProfilePanel'
 
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { hasError: false, error: null, errorInfo: null } }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   CalendarDays,
   CheckCircle2,
@@ -10,7 +10,7 @@ import {
   Check
 } from 'lucide-react';
 import type { Item, Status } from './AgendaView';
-import { getDeviationDays, formatDeviation, getDeviationTone } from './scheduleMetrics';
+import { getDeviationDays, formatDeviation, getDeviationTone } from '../../shared/cronograma-core/scheduleMetrics';
 
 interface CronogramaKanbanViewProps {
   items: Item[];

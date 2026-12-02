@@ -1,4 +1,4 @@
-// Verificación de tipado activada: este archivo será validado por tsc -b
+﻿// Verificación de tipado activada: este archivo será validado por tsc -b
 import { guardarTareasGp, leerTareasGp } from '../../services/gpTareasService';
 import React, { useState, useEffect, useRef, useMemo, memo } from 'react';
 import {
@@ -43,10 +43,10 @@ import type {
   AttachmentItem,
   DeliverableFormat,
 } from './ResumenView';
-import { getDeviationDays } from './scheduleMetrics';
+import { getDeviationDays } from '../../shared/cronograma-core/scheduleMetrics';
 import TablaPorConectar from '../../components/TablaPorConectar';
 import { usePermisosGpModulo } from '../../services/gpPermisosService';
-import { getEdtNodeDisplayLabel, resolveEdtNodeType, PROJECT_PHASES_CATALOG, EDT_NODE_LABELS, isContainerEdtType, normalizeEdtType, type EdtNodeType } from './edtPmbokModel';
+import { getEdtNodeDisplayLabel, resolveEdtNodeType, PROJECT_PHASES_CATALOG, EDT_NODE_LABELS, isContainerEdtType, normalizeEdtType, type EdtNodeType } from '../../shared/cronograma-core/edtPmbokModel';
 import { getLinkedTasksSummary } from '../../shared/cronograma-core/wbsHierarchy';
 import TipoDependenciaCatalogoSelect from '../../components/TipoDependenciaCatalogoSelect';
 import TipoEntregableCatalogoSelect from '../../components/TipoEntregableCatalogoSelect';
@@ -61,9 +61,9 @@ const getEstadosGestorCached = (): Promise<Status[]> => {
   if (!cachedEstadosGestorPromise) {
     cachedEstadosGestorPromise = listarEstadosEjecucionGestor()
       .then((res) => {
-        if (res.estado === 'lista' && res.items.length > 0) {
+        if (res.estado === 'lista' && res.valores.length > 0) {
           const validSet = new Set<string>(STATUS_OPTIONS);
-          const mapped = res.items.map((it) => it.nombre as Status).filter((name) => validSet.has(name));
+          const mapped = res.valores.map((it) => it.nombre as Status).filter((name) => validSet.has(name));
           if (mapped.length > 0) return mapped;
         }
         return STATUS_OPTIONS;
@@ -648,7 +648,7 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
       return;
     }
     const newTask = {
-        id: Math.max(0, ...list.map((x: any) => x.id || 0)) + 1,
+        id: Math.max(0, ...rawTasks.map((x: any) => Number(x.id) || 0)) + 1,
         title: newTaskForm.title.trim(),
         milestone: taskModalMilestone || activeItem?.name || 'Hito del cronograma',
         owner: newTaskForm.owner,
@@ -1608,7 +1608,7 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
                           }}
                         >
                           {(() => {
-                            const parent = activeParentItem;
+                            const parent = activeItem?.parentId ? items.find((it) => it.id === activeItem.parentId) : undefined;
                             if (!parent) return 'Selecciona el elemento padre...';
                             return parent.kind === 'hito'
                               ? `[Componente] ${parent.code} ${parent.name}`
@@ -2006,7 +2006,6 @@ export const GanttEditorDrawer = memo(function GanttEditorDrawer({
                                 padding: '4px',
                                 cursor: 'pointer',
                               }}
-                              title="Eliminar entregable"
                             >
                               <X size={14} />
                             </button>

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * QAWAY LAB · Modelo de Cobertura Territorial y Coordinación Macro-regional
  * Proyecto Distribución de Materiales DOT 2027
  *
@@ -11,7 +11,7 @@
  * registran a nivel de DRE (Sede Regional) dentro del Cuadro de Distribución Local (1.6).
  */
 
-import type { OfficialEdtReferenceRow } from './edtPmbokModel';
+import type { OfficialEdtReferenceRow } from '../../shared/cronograma-core/edtPmbokModel';
 
 /** Valor de región para registros transversales que aplican a todas las regiones del proyecto */
 export const MULTI_REGION_VALUE = 'Todas las Regiones';

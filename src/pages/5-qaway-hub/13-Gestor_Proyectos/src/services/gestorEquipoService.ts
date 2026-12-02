@@ -2,6 +2,7 @@ import type { Integrante, SedeFrente } from '../shared/equipos/types';
 import { listGestorUnits } from './gestorOrganizacionService';
 import { supabase } from './supabaseClient';
 import type { GestorUnit } from './gestorOrganizacionService';
+import { validateIntegrantePayload } from '../validations/equipo.schema';
 
 // Cache en memoria para navegación instantánea sin descargas duplicadas
 let cachedIntegrantes: Integrante[] | null = null;
@@ -11,13 +12,13 @@ const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos
 
 /**
  * F1 (auditoría 08) — ruta ÚNICA de unidades: este servicio ya no abre su propia consulta a
- * gestor_unidades; consume la promesa compartida de gestorOrganizacionService.listGestorUnits
+ * gp_sedes; consume la promesa compartida de gestorOrganizacionService.listGestorUnits
  * (dedup en vuelo + columnas explícitas). Un solo viaje de red para TODO el módulo de equipo.
  */
 let inFlightIntegrantes: Promise<Integrante[]> | null = null;
 
 /**
- * Carga el directorio completo de integrantes desde Supabase (tabla gestor_unidades).
+ * Carga el directorio completo de integrantes desde Supabase (tabla gp_sedes).
  * Cero hardcodeo local: la fuente única de verdad es Supabase.
  */
 export async function fetchEquipoIntegrantesFromSupabase(forceRefresh = false): Promise<Integrante[]> {
@@ -129,7 +130,7 @@ export function updateCachedIntegrante(updated: Integrante): void {
 }
 
 /**
- * Persiste integrantes modificados o creados en `gestor_unidades.metadata.directorio` en Supabase.
+ * Persiste integrantes modificados o creados en `gp_sedes.metadata.directorio` en Supabase.
  */
 export async function upsertEquipoIntegrantesInSupabase(integrantes: Integrante[]): Promise<boolean> {
   if (!supabase || integrantes.length === 0) return integrantes.length === 0;
@@ -137,6 +138,16 @@ export async function upsertEquipoIntegrantesInSupabase(integrantes: Integrante[
     const bySede = new Map<string, Integrante[]>();
     for (const item of integrantes) {
       if (!item.sedeId) continue;
+      const check = validateIntegrantePayload({
+        id: item.id,
+        nombreCompleto: item.nombreCompleto,
+        email: item.email,
+        sedeId: item.sedeId,
+      });
+      if (!check.ok) {
+        console.warn('[gestorEquipoService] Integrante inválido bloqueado antes de guardar:', item.id, check.errors);
+        continue;
+      }
       const list = bySede.get(item.sedeId) || [];
       list.push(item);
       bySede.set(item.sedeId, list);

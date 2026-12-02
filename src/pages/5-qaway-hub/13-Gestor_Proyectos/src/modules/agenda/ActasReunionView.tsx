@@ -15,7 +15,7 @@ export default function ActasReunionView({
   onCreateActa,
   formatDatePE,
 }: ActasReunionViewProps) {
-  const porCompletar = items.filter((m) => m.status === 'Pendiente' || m.status === 'Sin información').length;
+  const porCompletar = items.filter((m) => m.status === 'Pendiente' || (m.status as string) === 'Sin información').length;
   const enProceso = items.filter((m) => m.status === 'En proceso' || m.status === 'En curso').length;
   const cumplen = items.filter((m) => m.status === 'Cumple').length;
 
@@ -91,7 +91,7 @@ export default function ActasReunionView({
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Users size={13} />
-                        {m.owner || 'Sin responsable'}
+                        {m.gestor || 'Sin responsable'}
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <ClipboardCheck size={13} />

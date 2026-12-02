@@ -175,7 +175,7 @@ export async function obtenerUsuarioSesion(): Promise<UsuarioSesion | null> {
   if (!supabase) return null; // modo local / pruebas sin cliente
   if (!usuarioEnVuelo) {
     usuarioEnVuelo = getSesionCompartida()
-      .then(async ({ data: sesData }) => {
+      .then(async ({ data: sesData }: { data: any }) => {
         const sUser = sesData?.session?.user ?? null;
         if (sUser) {
           usuarioCache = {

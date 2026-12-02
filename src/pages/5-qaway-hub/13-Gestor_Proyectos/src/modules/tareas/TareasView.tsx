@@ -1,4 +1,4 @@
-import { esTenantMineduPrincipal } from '../../services/gestorTareasLocalService';
+﻿import { esTenantMineduPrincipal } from '../../services/gestorTareasLocalService';
 import { leerTareasGp, guardarTareasGp } from '../../services/gpTareasService';
 import { GanttEditorDrawer } from './GanttEditorDrawer';
 // @ts-nocheck
@@ -12,7 +12,7 @@ import {
   getDeviationDays,
   getDeviationTone,
   hasBaseline,
-} from './scheduleMetrics';
+} from '../../shared/cronograma-core/scheduleMetrics';
 import { getScheduleAlertState } from '../../shared/cronograma-core/scheduleMetrics';
 import { EVENTO_PARAMS_CRONOGRAMA, getParametrosCronograma } from '../../services/gpCronogramaConfigService';
 import '../../shared/workspace.css';
@@ -51,8 +51,8 @@ import {
   sortWbsHierarchy,
   compareWbsCodes,
   isLegacyCronogramaItem,
-} from './edtPmbokModel';
-import { computeWbsHierarchy, getLinkedTasksSummary } from './wbsHierarchy';
+} from '../../shared/cronograma-core/edtPmbokModel';
+import { computeWbsHierarchy, getLinkedTasksSummary } from '../../shared/cronograma-core/wbsHierarchy';
 import {
   MACROREGIONES,
   REGIONES_PROYECTO,
@@ -64,7 +64,7 @@ import {
   resolveItemRegion,
   MACROREGIONES_NACIONAL,
   normalizeRegionKey,
-} from './regionalCoordinationModel';
+} from '../../shared/cronograma-core/regionalCoordinationModel';
 import { listGestorUnits } from '../../services/gestorOrganizacionService';
 import { usePerfilGp } from '../../services/gpPermisosService';
 import { usePerfilVisible } from '../../services/perfilVisibleService';
@@ -639,6 +639,7 @@ const DEFAULT_COLS: Record<ColKey, number> = {
   region: 140,
   deviation: 120,
   actualEnd: 130,
+  metaInternaEnd: 130,
   reportType: 185,
   actions: 125,
   distrito: 130,
@@ -661,6 +662,7 @@ const MIN_COLS: Record<ColKey, number> = {
   region: 95,
   deviation: 90,
   actualEnd: 100,
+  metaInternaEnd: 100,
   reportType: 140,
   actions: 100,
   distrito: 90,
@@ -3386,9 +3388,9 @@ export default function TareasView({
   // Scroll progresivo: el siguiente bloque se prepara antes de que el usuario
   // llegue al final, evitando pintar miles de filas en el primer render.
 
-  const notify = (s: string) => {
+  const notify = (s: string, tone?: 'ok' | 'warn') => {
     setToast(s);
-    window.setTimeout(() => setToast(''), 2600);
+    window.setTimeout(() => setToast(''), tone === 'warn' ? 5000 : 2600);
   };
 
   useEffect(() => {
@@ -9805,7 +9807,7 @@ export default function TareasView({
                 task: newTask,
                 tenantId: perfilVisible?.tenantId,
                 directorio: perfilVisible?.contactos ?? [],
-              }).catch((err) => console.warn('[hub-notif] asignación tarea:', err));
+              }).catch((err: unknown) => console.warn('[hub-notif] asignación tarea:', err));
             }
             notify(`Tarea "${newTask.title}" asignada con éxito a ${newTask.owner}`);
           }}

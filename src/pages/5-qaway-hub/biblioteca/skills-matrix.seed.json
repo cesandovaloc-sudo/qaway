@@ -8,7 +8,7 @@
       "nombre": "accessibility",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/accessibility",
+      "origen": "maquina",
       "uso": "Auditoría WCAG 2.2 y accesibilidad web",
       "web": true,
       "estado": "vigente"
@@ -18,7 +18,7 @@
       "nombre": "acoplamiento-web",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/acoplamiento-web",
+      "origen": "maquina",
       "uso": "Protocolo interno para acoplar apps al hub",
       "web": true,
       "estado": "vigente"
@@ -28,7 +28,7 @@
       "nombre": "bash-defensive-patterns",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/bash-defensive-patterns",
+      "origen": "maquina",
       "uso": "Scripts bash robustos y CI/CD",
       "web": false,
       "estado": "vigente"
@@ -38,7 +38,7 @@
       "nombre": "composition-patterns",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/composition-patterns",
+      "origen": "maquina",
       "uso": "Patrones de composición React 19",
       "web": true,
       "estado": "vigente"
@@ -48,7 +48,7 @@
       "nombre": "frontend-design",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/frontend-design",
+      "origen": "maquina",
       "uso": "Interfaces distintivas sin estética genérica",
       "web": true,
       "estado": "vigente"
@@ -58,7 +58,7 @@
       "nombre": "gsap-core",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/gsap-core",
+      "origen": "maquina",
       "uso": "Tweens, easings y API base GSAP",
       "web": true,
       "estado": "vigente"
@@ -68,7 +68,7 @@
       "nombre": "gsap-frameworks",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/gsap-frameworks",
+      "origen": "maquina",
       "uso": "GSAP en Vue/Svelte (repo es React) — descartada por dueño",
       "web": true,
       "estado": "descartada"
@@ -78,7 +78,7 @@
       "nombre": "gsap-performance",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/gsap-performance",
+      "origen": "maquina",
       "uso": "Animaciones a 60fps sin jank",
       "web": true,
       "estado": "vigente"
@@ -88,7 +88,7 @@
       "nombre": "gsap-plugins",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/gsap-plugins",
+      "origen": "maquina",
       "uso": "Plugins GSAP (todos gratis post-Webflow)",
       "web": true,
       "estado": "vigente"
@@ -98,7 +98,7 @@
       "nombre": "gsap-react",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/gsap-react",
+      "origen": "maquina",
       "uso": "GSAP en React (useGSAP, cleanup)",
       "web": true,
       "estado": "vigente"
@@ -108,7 +108,7 @@
       "nombre": "gsap-scrolltrigger",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/gsap-scrolltrigger",
+      "origen": "maquina",
       "uso": "Animación por scroll y pinning",
       "web": true,
       "estado": "vigente"
@@ -118,7 +118,7 @@
       "nombre": "gsap-timeline",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/gsap-timeline",
+      "origen": "maquina",
       "uso": "Secuencias y timelines GSAP",
       "web": true,
       "estado": "vigente"
@@ -128,7 +128,7 @@
       "nombre": "gsap-utils",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/gsap-utils",
+      "origen": "maquina",
       "uso": "Helpers gsap.utils (clamp, mapRange)",
       "web": true,
       "estado": "vigente"
@@ -138,7 +138,7 @@
       "nombre": "nodejs-backend-patterns",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/nodejs-backend-patterns",
+      "origen": "maquina",
       "uso": "APIs Node (solo scripts/, sin backend)",
       "web": false,
       "estado": "revisar"
@@ -148,7 +148,7 @@
       "nombre": "nodejs-best-practices",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/nodejs-best-practices",
+      "origen": "maquina",
       "uso": "Principios Node (solapa SKL-014)",
       "web": false,
       "estado": "revisar"
@@ -158,7 +158,7 @@
       "nombre": "qaway-saas-architecture",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/qaway-saas-architecture",
+      "origen": "maquina",
       "uso": "Estándar visual/técnico interno Qaway",
       "web": true,
       "estado": "vigente"
@@ -168,7 +168,7 @@
       "nombre": "react-best-practices",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/react-best-practices",
+      "origen": "maquina",
       "uso": "Performance React/Next (70 reglas Vercel)",
       "web": true,
       "estado": "vigente"
@@ -178,7 +178,7 @@
       "nombre": "seo",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/seo",
+      "origen": "maquina",
       "uso": "SEO técnico y structured data",
       "web": true,
       "estado": "vigente"
@@ -188,7 +188,7 @@
       "nombre": "tailwind-css-patterns",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/tailwind-css-patterns",
+      "origen": "maquina",
       "uso": "Patrones Tailwind v4",
       "web": true,
       "estado": "vigente"
@@ -198,7 +198,7 @@
       "nombre": "vite",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/vite",
+      "origen": "maquina",
       "uso": "Config Vite 8 + migración Rolldown",
       "web": true,
       "estado": "vigente"
@@ -398,7 +398,7 @@
       "nombre": "qaway-ia-responsable",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/qaway-ia-responsable",
+      "origen": "maquina",
       "uso": "Uso responsable de IA en Qaway Lab",
       "web": false,
       "estado": "vigente"
@@ -408,7 +408,7 @@
       "nombre": "qaway-mobile-responsive",
       "tipo": "skill",
       "nivel": "repo",
-      "origen": ".agents/skills/qaway-mobile-responsive",
+      "origen": "maquina",
       "uso": "Patrones responsive movil de Qaway Lab",
       "web": false,
       "estado": "vigente"

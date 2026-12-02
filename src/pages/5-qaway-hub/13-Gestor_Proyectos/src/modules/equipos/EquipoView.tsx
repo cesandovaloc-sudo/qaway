@@ -1008,7 +1008,7 @@ const monthCols = MONTHS.map((m) => `${monthDays(m.start)}fr`).join(' ');
 /* Segmentación del eje temporal según escala (Día / Semana / Mes / Trimestre).
    Los pesos "fr" derivan de días reales, por lo que las barras (%) y la línea
    "Hoy" quedan sempre alineadas con la cuadrícula. */
-const buildSegments = (zoom: string) => {
+const buildSegments = (zoom: string): { label?: string; days?: number; key: string; dow?: number }[] => {
   const segs: { label: string; days: number; key: string; dow?: number }[] = [];
 
   if (zoom === 'Día') {
@@ -1274,7 +1274,7 @@ export default function EquipoView({
   const permisosGp = usePermisosGpModulo();
   const { perfil: perfilGp, cargando: cargandoPerfilGp, puedeAdministrarEdt } = permisosGp;
   const tenantKey = perfilGp?.tenantId ?? '__sin_tenant__';
-  // Se retiró el parche local `cargandoNube` (0-SOLUCIONES/1-Pop Up.txt:16-19):
+  // Se retiró el parche local `cargandoNube` (docs/11-Soluciones_incidentes_hub/2-Popup_y_alta_tenant.md:16-19):
   // App.tsx ya no monta este canvas hasta que identidad y proyectos terminaron.
 
   /* FASE 1 — Aislamiento de UI: claves de configuración de columnas/anchos por módulo+perspectiva
@@ -3375,6 +3375,7 @@ export default function EquipoView({
       const idx = prev.findIndex((c) => c.key === columnId);
       if (idx === -1) return prev;
       const target = prev[idx];
+      if (!target) return prev;
       const baseOpts = target.options && target.options.length > 0 ? target.options : DEFAULT_SELECT_OPTIONS;
       const nextOpts = baseOpts.map((o) => (o.label === optionLabel ? { ...o, color } : o));
       const next = prev.map((c, i) => (i === idx ? { ...c, options: nextOpts } : c));
@@ -4021,6 +4022,7 @@ export default function EquipoView({
       if (targetKey === 'code' || targetKey === 'name') return prev;
       const next = [...prev];
       const [moved] = next.splice(idx, 1);
+      if (!moved) return prev;
       next.splice(targetIdx, 0, moved);
       const isLista = viewMode === 'lista';
       const storageKey = isLista ? uiKey('visible-cols-lista-v5') : uiKey('visible-cols-gantt-v3');
@@ -7321,11 +7323,11 @@ export default function EquipoView({
           className="actual-end-cell editable"
           onClick={(e) => {
             e.stopPropagation();
-            if (!esAdmin) return;
+            if (!puedeAdministrarEdt) return;
             toggleEdit(x, 'metaInternaEnd');
           }}
         >
-          {isEditing(x, 'metaInternaEnd') && esAdmin ? (
+          {isEditing(x, 'metaInternaEnd') && puedeAdministrarEdt ? (
             <input
               className="cell-editor cell-input date-edit"
               type="date"
@@ -9989,7 +9991,12 @@ export default function EquipoView({
                               if (target < 0 || target >= prev.length) return prev;
                               if (prev[target] === 'name' || prev[idx] === 'name') return prev;
                               const next = [...prev];
-                              [next[idx], next[target]] = [next[target], next[idx]];
+                              const a = next[idx];
+                              const b = next[target];
+                              if (a && b) {
+                                next[idx] = b;
+                                next[target] = a;
+                              }
                               return next;
                             });
                           };
@@ -10496,7 +10503,7 @@ export default function EquipoView({
                             onClick={() => {
                               if (!kanbanNewColTitle.trim()) return;
                               const palette = ['#0066ff', '#16a34a', '#f59e0b', '#7c3aed', '#0891b2', '#ec4899', '#64748b'];
-                              const next = [...kanbanStatusColumns, { id: `custom-${Date.now()}`, label: kanbanNewColTitle.trim(), dotColor: palette[kanbanStatusColumns.length % palette.length], isCustom: true }];
+                              const next = [...kanbanStatusColumns, { id: `custom-${Date.now()}`, label: kanbanNewColTitle.trim(), dotColor: palette[kanbanStatusColumns.length % palette.length] ?? '#0066ff', isCustom: true }];
                               setKanbanStatusColumns(next);
                               try { localStorage.setItem('qaway-kanban-columns-v1', JSON.stringify(next)); } catch {}
                               setKanbanNewColTitle('');
@@ -10900,7 +10907,7 @@ export default function EquipoView({
                             key={st.id}
                             type="button"
                             className="af-check-row"
-                            onClick={() => toggleStateFilter(st.id)}
+                            onClick={() => toggleState(st.id)}
                           >
                             <span className={`filter-checkbox ${checked ? 'checked' : ''}`}>
                               {checked && <Check size={10} strokeWidth={3} />}
@@ -12484,7 +12491,7 @@ export default function EquipoView({
                 </div>
                 <div>
                   <h3 style={{ margin: '2px 0 4px', fontSize: '16.5px', fontWeight: 750, color: '#0f172a' }}>
-                    ¿Eliminar {getEdtNodeDisplayLabel(resolveEdtNodeType(activeItem)).toLowerCase()}?
+                    ¿Eliminar {getEdtNodeDisplayLabel(activeItem).toLowerCase()}?
                   </h3>
                   <small style={{ fontSize: '12px', color: '#64748b' }}>
                     Esta acción retirará el registro y sus dependencias directas del cronograma maestro.
@@ -13209,7 +13216,7 @@ export default function EquipoView({
           projectId={projectId}
           projectName={activeProject?.name}
           items={items}
-          onNotify={(text, tone) => showToast(text, tone)}
+          onNotify={(text, tone) => notify(text, tone)}
         />
 
         {/* Flotante institucional sutil de texto completo para celdas truncadas */}

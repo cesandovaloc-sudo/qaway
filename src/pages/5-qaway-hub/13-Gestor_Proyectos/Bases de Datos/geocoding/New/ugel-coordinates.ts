@@ -40,7 +40,6 @@ export const UGEL_COORDINATES: Record<string, { lat: number; lng: number; observ
   "UGEL HUANCARAMA": { lat: -13.645181, lng: -73.085579, observacion: "EXACTO - OSM street" },
   "UGEL ANDAHUAYLAS": { lat: -13.777694, lng: -73.428541, observacion: "EXACTO - OSM street" },
   "UGEL AYACARA": { lat: -13.4125, lng: -73.2, observacion: "APROXIMADO - Centro provincia" },
-  "UGEL CONCEPCIÓN": { lat: -13.5, lng: -72.8, observacion: "APROXIMADO - Centro provincia" },
   // AYACUCHO (13)
   "DRE AYACUCHO": { lat: -13.160427, lng: -74.225697, observacion: "EXACTO - OSM street" },
   "UGEL HUAMANGA": { lat: -13.160427, lng: -74.225697, observacion: "EXACTO - OSM street" },
@@ -160,7 +159,6 @@ export const UGEL_COORDINATES: Record<string, { lat: number; lng: number; observ
   "UGEL CHICLAYO": { lat: -6.771615, lng: -79.838718, observacion: "EXACTO - OSM street" },
   "UGEL FERREÑAFE": { lat: -6.634398, lng: -79.792811, observacion: "EXACTO - OSM street" },
   "UGEL LAMBAYEQUE": { lat: -6.703027, lng: -79.906509, observacion: "EXACTO - OSM street" },
-  "UGEL PACASMAYO": { lat: -7.425649, lng: -79.43395, observacion: "EXACTO - OSM street" },
   // LIMA METROPOLITANA (15)
   "DRE LIMA METROPOLITANA": { lat: -11.967575, lng: -77.011369, observacion: "EXACTO - OSM street" },
   "UGEL 01 SAN JUAN DE MIRAFLORES": { lat: -12.155392, lng: -76.972444, observacion: "EXACTO - OSM street" },

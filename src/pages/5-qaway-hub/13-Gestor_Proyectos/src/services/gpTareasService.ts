@@ -14,6 +14,7 @@
 import { supabase } from './supabaseClient';
 import { exigirContextoLectura, exigirContextoEscritura } from './contextoSesion';
 import { esTenantMineduPrincipal } from './gestorTareasLocalService';
+import { validateTareaPayload } from '../validations/tareas.schema';
 
 export interface TareaOperativa {
   id: string | number;
@@ -226,6 +227,18 @@ export async function guardarTareasGp(proyectoId: string, tareas: TareaOperativa
   for (let i = 0; i < tareas.length; i += 1) {
     const t = tareas[i];
     if (t == null || t.id == null) continue;
+    const check = validateTareaPayload({
+      id: String(t.id),
+      title: String(t.title ?? ''),
+      owner: t.owner,
+      due: t.due,
+      priority: t.priority,
+      status: t.status,
+    });
+    if (!check.ok) {
+      console.warn('[gpTareas] Tarea inválida bloqueada antes de guardar:', t.id, check.errors);
+      continue;
+    }
     const legacy = String(t.id);
     ids.add(legacy);
     const fila = aFila(t, uuid, ctx.tenantId, ctx.userId, i);

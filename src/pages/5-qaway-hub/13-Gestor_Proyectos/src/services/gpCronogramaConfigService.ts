@@ -6,6 +6,8 @@
  * de alerta y gobernanza de Línea Base.
  */
 
+import { validateConfiguracionCronograma } from '../validations/configuracion.schema';
+
 export type SemanaLaboral = 'lun-vie' | 'lun-sab' | 'lun-dom' | 'personalizado';
 export type MetodoPonderacion = 'duracion' | 'promedio';
 export type FrecuenciaCorte = 'semanal' | 'quincenal' | 'mensual';
@@ -127,6 +129,14 @@ export function saveParametrosCronograma(params: ParametrosCronograma): void {
     ocultarFechaOficialANoAdmin: Boolean(params.ocultarFechaOficialANoAdmin),
     modoSincronizacionCronograma: params.modoSincronizacionCronograma === 'auto' ? 'auto' : 'manual',
   };
+  const validacion = validateConfiguracionCronograma({
+    modoSincronizacionCronograma: limpio.modoSincronizacionCronograma,
+    frecuenciaCorte: limpio.frecuenciaCorte,
+  });
+  if (!validacion.ok) {
+    console.warn('[gpCronogramaConfigService] Configuración inválida:', validacion.errors);
+    return;
+  }
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(limpio));
     localStorage.setItem('qaway-tolerance-days-v1', String(limpio.diasAvisoPrevio));
@@ -312,10 +322,10 @@ export function reconciliarAlertasColchonConItems<
     name: string;
     start: string;
     end: string;
-    progress?: number;
-    status?: string;
-    baselineEnd?: string;
-    metaInternaEnd?: string;
+    progress?: number | undefined;
+    status?: string | undefined;
+    baselineEnd?: string | undefined;
+    metaInternaEnd?: string | undefined;
   },
 >(
   projectId: string,
@@ -344,7 +354,10 @@ export function reconciliarAlertasColchonConItems<
 
   const unchanged =
     pendientes.length === snap.alertas.length &&
-    pendientes.every((p, i) => p.id === snap.alertas[i].id && p.diasRestantes === snap.alertas[i].diasRestantes);
+    pendientes.every((p, i) => {
+      const a = snap.alertas[i];
+      return Boolean(a && p.id === a.id && p.diasRestantes === a.diasRestantes);
+    });
   if (unchanged) return;
 
   const nextResumen =

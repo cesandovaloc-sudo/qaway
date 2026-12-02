@@ -492,6 +492,12 @@ const baseHierarchicalRoutes = [
         description: 'Sesiones de retrato ejecutivo para perfiles corporativos en LinkedIn.',
         tag: 'Fotografía',
       },
+      {
+        title: 'Landing: Inventario ERP & Comercial',
+        path: '/landings/inventario',
+        description: 'Página de venta del sistema de inventario del Hub (app Inventario).',
+        tag: 'App Hub',
+      },
     ],
   },
 
@@ -579,6 +585,24 @@ const baseHierarchicalRoutes = [
         path: '/academy-legacy',
         description: 'Versión estática previa con testimonios y presentación corporativa.',
         tag: 'Legacy',
+      },
+      {
+        title: 'Bootcamp "Cero a Despliegue"',
+        path: '/academy/bootcamp',
+        description: 'Suite de 7 herramientas del bootcamp: landing, calculadora de costos, ficha de negocio, prompts, links, checklist y dashboard.',
+        tag: 'Bootcamp',
+        isSuite: true,
+        suiteBadge: 'Bootcamp · 7 herramientas',
+        subPages: [
+          { title: 'Índice del Bootcamp', path: '/academy/bootcamp', description: 'Portada con acceso a las 7 herramientas.' },
+          { title: 'Landing de Venta', path: '/academy/bootcamp/landing', description: 'Página comercial del bootcamp intensivo de 5 días.' },
+          { title: 'Calculadora de Costos', path: '/academy/bootcamp/calculadora', description: 'Cotizador de productos y márgenes.' },
+          { title: 'Ficha de Negocio', path: '/academy/bootcamp/ficha-negocio', description: 'Ficha guiada en 4 secciones con guardado local.' },
+          { title: 'Biblioteca de Prompts', path: '/academy/bootcamp/prompts', description: 'Prompts de IA con búsqueda y copiado.' },
+          { title: 'Links Verificados', path: '/academy/bootcamp/links', description: 'Directorio de enlaces útiles del bootcamp.' },
+          { title: 'Checklist del Bootcamp', path: '/academy/bootcamp/checklist', description: 'Plan de acción de 5 días con progreso.' },
+          { title: 'Dashboard del Bootcamp', path: '/academy/bootcamp/dashboard', description: 'Seguimiento del proyecto Cero a Despliegue.' },
+        ],
       },
     ],
   },
@@ -700,6 +724,19 @@ function buildDynamicHierarchicalRoutes(baseRoutes) {
       '!/src/pages/**/node_modules/**',
       '!/src/pages/**/test/**',
       '!/src/pages/**/tests/**',
+      // Landings de apps del Hub: se registran manualmente en el grupo `landings`
+      // para que su slug público (/landings/<slug>) no dependa de la carpeta.
+      '!/src/pages/8-landings/0-hub/**',
+      // Shell del Hub, módulos internos del panel y onboarding: se registran a
+      // mano en AppRouter; no deben generar tarjetas "Auto-detectado".
+      '!/src/pages/5-qaway-hub/*.{jsx,tsx}',
+      '!/src/pages/5-qaway-hub/panel/**',
+      // Alta y acceso (onboarding, invitación y plantillas): son flujos de
+      // usuario que se registran a mano en AppRouter; no generan tarjetas.
+      '!/src/pages/5-qaway-hub/16-Alta_y_acceso/**',
+      // Bootcamp "Cero a Despliegue": suite registrada a mano en la tarjeta
+      // Academy; sus páginas no deben generar tarjetas "Auto-detectado".
+      '!/src/pages/4-academy/3-bootcamp/**',
     ])
 
     // Registrar todas las rutas ya existentes en la estructura base

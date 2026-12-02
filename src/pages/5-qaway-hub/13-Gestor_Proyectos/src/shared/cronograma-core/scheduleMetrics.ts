@@ -98,7 +98,7 @@ export const getWorkingDeviationDays = (
  *   `por_vencer` si faltan `<= diasAvisoPrevio` días hábiles para `end`.
  */
 export const getScheduleAlertState = (
-  it: ScheduleFields & { kind?: string; wbsNodeType?: string },
+  it: ScheduleFields & { kind?: string | undefined; wbsNodeType?: string | undefined },
   today: string,
   params: ParametrosCronograma = getParametrosCronograma(),
 ): ScheduleAlertLevel => {
