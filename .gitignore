@@ -18,5 +18,10 @@ fotografia-linkedin-desktop.png
 .gstack/
 src/**/dist/
 docs/**/dist/
+# Registro documental de desarrollo: fuera del repo de produccion mientras la app este en afinamiento.
+# Ojo: ignorar solo surte efecto cuando la carpeta deja de estar trackeada (`git rm -r --cached docs`
+# conserva los archivos en disco). Mientras siga trackeada, `git add .` la vuelve a incluir.
+docs/
+src/pages/5-qaway-hub/13-Gestor_Proyectos/docs/
 ~$*
 .playwright-cli/

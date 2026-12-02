@@ -8,6 +8,12 @@
 * No crees artefactos; toda la comunicación y planes los veremos directamente aquí en el chat.
 * Adviérteme si doy una instrucción que no corresponda a tu rama o repositorio activo.
 
+## 🎯 Alcance Activo de esta Etapa
+
+* **Solo CRM.** En esta etapa el trabajo se concentra en `src/pages/5-qaway-hub/1-qawayLab-CRM/` y en las tablas/Edge Functions que ese CRM consume.
+* **GP fuera de alcance:** `11-gestor-de-proyectos` y `13-Gestor_Proyectos` no se modifican; solo se consultan como referencia. Ya se envió la alerta a GP: no proponer cambios, rutas ni diseños de GP en esta etapa.
+* Si una tarea de CRM obliga a tocar GP o la web principal, detenerse y consultar antes de editar.
+
 ## 🛠️ Filosofía de Desarrollo y Calidad
 
 * Todo análisis se hace a profundidad en código, no se asumen errores.
@@ -40,6 +46,18 @@
 * No incluir timestamp en el título; Git ya guarda fecha/hora. Si se necesita trazabilidad extra, ponerla en el body del commit.
 * Se ejecuta solo commit cuando el cambio es proporcionado, no por cambios menores.
 * Nunca hagas push, eso lo hace un agente específico.
+
+## 📂 Registro Documental Correlativo (`docs/`)
+
+* **Ubicación estándar e ignorada en producción:** Toda corrección, migración, auditoría o implementación relevante debe registrarse dentro de la carpeta **`docs/`** en la raíz del proyecto. Esta carpeta debe estar incluida en el `.gitignore` mientras dure el desarrollo para mantener limpio el repositorio de producción hasta que la app quede afinada.
+* **Carpetas correlativas por iniciativa:** Crear una subcarpeta numerada secuencialmente con el formato `N-Nombre_corto_del_tema` (ej. `1-Correccion_tabla_sedes`, `2-Integracion_mapa_avance`).
+* **Archivos `.md` correlativos dentro de cada carpeta:** Si una iniciativa requiere uno o varios documentos, numerarlos en orden estricto de ejecución: `1-Diagnostico.md`, `2-Plan_de_accion.md`, `3-Cambios_y_validacion.md`.
+* **Evitar archivos sueltos:** No dejar reportes ni capturas sueltas en la raíz de `docs/`; las evidencias (capturas o logs) deben vivir dentro de la subcarpeta correlativa correspondiente (ej. `evidencias/`).
+* **Separación de alcance:** Documentar explícitamente cuando un hallazgo o cambio impacta a **nivel Web / BD compartida** vs. **nivel App específica**, sin mezclar soluciones de frontend para cubrir datos faltantes en base de datos.
+* **Cierre y acreditación de migraciones SQL:** Todo script SQL en borrador debe prepararse primero dentro de su carpeta en `docs/` como propuesta sin ejecutar. Una vez ejecutado y validado en base de datos, el agente debe:
+  1. Mover o registrar el SQL final aprobado en `supabase/migrations/` (con formato de fecha `YYYYMMDDHHMMSS_nombre.sql`).
+  2. Marcarlo como **[EJECUTADO Y VALIDADO]** (con fecha y resultado) dentro de `3-Cambios_y_validacion.md` y actualizar el índice/bitácora general para que ningún agente intente re-ejecutarlo.
+* **Verificación de `dist/` antes de publicar:** Revisar si la app está subiendo los docs al `dist` que se publica (`find dist -name "*.md"`). Si aparece cualquier `.md`, `docs/` o `doc/` dentro de `dist/`, quitarlo del artefacto antes del despliegue.
 
 ## 🚫 PROHIBICIÓN ABSOLUTA DE OPERACIONES DESTRUCTIVAS
 

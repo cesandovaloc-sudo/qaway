@@ -59,8 +59,6 @@ const TutorialOnboardingPage = lazy(() => import('@/pages/5-qaway-hub/0-Estructu
 const AgendaAppPage = lazy(() => import('@/pages/5-qaway-hub/8-qawaylab-agenda/AgendaAppPage'))
 // PagosAppPage archivado como backup — checkout vive 100% en 10-qawaylab-inventario
 const InventarioAppPage = lazy(() => import('@/pages/5-qaway-hub/10-qawaylab-inventario/InventarioAppPage'))
-// Gestor de Proyectos v1 (versión inicial, marcada para eliminar)
-const GestorProyectoEliminarPage = lazy(() => import('@/pages/5-qaway-hub/11-gestor-de-proyectos/GestorProyectosAppPage'))
 // Gestor de Proyectos (app consolidada y oficial)
 const loadGestorProyectosApp = () => import('@/pages/5-qaway-hub/13-Gestor_Proyectos/GestorProyectosAppPage')
 const GestorProyectosAppPage = lazy(loadGestorProyectosApp)
@@ -178,9 +176,7 @@ function renderGestorRoute(element) {
  * conservando el subcamino y el query string.
  */
 function LegacyGestorVerdeRedirect() {
-  const location = useLocation()
-  const rest = location.pathname.replace(/^\/?hub\/gestor_proyecto_eliminar/, '')
-  return <Navigate to={`/hub/proyectos${rest}${location.search}`} replace />
+  return <Navigate to="/hub/gestor_proyectos" replace />
 }
 
 function LegacyGestorProyectosRedirect() {
@@ -441,43 +437,16 @@ export default function AppRouter() {
           path="inventario"
           element={renderRoute('hub', <HubAccessGuard><InventarioAppPage /></HubAccessGuard>)}
         />
-        {/* Gestor de Proyectos v1 / app verde: su base real es /hub/proyectos
-            (AppLayout, Sidebar y Header construyen ahí todos sus enlaces).
-            Montarla solo en /hub/gestor_proyecto_eliminar dejaba la portada
-            accesible y todo lo demás en 404. */}
-        <Route
-          path="/hub/proyectos/*"
-          element={renderRoute('hub', <HubAccessGuard><GestorProyectoEliminarPage /></HubAccessGuard>)}
-        />
-        <Route
-          path="/hub/proyectos"
-          element={renderRoute('hub', <HubAccessGuard><GestorProyectoEliminarPage /></HubAccessGuard>)}
-        />
-        <Route
-          path="hub/proyectos/*"
-          element={renderRoute('hub', <HubAccessGuard><GestorProyectoEliminarPage /></HubAccessGuard>)}
-        />
-        <Route
-          path="hub/proyectos"
-          element={renderRoute('hub', <HubAccessGuard><GestorProyectoEliminarPage /></HubAccessGuard>)}
-        />
-        {/* Alias heredado: conserva el subcamino y el query. */}
-        <Route
-          path="/hub/gestor_proyecto_eliminar/*"
-          element={<LegacyGestorVerdeRedirect />}
-        />
-        <Route
-          path="/hub/gestor_proyecto_eliminar"
-          element={<Navigate to="/hub/proyectos" replace />}
-        />
-        <Route
-          path="hub/gestor_proyecto_eliminar/*"
-          element={<LegacyGestorVerdeRedirect />}
-        />
-        <Route
-          path="hub/gestor_proyecto_eliminar"
-          element={<Navigate to="/hub/proyectos" replace />}
-        />
+        {/* Gestor de Proyectos v1 (cortado): redirige a la app consolidada */}
+        <Route path="/hub/proyectos/*" element={<Navigate to="/hub/gestor_proyectos" replace />} />
+        <Route path="/hub/proyectos" element={<Navigate to="/hub/gestor_proyectos" replace />} />
+        <Route path="hub/proyectos/*" element={<Navigate to="/hub/gestor_proyectos" replace />} />
+        <Route path="hub/proyectos" element={<Navigate to="/hub/gestor_proyectos" replace />} />
+        {/* Alias heredado: redirige a la app consolidada */}
+        <Route path="/hub/gestor_proyecto_eliminar/*" element={<LegacyGestorVerdeRedirect />} />
+        <Route path="/hub/gestor_proyecto_eliminar" element={<Navigate to="/hub/gestor_proyectos" replace />} />
+        <Route path="hub/gestor_proyecto_eliminar/*" element={<LegacyGestorVerdeRedirect />} />
+        <Route path="hub/gestor_proyecto_eliminar" element={<Navigate to="/hub/gestor_proyectos" replace />} />
         {/* Centro de Notificaciones y Perfiles: núcleo compartido del Hub */}
         <Route
           path="/hub/notificaciones/*"
