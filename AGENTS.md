@@ -63,15 +63,15 @@
 
 * **Una sola casa por nivel — nunca por app ni por empresa:**
   * **Máquina (canónica):** `C:\Users\csand\.agents\skills\`. Aquí viven **todas** las skills: oficiales, las de la app y las creadas por el dueño. Es la única fuente que ven los agentes fuera del repo.
-  * **Repo (legado en retiro):** `.agents\skills\`. Se conserva como referencia mientras dura la migración; **no** se crean skills nuevas ahí.
+  * **Repo (retirado de git):** `.agents\skills\`. Desde `2026-12-02` está **fuera del índice y en `.gitignore`**: las copias que quedan en disco son legado y solo sostienen los symlinks de `.claude\skills`. **No** se crean skills nuevas ahí y no se borran mientras existan esos symlinks.
   * **Prohibido:** `...\QAWAY LAB\skills\`, `...\1-QawayLab-Digital\skills\`, `skills-lock.json` en la raíz de la empresa y cualquier carpeta padre del repo. No se crea repo, rama ni carpeta contenedora.
 * **Orden de resolución (se detiene en la primera coincidencia):**
-  1. `.agents\skills\<nombre>\` (app).
-  2. `C:\Users\csand\.agents\skills\<nombre>\` (máquina).
+  1. `C:\Users\csand\.agents\skills\<nombre>\` (máquina, canónica).
+  2. `.agents\skills\<nombre>\` (repo, solo legado local en disco).
   3. Si no existe en ninguno, se crea en el home con `SKILL.md` y nombre en kebab-case.
-* **Sin duplicados:** una skill existe en un solo lugar. Si el mismo nombre está en el repo y en el home, gana el home y la copia del repo se retira. No usar `docs\3-skills\` como fuente: es copia zombi que ningún agente lee.
+* **Sin duplicados:** una skill existe en un solo lugar. Si el mismo nombre está en el repo y en el home, gana el home y la copia del repo se retira. Desde 2026-12-02 esa carpeta se retiro del repo (respaldo en 5-Backups/skills-2026-12-02/3-skills) y no vuelve al repo.
 * **Las skills no van a producción:** no son contenido runtime. No se importan desde `src\`, no se copian a `dist\` ni a `public\` y no viajan en el despliegue.
-* **Prohibido publicar la ruta absoluta del home:** todo JSON importado desde `src\` se minifica dentro de `dist\assets\`. Los seeds usan la etiqueta `maquina` / `repo`, nunca `C:\Users\...\`. Caso vigente a corregir: `biblioteca\skills-matrix.seed.json` publica 17 rutas absolutas.
+* **Prohibido publicar la ruta absoluta del home:** todo JSON importado desde `src\` se minifica dentro de `dist\assets\`. Los seeds usan la etiqueta `maquina` / `repo`, nunca `C:\Users\...\`. `biblioteca\skills-matrix.seed.json` quedó sin rutas absolutas el `2026-12-02` (etiqueta `maquina`); si se agrega una skill nueva, mantener esa regla.
 * **Reportes de skills → `docs\`, nunca al repo de producción:** todo informe generado por una skill (auditoría, diagnóstico, revisión, plan) se registra en `docs\N-Nombre_del_tema\` con numeración correlativa, según la sección `📂 Registro Documental Correlativo`. Si se usa el `docs\` propio de un módulo dentro de `src\`, esa carpeta **debe** estar en `.gitignore` antes de escribir; si no lo está, el reporte se registra en la `docs\` de la raíz. Nunca suelto en la raíz de `docs\` ni dentro de `.agents\`.
 * **Verificación antes de publicar:** `find dist -name "*.md"` y `grep -al "Users" dist/assets/*.js` deben salir vacíos.
 

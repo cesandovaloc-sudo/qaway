@@ -299,7 +299,7 @@ export default function BibliotecaPage() {
                 </div>
                 <h4 className="mt-2 text-[17px] leading-tight font-extrabold" style={{ fontFamily: 'Georgia, serif' }}>{s.nombre}</h4>
                 <p className="mt-1 text-[13px]" style={{ color: '#8B8B93' }}>{s.uso}</p>
-                <p className="mt-2 truncate font-mono text-[11px]" style={{ color: '#5c5c64' }}>{s.origen}{s.estado === 'revisar' ? ' · revisar' : ''}</p>
+                <p className="mt-2 truncate font-mono text-[11px]" style={{ color: '#5c5c64' }}>{s.origen === 'maquina' ? 'máquina (home)' : s.origen}{s.estado === 'revisar' ? ' · revisar' : ''}</p>
               </article>
             ))}
           </div>

@@ -1,7 +1,7 @@
 {
   "version": "matrix-v1",
-  "total": 39,
-  "nota": "Matriz única de skills. Nivel repo = viaja con git, la ve todo agente. Nivel global = solo máquina local (C:\\Users\\csand\\.agents\\skills). Nivel biblioteca = catálogo BIB.",
+  "total": 41,
+  "nota": "Matriz unica de skills. Nivel repo = nacio en el repo del equipo (retirado de git: todas las skills se leen desde el home de la maquina). Nivel global/maquina = solo maquina local, fuera del repo. Nivel biblioteca = catalogo BIB.",
   "skills": [
     {
       "id": "SKL-001",
@@ -208,7 +208,7 @@
       "nombre": "design-taste-frontend",
       "tipo": "skill",
       "nivel": "global",
-      "origen": "C:\\Users\\csand\\.agents\\skills\\design-taste-frontend",
+      "origen": "maquina",
       "uso": "Landings sin plantilla (taste actual)",
       "web": true,
       "estado": "vigente"
@@ -218,7 +218,7 @@
       "nombre": "design-taste-frontend-v1",
       "tipo": "skill",
       "nivel": "global",
-      "origen": "C:\\Users\\csand\\.agents\\skills\\design-taste-frontend-v1",
+      "origen": "maquina",
       "uso": "Taste v1 legacy (solapa SKL-021) — descartada por dueño",
       "web": true,
       "estado": "descartada"
@@ -228,7 +228,7 @@
       "nombre": "gpt-taste",
       "tipo": "skill",
       "nivel": "global",
-      "origen": "C:\\Users\\csand\\.agents\\skills\\gpt-taste",
+      "origen": "maquina",
       "uso": "UX/UI + motion GSAP editorial",
       "web": true,
       "estado": "vigente"
@@ -238,7 +238,7 @@
       "nombre": "impeccable",
       "tipo": "skill",
       "nivel": "global",
-      "origen": "C:\\Users\\csand\\.agents\\skills\\impeccable",
+      "origen": "maquina",
       "uso": "Pulir/auditar cualquier UI",
       "web": true,
       "estado": "vigente"
@@ -248,7 +248,7 @@
       "nombre": "high-end-visual-design",
       "tipo": "skill",
       "nivel": "global",
-      "origen": "C:\\Users\\csand\\.agents\\skills\\high-end-visual-design",
+      "origen": "maquina",
       "uso": "Reglas de diseño premium anti-barato",
       "web": true,
       "estado": "vigente"
@@ -258,7 +258,7 @@
       "nombre": "imagegen-frontend-web",
       "tipo": "skill",
       "nivel": "global",
-      "origen": "C:\\Users\\csand\\.agents\\skills\\imagegen-frontend-web",
+      "origen": "maquina",
       "uso": "Imágenes de referencia por sección web",
       "web": true,
       "estado": "vigente"
@@ -268,7 +268,7 @@
       "nombre": "imagegen-frontend-mobile",
       "tipo": "skill",
       "nivel": "global",
-      "origen": "C:\\Users\\csand\\.agents\\skills\\imagegen-frontend-mobile",
+      "origen": "maquina",
       "uso": "Conceptos de pantallas móvil (sin proyecto móvil)",
       "web": false,
       "estado": "revisar"
@@ -278,7 +278,7 @@
       "nombre": "image-to-code",
       "tipo": "skill",
       "nivel": "global",
-      "origen": "C:\\Users\\csand\\.agents\\skills\\image-to-code",
+      "origen": "maquina",
       "uso": "Foto de web → código fiel",
       "web": true,
       "estado": "vigente"
@@ -288,7 +288,7 @@
       "nombre": "brandkit",
       "tipo": "skill",
       "nivel": "global",
-      "origen": "C:\\Users\\csand\\.agents\\skills\\brandkit",
+      "origen": "maquina",
       "uso": "Brand boards y sistemas de logo",
       "web": true,
       "estado": "vigente"
@@ -298,7 +298,7 @@
       "nombre": "redesign-existing-projects",
       "tipo": "skill",
       "nivel": "global",
-      "origen": "C:\\Users\\csand\\.agents\\skills\\redesign-existing-projects",
+      "origen": "maquina",
       "uso": "Elevar webs existentes sin romper",
       "web": true,
       "estado": "vigente"
@@ -308,7 +308,7 @@
       "nombre": "minimalist-ui",
       "tipo": "skill",
       "nivel": "global",
-      "origen": "C:\\Users\\csand\\.agents\\skills\\minimalist-ui",
+      "origen": "maquina",
       "uso": "Estilo editorial minimalista",
       "web": true,
       "estado": "vigente"
@@ -318,7 +318,7 @@
       "nombre": "industrial-brutalist-ui",
       "tipo": "skill",
       "nivel": "global",
-      "origen": "C:\\Users\\csand\\.agents\\skills\\industrial-brutalist-ui",
+      "origen": "maquina",
       "uso": "Estilo brutalista industrial",
       "web": true,
       "estado": "vigente"
@@ -328,7 +328,7 @@
       "nombre": "stitch-design-taste",
       "tipo": "skill",
       "nivel": "global",
-      "origen": "C:\\Users\\csand\\.agents\\skills\\stitch-design-taste",
+      "origen": "maquina",
       "uso": "Design systems para Google Stitch (sin uso Stitch)",
       "web": true,
       "estado": "revisar"
@@ -338,7 +338,7 @@
       "nombre": "find-skills",
       "tipo": "skill",
       "nivel": "global",
-      "origen": "C:\\Users\\csand\\.agents\\skills\\find-skills",
+      "origen": "maquina",
       "uso": "Descubrir/instalar skills nuevas",
       "web": false,
       "estado": "vigente"
@@ -348,7 +348,7 @@
       "nombre": "full-output-enforcement",
       "tipo": "skill",
       "nivel": "global",
-      "origen": "C:\\Users\\csand\\.agents\\skills\\full-output-enforcement",
+      "origen": "maquina",
       "uso": "Salidas completas sin recortes",
       "web": false,
       "estado": "vigente"
@@ -388,9 +388,29 @@
       "nombre": "playwright-cli",
       "tipo": "skill",
       "nivel": "global",
-      "origen": "C:\\Users\\csand\\.agents\\skills\\playwright-cli",
+      "origen": "maquina",
       "uso": "Automatiza navegador real: screenshots, DOM/accesibilidad, interacción y depuración para replicar/validar UI",
       "web": true,
+      "estado": "vigente"
+    },
+    {
+      "id": "SKL-040",
+      "nombre": "qaway-ia-responsable",
+      "tipo": "skill",
+      "nivel": "repo",
+      "origen": ".agents/skills/qaway-ia-responsable",
+      "uso": "Uso responsable de IA en Qaway Lab",
+      "web": false,
+      "estado": "vigente"
+    },
+    {
+      "id": "SKL-041",
+      "nombre": "qaway-mobile-responsive",
+      "tipo": "skill",
+      "nivel": "repo",
+      "origen": ".agents/skills/qaway-mobile-responsive",
+      "uso": "Patrones responsive movil de Qaway Lab",
+      "web": false,
       "estado": "vigente"
     }
   ]
