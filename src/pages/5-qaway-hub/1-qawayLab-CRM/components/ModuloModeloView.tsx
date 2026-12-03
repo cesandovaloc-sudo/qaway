@@ -1,160 +1,26 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type React from 'react';
-import '../shared/styles/workspace.css';
 import '../shared/styles/crm.css';
 import {
   AlertTriangle,
-  ArrowLeftRight,
   CalendarDays,
-  CalendarRange,
   ChartNoAxesColumnIncreasing,
-  Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
-  Clock,
   Clock3,
   Download,
   Eye,
   EyeOff,
-  Filter,
-  Flag,
   Layers,
-  Layers3,
   MapPin,
   Maximize2,
   Minimize2,
-  Minus,
   Plus,
-  Redo2,
   RotateCcw,
-  Save,
-  Search,
   SlidersHorizontal,
-  Tag,
-  Undo2,
+  Target,
   Upload,
-  Users,
-  X,
 } from 'lucide-react';
-
-// --- Shell components inlined from GP project-shell (CRM owns its copy) ---
-
-interface ProjectShellHeaderProps {
-  title: string;
-  description: string;
-  perspective?: 'maestro' | 'territorial' | 'equipo';
-  actions?: React.ReactNode;
-}
-
-function ProjectShellHeader({ title, description, perspective = 'maestro', actions }: ProjectShellHeaderProps) {
-  const Icon = CalendarDays;
-  return (
-    <header className="header">
-      <div className="heading">
-        <span className="heading-icon">
-          <Icon size={26} />
-        </span>
-        <div>
-          <h1>{title}</h1>
-          <p>{description}</p>
-        </div>
-      </div>
-      <div className="head-actions">{actions}</div>
-    </header>
-  );
-}
-
-function ProjectShellWorkspace({
-  id,
-  className = '',
-  isFullscreen = false,
-  isDocked = false,
-  children,
-  forwardedRef,
-}: {
-  id?: string;
-  className?: string;
-  isFullscreen?: boolean;
-  isDocked?: boolean;
-  children: React.ReactNode;
-  forwardedRef?: React.Ref<HTMLElement>;
-}) {
-  const classList = ['workspace', isFullscreen ? 'fullscreen-mode' : '', isDocked ? 'is-docked' : '', className]
-    .filter(Boolean)
-    .join(' ');
-  return (
-    <main ref={forwardedRef} id={id} className={classList}>
-      {children}
-    </main>
-  );
-}
-
-function ProjectShellFilters({ className = '', children }: { className?: string; children: React.ReactNode }) {
-  return <div className={`filters ${className}`.trim()}>{children}</div>;
-}
-
-function SaveHistoryToolbar({
-  canUndo,
-  canRedo,
-  onUndo,
-  onRedo,
-  showSave = true,
-  pendingCount = 0,
-  isSaving = false,
-  onSave,
-  saveTooltip,
-}: {
-  canUndo: boolean;
-  canRedo: boolean;
-  onUndo: () => void;
-  onRedo: () => void;
-  showSave?: boolean;
-  pendingCount?: number;
-  isSaving?: boolean;
-  onSave?: () => void;
-  saveTooltip?: string;
-}) {
-  const resolvedSaveTooltip =
-    saveTooltip ||
-    (isSaving ? 'Guardando cambios...' : pendingCount > 0 ? `Guardar ${pendingCount} cambio(s) pendiente(s)` : 'Todos los cambios están guardados');
-  return (
-    <>
-      <span style={{ display: 'inline-flex', gap: '6px' }} data-tooltip={!canUndo ? 'No hay cambios para deshacer' : 'Deshacer último cambio (Ctrl+Z)'}>
-        <button type="button" className={`btn secondary qm-btn-icon ${!canUndo ? 'disabled' : ''}`} onClick={(e) => { e.stopPropagation(); onUndo(); }} disabled={!canUndo} aria-label="Deshacer último cambio">
-          <Undo2 size={14} />
-        </button>
-      </span>
-      <span style={{ display: 'inline-flex' }} data-tooltip={!canRedo ? 'No hay cambios para rehacer' : 'Rehacer último cambio (Ctrl+Y)'}>
-        <button type="button" className={`btn secondary qm-btn-icon ${!canRedo ? 'disabled' : ''}`} onClick={(e) => { e.stopPropagation(); onRedo(); }} disabled={!canRedo} aria-label="Adelantar o rehacer último cambio">
-          <Redo2 size={14} />
-        </button>
-      </span>
-      {showSave && (
-        <>
-          <div className="filter-group-divider" aria-hidden="true" />
-          <span style={{ display: 'inline-flex' }} data-tooltip={resolvedSaveTooltip}>
-            <button type="button" className={`btn ${pendingCount > 0 ? 'primary' : 'secondary'} qm-btn-icon`} style={{ position: 'relative' }} disabled={isSaving || pendingCount === 0 || !onSave} onClick={(e) => { e.stopPropagation(); onSave?.(); }} aria-label="Guardar cambios">
-              <Save size={15} />
-              {pendingCount > 0 && <span className="custom-filter-counter-badge">{pendingCount}</span>}
-            </button>
-          </span>
-        </>
-      )}
-    </>
-  );
-}
-
-// --- Neutralized GP cronograma-core data (CRM has no GP data; filters render empty) ---
-const DRE_JUNIN_DOTACION_2027_EDT: any[] = [];
-const ALL_SEDES_EDT_ITEMS: any[] = [];
-const MACROREGIONES_NACIONAL: any[] = [];
-const getRegionCoordinador = (_reg: string) => undefined;
-const normalizeRegionKey = (k: string) => k;
-const formatMacroName = (name: string) => {
-  if (!name) return '';
-  return name.toLowerCase().split(' ').map((w) => (w.length > 0 ? w.charAt(0).toUpperCase() + w.slice(1) : '')).join(' ');
-};
 
 interface ModuloModeloViewProps {
   activeProject?: {
@@ -166,84 +32,59 @@ interface ModuloModeloViewProps {
   onActions?: ((actions: { notify: (msg: string) => void }) => void) | undefined;
 }
 
+const HEADER_BTN_CLASS =
+  'h-[38px] px-3.5 rounded-[8px] bg-white border border-zinc-200/80 text-xs font-semibold text-zinc-700 hover:bg-zinc-50 transition-all shadow-2xs flex items-center gap-1.5';
+const ICON_ONLY_BTN_CLASS =
+  'h-[38px] w-[38px] rounded-[8px] bg-white border border-zinc-200/80 text-zinc-600 hover:bg-zinc-50 transition-all shadow-2xs flex items-center justify-center';
+const FILTER_BTN_CLASS =
+  'inline-flex items-center gap-2 h-[34px] px-3 rounded-[8px] bg-zinc-50 border border-zinc-200/70 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 transition-colors';
+const CARD_CLASS =
+  'bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] transition-all duration-200 ease-out cursor-default flex flex-col justify-between min-w-0';
+
+function MetricCard({
+  label,
+  value,
+  caption,
+  icon: Icon,
+  accent,
+  iconTone,
+}: {
+  label: string;
+  value: string;
+  caption: string;
+  icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
+  accent: string;
+  iconTone: string;
+}) {
+  return (
+    <div className={CARD_CLASS}>
+      <div className="flex items-center justify-between gap-2 mb-1">
+        <span className="text-xs font-semibold text-zinc-600 truncate">{label}</span>
+        <div className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 ${iconTone}`}>
+          <Icon size={16} strokeWidth={1.75} />
+        </div>
+      </div>
+      <h3 className="text-3xl font-extrabold tracking-tight text-zinc-900 mt-2">{value}</h3>
+      <p className="text-xs font-semibold text-zinc-500 mt-1.5 truncate">{caption}</p>
+      <svg className="w-full h-8 mt-2.5" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+        <polyline
+          fill="none"
+          stroke={accent}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          points="0,15 20,10 40,18 60,5 80,12 100,2"
+        />
+      </svg>
+    </div>
+  );
+}
+
 export default function ModuloModeloView({ activeProject, onActions }: ModuloModeloViewProps) {
-  const workspaceRef = useRef<HTMLElement>(null);
-  const [showSummaryCards, setShowSummaryCards] = useState(false);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const [showSummaryCards, setShowSummaryCards] = useState(true);
   const [showSecondaryFilters, setShowSecondaryFilters] = useState(false);
-  const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [activeMenu, setActiveMenu] = useState<'estado' | 'comp' | 'region' | null>(null);
-  const [selectedStates, setSelectedStates] = useState<string[]>([]);
-  const [vencimientosFilter, setVencimientosFilter] = useState<string>('todos');
-  const [selectedEdtCodes, setSelectedEdtCodes] = useState<string[]>([]);
-  const [expandedCompIds, setExpandedCompIds] = useState<Record<string, boolean>>({});
-  const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
-  const [regionSearch, setRegionSearch] = useState('');
-  const [expandedMacroIds, setExpandedMacroIds] = useState<Record<string, boolean>>({});
-
-  const edtComponentsWithProducts = useMemo(
-    () => DRE_JUNIN_DOTACION_2027_EDT.filter((it: any) => !it.parentId).map((comp: any) => ({
-      comp,
-      products: DRE_JUNIN_DOTACION_2027_EDT.filter((it: any) => it.parentId === comp.id),
-    })),
-    []
-  );
-
-  const toggleState = (id: string) => {
-    setSelectedStates((prev) => {
-      if (prev.length === 0 || prev.includes('__NONE__')) return [id];
-      return prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-    });
-  };
-
-  const toggleEdtCode = (code: string) => {
-    setSelectedEdtCodes((prev) => {
-      if (prev.length === 0 || prev.includes('__NONE__')) return [code];
-      return prev.includes(code) ? prev.filter((x) => x !== code) : [...prev, code];
-    });
-  };
-
-  const toggleRegion = (reg: string) => {
-    setSelectedRegions((prev) => {
-      if (prev.includes('__NONE__')) return [reg];
-      return prev.includes(reg) ? prev.filter((r) => r !== reg) : [...prev, reg];
-    });
-  };
-
-  const toggleMacroRegions = (regs: string[]) => {
-    setSelectedRegions((prev) => {
-      const cleanPrev = prev.filter((r) => r !== '__NONE__');
-      const allIn = regs.every((r) => cleanPrev.includes(r));
-      if (allIn) return cleanPrev.filter((r) => !regs.includes(r));
-      return Array.from(new Set([...cleanPrev, ...regs]));
-    });
-  };
-
-  const sedesPorRegion = useMemo(() => {
-    const counts = new Map<string, number>();
-    const seenByRegion = new Map<string, Set<string>>();
-    ALL_SEDES_EDT_ITEMS.forEach((u: any) => {
-      const region = normalizeRegionKey(u.region);
-      const sedeName = (u as { sede?: string; name?: string }).sede || u.name;
-      if (!region || !sedeName) return;
-      if (!seenByRegion.has(region)) seenByRegion.set(region, new Set());
-      seenByRegion.get(region)!.add(sedeName);
-    });
-    seenByRegion.forEach((set, reg) => counts.set(reg, set.size));
-    return counts;
-  }, []);
-
-  const totalSedesCount = useMemo(
-    () => Array.from(sedesPorRegion.values()).reduce((a: number, b: number) => a + b, 0),
-    [sedesPorRegion]
-  );
-
-  useEffect(() => {
-    if (!activeMenu) return;
-    const close = () => setActiveMenu(null);
-    window.addEventListener('click', close);
-    return () => window.removeEventListener('click', close);
-  }, [activeMenu]);
 
   useEffect(() => {
     onActions?.({
@@ -269,399 +110,211 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
     }
   };
 
+  const title = activeProject?.name ? `Módulo Modelo · ${activeProject.name}` : 'Módulo Modelo';
+  const description =
+    activeProject?.moduleDescriptions?.['moduloModelo'] ||
+    'Plantilla base vacía lista para construir nuevos módulos manteniendo el diseño oficial.';
+
   return (
-    <div className="gantt-v2 perspective-maestro crm-v1">
-      <div className="app">
-        <ProjectShellHeader
-          perspective="maestro"
-          title={`Módulo Modelo · ${activeProject?.name || 'Gestión del Proyecto'}`}
-          description={
-            activeProject?.moduleDescriptions?.['moduloModelo'] ||
-            'Plantilla base vacía lista para construir nuevos módulos manteniendo el diseño oficial.'
-          }
-          actions={
-            <>
-              <button type="button" className="btn secondary" onClick={() => setShowSummaryCards((v) => !v)} data-tooltip={showSummaryCards ? 'Ocultar tarjetas superiores' : 'Mostrar tarjetas superiores'} aria-label={showSummaryCards ? 'Ocultar tarjetas superiores' : 'Mostrar tarjetas superiores'}>
-                {showSummaryCards ? <Eye size={15} /> : <EyeOff size={15} />}
-              </button>
-              <div className="menu-wrap">
-                <button type="button" className="btn secondary">
-                  <Download size={15} />
-                  <span>Exportar</span>
-                  <ChevronDown size={14} />
-                </button>
-              </div>
-              <button type="button" className="btn secondary">
-                <Upload size={15} />
-                <span>Importar Cronograma</span>
-              </button>
-              <div className="menu-wrap">
-                <button type="button" className="btn primary">
-                  <Plus size={16} />
-                  <span>Agregar Componente</span>
-                  <ChevronDown size={14} />
-                </button>
-              </div>
-            </>
-          }
-        />
+    <div className="crm-v1 bg-transparent text-zinc-900 w-full min-w-0">
+      {/* ENCABEZADO */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 flex-wrap">
+        <div className="flex items-center gap-3.5">
+          <div className="w-[38px] h-[38px] rounded-[10px] bg-zinc-100 border border-zinc-200/80 text-zinc-800 flex items-center justify-center shrink-0 shadow-2xs">
+            <Layers size={20} strokeWidth={1.8} />
+          </div>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-zinc-900 leading-tight m-0">
+              {title}
+            </h1>
+            <p className="text-[13px] md:text-[14px] text-zinc-500 font-medium mt-1 leading-normal">
+              {description}
+            </p>
+          </div>
+        </div>
 
-        {showSummaryCards && (
-          <section className="metrics">
-            <article className="metric blue">
-              <span className="metric-icon"><CalendarDays size={22} /></span>
-              <div className="metric-copy"><b>0</b><strong>Componentes Principales</strong><small>del proyecto (EDT Nivel 1)</small></div>
-              <ChartNoAxesColumnIncreasing className="bars" />
-            </article>
-            <article className="metric green">
-              <span className="metric-icon"><CheckCircle2 size={22} /></span>
-              <div className="metric-copy"><b>0</b><strong>Completados</strong><small>metas y entregables cumplidos</small></div>
-              <ChartNoAxesColumnIncreasing className="bars" />
-            </article>
-            <article className="metric amber">
-              <span className="metric-icon"><Clock3 size={22} /></span>
-              <div className="metric-copy"><b>0</b><strong>En proceso</strong><small>en ejecución activa</small></div>
-              <ChartNoAxesColumnIncreasing className="bars" />
-            </article>
-            <article className="metric red">
-              <span className="metric-icon"><AlertTriangle size={22} /></span>
-              <div className="metric-copy"><b>0</b><strong>Con retraso</strong><small>atención requerida</small></div>
-              <ChartNoAxesColumnIncreasing className="bars" />
-            </article>
-            <article className="metric overall">
-              <div className="ring" style={{ '--p': '0%' } as React.CSSProperties}><b>0%</b></div>
-              <div><strong>Avance Global</strong><small>según cronograma</small></div>
-              <ChartNoAxesColumnIncreasing className="bars" />
-            </article>
-          </section>
-        )}
+        <div className="flex items-center gap-2.5 relative flex-wrap sm:flex-nowrap shrink-0 ml-auto">
+          <span className="inline-flex items-center gap-1.5 h-[38px] px-3.5 rounded-[8px] bg-zinc-100/90 border border-zinc-200/80 text-xs font-semibold text-zinc-700 shadow-2xs">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span>0 componentes</span>
+            <span className="text-zinc-300">·</span>
+            <span>0 activos</span>
+          </span>
 
-        <ProjectShellWorkspace forwardedRef={workspaceRef} id="modulo-modelo-workspace" isFullscreen={isFullscreen}>
-          <nav className="tabs">
-            <div className="tabs-list">
-              <button type="button" className="active">Todos <span>(0)</span></button>
+          <button
+            type="button"
+            onClick={() => setShowSummaryCards((v) => !v)}
+            className={ICON_ONLY_BTN_CLASS}
+            data-tooltip={showSummaryCards ? 'Ocultar tarjetas superiores' : 'Mostrar tarjetas superiores'}
+            aria-label={showSummaryCards ? 'Ocultar tarjetas superiores' : 'Mostrar tarjetas superiores'}
+          >
+            {showSummaryCards ? <Eye size={16} /> : <EyeOff size={16} />}
+          </button>
 
-              <div className="filter-dropdown-wrap estado-filter-wrap tabs-filter-wrap" onClick={(e) => e.stopPropagation()}>
-                <button type="button" className={`filter-card-btn estado-card-btn ${activeMenu === 'estado' ? 'active' : ''} ${selectedStates.length > 0 || vencimientosFilter !== 'todos' ? 'filtered' : ''}`} onClick={() => setActiveMenu((m) => (m === 'estado' ? null : 'estado'))} title="Filtrar por estado de avance y plazos de vencimiento">
-                  <div className="filter-card-copy">
-                    <small>Estado</small>
-                    <span>{selectedStates.includes('__NONE__') ? 'Ninguno' : selectedStates.length === 0 ? 'Todos los estados' : selectedStates.length === 1 ? selectedStates[0] : `${selectedStates.length} seleccionados`}</span>
-                  </div>
-                  <ChevronDown size={14} className="filter-chevron" />
-                </button>
-                {activeMenu === 'estado' && (
-                  <div className="filter-card-popover" style={{ minWidth: 300 }} onClick={(e) => e.stopPropagation()}>
-                    <div className="filter-popover-title filter-popover-title-row">
-                      <span>Estado de avance</span>
-                      {(selectedStates.length > 0 || vencimientosFilter !== 'todos') && (
-                        <button type="button" className="filter-reset-link" onClick={() => { setSelectedStates([]); setVencimientosFilter('todos'); }}>Restablecer</button>
-                      )}
-                    </div>
-                    <div className="filter-popover-list">
-                      <button type="button" className={`filter-item-btn filter-item-check ${selectedStates.length === 0 ? 'selected' : ''}`} onClick={() => setSelectedStates((prev) => (prev.length === 0 ? ['__NONE__'] : []))}>
-                        <span className="filter-item-main">
-                          <span className={`filter-checkbox ${selectedStates.length === 0 ? 'checked' : ''}`}>{selectedStates.length === 0 && <Check size={10} strokeWidth={3} />}</span>
-                          <span className="filter-item-text"><strong>Ver todo</strong></span>
-                        </span>
-                        <span className="wbs-level-badge">{DRE_JUNIN_DOTACION_2027_EDT.length}</span>
-                      </button>
-                      {[
-                        { id: 'Completados', label: 'Completados', dotColor: '#16a34a', badgeClass: 'badge-cumple' },
-                        { id: 'En proceso', label: 'En proceso', dotColor: '#0284c7', badgeClass: 'badge-enproceso' },
-                        { id: 'Con retraso', label: 'Con retraso', dotColor: '#dc2626', badgeClass: 'badge-retraso' },
-                        { id: 'Pendiente', label: 'Pendientes', dotColor: '#94a3b8', badgeClass: 'badge-pendiente' },
-                      ].map((opt) => {
-                        const isChecked = selectedStates.length === 0 || selectedStates.includes(opt.id);
-                        return (
-                          <button key={opt.id} type="button" className={`filter-item-btn filter-item-check ${isChecked ? 'selected' : ''}`} onClick={() => toggleState(opt.id)}>
-                            <span className="filter-item-main">
-                              <span className={`filter-checkbox ${isChecked ? 'checked' : ''}`}>{isChecked && <Check size={10} strokeWidth={3} />}</span>
-                              <span className="filter-status-dot" style={{ background: opt.dotColor }} />
-                              <span className="filter-item-text"><strong>{opt.label}</strong></span>
-                            </span>
-                            <span className={`wbs-level-badge ${opt.badgeClass}`}>0</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className="filter-popover-title filter-popover-subtitle"><span>Plazos de vencimiento</span></div>
-                    <div className="filter-popover-list">
-                      {[
-                        { id: 'todos', label: 'Todos los plazos', icon: CalendarDays },
-                        { id: 'hoy', label: 'Vencen hoy', icon: Clock },
-                        { id: 'semana', label: 'Vencen esta semana', icon: Clock3 },
-                        { id: 'mes', label: 'Vencen este mes', icon: CalendarRange },
-                        { id: 'trimestre', label: 'Vencen este trimestre', icon: CalendarRange },
-                        { id: 'retraso', label: 'Con retraso crítico', icon: AlertTriangle },
-                      ].map((opt) => {
-                        const isSelected = vencimientosFilter === opt.id;
-                        const IconComponent = opt.icon;
-                        return (
-                          <button key={opt.id} type="button" className={`filter-item-btn filter-item-check ${isSelected ? 'selected' : ''}`} onClick={() => setVencimientosFilter(opt.id)}>
-                            <span className="filter-item-main">
-                              <span className={`filter-radio ${isSelected ? 'checked' : ''}`}>{isSelected && <span className="filter-radio-dot" />}</span>
-                              <IconComponent size={13} style={{ color: '#64748b', flexShrink: 0 }} />
-                              <span className="filter-item-text"><strong>{opt.label}</strong></span>
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
+          <button type="button" className={HEADER_BTN_CLASS}>
+            <Download size={15} />
+            <span>Exportar</span>
+          </button>
 
-              <div className="filter-dropdown-wrap comp-filter-wrap tabs-filter-wrap" onClick={(e) => e.stopPropagation()}>
-                <button type="button" className={`filter-card-btn ${activeMenu === 'comp' ? 'active' : ''} ${selectedEdtCodes.length > 0 ? 'filtered' : ''}`} onClick={() => setActiveMenu((m) => (m === 'comp' ? null : 'comp'))}>
-                  <div className="filter-card-copy">
-                    <small>Componente / Producto</small>
-                    <span>{selectedEdtCodes.includes('__NONE__') ? 'Ninguno' : selectedEdtCodes.length === 0 ? 'Todos los componentes' : `${selectedEdtCodes.length} seleccionado(s)`}</span>
-                  </div>
-                  <ChevronDown size={14} className="filter-chevron" />
-                </button>
-                {activeMenu === 'comp' && (
-                  <div className="filter-card-popover" style={{ minWidth: 330 }} onClick={(e) => e.stopPropagation()}>
-                    <div className="filter-popover-title filter-popover-title-row">
-                      <span>Componentes y Productos</span>
-                      {selectedEdtCodes.length > 0 && (<button type="button" className="filter-reset-link" onClick={() => setSelectedEdtCodes([])}>Restablecer ({selectedEdtCodes.length})</button>)}
-                    </div>
-                    <div className="filter-popover-list" style={{ maxHeight: 380, overflowX: 'hidden' }}>
-                      {(() => {
-                        const isAll = selectedEdtCodes.length === 0;
-                        return (
-                          <button type="button" className={`filter-item-btn filter-item-check ${isAll ? 'selected' : ''}`} onClick={() => setSelectedEdtCodes((prev) => (prev.length === 0 ? ['__NONE__'] : []))}>
-                            <span className="filter-item-main">
-                              <span className={`filter-checkbox ${isAll ? 'checked' : ''}`}>{isAll && <Check size={10} strokeWidth={3} />}</span>
-                              <span className="filter-item-text"><strong>Ver todo</strong></span>
-                            </span>
-                            <span className="wbs-level-badge">{DRE_JUNIN_DOTACION_2027_EDT.length}</span>
-                          </button>
-                        );
-                      })()}
-                      <div className="filter-popover-group-label" style={{ marginTop: 6 }}><span>Componentes Rectores EDT</span></div>
-                      {edtComponentsWithProducts.map(({ comp, products }: any) => {
-                        const isAll = selectedEdtCodes.length === 0;
-                        const compIds = [comp.id, ...products.map((p: any) => p.id)];
-                        const checkedCount = isAll ? compIds.length : compIds.filter((id: string) => selectedEdtCodes.includes(id)).length;
-                        const isChecked = checkedCount === compIds.length;
-                        const isIndeterminate = checkedCount > 0 && checkedCount < compIds.length;
-                        const isExpanded = Boolean(expandedCompIds[comp.id]);
-                        return (
-                          <div key={comp.id}>
-                            <div className={`filter-item-btn filter-item-check ${isChecked || isIndeterminate ? 'selected' : ''}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 8px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
-                                <button type="button" onClick={(e) => { e.stopPropagation(); setExpandedCompIds((prev) => ({ ...prev, [comp.id]: !prev[comp.id] })); }} style={{ background: 'none', border: 'none', padding: 2, cursor: 'pointer', color: '#64748b', display: 'inline-flex', flexShrink: 0 }}>
-                                  {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                                </button>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, cursor: 'pointer' }} onClick={() => toggleEdtCode(comp.id)}>
-                                  <span className={`filter-checkbox ${isChecked ? 'checked' : isIndeterminate ? 'indeterminate' : ''}`} style={{ flexShrink: 0, ...(isIndeterminate ? { background: '#0066ff', borderColor: '#0066ff' } : {}) }}>
-                                    {isChecked && <Check size={10} strokeWidth={3} />}
-                                    {isIndeterminate && <Minus size={10} strokeWidth={3} color="#ffffff" />}
-                                  </span>
-                                  <span className="filter-item-text" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>
-                                    <strong style={{ fontWeight: 600, fontSize: 13, color: '#0f172a' }}>{comp.code}. {comp.name}</strong>
-                                  </span>
-                                </div>
-                              </div>
-                              <span className="wbs-level-badge" style={{ marginLeft: 6, flexShrink: 0 }}>{products.length + 1}</span>
-                            </div>
-                            {isExpanded && products.map((prod: any) => {
-                              const isProdChecked = isAll || selectedEdtCodes.includes(prod.id);
-                              return (
-                                <button key={prod.id} type="button" className={`filter-item-btn filter-item-check ${isProdChecked ? 'selected' : ''}`} style={{ paddingLeft: 28 }} onClick={() => toggleEdtCode(prod.id)}>
-                                  <span className="filter-item-main">
-                                    <span className={`filter-checkbox ${isProdChecked ? 'checked' : ''}`}>{isProdChecked && <Check size={10} strokeWidth={3} />}</span>
-                                    <span className="filter-item-text" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{prod.code}. {prod.name}</span>
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
+          <button type="button" className={HEADER_BTN_CLASS}>
+            <Upload size={15} />
+            <span>Importar</span>
+          </button>
 
-              <div className="filter-dropdown-wrap contextual-filter-wrap region-filter-wrap tabs-filter-wrap" onClick={(e) => e.stopPropagation()}>
-                <button type="button" className={`filter-card-btn ${activeMenu === 'region' ? 'active' : ''} ${selectedRegions.length > 0 ? 'filtered' : ''}`} onClick={() => setActiveMenu((m) => (m === 'region' ? null : 'region'))} title="Filtrar por región (DRE) del proyecto">
-                  <div className="filter-card-copy">
-                    <small>Región</small>
-                    <span>{selectedRegions.includes('__NONE__') ? 'Ninguna' : selectedRegions.length === 0 ? 'Todas las regiones' : selectedRegions.length === 1 ? selectedRegions[0] : `${selectedRegions.length} regiones`}</span>
-                  </div>
-                  <ChevronDown size={14} className="filter-chevron" />
-                </button>
-                {activeMenu === 'region' && (
-                  <div className="filter-card-popover" onClick={(e) => e.stopPropagation()} onWheel={(e) => { e.stopPropagation(); const list = e.currentTarget.querySelector('.filter-popover-list') as HTMLElement | null; if (list && e.target !== list && !list.contains(e.target as Node)) { list.scrollTop += e.deltaY; } }} style={{ minWidth: 270 }}>
-                    <div className="filter-popover-title filter-popover-title-row">
-                      <span>Regiones y sedes</span>
-                      {selectedRegions.length > 0 && (<button type="button" className="filter-reset-link" onClick={() => setSelectedRegions((prev) => (prev.length === 0 ? ['__NONE__'] : []))}>Limpiar ({selectedRegions.length})</button>)}
-                    </div>
-                    <div className="excel-filter-search" style={{ margin: '6px 0 8px' }}>
-                      <Search size={13} />
-                      <input type="text" placeholder="Buscar región..." value={regionSearch} onChange={(e) => setRegionSearch(e.target.value)} autoFocus />
-                      {regionSearch && (<button type="button" onClick={() => setRegionSearch('')} title="Limpiar búsqueda"><X size={12} /></button>)}
-                    </div>
-                    <div className="filter-popover-list" style={{ maxHeight: 320 }}>
-                      <button type="button" className={`filter-item-btn ${selectedRegions.length === 0 ? 'selected' : ''}`} onClick={() => setSelectedRegions((prev) => (prev.length === 0 ? ['__NONE__'] : []))} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 10px', borderRadius: '6px', cursor: 'pointer', background: 'transparent', border: 'none', width: '100%' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span className={`filter-checkbox ${selectedRegions.length === 0 ? 'checked' : ''}`}>{selectedRegions.length === 0 && <Check size={10} strokeWidth={3} />}</span>
-                          <span className="filter-item-text"><strong style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>Todas las regiones</strong></span>
-                        </div>
-                        <span className="wbs-level-badge">{totalSedesCount}</span>
-                      </button>
-                      <div className="filter-popover-group-label" style={{ marginTop: 6 }}><span>Macro-regiones y sedes</span></div>
-                      {(() => {
-                        const q = regionSearch.trim().toLowerCase();
-                        const visibleMacros = MACROREGIONES_NACIONAL.map((macro: any) => {
-                          if (!q) return { macro, regiones: macro.regiones };
-                          const macroMatch = formatMacroName(macro.name).toLowerCase().includes(q);
-                          const matchedRegiones = macroMatch ? macro.regiones : macro.regiones.filter((r: string) => r.toLowerCase().includes(q));
-                          return { macro, regiones: matchedRegiones };
-                        }).filter((item: any) => item.regiones.length > 0);
-                        if (q && visibleMacros.length === 0) return <div className="excel-filter-empty">Sin resultados para "{regionSearch}"</div>;
-                        return visibleMacros.map(({ macro, regiones: visibleRegiones }: any) => {
-                          const totalSedesMacro = macro.regiones.reduce((acc: number, reg: string) => acc + (sedesPorRegion.get(normalizeRegionKey(reg)) || 0), 0);
-                          const selectedCountInMacro = selectedRegions.length === 0 ? macro.regiones.length : macro.regiones.filter((r: string) => selectedRegions.includes(r)).length;
-                          const isAllMacroSelected = macro.regiones.length > 0 && selectedCountInMacro === macro.regiones.length;
-                          const isMacroIndeterminate = selectedCountInMacro > 0 && selectedCountInMacro < macro.regiones.length;
-                          const isCompChecked = isAllMacroSelected || isMacroIndeterminate;
-                          const isExpanded = Boolean(q) || Boolean(expandedMacroIds[macro.id]);
-                          return (
-                            <div key={macro.id}>
-                              <div className={`filter-item-btn filter-item-check ${isCompChecked ? 'selected' : ''}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 8px', borderRadius: '6px', cursor: 'pointer', background: 'transparent', transition: 'background 0.12s ease' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 }}>
-                                  <button type="button" onClick={(e) => { e.stopPropagation(); setExpandedMacroIds((p) => ({ ...p, [macro.id]: !p[macro.id] })); }} style={{ background: 'none', border: 'none', padding: '2px', margin: '0', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', borderRadius: '4px', flexShrink: 0, lineHeight: 1 }} title={isExpanded ? 'Colapsar macro-región' : 'Desplegar macro-región'} aria-expanded={isExpanded}>
-                                    {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                                  </button>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, cursor: 'pointer' }} onClick={() => toggleMacroRegions(macro.regiones)} title={formatMacroName(macro.name)}>
-                                    <span className={`filter-checkbox ${isAllMacroSelected ? 'checked' : isMacroIndeterminate ? 'indeterminate' : ''}`} style={{ flexShrink: 0, ...(isMacroIndeterminate ? { background: '#0066ff', borderColor: '#0066ff' } : {}) }}>
-                                      {isAllMacroSelected && <Check size={10} strokeWidth={3} />}
-                                      {isMacroIndeterminate && <Minus size={10} strokeWidth={3} color="#ffffff" />}
-                                    </span>
-                                    <span className="filter-item-text" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1, minWidth: 0 }}>
-                                      <strong style={{ fontWeight: 600, fontSize: '13px', color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' }}>{formatMacroName(macro.name)}</strong>
-                                    </span>
-                                  </div>
-                                </div>
-                                <span className="wbs-level-badge" style={{ marginLeft: 6, flexShrink: 0 }}>{totalSedesMacro}</span>
-                              </div>
-                              {isExpanded && visibleRegiones.map((regName: string) => {
-                                const isChecked = selectedRegions.includes(regName);
-                                const numSedes = sedesPorRegion.get(normalizeRegionKey(regName)) || 0;
-                                const coordinador = getRegionCoordinador(regName);
-                                return (
-                                  <div key={regName} className={`filter-item-btn filter-item-check ${isChecked ? 'selected' : ''}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 8px', borderRadius: '6px', cursor: 'pointer', background: 'transparent' }} onClick={() => toggleRegion(regName)} title={`${regName} (${numSedes} sedes)${coordinador ? ` · Coord. regional: ${coordinador}` : ''}`}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
-                                      <div style={{ width: 24, flexShrink: 0 }} aria-hidden="true" />
-                                      <span className={`filter-checkbox ${isChecked ? 'checked' : ''}`} style={{ flexShrink: 0 }}>{isChecked && <Check size={10} strokeWidth={3} />}</span>
-                                      <span className="filter-item-text" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1, minWidth: 0 }}>
-                                        <span style={{ fontSize: '13px', lineHeight: 1.35, color: '#1e293b', fontWeight: isChecked ? 600 : 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'block' }}>{regName}</span>
-                                      </span>
-                                    </div>
-                                    {numSedes > 0 && (<span className="wbs-level-badge" style={{ marginLeft: 6, flexShrink: 0 }}>{numSedes}</span>)}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          );
-                        });
-                      })()}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', marginLeft: '4px', marginRight: '8px' }}>
-              <button type="button" className={`btn secondary qm-btn-icon ${isFullscreen ? 'active' : ''}`} onClick={toggleFullscreen} data-tooltip={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'} aria-label="Alternar modo pantalla completa">
-                {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-              </button>
-              <div className="filter-group-divider" aria-hidden="true" />
-              <SaveHistoryToolbar canUndo={false} canRedo={false} onUndo={() => {}} onRedo={() => {}} pendingCount={0} />
-              <div className="filter-group-divider" aria-hidden="true" />
-              <button type="button" className={`btn secondary qm-btn-icon ${showSecondaryFilters ? 'active' : ''}`} onClick={() => setShowSecondaryFilters((v) => !v)} data-tooltip={showSecondaryFilters ? 'Ocultar segunda fila de filtros' : 'Mostrar segunda fila de filtros'} aria-label="Alternar segunda fila de filtros">
-                <SlidersHorizontal size={15} />
-              </button>
-              <button type="button" className="btn secondary clear-btn qm-btn-icon" onClick={() => { setShowSecondaryFilters(false); setAdvancedFiltersOpen(false); setSelectedStates([]); setVencimientosFilter('todos'); setSelectedEdtCodes([]); setSelectedRegions([]); setActiveMenu(null); }} aria-label="Restablecer filtros">
-                <RotateCcw size={15} />
-              </button>
-            </div>
-
-            <div className="view-mode-switcher" style={{ marginLeft: 'auto' }} role="tablist" aria-label="Modo de presentación">
-              <button type="button" className="view-mode-btn active" title="Vista Calendario Mensual">
-                <CalendarDays size={14} />
-                <span>Calendario</span>
-              </button>
-            </div>
-          </nav>
-
-          {showSecondaryFilters && (
-            <ProjectShellFilters>
-              <div className="filter-dropdown-wrap wbs-filter-wrap contextual-filter-wrap">
-                <button type="button" className="filter-card-btn wbs-card-btn">
-                  <div className="filter-card-copy"><small>Nivel</small><span>Todos los niveles</span></div>
-                  <ChevronDown size={14} className="filter-chevron" />
-                </button>
-              </div>
-              <div className="filter-dropdown-wrap contextual-filter-wrap phase-filter-wrap">
-                <button type="button" className="filter-card-btn">
-                  <div className="filter-card-copy"><small>Fase</small><span>Todas las fases</span></div>
-                  <ChevronDown size={14} className="filter-chevron" />
-                </button>
-              </div>
-              <div className="filter-group-divider" aria-hidden="true" />
-              <div className="bar-tools-accordion">
-                <button type="button" className="btn secondary qm-btn-icon accordion-primary-btn" data-tooltip="Línea base oficial" aria-label="Conmutar visualización de la línea base oficial">
-                  <Layers3 size={15} />
-                </button>
-              </div>
-              <div className="filter-group-divider" aria-hidden="true" />
-              <button type="button" className="btn secondary qm-btn-icon" data-tooltip="Ajustar anchos de columnas automáticamente" aria-label="Ajustar anchos de columnas al contenido">
-                <ArrowLeftRight size={14} />
-              </button>
-              <div className="filter-group-divider" aria-hidden="true" />
-              <button type="button" className={`btn secondary custom-filter-trigger-btn qm-btn-icon ${advancedFiltersOpen ? 'active' : ''}`} onClick={() => setAdvancedFiltersOpen((v) => !v)} data-tooltip="Filtros avanzados" aria-label="Condiciones de filtrado avanzado">
-                <SlidersHorizontal size={15} />
-              </button>
-            </ProjectShellFilters>
-          )}
-
-          {advancedFiltersOpen && (
-            <div className="advanced-filter-row" role="region" aria-label="Filtros avanzados">
-              <div className="advanced-filter-header">
-                <div className="advanced-filter-title">
-                  <Filter size={15} className="af-title-icon" />
-                  <span>Filtros avanzados</span>
-                </div>
-                <div className="advanced-filter-actions">
-                  <button type="button" className="af-btn-add"><Plus size={13} /><span>Agregar condición</span></button>
-                  <button type="button" className="af-btn-reset-all"><RotateCcw size={13} /><span>Limpiar filtros</span></button>
-                  <button type="button" className="af-btn-close" aria-label="Cerrar filtros avanzados" onClick={() => setAdvancedFiltersOpen(false)}><X size={15} /></button>
-                </div>
-              </div>
-              <div className="af-grid-5">
-                <div className="af-col"><div className="af-col-title"><CalendarDays size={14} className="af-col-icon" /><span>Por fechas</span></div></div>
-                <div className="af-col"><div className="af-col-title"><Users size={14} className="af-col-icon" /><span>Sede y responsable</span></div></div>
-                <div className="af-col"><div className="af-col-title"><Flag size={14} className="af-col-icon" /><span>Por estado</span></div></div>
-                <div className="af-col"><div className="af-col-title"><Tag size={14} className="af-col-icon" /><span>Por fase</span></div></div>
-                <div className="af-col">
-                  <div className="af-col-title"><MapPin size={14} className="af-col-icon" /><span>Por ubicación</span></div>
-                  <div className="af-col-title" style={{ marginTop: 4 }}><Layers size={14} className="af-col-icon" /><span>Por componente</span></div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div style={{ flex: 1, minHeight: 360 }} />
-
-          <footer className="footer">
-            <span>Mostrando 0–0 de 0 registros</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}></div>
-          </footer>
-        </ProjectShellWorkspace>
+          <button
+            type="button"
+            className="h-[38px] px-3.5 rounded-[8px] bg-[#ff4b0b] hover:bg-[#e03f06] border border-[#ff4b0b] hover:border-[#e03f06] text-white text-xs font-semibold shadow-[0_2px_8px_rgba(255,75,11,0.25)] flex items-center gap-1.5 transition-all active:scale-[0.98]"
+          >
+            <Plus size={15} />
+            <span>Agregar Componente</span>
+          </button>
+        </div>
       </div>
+
+      {/* KPIs SUPERIORES */}
+      {showSummaryCards && (
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+          <MetricCard
+            label="Componentes principales"
+            value="0"
+            caption="del proyecto (EDT Nivel 1)"
+            icon={CalendarDays}
+            accent="#ff4b0b"
+            iconTone="bg-orange-50 border-orange-100/60 text-[#ff4b0b]"
+          />
+          <MetricCard
+            label="Completados"
+            value="0"
+            caption="metas y entregables cumplidos"
+            icon={CheckCircle2}
+            accent="#10b981"
+            iconTone="bg-emerald-50 border-emerald-100/60 text-emerald-600"
+          />
+          <MetricCard
+            label="En proceso"
+            value="0"
+            caption="en ejecución activa"
+            icon={Clock3}
+            accent="#0ea5e9"
+            iconTone="bg-sky-50 border-sky-100/60 text-sky-600"
+          />
+          <MetricCard
+            label="Con retraso"
+            value="0"
+            caption="atención requerida"
+            icon={AlertTriangle}
+            accent="#ef4444"
+            iconTone="bg-red-50 border-red-100/60 text-red-500"
+          />
+          <MetricCard
+            label="Avance global"
+            value="0%"
+            caption="según cronograma"
+            icon={ChartNoAxesColumnIncreasing}
+            accent="#8b5cf6"
+            iconTone="bg-violet-50 border-violet-100/60 text-violet-600"
+          />
+        </div>
+      )}
+
+      {/* FILTROS */}
+      <div className="bg-white border border-zinc-200/80 rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-3 mb-6 flex flex-wrap items-center gap-2">
+        <button type="button" className={FILTER_BTN_CLASS}>
+          <Target size={14} className="text-zinc-500" />
+          <span>Estado: Todos</span>
+          <ChevronDown size={13} className="text-zinc-400" />
+        </button>
+        <button type="button" className={FILTER_BTN_CLASS}>
+          <Layers size={14} className="text-zinc-500" />
+          <span>Componente: Todos</span>
+          <ChevronDown size={13} className="text-zinc-400" />
+        </button>
+        <button type="button" className={FILTER_BTN_CLASS}>
+          <MapPin size={14} className="text-zinc-500" />
+          <span>Región: Todas</span>
+          <ChevronDown size={13} className="text-zinc-400" />
+        </button>
+
+        <div className="flex items-center gap-2 ml-auto">
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className={ICON_ONLY_BTN_CLASS}
+            data-tooltip={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+            aria-label="Alternar modo pantalla completa"
+          >
+            {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowSecondaryFilters((v) => !v)}
+            className={`${ICON_ONLY_BTN_CLASS} ${showSecondaryFilters ? 'bg-zinc-100 text-zinc-900' : ''}`}
+            data-tooltip="Segunda fila de filtros"
+            aria-label="Alternar segunda fila de filtros"
+          >
+            <SlidersHorizontal size={15} />
+          </button>
+          <button
+            type="button"
+            className={ICON_ONLY_BTN_CLASS}
+            aria-label="Restablecer filtros"
+          >
+            <RotateCcw size={15} />
+          </button>
+        </div>
+      </div>
+
+      {/* SEGUNDA FILA DE FILTROS */}
+      {showSecondaryFilters && (
+        <div className="bg-white border border-zinc-200/80 rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-3 mb-6 flex flex-wrap items-center gap-2">
+          <button type="button" className={FILTER_BTN_CLASS}>
+            <Layers size={14} className="text-zinc-500" />
+            <span>Nivel: Todos</span>
+            <ChevronDown size={13} className="text-zinc-400" />
+          </button>
+          <button type="button" className={FILTER_BTN_CLASS}>
+            <Target size={14} className="text-zinc-500" />
+            <span>Fase: Todas</span>
+            <ChevronDown size={13} className="text-zinc-400" />
+          </button>
+          <button type="button" className={FILTER_BTN_CLASS}>
+            <CalendarDays size={14} className="text-zinc-500" />
+            <span>Vencimiento: Todos</span>
+            <ChevronDown size={13} className="text-zinc-400" />
+          </button>
+        </div>
+      )}
+
+      {/* LIENZO / CONTENIDO */}
+      <div
+        ref={workspaceRef}
+        className="bg-white border border-zinc-200/80 rounded-xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] min-h-[360px] flex flex-col items-center justify-center p-8 mb-6"
+      >
+        <div className="w-14 h-14 rounded-2xl bg-zinc-100 border border-zinc-200/80 flex items-center justify-center text-zinc-400 mb-4">
+          <Layers size={24} strokeWidth={1.6} />
+        </div>
+        <h3 className="text-base font-bold text-zinc-900 mb-1">Aún no hay componentes</h3>
+        <p className="text-[13px] text-zinc-500 text-center max-w-sm leading-relaxed mb-4">
+          Este es el lienzo del módulo. Usa «Agregar Componente» para crear el primer nivel de la
+          estructura manteniendo el diseño oficial.
+        </p>
+        <button
+          type="button"
+          className="h-[38px] px-4 rounded-[8px] bg-[#ff4b0b] hover:bg-[#e03f06] border border-[#ff4b0b] hover:border-[#e03f06] text-white text-xs font-semibold shadow-[0_2px_8px_rgba(255,75,11,0.25)] flex items-center gap-1.5 transition-all active:scale-[0.98]"
+        >
+          <Plus size={15} />
+          <span>Agregar Componente</span>
+        </button>
+      </div>
+
+      {/* FOOTER */}
+      <footer className="border-t border-zinc-200/80 pt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
+        <span>Mostrando 0–0 de 0 registros</span>
+        <span className="inline-flex items-center gap-2">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+          <span className="font-semibold text-zinc-600">Módulo listo</span>
+        </span>
+      </footer>
     </div>
   );
 }

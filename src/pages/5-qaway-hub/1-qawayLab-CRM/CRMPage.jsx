@@ -12,6 +12,7 @@ import ClientesView from './components/ClientesView'
 import AutomatizacionesView from './components/AutomatizacionesView'
 import TareasView from './components/TareasView'
 import ConfiguracionView from './components/ConfiguracionView'
+import ModuloModeloView from './components/ModuloModeloView'
 import './shared/styles/crm.css'
 import { AppSwitcherDropdown } from './shared/components/AppSwitcherDropdown'
 import { getSupabaseClient } from './services/supabaseClient'
@@ -82,10 +83,11 @@ const ALL_TABS = [
   { id: 'tareas',          label: 'Tareas',            icon: Target       },
   { id: 'whatsapp',        label: 'Mensajes',          icon: MessageSquare },
   { id: 'campaigns',       label: 'Reportes',          icon: BarChart3    },
+  { id: 'modulo',          label: 'Modulo',            icon: LayoutGrid   },
 ]
 
 const ROLE_TABS = {
-  management: ['dashboard', 'leads', 'kanban', 'clientes', 'automatizaciones', 'tareas', 'whatsapp', 'campaigns'],
+  management: ['dashboard', 'leads', 'kanban', 'clientes', 'automatizaciones', 'tareas', 'whatsapp', 'campaigns', 'modulo'],
   marketing:  ['dashboard', 'leads', 'campaigns', 'automatizaciones', 'reportes'],
   sales:      ['dashboard', 'leads', 'kanban', 'clientes', 'tareas', 'whatsapp'],
 }
@@ -813,6 +815,7 @@ function CRMContent() {
                   />
                 )}
                 {activeTab === 'configuracion' && <ConfiguracionView />}
+                {activeTab === 'modulo' && <ModuloModeloView />}
               </motion.div>
             </AnimatePresence>
           </div>
