@@ -1,0 +1,108 @@
+=====================================================================
+EVIDENCIAS - PASOS 1-3 DEL PLAN DE 2-Agentes - 03-dic-2026
+Rutas: /hub/agentes, /sistemas-digitales/agentes-ia, /hub
+=====================================================================
+
+1. CAMBIOS APLICADOS
+---------------------------------------------------------------------
+src/router/AppRouter.jsx
+  - Eliminada la <Route path="hub/agentes"> duplicada.
+  - Se conserva <Route path="/hub/agentes">.
+
+src/config/routesRegistry.js
+  + Entrada manual en el grupo "Qaway Hub":
+      { title: 'Agentes de IA Responsable',
+        path: '/hub/agentes',
+        tag: 'Agentes IA' }
+  + Exclusions del escaneo automatico:
+      '!/src/pages/5-qaway-hub/2-Agentes/**'
+      '!/src/pages/3-sistemas-digitales/5-agentes-ia/AgentesIAPage.jsx'
+
+2. DIFF (git diff)
+---------------------------------------------------------------------
+diff --git a/src/router/AppRouter.jsx b/src/router/AppRouter.jsx
+@@ -632,10 +632,6 @@
+       element={<RedirectTo to="/onboarding" />}
+     />
+   {/* Agentes de IA Responsable ... */}
+-        <Route
+-          path="hub/agentes"
+-          element={renderRoute('hub', <AgentesHubPage />)}
+-        />
+         <Route
+           path="/hub/agentes"
+           element={renderRoute('hub', <AgentesHubPage />)}
+         />
+
+diff --git a/src/config/routesRegistry.js b/src/config/routesRegistry.js
+@@ -158,6 +158,12 @@
+           tag: 'CRM',
+         },
++      {
++        title: 'Agentes de IA Responsable',
++        path: '/hub/agentes',
++        description: 'Configuración, entrenamiento, simulación y despliegue de agentes de IA consultivos conforme a la Ley 31814 y Google PAIR.',
++        tag: 'Agentes IA',
++      },
+@@ -737,6 +743,12 @@
+         '!/src/pages/4-academy/3-bootcamp/**',
++      // Agentes de IA Responsable: registro manual en Qaway Hub.
++      '!/src/pages/5-qaway-hub/2-Agentes/**',
++      // La portada publica ya existe; el escaner la duplicaba como /agentesia.
++      '!/src/pages/3-sistemas-digitales/5-agentes-ia/AgentesIAPage.jsx',
+
+3. REGISTRY (ejecutado en navegador real via Puppeteer)
+---------------------------------------------------------------------
+grupos = 17
+rutas planas = 260
+Auto-detectado = 143
+Rutas con "agente":
+  {"title":"Agentes de IA Responsable","path":"/hub/agentes","tag":"Agentes IA"}
+  {"title":"Agentes de IA Autonomos","path":"/sistemas-digitales/agentes-ia","tag":"Agentes IA"}
+NO aparece /sistemas-digitales/agentes-ia/agentesia
+
+4. HTTP Y RENDER (Puppeteer, 1440x900)
+---------------------------------------------------------------------
+/hub/agentes
+  HTTP 200 | h1="Agentes Studio" | 404=false | JS=0
+  Texto: "Q QAWAY LAB Agentes Studio MARCA ACTIVA Nueva Qaway Lab Digital
+  (Master) CoraVet Clinica Veterinaria Vallet Grupo Inmobiliario ENT..."
+
+/sistemas-digitales/agentes-ia
+  HTTP 200 | h1="Asistentes inteligentes para tu equipo." | 404=false | JS=0
+
+/sistemas-digitales/agentes-ia/agentesia
+  HTTP 200 (SPA) | h1="Ups, un enlace fuera del workflow" | 404=true | JS=0
+  Nota: ya no esta en el registry; la URL cae en la pantalla 404 generica.
+
+/hub
+  HTTP 200 | h1="Qaway Hub." | 404=false | JS=0
+
+5. TESTS
+---------------------------------------------------------------------
+npx vitest run src/tests/agents
+  Test Files  3 passed (3)
+  Tests       23 passed (23)
+
+6. PESTANAS Y MOVIL
+---------------------------------------------------------------------
+/hub/agentes: 10 pestanas clicables, sin crash.
+Movil 375x812: scrollWidth = clientWidth (sin overflow).
+
+7. _PRIVADO (solo lectura, sin cambios)
+---------------------------------------------------------------------
+1-agente-supabase/_privado:          .gitignore + creacion_app_implementacion.md (41.4 KB) + README.md (1.2 KB)
+2-agente-consultor-ventas/_privado:  .gitignore
+3-agente-agendamiento-citas/_privado:.gitignore
+4-agente-soporte-triaje/_privado:    .gitignore
+5-agente-supervisor-auditor/_privado:.gitignore
+En git solo los .gitignore. No se movio, borro ni versiono nada privado.
+
+8. GIT
+---------------------------------------------------------------------
+Pendiente: commit total del working tree (instruccion del usuario).
+Sin amend, reset, rebase ni force. Sin tocar commits anteriores.
+
+=====================================================================
+FIN - pasos 4, 5 y 7 pendientes de decision / reorden final
+=====================================================================

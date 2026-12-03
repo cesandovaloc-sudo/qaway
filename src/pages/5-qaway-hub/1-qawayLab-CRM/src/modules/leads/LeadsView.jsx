@@ -4,6 +4,7 @@ import { useCRM } from '../../context/CRMContext'
 import ModuleHeader from '../../shared/shell/ModuleHeader'
 import ModuleFooter from '../../shared/shell/ModuleFooter'
 import { exportRowsToCsv } from '../../shared/table-engine/exportCsv'
+import { useEscapeKey } from '../../shared/shell/useEscapeKey'
 import { 
   Users, Search, Filter, MessageSquare, Phone, Mail, 
   Calendar, DollarSign, ChevronRight, X, ArrowUpRight, 
@@ -27,6 +28,8 @@ export default function LeadsView({ onNavigateToChat }) {
   const [channelFilter, setChannelFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
   const [selectedLeadDrawer, setSelectedLeadDrawer] = useState(null)
+
+  useEscapeKey(Boolean(selectedLeadDrawer), () => setSelectedLeadDrawer(null))
 
   const effectiveSearch = globalSearchQuery || searchTerm
 
@@ -370,6 +373,11 @@ export default function LeadsView({ onNavigateToChat }) {
       <AnimatePresence>
         {selectedLeadDrawer && (
           <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs">
+            <div
+              className="absolute inset-0"
+              onClick={() => setSelectedLeadDrawer(null)}
+              aria-label="Cerrar ficha del prospecto"
+            />
             <motion.div
               initial={{ x: '100%' }}
               animate={{ x: 0 }}

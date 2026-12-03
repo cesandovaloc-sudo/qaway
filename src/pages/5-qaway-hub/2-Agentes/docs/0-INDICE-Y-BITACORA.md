@@ -12,7 +12,8 @@ docs/
 │   ├── 2-Plan_de_accion.md
 │   ├── 3-Cambios_y_validacion.md
 │   └── evidencias/
-│       └── 1-diagnostico-inicial.txt
+│       ├── 1-diagnostico-inicial.txt
+│       └── 2-rutas-1-3.txt
 └── 2-Historicos/
     ├── .gitignore
     ├── creacion_app_implementacion.md
@@ -32,4 +33,10 @@ En la raíz de la app solo quedan `AgentesHubPage.tsx` (el archivo de la página
 | 02-dic-2026 | Fix de `User` en `AgentesHubPage.tsx`. | ⚠️ Aplicado con anterioridad a este documento; se conserva y se registra en `3-Cambios_y_validacion.md`. No se revierte sin instrucción. |
 | — | Ejecución de los puntos 1-6 del plan. | ⏳ **Pendiente de aprobación del usuario.** |
 | 03-dic-2026 | Decisión: sin commit y sin ejecución; solo documentar deuda. `AppRouter.jsx` y `routesRegistry.js` tienen cambios ajenos sin commitear; no se tocan. | ✅ Registrado. |
-| 03-dic-2026 | Orden de raíz: `_docs/` renombrado y movido a `docs/2-Historicos/`, junto con los 4 `.md` antiguos sueltos. No se borró ningún archivo. | ✅ Hecho, sin commit. |
+| 03-dic-2026 | Orden de raíz: `_docs/` renombrado y movido a `docs/2-Historicos/`, junto con los 4 `.md` antiguos sueltos. No se borró ningún archivo. | ✅ Hecho. |
+| 03-dic-2026 | Commit total `e2a3d0f5` de todo el working tree (CRM, rutas y docs). Sin amend/reset/force. | ✅ Hecho. |
+| 03-dic-2026 | Paso 1: ruta única `/hub/agentes` en `AppRouter.jsx`. | ✅ Validado en 4100. |
+| 03-dic-2026 | Paso 2: tarjeta manual en `routesRegistry.js` + exclusión `2-Agentes`. | ✅ Registry 17/260/143. |
+| 03-dic-2026 | Paso 3: ruta falsa `/agentesia` fuera del registry. | ✅ Validado en 4100. |
+| 03-dic-2026 | Paso 6: revisión de `_privado` solo lectura; sin mover ni versionar privados. | 🔎 Documentado. |
+| — | Pasos 4 y 5: guard vs. demo y destino de `agentConfig/tools`. | ⏳ Pendiente de decisión del usuario. |

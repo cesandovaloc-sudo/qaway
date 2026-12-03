@@ -19,6 +19,7 @@ import { aNodosJerarquia, listarUnidadesParaJerarquia } from '../../services/org
 import { calcularNumeracion } from '../../services/organizacionJerarquia';
 import { getParametrosCronograma, saveParametrosCronograma } from '../../services/gpCronogramaConfigService';
 import SelectEstilizado, { type SelectOption } from './SelectEstilizado';
+import { PAISES } from '@/config/paises';
 import {
   LLAVES_V1,
   ROLES_GP,
@@ -180,6 +181,16 @@ export default function PermisosTab() {
     saveParametrosCronograma({ ...actual, bloquearResetLineaBase: checked });
   };
   const [unidadResponsableId, setUnidadResponsableId] = useState<string | null>(null);
+  const [tenantCountry, setTenantCountry] = useState<string>('Perú');
+  const reglaDocumentoPais = useMemo(() => {
+    const match = (PAISES as Array<{ nombre: string; dniLabel?: string; dniDigitos?: number | null }>).find(
+      (p) => p.nombre.toLowerCase() === tenantCountry.trim().toLowerCase(),
+    );
+    return {
+      dniLabel: match?.dniLabel || 'DNI',
+      dniDigitos: typeof match?.dniDigitos === 'number' ? match.dniDigitos : (match ? match.dniDigitos ?? null : 8),
+    };
+  }, [tenantCountry]);
   const [llaveUserMenuAbierto, setLlaveUserMenuAbierto] = useState(false);
   const [llaveUserFiltro, setLlaveUserFiltro] = useState('');
   const [llaveAreasAbiertas, setLlaveAreasAbiertas] = useState<Record<string, boolean>>({});
@@ -233,8 +244,17 @@ export default function PermisosTab() {
               .maybeSingle()
               .then((res) => (res.data?.unidad_responsable_id ? String(res.data.unidad_responsable_id) : null), () => null)
           : Promise.resolve(null),
-      ]).then(([rows, miembros, respId]) => {
+        supabase
+          ? supabase
+              .from('tenants')
+              .select('country')
+              .eq('id', perfil.tenantId)
+              .maybeSingle()
+              .then((res) => (typeof res.data?.country === 'string' && res.data.country.trim() ? res.data.country.trim() : 'Perú'), () => 'Perú')
+          : Promise.resolve('Perú'),
+      ]).then(([rows, miembros, respId, paisEmpresa]) => {
         setUnidadResponsableId(respId);
+        setTenantCountry(paisEmpresa);
         const mapa = calcularNumeracion(aNodosJerarquia(rows));
         const ordenarPorRuta = (aId: string, bId: string): number => {
           const pa = (mapa.get(aId)?.ruta ?? '9999').split('.').map(Number);
@@ -463,9 +483,16 @@ export default function PermisosTab() {
     }
 
     if (metodoAlta === 'directo') {
-      const claveCorta = items.find((c) => c.clave.length > 0 && c.clave.length < 8);
-      if (claveCorta) {
-        const msg = `La clave provisional para "${claveCorta.email}" debe tener al menos 8 caracteres (o déjala vacía para generarla automática).`;
+      const { dniLabel, dniDigitos } = reglaDocumentoPais;
+      const claveInvalida = items.find((c) => {
+        if (!c.clave || !/^\d+$/.test(c.clave)) return true;
+        return dniDigitos !== null ? c.clave.length !== dniDigitos : c.clave.length < 8;
+      });
+      if (claveInvalida) {
+        const requisito = dniDigitos !== null
+          ? `exactamente ${dniDigitos} dígitos numéricos (${dniLabel} de ${tenantCountry})`
+          : `al menos 8 dígitos numéricos (${dniLabel})`;
+        const msg = `La clave provisional para "${claveInvalida.email}" es obligatoria y debe tener ${requisito}.`;
         setAviso({ tipo: 'error', texto: msg });
         setInviteFeedback({ tipo: 'error', texto: msg });
         return;
@@ -893,12 +920,15 @@ export default function PermisosTab() {
                   </div>
                   {metodoAlta === 'directo' && (
                     <label style={{ flex: '1 1 180px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
-                      Clave provisional (opcional)
+                      {`Clave provisional (${reglaDocumentoPais.dniLabel})`}
                       <input
                         type="text"
+                        required
+                        inputMode="numeric"
+                        maxLength={reglaDocumentoPais.dniDigitos ?? 18}
                         value={inviteClave}
-                        onChange={(e) => setInviteClave(e.target.value)}
-                        placeholder="Auto o DNI (8+ car.)"
+                        onChange={(e) => setInviteClave(e.target.value.replace(/\D/g, ''))}
+                        placeholder={`${reglaDocumentoPais.dniLabel} (${reglaDocumentoPais.dniDigitos ?? '8+'} dígitos)`}
                         style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
                       />
                     </label>
@@ -1030,12 +1060,15 @@ export default function PermisosTab() {
                       {metodoAlta === 'directo' && (
                         <input
                           type="text"
+                          required
+                          inputMode="numeric"
+                          maxLength={reglaDocumentoPais.dniDigitos ?? 18}
                           value={fila.clave}
                           onChange={(e) => {
-                            const val = e.target.value;
+                            const val = e.target.value.replace(/\D/g, '');
                             setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, clave: val } : f)));
                           }}
-                          placeholder="Clave provisional (opcional)"
+                          placeholder={`Clave ${reglaDocumentoPais.dniLabel} (${reglaDocumentoPais.dniDigitos ?? '8+'} dígitos)`}
                           style={{ flex: '1 1 140px', minWidth: 0, height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
                         />
                       )}

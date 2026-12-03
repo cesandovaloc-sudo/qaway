@@ -1,7 +1,7 @@
 # 2. Plan de acción — `2-Agentes`
 
-**Fecha:** 02-dic-2026
-**Estado:** ⏳ Pendiente de aprobación. Este plan se escribió **antes** de ejecutar los cambios que propone.
+**Fecha:** 02-dic-2026 · **Actualizado:** 03-dic-2026
+**Estado:** Pasos 1, 2, 3 y 6 ejecutados y validados. Pasos 4, 5 y 7 pendientes. Este plan se escribió **antes** de ejecutar los cambios que propone; el resultado real está en `3-Cambios_y_validacion.md`.
 
 ---
 
@@ -9,9 +9,9 @@
 
 | Paso | Acción | Archivos | Riesgo / decisión |
 |---|---|---|---|
-| 1 | Unificar `/hub/agentes` en una sola `<Route>` con slash inicial. | `src/router/AppRouter.jsx:635-642` | Bajo. React Router ya usa la primera; no cambia comportamiento. |
-| 2 | Excluir `2-Agentes` del glob de `routesRegistry.js` y añadir entrada manual con `access: 'pro'`. | `src/config/routesRegistry.js` | Medio. Cambia cómo aparece la tarjeta en `/hub`. |
-| 3 | Eliminar o redirigir la ruta falsa `/sistemas-digitales/agentes-ia/agentesia`. | `src/config/routesRegistry.js` | Bajo. Hoy da 404. |
+| 1 | Unificar `/hub/agentes` en una sola `<Route>` con slash inicial. | `src/router/AppRouter.jsx:635-642` | ✅ Hecho. React Router ya usaba la primera; no cambió comportamiento. |
+| 2 | Excluir `2-Agentes` del glob de `routesRegistry.js` y añadir entrada manual (`tag: 'Agentes IA'`). | `src/config/routesRegistry.js` | ✅ Hecho. Tarjeta curada en el grupo Qaway Hub. |
+| 3 | Eliminar o redirigir la ruta falsa `/sistemas-digitales/agentes-ia/agentesia`. | `src/config/routesRegistry.js` | ✅ Hecho. Excluida del escáner; la portada pública se conserva. |
 | 4 | Decidir acceso: aplicar `HubAccessGuard` a `/hub/agentes` **o** dejar demo explícita con aviso en UI. | `AppRouter.jsx`, `AgentesHubPage.tsx` | **Requiere decisión del usuario.** La tarjeta dice `pro` pero la ruta es pública y cae a demo con 401. |
 | 5 | Trasladar `agentConfig.ts` / `tools.ts` de `1-agente-supabase` a esta `docs/` como referencia, o eliminarlos si no se reinstala `@qaway/agent-kit`. | `1-agente-supabase/` | **Requiere decisión del usuario.** No se borra nada dudoso por cuenta propia. |
 | 6 | Revisar `_docs` / `_privado` antes de cualquier versionado; conservar en disco. | 5 sub-agentes | No versionar secretos sin revisión. |

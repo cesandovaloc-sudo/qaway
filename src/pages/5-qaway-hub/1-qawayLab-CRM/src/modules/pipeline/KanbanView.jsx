@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useCRM } from '../../context/CRMContext'
 import ModuleHeader from '../../shared/shell/ModuleHeader'
 import ModuleFooter from '../../shared/shell/ModuleFooter'
+import { useEscapeKey } from '../../shared/shell/useEscapeKey'
 import { XCircle, Star, Settings2, Eye, EyeOff, X, Mail, Phone, Calendar, ChevronLeft, ChevronRight, Columns3 } from 'lucide-react'
 
 const COLUMNS = [
@@ -28,6 +29,8 @@ export default function KanbanView() {
   // sobre el tablero, para mover la etapa sin perder el contexto del embudo.
   const [drawerLeadId, setDrawerLeadId] = useState(null)
   const drawerLead = leads.find(l => l.id === drawerLeadId) || null
+
+  useEscapeKey(Boolean(drawerLead), () => setDrawerLeadId(null))
   const [visibleCols, setVisibleCols] = useState({
     new: true,
     contactado: true,

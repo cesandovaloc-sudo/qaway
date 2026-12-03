@@ -159,6 +159,12 @@ const baseHierarchicalRoutes = [
         tag: 'CRM',
       },
       {
+        title: 'Agentes de IA Responsable',
+        path: '/hub/agentes',
+        description: 'Configuración, entrenamiento, simulación y despliegue de agentes de IA consultivos conforme a la Ley 31814 y Google PAIR.',
+        tag: 'Agentes IA',
+      },
+      {
         title: 'WABA CRM (WhatsApp Console)',
         path: '/hub/waba-crm',
         description: 'Bandeja centralizada de mensajería empresarial vía WhatsApp Cloud API.',
@@ -737,6 +743,12 @@ function buildDynamicHierarchicalRoutes(baseRoutes) {
       // Bootcamp "Cero a Despliegue": suite registrada a mano en la tarjeta
       // Academy; sus páginas no deben generar tarjetas "Auto-detectado".
       '!/src/pages/4-academy/3-bootcamp/**',
+      // Agentes de IA Responsable: la entrada /hub/agentes se registra a mano
+      // en la tarjeta Qaway Hub; no debe generar duplicados "Auto-detectado".
+      '!/src/pages/5-qaway-hub/2-Agentes/**',
+      // La portada pública de Agentes IA ya está registrada en la tarjeta
+      // Sistemas Digitales; el escáner la duplicaba como /agentesia.
+      '!/src/pages/3-sistemas-digitales/5-agentes-ia/AgentesIAPage.jsx',
     ])
 
     // Registrar todas las rutas ya existentes en la estructura base

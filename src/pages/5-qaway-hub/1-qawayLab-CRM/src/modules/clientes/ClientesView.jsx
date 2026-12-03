@@ -4,6 +4,7 @@ import { useCRM } from '../../context/CRMContext'
 import ModuleHeader from '../../shared/shell/ModuleHeader'
 import ModuleFooter from '../../shared/shell/ModuleFooter'
 import { exportRowsToCsv } from '../../shared/table-engine/exportCsv'
+import { useEscapeKey } from '../../shared/shell/useEscapeKey'
 import { 
   Briefcase, Search, DollarSign, Calendar, MessageSquare, 
   Phone, Mail, UserCheck, Sparkles, ExternalLink, ShieldCheck, 
@@ -93,6 +94,8 @@ export default function ClientesView({ onNavigateToChat }) {
   const [searchTerm, setSearchTerm] = useState('')
   const [serviceFilter, setServiceFilter] = useState('all')
   const [selectedClientDrawer, setSelectedClientDrawer] = useState(null)
+
+  useEscapeKey(Boolean(selectedClientDrawer), () => setSelectedClientDrawer(null))
 
   const effectiveSearch = globalSearchQuery || searchTerm
 

@@ -13,6 +13,7 @@ import AutomatizacionesView from './src/modules/automatizaciones/Automatizacione
 import TareasView from './src/modules/tareas/TareasView'
 import ConfiguracionView from './src/modules/configuracion/ConfiguracionView'
 import WorkspaceShell from './src/shared/shell/WorkspaceShell'
+import { useEscapeKey } from './src/shared/shell/useEscapeKey'
 import ModuloModeloView from './src/modules/modulo/ModuloModeloView'
 import './src/shared/styles/crm.css'
 import { AppSwitcherDropdown } from './src/shared/components/AppSwitcherDropdown'
@@ -114,6 +115,10 @@ function CRMContent() {
   const [isWaffleOpen, setIsWaffleOpen] = useState(false)
   const [isTenantOpen, setIsTenantOpen] = useState(false)
   const [isProfileOpen, setIsProfileOpen] = useState(false)
+
+  useEscapeKey(isProfileOpen, () => setIsProfileOpen(false))
+  useEscapeKey(isTenantOpen, () => setIsTenantOpen(false))
+  useEscapeKey(isWaffleOpen, () => setIsWaffleOpen(false))
   const navigate = useNavigate()
   const [themeMode, setThemeMode] = useState(() => {
     const raw = localStorage.getItem('qaway.hubTheme')
@@ -334,7 +339,7 @@ function CRMContent() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 title={isSidebarCollapsed ? tab.label : ''}
-                className={`flex items-center ${isSidebarCollapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'} rounded-xl text-[13.5px] font-medium transition-all w-full text-left ${
+                className={`flex items-center ${isSidebarCollapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'} rounded-xl text-[13.5px] font-medium transition-all w-full text-left cursor-pointer ${
                   isActive 
                     ? (isDark ? 'bg-white/10 text-white font-semibold' : 'bg-zinc-900 text-white shadow-xs font-semibold') 
                     : (isDark ? 'text-white/60 hover:text-white hover:bg-white/5' : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100')
@@ -353,7 +358,7 @@ function CRMContent() {
           <button 
             onClick={handleSimulate}
             disabled={simulating}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all text-[13px] font-medium group ${
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all text-[13px] font-medium group cursor-pointer ${
               isDark ? 'text-white/40 hover:text-white hover:bg-white/5' : 'text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100'
             } ${isSidebarCollapsed ? "justify-center" : ""}`}
             title={isSidebarCollapsed ? "Simular Entrada (Webhook)" : undefined}
@@ -369,7 +374,7 @@ function CRMContent() {
           {/* Módulo de Configuración */}
           <button 
             onClick={() => setActiveTab('configuracion')}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group text-[13px] font-medium ${
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group text-[13px] font-medium cursor-pointer ${
               activeTab === 'configuracion'
                 ? (isDark ? 'bg-white/10 text-white font-semibold' : 'bg-zinc-900 text-white shadow-xs font-semibold')
                 : (isDark ? 'text-white/60 hover:text-white hover:bg-white/5' : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100')
