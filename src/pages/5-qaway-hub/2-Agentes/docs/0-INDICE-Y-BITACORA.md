@@ -43,7 +43,7 @@ En la raíz de la app solo quedan `AgentesHubPage.tsx` (el archivo de la página
 | 03-dic-2026 | Paso 6: revisión de `_privado` solo lectura; sin mover ni versionar privados. | 🔎 Documentado. |
 | 03-dic-2026 | Paso 4: `HubAccessGuard` aplicado a `/hub/agentes` (requiere sesión); sin sesión redirige a `/login`. | ✅ Validado en 4100. |
 | 03-dic-2026 | Paso 5: `agentConfig.ts` / `tools.ts` se quedan donde están por decisión del usuario. | ✅ Registrado como deuda. |
-| 03-dic-2026 | Revisión del estándar del Hub y auditoría documental de la app: 16 puntos contrastados, BD en solo lectura y plan por fases. | ✅ `4-Auditoria_estandar_hub.md` + `evidencias/3-auditoria-estandar.txt`. |
+| 03-dic-2026 | Revisión del estándar del Hub y auditoría documental de la app: checklist completo, BD en solo lectura y plan por fases. | ✅ `4-Auditoria_estandar_hub.md` + `evidencias/3-auditoria-estandar.txt`. |
 | 03-dic-2026 | Relectura del manual **actualizado**: se añadieron `WorkspaceShell`, `ModuleHeader` + footer con contador, `ViewSwitcher`, `useModoSync`/Undo-Redo, `localStorage` solo visual, SQL gobernado, imágenes y skills. | ✅ Matriz ampliada a 5 bloques (A-E) con fases G-H. |
 | 03-dic-2026 | Leyenda institucional en el sidebar de `AgentesHubPage.tsx` y rutas históricas de `AGENTS.md` corregidas a `docs/2-Historicos/`. | ✅ Validado con `tsc -b`. |
 | — | Fases B-H del plan de cumplimiento (token, `anon`, rutas, `modules/`, shell, sync, tablas). | ⏳ **Requieren aprobación del usuario.** |
