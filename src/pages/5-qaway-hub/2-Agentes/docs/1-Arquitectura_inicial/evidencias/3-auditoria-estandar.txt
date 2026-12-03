@@ -1,0 +1,266 @@
+=====================================================================
+EVIDENCIAS - AUDITORIA CONTRA EL ESTANDAR DEL HUB - 03-dic-2026
+App: src/pages/5-qaway-hub/2-Agentes
+Manual leido (solo lectura): docs/13-Estandar_creacion_apps_hub
+=====================================================================
+
+1. ESTRUCTURA ACTUAL (archivos, sin docs/)
+---------------------------------------------------------------------
+AgentesHubPage.tsx                          (22.8 KB)  <- entry point en la raiz
+AGENTS.md                                   (4.7 KB)   <- instrucciones activas
+components/AgentTrainingStudio.tsx          (15.6 KB)
+components/AgentPlaygroundSimulator.tsx     (30.6 KB)
+components/AgentStressTestStudio.tsx        (15.2 KB)
+components/AgentCorrectionLogStudio.tsx     (12.2 KB)
+components/AgentKnowledgeStudio.tsx         (16.3 KB)
+components/AgentIdentityStudio.tsx          (15.9 KB)
+components/AgentVoiceStudio.tsx             (10.3 KB)
+components/AgentDeploymentStudio.tsx        (32.7 KB)
+components/AgentExecutiveDashboard.tsx      (13.7 KB)
+components/AgentLiveTrainingStudio.tsx      (24.0 KB)
+services/contextEngine.ts                   ( 6.8 KB)
+services/promptEngine.ts                    (15.3 KB)
+data/defaultAgents.ts                       ( 9.5 KB)
+types/agent.types.ts                        ( 4.8 KB)
+1-agente-supabase/ ... 5-agente-supervisor-auditor/
+  (agentConfig.ts, tools.ts, README.md, _privado/.gitignore)
+
+NO existen:
+  src/App.tsx
+  src/config/routes.ts
+  src/config/navigation.ts
+  src/validations/
+  src/shared/
+  src/modules/
+  src/tests/ (dentro de la app)
+  supabase/migrations/ (dentro de la app)
+
+2. INVENTARIO DE MODULOS (tabs) vs COMPONENTES
+---------------------------------------------------------------------
+10 tabs en AgentesHubPage.tsx:
+  1. training      -> AgentTrainingStudio
+  2. playground    -> AgentPlaygroundSimulator
+  3. stresstest    -> AgentStressTestStudio
+  4. corrections   -> AgentCorrectionLogStudio
+  5. knowledge     -> AgentKnowledgeStudio
+  6. identity      -> AgentIdentityStudio
+  7. voice         -> AgentVoiceStudio
+  8. deploy        -> AgentDeploymentStudio
+  9. livetraining  -> AgentLiveTrainingStudio
+ 10. dashboard     -> AgentExecutiveDashboard
+
+Todos son estado interno (activeTab). No existe URL propia por modulo.
+Solo hay URL de app: /hub/agentes.
+
+3. RUTA Y CARGA PEREZOSA
+---------------------------------------------------------------------
+src/router/AppRouter.jsx
+  L67: const AgentesHubPage = lazy(() => import('@/pages/5-qaway-hub/2-Agentes/AgentesHubPage'))
+  L637: element={renderRoute('hub', <HubAccessGuard><AgentesHubPage /></HubAccessGuard>)}
+  => lazy(): OK. Ruta unica: OK.
+
+4. CSS / ESTILOS
+---------------------------------------------------------------------
+Archivos .css dentro de la app: 0
+className= en .tsx: 1006
+style={{ ... }} en .tsx: 0
+font-family en CSS: 0
+Selectores globales (body/html/h1/button/*): 0
+=> No hay CSS propio que encapsular; se usa Tailwind utilitario.
+=> No existe prefijo raiz unico de app (ej. .agentes-v1).
+
+5. TESTS
+---------------------------------------------------------------------
+Los tests viven en la raiz del repo, no dentro de la app:
+  src/tests/agents/cross-tenant.test.ts
+  src/tests/agents/live-training.test.tsx
+  src/tests/agents/playground.test.tsx
+Resultado: 3 archivos, 23 tests en verde.
+No existe src/tests/moduleCoverage.test.ts para esta app.
+
+6. TYPECHECK
+---------------------------------------------------------------------
+npx tsc -b
+  => sin salida (0 errores).
+
+7. BARRIDO DE SECRETOS EN CODIGO DE LA APP
+---------------------------------------------------------------------
+Patrones buscados: service_role, sk-*, eyJ*, password=, api_key=.
+Resultado en .ts/.tsx/.js/.jsx: 0 coincidencias.
+Hallazgo aparte: AGENTS.md (linea 76-77) incluye el Verify Token
+  QAWAY_WB_VT_9f3a7c2e5b81d4a0
+  => debe moverse a variable de entorno / rotarse. Informado al usuario.
+
+8. IMAGENES Y DIST
+---------------------------------------------------------------------
+Imagenes importadas desde src/: 0
+Carpetas de imagenes dentro de 2-Agentes: 0
+dist/ existe (build local):
+  archivos .md en dist: 0
+  archivos .js con ruta absoluta C:/Users o C:\Users: 0
+
+9. BASE DE DATOS (proyecto principal)
+---------------------------------------------------------------------
+RLS habilitado en las 11 tablas usadas por la app:
+  tenants, knowledge_base, golden_examples, correction_logs,
+  training_sessions, conversations, messages, message_embeddings,
+  ai_suggestions, tenant_app_subscriptions, tenant_memberships
+  => OK.
+
+Grants del rol `anon` (information_schema.role_table_grants):
+  ai_suggestions             DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+  tenant_app_subscriptions   DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+  tenant_memberships         DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE
+  tenants                    DELETE, INSERT, REFERENCES, TRIGGER, TRUNCATE, UPDATE (sin SELECT)
+  knowledge_base             sin grants a anon
+  golden_examples            sin grants a anon
+  correction_logs            sin grants a anon
+  training_sessions          sin grants a anon
+  conversations              sin grants a anon
+  messages                   sin grants a anon
+  message_embeddings         sin grants a anon
+
+Politicas (pg_policies): todas usan roles {public}, salvo
+  tenants_public_read_active -> {anon,authenticated} con qual (status='active').
+Las politicas de negocio usan is_admin() / is_tenant_admin() /
+get_auth_tenant_id(), por lo que un anonimo no obtiene filas por RLS.
+=> Desviacion: el estandar exige CERO grants a anon. Hay 3 tablas con
+   grants completos y 1 con grants DML. Requiere migracion aprobada.
+
+Nomenclatura: las tablas NO usan prefijo propio de app (no `ag_`).
+  Se comparten nombres genericos (tenants.ai_settings, knowledge_base, ...).
+
+10. DOCUMENTACION
+---------------------------------------------------------------------
+docs/ existe con:
+  0-INDICE-Y-BITACORA.md
+  1-Arquitectura_inicial/ (1-Diagnostico, 2-Plan_de_accion, 3-Cambios_y_validacion)
+  1-Arquitectura_inicial/evidencias/
+  2-Historicos/ (documentos antiguos conservados)
+.gitignore raiz: L24 `docs/` (ignorada).
+Nota: los docs de la app fueron forzados a git por decision de "commit total".
+
+11. RE-AUDITORIA DEL MANUAL ACTUALIZADO (03-dic-2026)
+---------------------------------------------------------------------
+El manual agrego exigencias que la primera pasada no cubria. Se
+verificaron una por una:
+
+WorkspaceShell / sangria unica:
+  grep "WorkspaceShell" en 2-Agentes -> 0 coincidencias.
+  La app usa aside + main propios; no hay contenedor compartido.
+
+ModuleHeader + footer funcional:
+  grep "ModuleHeader" -> 0 coincidencias.
+  grep "className=\"footer\"" -> 0 coincidencias.
+  grep "Mostrando .* de .* registros" -> 0 coincidencias.
+  => No existe footer de modulo ni contador de registros.
+
+ViewSwitcher / viewMode:
+  grep "ViewSwitcher|viewMode" -> 0 coincidencias.
+  La navegacion es activeTab interno, no views.
+
+useModoSync / SaveHistoryToolbar / Undo-Redo:
+  grep "useModoSync|SaveHistoryToolbar|undo|redo" -> 0 coincidencias.
+  handleSaveAll sube directo a Supabase (linea ~111).
+
+localStorage como fuente de negocio:
+  AgentesHubPage.tsx L39  localStorage.getItem(STORAGE_KEY_AGENTS)
+  AgentesHubPage.tsx L79  localStorage.setItem(STORAGE_KEY_AGENTS, JSON.stringify(workspaces))
+  => Persiste marcas, prompts, ejemplos y settings, no solo UI.
+
+Sesion:
+  grep "getSession|getUser|supabase.auth" en 2-Agentes -> 0.
+  La sesion la resuelve HubAccessGuard/router, fuera de la app.
+
+Tipografia:
+  Raiz: font-sans (AgentesHubPage L255).
+  font-mono puntual para IDs/codigo/version (L333, L382 y varios
+  <code> en AgentDeploymentStudio/AgentPlaygroundSimulator).
+  No hay font-family declarada en CSS (0 archivos CSS).
+
+Configuracion en sidebar:
+  La leyenda institucional existe al pie (AgentesHubPage L387-389).
+  No existe item/acceso "Configuracion" en el sidebar de esta app;
+  por eso la leyenda no puede quedar "debajo de Configuracion".
+
+SQL gobernado:
+  Busqueda de *.sql dentro de 2-Agentes -> 0 archivos.
+  No existe supabase/migrations/ propio de la app.
+
+Skills:
+  Busqueda de carpetas "skills" en el repo (fuera de node_modules/
+  docs/dist) -> 0. Las skills viven solo en el home del usuario.
+
+Imagenes de referencia:
+  Imports de .png/.jpg/.svg en src -> 0; carpetas de imagenes -> 0.
+
+12. TABLAS: COLUMNAS REALES (solo lectura)
+---------------------------------------------------------------------
+ai_suggestions            id, product_id, type, value, confidence,
+                          source, status, tenant_id, created_at
+conversations             id, tenant_id, user_id, user_name, channel,
+                          status, metadata, started_at,
+                          last_activity_at, closed_at
+correction_logs           id, tenant_id, conversation_id, message_id,
+                          user_query, bad_agent_reply, human_correction,
+                          status, reviewer_id, created_at, applied_at
+golden_examples           id, tenant_id, category, user_question,
+                          ideal_answer, rationale, embedding,
+                          is_approved, source, created_at, updated_at
+knowledge_base            id, tenant_id, title, category, content,
+                          reference_price, source_url, embedding,
+                          metadata, is_active, created_at, updated_at
+message_embeddings        id, tenant_id, message_id, conversation_id,
+                          content, embedding, metadata, created_at
+messages                  id, conversation_id, tenant_id, sender, text,
+                          metadata, tokens_used, latency_ms, created_at
+tenant_app_subscriptions  id, tenant_id, app_id, plan, status, ...
+tenant_memberships        id, user_id, tenant_id, role, status, ...
+tenants                   id, client_code, slug, name, legal_name,
+                          subdomain, custom_domain, status, branding,
+                          content, features, payment_settings,
+                          created_at, updated_at, deleted_at,
+                          ai_settings, agent_config
+training_sessions         id, tenant_id, started_at, graduated_at,
+                          supervisor_id, metrics, status
+
+=> tenant_id (no empresa_id). Sin created_by/updated_by.
+=> is_deleted no existe; solo tenants.deleted_at.
+=> training_sessions/conversations usan fechas de dominio, no
+   created_at/updated_at estandar.
+
+13. INDICES RELEVANTES (solo lectura)
+---------------------------------------------------------------------
+Parciales existentes:
+  idx_tenant_app_active  (tenant_id, app_id) WHERE status='active'
+  idx_tenants_status     (status) WHERE deleted_at IS NULL
+Indices por tenant_id: conversations, correction_logs, golden_examples,
+  knowledge_base, message_embeddings, messages, training_sessions,
+  tenant_app_subscriptions, tenant_memberships.
+Unicos: pkeys, tenants_{client_code,slug,subdomain,custom_domain}_key,
+  tenant_memberships_user_id_tenant_id_key, uq_tenant_app.
+=> Hay parciales, pero no la malla completa de UNIQUE parciales que
+   exige el estandar para todas las entidades.
+
+14. COMANDOS DE VERIFICACION (re-ejecutados)
+---------------------------------------------------------------------
+npx tsc -b
+  -> sin salida (0 errores).
+npx vitest run src/tests/agents
+  -> 3 archivos, 23 tests en verde (ver 3-Cambios_y_validacion.md).
+http://localhost:4100/hub/agentes
+  -> HTTP 200.
+
+15. DOCUMENTOS ACTUALIZADOS EN ESTA REVISION
+---------------------------------------------------------------------
+docs/1-Arquitectura_inicial/4-Auditoria_estandar_hub.md
+  -> matriz ampliada (A-E) contra el manual vigente con las nuevas
+     exigencias y fases G-H.
+docs/0-INDICE-Y-BITACORA.md
+docs/1-Arquitectura_inicial/3-Cambios_y_validacion.md
+AGENTS.md (referencias historicas)
+AgentesHubPage.tsx (leyenda institucional en el sidebar)
+
+=====================================================================
+FIN - auditoria documental; no se reestructuro la app ni se toco la BD
+=====================================================================

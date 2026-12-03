@@ -27,3 +27,5 @@ src/pages/5-qaway-hub/13-Gestor_Proyectos/docs/
 .playwright-cli/
 # Skills: viven solo en el home de la maquina (ver AGENTS.md, Ubicacion Unica de Skills)
 .agents/
+# Artefactos de build/typecheck locales
+*.tsbuildinfo
