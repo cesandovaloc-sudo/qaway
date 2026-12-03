@@ -65,7 +65,7 @@ export function CRMProvider({ children }) {
   useEffect(() => {
     const unsubscribe = crmAdapter.subscribeToLeads({
       onInsert: (newMappedLead) => {
-        if (!selectedTenantId || selectedTenantId === 'all' || newMappedLead.tenant_id === selectedTenantId) {
+        if (!selectedTenantId || selectedTenantId === 'all' || newMappedLead.empresa_id === selectedTenantId) {
           setLeads(prev => [newMappedLead, ...prev])
         }
       },
@@ -217,7 +217,7 @@ export function CRMProvider({ children }) {
         referral: newLead.referral || null,
         is_human_requested: Boolean(newLead.isHumanRequested)
       },
-      tenant_id: (selectedTenantId && selectedTenantId !== 'all') ? selectedTenantId : '00000000-0000-0000-0000-000000000001',
+      empresa_id: (selectedTenantId && selectedTenantId !== 'all') ? selectedTenantId : '00000000-0000-0000-0000-000000000001',
       unread_count: 1
     }
 

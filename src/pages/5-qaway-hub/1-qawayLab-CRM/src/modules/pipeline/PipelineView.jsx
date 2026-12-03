@@ -219,7 +219,7 @@ export default function PipelineView() {
                       </div>
 
                       {/* WhatsApp */}
-                      <p className="text-[12px] text-zinc-500 font-mono">{lead.whatsapp}</p>
+                      <p className="text-[12px] text-zinc-600">{lead.whatsapp}</p>
 
                       {/* Selector de Etapa Directa & Presupuesto */}
                       <div className="flex justify-between items-center mt-3 pt-3 border-t border-zinc-100 gap-2">

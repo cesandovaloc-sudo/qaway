@@ -390,7 +390,7 @@ export default function ClientesView({ onNavigateToChat }) {
                           href={`https://wa.me/${phone.replace(/[^0-9]/g, '')}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="flex items-center gap-1.5 text-zinc-800 hover:text-[#ff4b0b] font-mono text-[12px] font-semibold transition-colors"
+                          className="flex items-center gap-1.5 text-zinc-800 hover:text-[#ff4b0b] text-[12px] font-semibold transition-colors"
                         >
                           <Phone className="w-3.5 h-3.5 text-emerald-600" />
                           <span>{phone}</span>
@@ -530,7 +530,7 @@ export default function ClientesView({ onNavigateToChat }) {
                       <span className="text-zinc-500 flex items-center gap-1.5">
                         <Phone className="w-3.5 h-3.5 text-zinc-400" /> WhatsApp
                       </span>
-                      <span className="font-mono text-zinc-800 font-medium">
+                      <span className="text-zinc-800 font-medium">
                         {selectedClientDrawer.contact_info || selectedClientDrawer.whatsapp || 'No registrado'}
                       </span>
                     </div>

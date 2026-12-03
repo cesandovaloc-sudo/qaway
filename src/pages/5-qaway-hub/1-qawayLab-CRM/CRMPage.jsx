@@ -366,7 +366,7 @@ function CRMContent() {
                 title={isSidebarCollapsed ? tab.label : ''}
                 className={`flex items-center ${isSidebarCollapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'} rounded-xl text-[13.5px] font-medium transition-all w-full text-left cursor-pointer ${
                   isActive 
-                    ? (isDark ? 'bg-white/10 text-white font-semibold' : 'bg-zinc-900 text-white shadow-xs font-semibold') 
+                    ? (isDark ? 'bg-white/10 text-white font-semibold' : 'bg-[#fff2ec] text-[#d93800] border border-[#ffd5c2] font-semibold') 
                     : (isDark ? 'text-white/60 hover:text-white hover:bg-white/5' : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100')
                 }`}
               >
@@ -401,7 +401,7 @@ function CRMContent() {
             onClick={() => setActiveTab('configuracion')}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group text-[13px] font-medium cursor-pointer ${
               activeTab === 'configuracion'
-                ? (isDark ? 'bg-white/10 text-white font-semibold' : 'bg-zinc-900 text-white shadow-xs font-semibold')
+                ? (isDark ? 'bg-white/10 text-white font-semibold' : 'bg-[#fff2ec] text-[#d93800] border border-[#ffd5c2] font-semibold')
                 : (isDark ? 'text-white/60 hover:text-white hover:bg-white/5' : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100')
             } ${isSidebarCollapsed ? "justify-center" : ""}`}
             title={isSidebarCollapsed ? "Configuración" : undefined}

@@ -321,7 +321,7 @@ export default function ResumenView() {
                       setShowChannelMenu(false)
                     }}
                     className={`w-full text-left px-2.5 py-1.5 rounded-lg font-medium transition-colors flex items-center justify-between ${
-                      channelFilter === key ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-700 hover:bg-zinc-50'
+                      channelFilter === key ? 'bg-[#fff2ec] text-[#d93800] font-semibold' : 'text-zinc-700 hover:bg-zinc-50'
                     }`}
                   >
                     <span>{label}</span>
@@ -397,7 +397,7 @@ export default function ResumenView() {
                           key={camp.id}
                           onClick={() => toggleCampaignSelection(camp.id)}
                           className={`w-full text-left px-3 py-2 rounded-lg font-medium transition-colors flex items-center justify-between ${
-                            isSelected ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-700 hover:bg-zinc-50'
+                            isSelected ? 'bg-[#fff2ec] text-[#d93800] font-semibold' : 'text-zinc-700 hover:bg-zinc-50'
                           }`}
                         >
                           <div className="flex flex-col min-w-0 pr-2">
@@ -460,7 +460,7 @@ export default function ResumenView() {
                         setShowAdSetMenu(false)
                       }}
                       className={`w-full text-left px-2.5 py-1.5 rounded-lg font-medium transition-colors flex items-center justify-between ${
-                        selectedAdSetId === 'all' ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-700 hover:bg-zinc-50'
+                        selectedAdSetId === 'all' ? 'bg-[#fff2ec] text-[#d93800] font-semibold' : 'text-zinc-700 hover:bg-zinc-50'
                       }`}
                     >
                       <span>Todos los conjuntos</span>
@@ -475,7 +475,7 @@ export default function ResumenView() {
                           setShowAdSetMenu(false)
                         }}
                         className={`w-full text-left px-2.5 py-1.5 rounded-lg font-medium transition-colors flex items-center justify-between ${
-                          selectedAdSetId === as.id ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-700 hover:bg-zinc-50'
+                          selectedAdSetId === as.id ? 'bg-[#fff2ec] text-[#d93800] font-semibold' : 'text-zinc-700 hover:bg-zinc-50'
                         }`}
                       >
                         <span className="truncate pr-2">{as.name}</span>
@@ -524,7 +524,7 @@ export default function ResumenView() {
                         setShowAdMenu(false)
                       }}
                       className={`w-full text-left px-2.5 py-1.5 rounded-lg font-medium transition-colors flex items-center justify-between ${
-                        selectedAdId === 'all' ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-700 hover:bg-zinc-50'
+                        selectedAdId === 'all' ? 'bg-[#fff2ec] text-[#d93800] font-semibold' : 'text-zinc-700 hover:bg-zinc-50'
                       }`}
                     >
                       <span>Todos los anuncios</span>
@@ -538,7 +538,7 @@ export default function ResumenView() {
                           setShowAdMenu(false)
                         }}
                         className={`w-full text-left px-2.5 py-1.5 rounded-lg font-medium transition-colors flex items-center justify-between ${
-                          selectedAdId === ad.id ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-700 hover:bg-zinc-50'
+                          selectedAdId === ad.id ? 'bg-[#fff2ec] text-[#d93800] font-semibold' : 'text-zinc-700 hover:bg-zinc-50'
                         }`}
                       >
                         <span className="truncate pr-2">{ad.name}</span>

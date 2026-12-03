@@ -132,12 +132,13 @@ serve(async (req: Request) => {
       const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
       if (supabaseUrl && supabaseKey) {
         const supabase = createClient(supabaseUrl, supabaseKey)
-        await supabase.from('leads').insert({
+        await supabase.from('crm_leads').insert({
           name: prospectoNombre,
           email: prospectoEmail,
           phone: prospectoTelefono,
           company: prospectoEmpresa,
           message: prospectoMensaje,
+          empresa_id: '00000000-0000-0000-0000-000000000001',
           source: `web_${origen}`,
           created_at: new Date().toISOString()
         })

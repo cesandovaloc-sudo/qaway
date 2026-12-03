@@ -591,7 +591,7 @@ serve(async (req: Request) => {
 
                 // Buscar lead existente (por whatsapp o contact_info)
                 const { data: existingLeads } = await supabase
-                  .from('leads')
+                  .from('crm_leads')
                   .select('*')
                   .or(`whatsapp.eq.${senderPhone},contact_info.eq.${senderPhone}`)
 
@@ -626,9 +626,9 @@ serve(async (req: Request) => {
                     }
 
                     await supabase
-                      .from('leads')
+                      .from('crm_leads')
                       .update({
-                        tenant_id: activeTenant?.id || lead.tenant_id,
+                        empresa_id: activeTenant?.id || lead.empresa_id,
                         last_message: messageText,
                         history: history,
                         unread_count: (lead.unread_count || 0) + 1,
@@ -663,9 +663,9 @@ serve(async (req: Request) => {
                   }
 
                   const { error: insertErr } = await supabase
-                    .from('leads')
+                    .from('crm_leads')
                     .insert([{
-                      tenant_id: activeTenant?.id || null,
+                      empresa_id: activeTenant?.id || null,
                       client_name: senderName,
                       contact_info: senderPhone,
                       source: 'whatsapp_cloud_api',
@@ -711,7 +711,7 @@ serve(async (req: Request) => {
                   } else {
                     try {
                       const { data: currentLeadList } = await supabase
-                        .from('leads')
+                        .from('crm_leads')
                         .select('id, history, metadata')
                         .or(`whatsapp.eq.${senderPhone},contact_info.eq.${senderPhone}`)
                         .order('created_at', { ascending: false })
@@ -762,7 +762,7 @@ serve(async (req: Request) => {
                           }
 
                           if (currentLeadData?.id) {
-                            await supabase.from('leads').update({
+                            await supabase.from('crm_leads').update({
                               history: finalHistory,
                               last_message: aiReply,
                               agent: agentTitle,
@@ -805,7 +805,7 @@ serve(async (req: Request) => {
                 const statusTimestamp = st.timestamp ? Number(st.timestamp) * 1000 : Date.now()
 
                 const { data: statusRows } = await supabase
-                  .from('leads')
+                  .from('crm_leads')
                   .select('id, history, metadata')
                   .contains('history', [{ wamid }])
                   .limit(1)
@@ -855,7 +855,7 @@ serve(async (req: Request) => {
                 }
 
                 await supabase
-                  .from('leads')
+                  .from('crm_leads')
                   .update({ history: nextHistory, metadata: metadataStatus })
                   .eq('id', lead.id)
 
@@ -886,7 +886,7 @@ serve(async (req: Request) => {
                 }
 
                 const { data: existingLeads } = await supabase
-                  .from('leads')
+                  .from('crm_leads')
                   .select('*')
                   .eq('whatsapp', customerPhone)
 
@@ -897,7 +897,7 @@ serve(async (req: Request) => {
                   if (!alreadyExists) {
                     history.push(echoMsgObj)
                     await supabase
-                      .from('leads')
+                      .from('crm_leads')
                       .update({
                         last_message: messageText,
                         history: history,

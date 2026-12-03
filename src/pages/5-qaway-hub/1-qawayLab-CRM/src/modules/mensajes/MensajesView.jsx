@@ -583,7 +583,7 @@ export default function MensajesView() {
                     </span>
                   </div>
                   <p className="text-zinc-900 font-bold text-[12px] truncate mt-0.5">{selectedLead.referral.headline || 'Campaña Click-to-WhatsApp'}</p>
-                  <p className="text-zinc-400 text-[12px] font-mono truncate">Ad ID: {selectedLead.referral.ad_id || 'N/A'}</p>
+                  <p className="text-zinc-500 text-[12px] truncate">Ad ID: {selectedLead.referral.ad_id || 'N/A'}</p>
                 </div>
               </div>
             )}

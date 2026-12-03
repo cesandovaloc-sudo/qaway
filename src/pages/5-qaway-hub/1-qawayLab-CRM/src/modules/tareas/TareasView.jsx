@@ -419,7 +419,7 @@ export default function TareasView({ onNavigateToChat }) {
                       <span className="text-zinc-300">•</span>
 
                       {/* Fecha Límite */}
-                      <span className="flex items-center gap-1 text-zinc-500 font-mono text-[12px] font-medium">
+                      <span className="flex items-center gap-1 text-zinc-600 text-[12px] font-medium">
                         <Clock className="w-3.5 h-3.5 text-zinc-400" />
                         <span>{task.dueDate}</span>
                       </span>

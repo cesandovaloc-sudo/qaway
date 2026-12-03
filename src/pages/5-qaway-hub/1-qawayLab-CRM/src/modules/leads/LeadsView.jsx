@@ -14,12 +14,12 @@ import {
 } from 'lucide-react'
 
 const STATUS_CONFIG = {
-  new: { label: 'Nuevo', bg: 'bg-cyan-50', text: 'text-cyan-700', border: 'border-cyan-200' },
-  contactado: { label: 'Contactado', bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' },
-  propuesta: { label: 'Propuesta', bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200' },
-  negociacion: { label: 'Negociación', bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200' },
-  ganado: { label: 'Ganado', bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
-  perdido: { label: 'Perdido', bg: 'bg-zinc-100', text: 'text-zinc-500', border: 'border-zinc-200' },
+  new: { label: 'Nuevo', bg: 'bg-cyan-100/90', text: 'text-cyan-800', border: 'border-cyan-300' },
+  contactado: { label: 'Contactado', bg: 'bg-amber-100/90', text: 'text-amber-800', border: 'border-amber-300' },
+  propuesta: { label: 'Propuesta', bg: 'bg-purple-100/90', text: 'text-purple-800', border: 'border-purple-300' },
+  negociacion: { label: 'Negociación', bg: 'bg-blue-100/90', text: 'text-blue-800', border: 'border-blue-300' },
+  ganado: { label: 'Ganado', bg: 'bg-emerald-100/90', text: 'text-emerald-800', border: 'border-emerald-300' },
+  perdido: { label: 'Perdido', bg: 'bg-zinc-200/80', text: 'text-zinc-700', border: 'border-zinc-300' },
 }
 
 export default function LeadsView({ onNavigateToChat }) {
@@ -283,7 +283,7 @@ export default function LeadsView({ onNavigateToChat }) {
                               </span>
                             )}
                           </p>
-                          <p className="text-[12px] text-zinc-500 font-mono truncate mt-0.5">{displayPhone || lead.email || '—'}</p>
+                          <p className="text-[12px] text-zinc-600 truncate mt-0.5">{displayPhone || lead.email || '—'}</p>
                         </div>
                       </div>
                     </td>
@@ -292,12 +292,12 @@ export default function LeadsView({ onNavigateToChat }) {
                     <td className="py-4 px-4">
                       <div className="flex flex-col items-start gap-1">
                         {isWhatsApp ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-semibold bg-emerald-100/90 text-emerald-800 border border-emerald-300">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
                             WhatsApp WABA
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-semibold bg-blue-100/90 text-blue-800 border border-blue-300">
                             Web Form
                           </span>
                         )}
@@ -336,7 +336,7 @@ export default function LeadsView({ onNavigateToChat }) {
                     </td>
 
                     {/* Fecha */}
-                    <td className="py-4 px-4 text-zinc-600 font-mono text-[12px] font-medium whitespace-nowrap">
+                    <td className="py-4 px-4 text-zinc-600 text-[12px] font-medium whitespace-nowrap">
                       {formattedDate}
                     </td>
 
@@ -346,7 +346,7 @@ export default function LeadsView({ onNavigateToChat }) {
                         {isWhatsApp && displayPhone && (
                           <button
                             onClick={() => handleOpenChat(lead)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold bg-zinc-900 text-white hover:bg-[#ff4b0b] transition-colors shadow-xs"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold bg-[#fff2ec] text-[#d93800] border border-[#ffd5c2] hover:bg-[#ff4b0b] hover:text-white hover:border-[#ff4b0b] transition-colors"
                             title="Abrir conversación en Inbox"
                           >
                             <MessageSquare className="w-3.5 h-3.5" />

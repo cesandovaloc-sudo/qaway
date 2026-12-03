@@ -118,7 +118,7 @@ serve(async (req: Request) => {
       const gateTo = String(to).replace(/[^0-9]/g, '')
       const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
       const adminClient = createClient(supabaseUrl, serviceRoleKey)
-      const leadQuery = adminClient.from('leads').select('id, created_at, history, metadata')
+      const leadQuery = adminClient.from('crm_leads').select('id, created_at, history, metadata')
       const { data: gateLead, error: gateLeadError } = leadId
         ? await leadQuery.eq('id', leadId).maybeSingle()
         : await leadQuery
@@ -220,8 +220,8 @@ serve(async (req: Request) => {
       const supabase = createClient(supabaseUrl, supabaseKey)
 
       const { data: me } = await supabase.from('users').select('tenant_id').eq('id', user.id).single()
-      const { data: lead } = await supabase.from('leads').select('history, tenant_id').eq('id', leadId).single()
-      if (!lead || !me || lead.tenant_id !== me.tenant_id) {
+      const { data: lead } = await supabase.from('crm_leads').select('history, empresa_id').eq('id', leadId).single()
+      if (!lead || !me || lead.empresa_id !== me.tenant_id) {
         return new Response(JSON.stringify({ error: 'Lead fuera de tu tenant' }), {
           status: 403,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -238,7 +238,7 @@ serve(async (req: Request) => {
           timestamp: Date.now()
         })
 
-        await supabase.from('leads').update({
+        await supabase.from('crm_leads').update({
           history,
           last_message: text || `[Plantilla: ${templateName}]`,
           unread_count: 0

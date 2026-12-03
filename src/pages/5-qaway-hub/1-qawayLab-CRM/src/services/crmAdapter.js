@@ -183,7 +183,7 @@ export const crmAdapter = {
     try {
       let query = supabase.from('crm_campaigns').select('*')
       if (tenantId && tenantId !== 'all') {
-        query = query.eq('tenant_id', tenantId)
+        query = query.eq('empresa_id', tenantId)
       }
       const { data, error } = await query
       if (error) {
@@ -205,11 +205,11 @@ export const crmAdapter = {
   async getLeads(tenantId = null) {
     try {
       let query = supabase
-        .from('leads')
+        .from('crm_leads')
         .select('*')
         .order('created_at', { ascending: false })
       if (tenantId && tenantId !== 'all') {
-        query = query.eq('tenant_id', tenantId)
+        query = query.eq('empresa_id', tenantId)
       }
       const { data, error } = await query
       if (error) {
@@ -232,7 +232,7 @@ export const crmAdapter = {
   async updateLeadStatus(leadId, status) {
     try {
       const { error } = await supabase
-        .from('leads')
+        .from('crm_leads')
         .update({ status })
         .eq('id', leadId)
       if (error) console.error('[CRM Adapter] Error al actualizar status:', error)
@@ -254,7 +254,7 @@ export const crmAdapter = {
   async updateLeadChat(leadId, text, history, unreadCount = 0) {
     try {
       const { error } = await supabase
-        .from('leads')
+        .from('crm_leads')
         .update({
           last_message: text,
           history,
@@ -278,9 +278,9 @@ export const crmAdapter = {
     try {
       const payloadWithTenant = {
         ...leadPayload,
-        tenant_id: leadPayload.tenant_id || '00000000-0000-0000-0000-000000000001'
+        empresa_id: leadPayload.empresa_id || leadPayload.tenant_id || '00000000-0000-0000-0000-000000000001'
       }
-      const { data, error } = await supabase.from('leads').insert([payloadWithTenant])
+      const { data, error } = await supabase.from('crm_leads').insert([payloadWithTenant])
       return { data, error }
     } catch (err) {
       console.error('[CRM Adapter] Error inesperado en insertLead:', err)
@@ -299,7 +299,7 @@ export const crmAdapter = {
   subscribeToLeads({ onInsert, onUpdate, onDelete }) {
     const channel = supabase
       .channel('realtime-leads')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'leads' }, (payload) => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'crm_leads' }, (payload) => {
         if (payload.eventType === 'INSERT' && onInsert) {
           onInsert(mapLeadToFrontend(payload.new))
         } else if (payload.eventType === 'UPDATE' && onUpdate) {
