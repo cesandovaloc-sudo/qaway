@@ -148,7 +148,7 @@ export default function PermisosTab() {
   const [guardandoId, setGuardandoId] = useState<string | null>(null);
   const [llaveEditando, setLlaveEditando] = useState<LlavePermiso | null>(null);
   const [invitarAbierto, setInvitarAbierto] = useState(false);
-  const [metodoAlta, setMetodoAlta] = useState<'correo' | 'directo'>('correo');
+  const [metodoAlta, setMetodoAlta] = useState<'correo' | 'directo'>('directo');
   const [inviteModo, setInviteModo] = useState<'uno' | 'varios'>('uno');
   const [inviteNombre, setInviteNombre] = useState('');
   const [inviteApellido, setInviteApellido] = useState('');
@@ -557,11 +557,21 @@ export default function PermisosTab() {
           if (invokeError && !data?.error && !data?.status) {
             errores += 1;
             ultimoError = 'No se pudo crear la cuenta.';
-          } else if (data?.status === 'already_exists') {
+          } else if (data?.status === 'already_exists' || data?.status === 'already_member') {
             existentes += 1;
           } else if (data?.error) {
             errores += 1;
             ultimoError = String(data.error);
+          } else if (data?.status === 'member_added') {
+            enviadas += 1;
+            nuevasCreds.push({
+              tipo: 'correo',
+              nombre: [item.nombre, item.apellido].filter(Boolean).join(' '),
+              email: data.email || item.email,
+              telefono: item.telefono,
+              password: '',
+              enviado: false,
+            });
           } else if (data?.provisional_password) {
             enviadas += 1;
             nuevasCreds.push({
@@ -592,9 +602,12 @@ export default function PermisosTab() {
           setInviteFilas([{ id: `fila-${Date.now()}`, nombre: '', apellido: '', email: '', telefono: '', clave: '', rol: 'editor', unidadId: '' }]);
           setInvitarAbierto(false);
           const primerEmail = items[0]?.email ?? '';
+          const fueVinculado = nuevasCreds.some((c) => c.email === primerEmail && c.password === '');
           const okMsg = metodoAlta === 'correo'
             ? `Invitación enviada a "${primerEmail}".`
-            : `Cuenta creada para "${primerEmail}". Ya figura en la lista y su acceso está listo abajo.`;
+            : fueVinculado
+              ? `Cuenta existente "${primerEmail}" vinculada a esta empresa. Ingresa con su contraseña actual de Qaway.`
+              : `Cuenta creada para "${primerEmail}". Ya figura en la lista y su acceso está listo abajo.`;
           setAviso({ tipo: 'ok', texto: okMsg });
           setInviteFeedback({ tipo: 'ok', texto: okMsg });
           cargar();
@@ -748,145 +761,163 @@ export default function PermisosTab() {
                   </span>
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <div style={{ display: 'inline-flex', gap: '4px', padding: '3px', borderRadius: '8px', background: '#e2e8f0' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'inline-flex', gap: '4px', padding: '4px', borderRadius: '10px', background: '#e2e8f0', border: '1px solid #cbd5e1' }}>
                   {([
-                    { id: 'correo', label: 'Por correo' },
-                    { id: 'directo', label: 'Acceso directo' },
+                    { id: 'directo', label: 'Invitación directa' },
+                    { id: 'correo', label: 'Invitación por correo' },
                   ] as const).map((m) => (
                     <button
                       key={m.id}
                       type="button"
                       onClick={() => setMetodoAlta(m.id)}
                       style={{
-                        padding: '4px 10px',
-                        borderRadius: '6px',
-                        border: 'none',
+                        height: '32px',
+                        padding: '0 12px',
+                        borderRadius: '7px',
+                        border: metodoAlta === m.id ? '1px solid #cbd5e1' : '1px solid transparent',
                         background: metodoAlta === m.id ? '#ffffff' : 'transparent',
                         color: metodoAlta === m.id ? '#0f172a' : '#475569',
-                        fontSize: '12px',
+                        boxShadow: metodoAlta === m.id ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
+                        fontSize: '12.5px',
                         fontWeight: 600,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        whiteSpace: 'nowrap',
                         cursor: 'pointer',
+                        transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
                       }}
                     >
                       {m.label}
                     </button>
                   ))}
                 </div>
-                <div style={{ display: 'inline-flex', gap: '4px', padding: '3px', borderRadius: '8px', background: '#e2e8f0' }}>
+                <div style={{ display: 'inline-flex', gap: '4px', padding: '4px', borderRadius: '10px', background: '#e2e8f0', border: '1px solid #cbd5e1' }}>
                   {(['uno', 'varios'] as const).map((modo) => (
                     <button
                       key={modo}
                       type="button"
                       onClick={() => setInviteModo(modo)}
                       style={{
-                        padding: '4px 10px',
-                        borderRadius: '6px',
-                        border: 'none',
+                        height: '32px',
+                        padding: '0 12px',
+                        borderRadius: '7px',
+                        border: inviteModo === modo ? '1px solid #cbd5e1' : '1px solid transparent',
                         background: inviteModo === modo ? '#ffffff' : 'transparent',
                         color: inviteModo === modo ? '#0f172a' : '#475569',
-                        fontSize: '12px',
+                        boxShadow: inviteModo === modo ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
+                        fontSize: '12.5px',
                         fontWeight: 600,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        whiteSpace: 'nowrap',
                         cursor: 'pointer',
+                        transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
                       }}
                     >
-                      {modo === 'uno' ? 'Uno' : 'Varios'}
+                      {modo === 'uno' ? 'Un usuario' : 'Varios usuarios'}
                     </button>
                   ))}
                 </div>
               </div>
             </div>
             {inviteModo === 'uno' ? (
-              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
-                <label style={{ flex: '1 1 130px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
-                  Nombre (opcional)
-                  <input
-                    type="text"
-                    value={inviteNombre}
-                    onChange={(e) => setInviteNombre(e.target.value)}
-                    placeholder="Ej. Ana"
-                    style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
-                  />
-                </label>
-                <label style={{ flex: '1 1 130px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
-                  Apellido (opcional)
-                  <input
-                    type="text"
-                    value={inviteApellido}
-                    onChange={(e) => setInviteApellido(e.target.value)}
-                    placeholder="Ej. Torres"
-                    style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
-                  />
-                </label>
-                <label style={{ flex: '2 1 200px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
-                  Correo electrónico
-                  <input
-                    type="email"
-                    required
-                    value={inviteEmail}
-                    onChange={(e) => setInviteEmail(e.target.value)}
-                    placeholder="nombre@empresa.com"
-                    style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
-                  />
-                </label>
-                <label style={{ flex: '1.2 1 150px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
-                  Teléfono (WhatsApp)
-                  <input
-                    type="tel"
-                    value={inviteTelefono}
-                    onChange={(e) => setInviteTelefono(e.target.value)}
-                    placeholder="Ej. 999888777"
-                    style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
-                  />
-                </label>
-                {metodoAlta === 'directo' && (
-                  <label style={{ flex: '1.3 1 170px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
-                    Clave provisional (opcional)
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
+                    Nombre (opcional)
                     <input
                       type="text"
-                      value={inviteClave}
+                      value={inviteNombre}
+                      onChange={(e) => setInviteNombre(e.target.value)}
+                      placeholder="Ej. Ana"
+                      style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
+                    />
+                  </label>
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
+                    Apellido (opcional)
+                    <input
+                      type="text"
+                      value={inviteApellido}
+                      onChange={(e) => setInviteApellido(e.target.value)}
+                      placeholder="Ej. Torres"
+                      style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
+                    />
+                  </label>
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
+                    Correo electrónico
+                    <input
+                      type="email"
+                      required
+                      value={inviteEmail}
+                      onChange={(e) => setInviteEmail(e.target.value)}
+                      placeholder="nombre@empresa.com"
+                      style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
+                    />
+                  </label>
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
+                    Teléfono (WhatsApp)
+                    <input
+                      type="tel"
+                      value={inviteTelefono}
+                      onChange={(e) => setInviteTelefono(e.target.value)}
+                      placeholder="Ej. 999888777"
+                      style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
+                    />
+                  </label>
+                </div>
+                <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                  <div style={{ flex: '1.3 1 210px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
+                    <span>Área / Unidad</span>
+                    <SelectEstilizado
+                      value={inviteUnidadId}
+                      placeholder="Sin área asignada (opcional)"
+                      options={[{ value: '', label: 'Sin área asignada (opcional)' }, ...unidadesArea]}
+                      searchable
+                      onChange={(val) => setInviteUnidadId(val)}
+                    />
+                  </div>
+                  <div style={{ flex: '1.2 1 200px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
+                    <span>Rol inicial</span>
+                    <SelectEstilizado
+                      value={inviteRol}
+                      options={[
+                        { value: 'editor', label: 'Editor (opera y registra)' },
+                        { value: 'viewer', label: 'Visor (solo lectura)' },
+                        { value: 'guest', label: 'Invitado (consulta limitada)' },
+                      ]}
+                      onChange={(val) => setInviteRol(val as 'editor' | 'viewer' | 'guest')}
+                    />
+                  </div>
+                  {metodoAlta === 'directo' && (
+                    <label style={{ flex: '1 1 180px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
+                      Clave provisional (opcional)
+                      <input
+                        type="text"
+                        value={inviteClave}
                         onChange={(e) => setInviteClave(e.target.value)}
                         placeholder="Auto o DNI (8+ car.)"
                         style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
                       />
                     </label>
-                )}
-                <div style={{ flex: '1.5 1 200px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
-                  <span>Área / Unidad</span>
-                  <SelectEstilizado
-                    value={inviteUnidadId}
-                    placeholder="Sin área asignada (opcional)"
-                    options={[{ value: '', label: 'Sin área asignada (opcional)' }, ...unidadesArea]}
-                    searchable
-                    onChange={(val) => setInviteUnidadId(val)}
-                  />
+                  )}
+                  <button
+                    type="submit"
+                    disabled={enviandoInvite}
+                    style={{ ...estiloBotonPrimario, height: '38px', padding: '0 16px', boxSizing: 'border-box', borderRadius: '8px', fontSize: '13.5px', whiteSpace: 'nowrap', flexShrink: 0, opacity: enviandoInvite ? 0.65 : 1 }}
+                  >
+                    {metodoAlta === 'correo' ? <Send size={13} /> : <KeyRound size={13} />}
+                    <span>
+                      {enviandoInvite
+                        ? 'Procesando…'
+                        : metodoAlta === 'correo'
+                          ? 'Enviar invitación'
+                          : 'Crear acceso directo'}
+                    </span>
+                  </button>
                 </div>
-                <div style={{ flex: '1.3 1 200px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
-                  <span>Rol inicial</span>
-                  <SelectEstilizado
-                    value={inviteRol}
-                    options={[
-                      { value: 'editor', label: 'Editor (opera y registra)' },
-                      { value: 'viewer', label: 'Visor (solo lectura)' },
-                      { value: 'guest', label: 'Invitado (consulta limitada)' },
-                    ]}
-                    onChange={(val) => setInviteRol(val as 'editor' | 'viewer' | 'guest')}
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={enviandoInvite}
-                  style={{ ...estiloBotonPrimario, height: '38px', padding: '0 14px', boxSizing: 'border-box', borderRadius: '8px', fontSize: '13.5px', opacity: enviandoInvite ? 0.65 : 1 }}
-                >
-                  {metodoAlta === 'correo' ? <Send size={13} /> : <KeyRound size={13} />}
-                  <span>
-                    {enviandoInvite
-                      ? 'Procesando…'
-                      : metodoAlta === 'correo'
-                        ? 'Enviar invitación'
-                        : 'Crear acceso directo'}
-                  </span>
-                </button>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -906,104 +937,119 @@ export default function PermisosTab() {
                   </div>
                 </div>
                 {inviteFilas.map((fila, idx) => (
-                  <div key={fila.id} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                    <input
-                      type="text"
-                      value={fila.nombre}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, nombre: val } : f)));
-                      }}
-                      placeholder="Nombre"
-                      style={{ flex: '1 1 100px', height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a' }}
-                    />
-                    <input
-                      type="text"
-                      value={fila.apellido}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, apellido: val } : f)));
-                      }}
-                      placeholder="Apellido"
-                      style={{ flex: '1 1 100px', height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a' }}
-                    />
-                    <input
-                      ref={(el) => { inviteInputRefs.current[fila.id] = el; }}
-                      type="email"
-                      value={fila.email}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, email: val } : f)));
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          const siguiente = inviteFilas[idx + 1];
-                          if (siguiente) {
-                            inviteInputRefs.current[siguiente.id]?.focus();
-                          } else {
-                            agregarFilaInvite(fila.rol, fila.unidadId);
-                          }
-                        }
-                      }}
-                      placeholder={`correo${idx + 1}@empresa.com (Enter)`}
-                      style={{ flex: '2 1 180px', height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a' }}
-                    />
-                    <input
-                      type="tel"
-                      value={fila.telefono}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, telefono: val } : f)));
-                      }}
-                      placeholder="Teléfono (WhatsApp)"
-                      style={{ flex: '1 1 125px', height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a' }}
-                    />
-                    {metodoAlta === 'directo' && (
+                  <div
+                    key={fila.id}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px',
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      background: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                    }}
+                  >
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
                       <input
                         type="text"
-                        value={fila.clave}
+                        value={fila.nombre}
                         onChange={(e) => {
                           const val = e.target.value;
-                          setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, clave: val } : f)));
+                          setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, nombre: val } : f)));
                         }}
-                        placeholder="Clave (auto/DNI)"
-                        style={{ flex: '1 1 120px', height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a' }}
+                        placeholder="Nombre (opcional)"
+                        style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
                       />
-                    )}
-                    <div style={{ flex: '1.5 1 180px' }}>
-                      <SelectEstilizado
-                        value={fila.unidadId}
-                        placeholder="Área / Unidad"
-                        options={[{ value: '', label: 'Sin área asignada' }, ...unidadesArea]}
-                        searchable
-                        onChange={(val) => setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, unidadId: val } : f)))}
+                      <input
+                        type="text"
+                        value={fila.apellido}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, apellido: val } : f)));
+                        }}
+                        placeholder="Apellido (opcional)"
+                        style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
+                      />
+                      <input
+                        ref={(el) => { inviteInputRefs.current[fila.id] = el; }}
+                        type="email"
+                        value={fila.email}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, email: val } : f)));
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const siguiente = inviteFilas[idx + 1];
+                            if (siguiente) {
+                              inviteInputRefs.current[siguiente.id]?.focus();
+                            } else {
+                              agregarFilaInvite(fila.rol, fila.unidadId);
+                            }
+                          }
+                        }}
+                        placeholder={`correo${idx + 1}@empresa.com (Enter)`}
+                        style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
+                      />
+                      <input
+                        type="tel"
+                        value={fila.telefono}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, telefono: val } : f)));
+                        }}
+                        placeholder="Teléfono (WhatsApp)"
+                        style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
                       />
                     </div>
-                    <div style={{ flex: '1 1 140px' }}>
-                      <SelectEstilizado
-                        value={fila.rol}
-                        options={[
-                          { value: 'editor', label: 'Editor' },
-                          { value: 'viewer', label: 'Visor' },
-                          { value: 'guest', label: 'Invitado' },
-                        ]}
-                        onChange={(val) => {
-                          const v = val as 'editor' | 'viewer' | 'guest';
-                          setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, rol: v } : f)));
-                        }}
-                      />
+                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+                      <div style={{ flex: '1.3 1 150px' }}>
+                        <SelectEstilizado
+                          value={fila.unidadId}
+                          placeholder="Sin área asignada (opcional)"
+                          options={[{ value: '', label: 'Sin área asignada (opcional)' }, ...unidadesArea]}
+                          searchable
+                          onChange={(val) => setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, unidadId: val } : f)))}
+                        />
+                      </div>
+                      <div style={{ flex: '1.1 1 140px' }}>
+                        <SelectEstilizado
+                          value={fila.rol}
+                          options={[
+                            { value: 'editor', label: 'Editor (opera y registra)' },
+                            { value: 'viewer', label: 'Visor (solo lectura)' },
+                            { value: 'guest', label: 'Invitado (consulta limitada)' },
+                          ]}
+                          onChange={(val) => {
+                            const v = val as 'editor' | 'viewer' | 'guest';
+                            setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, rol: v } : f)));
+                          }}
+                        />
+                      </div>
+                      {metodoAlta === 'directo' && (
+                        <input
+                          type="text"
+                          value={fila.clave}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, clave: val } : f)));
+                          }}
+                          placeholder="Clave provisional (opcional)"
+                          style={{ flex: '1 1 140px', minWidth: 0, height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
+                        />
+                      )}
+                      {inviteFilas.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => setInviteFilas((prev) => prev.filter((f) => f.id !== fila.id))}
+                          title="Quitar fila"
+                          style={{ width: '38px', height: '38px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
                     </div>
-                    {inviteFilas.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => setInviteFilas((prev) => prev.filter((f) => f.id !== fila.id))}
-                        title="Quitar fila"
-                        style={{ width: '38px', height: '38px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    )}
                   </div>
                 ))}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>

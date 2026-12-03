@@ -2,20 +2,23 @@ import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { BarChart3, MessageSquare, RefreshCw, Layers, ShieldCheck, Target, Briefcase, Search, Bell, Plus, Zap, ChevronRight, Users, Settings2, Settings, Sparkles, ChevronDown, AlertCircle, X, Menu, Home, LayoutGrid, Sun, Moon, Contrast } from 'lucide-react'
-import { CRMProvider, useCRM } from './context/CRMContext'
-import DashboardView from './components/DashboardView'
-import KanbanView from './components/KanbanView'
-import WhatsAppInboxView from './components/WhatsAppInboxView'
-import CampaignsView from './components/CampaignsView'
-import LeadsView from './components/LeadsView'
-import ClientesView from './components/ClientesView'
-import AutomatizacionesView from './components/AutomatizacionesView'
-import TareasView from './components/TareasView'
-import ConfiguracionView from './components/ConfiguracionView'
-import ModuloModeloView from './components/ModuloModeloView'
-import './shared/styles/crm.css'
-import { AppSwitcherDropdown } from './shared/components/AppSwitcherDropdown'
-import { getSupabaseClient } from './services/supabaseClient'
+import { CRMProvider, useCRM } from './src/context/CRMContext'
+import DashboardView from './src/modules/resumen/DashboardView'
+import KanbanView from './src/modules/pipeline/KanbanView'
+import WhatsAppInboxView from './src/modules/mensajes/WhatsAppInboxView'
+import CampaignsView from './src/modules/campaigns/CampaignsView'
+import LeadsView from './src/modules/leads/LeadsView'
+import ClientesView from './src/modules/clientes/ClientesView'
+import AutomatizacionesView from './src/modules/automatizaciones/AutomatizacionesView'
+import TareasView from './src/modules/tareas/TareasView'
+import ConfiguracionView from './src/modules/configuracion/ConfiguracionView'
+import WorkspaceShell from './src/shared/shell/WorkspaceShell'
+import ModuloModeloView from './src/modules/modulo/ModuloModeloView'
+import './src/shared/styles/crm.css'
+import { AppSwitcherDropdown } from './src/shared/components/AppSwitcherDropdown'
+import { getSupabaseClient } from './src/services/supabaseClient'
+import { buildModulePath, resolveModuleFromPath } from './src/config/routes'
+import { MODULE_LABELS, ROLE_MODULES } from './src/config/navigation'
 import { logoutUser } from '@/config/auth'
 
 class ErrorBoundary extends React.Component {
@@ -74,22 +77,18 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-const ALL_TABS = [
-  { id: 'dashboard',       label: 'Resumen',           icon: BarChart3    },
-  { id: 'leads',           label: 'Leads',             icon: Users        },
-  { id: 'kanban',          label: 'Pipeline',          icon: Layers       },
-  { id: 'clientes',        label: 'Clientes',          icon: Briefcase    },
-  { id: 'automatizaciones',label: 'Automatizaciones',  icon: Zap          },
-  { id: 'tareas',          label: 'Tareas',            icon: Target       },
-  { id: 'whatsapp',        label: 'Mensajes',          icon: MessageSquare },
-  { id: 'campaigns',       label: 'Reportes',          icon: BarChart3    },
-  { id: 'modulo',          label: 'Modulo',            icon: LayoutGrid   },
-]
-
-const ROLE_TABS = {
-  management: ['dashboard', 'leads', 'kanban', 'clientes', 'automatizaciones', 'tareas', 'whatsapp', 'campaigns', 'modulo'],
-  marketing:  ['dashboard', 'leads', 'campaigns', 'automatizaciones', 'reportes'],
-  sales:      ['dashboard', 'leads', 'kanban', 'clientes', 'tareas', 'whatsapp'],
+/** Icono de menú por módulo; el orden y las etiquetas viven en src/config. */
+const MODULE_ICONS = {
+  resumen: BarChart3,
+  leads: Users,
+  pipeline: Layers,
+  clientes: Briefcase,
+  automatizaciones: Zap,
+  tareas: Target,
+  mensajes: MessageSquare,
+  campaigns: BarChart3,
+  configuracion: Settings,
+  modulo: LayoutGrid,
 }
 
 function CRMContent() {
@@ -107,7 +106,9 @@ function CRMContent() {
     setGlobalSearchQuery
   } = useCRM()
   const searchInputRef = useRef(null)
-  const [activeTab, setActiveTab] = useState('dashboard')
+  const [activeTab, setActiveTab] = useState(() => (
+    resolveModuleFromPath(window.location.pathname + window.location.search + window.location.hash) || 'resumen'
+  ))
   const [simulating, setSimulating] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   const [isWaffleOpen, setIsWaffleOpen] = useState(false)
@@ -133,6 +134,14 @@ function CRMContent() {
     window.dispatchEvent(new CustomEvent('qaway-theme-change', { detail: themeMode }))
   }, [themeMode])
 
+  // La URL del CRM siempre refleja el módulo activo (enlaces compartibles).
+  useEffect(() => {
+    const target = buildModulePath(activeTab)
+    if (window.location.pathname !== target) {
+      window.history.replaceState({}, '', target)
+    }
+  }, [activeTab])
+
   const isChromeDark = themeMode === 'contraste' || themeMode === 'oscuro'
   const isCanvasDark = themeMode === 'oscuro'
   const isDark = isChromeDark
@@ -157,7 +166,11 @@ function CRMContent() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
-  const tabs = ALL_TABS.filter(t => ROLE_TABS[currentRole]?.includes(t.id))
+  const tabs = (ROLE_MODULES[currentRole] || ROLE_MODULES.management).map((id) => ({
+    id,
+    label: MODULE_LABELS[id],
+    icon: MODULE_ICONS[id] || LayoutGrid,
+  }))
 
   const ROLE_PROFILES = {
     management: { name: 'Andrés Valencia', title: 'Director Comercial', avatar: 'https://i.pravatar.cc/150?img=11' },
@@ -210,7 +223,8 @@ function CRMContent() {
   }
 
   useEffect(() => {
-    if (!tabs.some(t => t.id === activeTab)) setActiveTab(tabs[0]?.id)
+    const isFixedEntry = activeTab === 'configuracion' || activeTab === 'modulo'
+    if (!isFixedEntry && !tabs.some(t => t.id === activeTab)) setActiveTab(tabs[0]?.id)
   }, [currentRole])
 
   const handleSimulate = () => {
@@ -297,7 +311,7 @@ function CRMContent() {
         
         {/* LOGO - Redirección a Inicio */}
         <button 
-          onClick={() => setActiveTab('dashboard')}
+          onClick={() => setActiveTab('resumen')}
           className={`h-[72px] flex items-center ${isSidebarCollapsed ? 'justify-center' : 'px-6'} shrink-0 cursor-pointer transition-colors group w-full ${isDark ? 'border-b border-white/10 hover:bg-white/5' : 'border-b border-zinc-200 hover:bg-zinc-50'}`}
         >
           <div className="flex items-center gap-2">
@@ -369,6 +383,13 @@ function CRMContent() {
               <span className="truncate">Configuración</span>
             )}
           </button>
+
+          {/* Atribución institucional obligatoria bajo Configuración */}
+          {!isSidebarCollapsed && (
+            <p className={`px-3 pt-3 mt-1 text-[10px] leading-snug border-t ${isDark ? 'border-white/10 text-white/30' : 'border-zinc-200 text-zinc-400'}`}>
+              Sistema creado por Qaway Lab · Derechos reservados
+            </p>
+          )}
         </div>
       </aside>
 
@@ -591,7 +612,7 @@ function CRMContent() {
                                     onClick={() => {
                                       setGlobalSearchQuery('');
                                       if (setSelectedLeadId) setSelectedLeadId(lead.id);
-                                      setActiveTab('whatsapp');
+                                      setActiveTab('mensajes');
                                     }}
                                     className={`w-full px-4 py-2.5 transition-colors flex items-center gap-3 text-left group ${isDark ? 'hover:bg-white/5' : 'hover:bg-zinc-50'}`}
                                   >
@@ -775,7 +796,7 @@ function CRMContent() {
 
         {/* ── MAIN CONTENT (Lienzo Maestro: 100% Fluido como Inventario) ─────────── */}
         <main className={`flex-1 overflow-y-auto relative transition-colors duration-200 ${isCanvasDark ? 'bg-[#09090b] text-white' : 'bg-[#fafafa] text-zinc-900'}`}>
-          <div className="relative z-10 p-6 md:p-8 min-h-full w-full">
+          <WorkspaceShell>
             <AnimatePresence mode="wait">
               <motion.div
                 key={`${currentRole}-${activeTab}`}
@@ -785,15 +806,15 @@ function CRMContent() {
                 transition={{ duration: 0.15 }}
                 style={{ transform: 'none' }}
               >
-                {activeTab === 'dashboard' && <DashboardView />}
+                {activeTab === 'resumen' && <DashboardView />}
                 {activeTab === 'campaigns' && <CampaignsView />}
-                {activeTab === 'kanban'    && <KanbanView />}
-                {activeTab === 'whatsapp'  && <WhatsAppInboxView />}
+                {activeTab === 'pipeline'  && <KanbanView />}
+                {activeTab === 'mensajes'  && <WhatsAppInboxView />}
                 {activeTab === 'leads'     && (
                   <LeadsView 
                     onNavigateToChat={(leadId) => {
                       if (setSelectedLeadId) setSelectedLeadId(leadId)
-                      setActiveTab('whatsapp')
+                      setActiveTab('mensajes')
                     }} 
                   />
                 )}
@@ -801,7 +822,7 @@ function CRMContent() {
                   <ClientesView 
                     onNavigateToChat={(leadId) => {
                       if (setSelectedLeadId) setSelectedLeadId(leadId)
-                      setActiveTab('whatsapp')
+                      setActiveTab('mensajes')
                     }} 
                   />
                 )}
@@ -810,7 +831,7 @@ function CRMContent() {
                   <TareasView 
                     onNavigateToChat={(leadId) => {
                       if (setSelectedLeadId) setSelectedLeadId(leadId)
-                      setActiveTab('whatsapp')
+                      setActiveTab('mensajes')
                     }} 
                   />
                 )}
@@ -818,7 +839,7 @@ function CRMContent() {
                 {activeTab === 'modulo' && <ModuloModeloView />}
               </motion.div>
             </AnimatePresence>
-          </div>
+          </WorkspaceShell>
         </main>
 
         {/* FLOATING ACTION BUTTONS (IA & Chatbot) en la Esquina Inferior Derecha */}

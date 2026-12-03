@@ -42,6 +42,7 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
   searchPlaceholder = 'Buscar...',
 }) => {
   const [open, setOpen] = useState(false);
+  const [alignRight, setAlignRight] = useState(false);
   const [highlightedIdx, setHighlightedIdx] = useState<number>(-1);
   const [expandidos, setExpandidos] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState('');
@@ -262,12 +263,24 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
       <button
         type="button"
         disabled={disabled}
-        onClick={() => !disabled && setOpen((v) => !v)}
+        onClick={() => {
+          if (disabled) return;
+          setOpen((v) => {
+            const next = !v;
+            if (next && typeof window !== 'undefined' && wrapRef.current) {
+              const rect = wrapRef.current.getBoundingClientRect();
+              const expectedWidth = popoverWidth ?? (esJerarquico ? 340 : rect.width);
+              setAlignRight(rect.left + expectedWidth > window.innerWidth - 16);
+            }
+            return next;
+          });
+        }}
         style={{
           width: '100%',
           height: '38px',
           padding: '0 12px',
           fontSize: '13.5px',
+          fontWeight: 400,
           lineHeight: '1',
           boxSizing: 'border-box',
           borderRadius: '8px',
@@ -302,11 +315,11 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
           style={{
             position: 'absolute',
             top: 'calc(100% + 6px)',
-            left: 0,
-            right: esJerarquico ? 'auto' : 0,
-            minWidth: esJerarquico ? '340px' : '100%',
+            left: alignRight ? 'auto' : 0,
+            right: alignRight || !esJerarquico ? 0 : 'auto',
+            minWidth: esJerarquico ? 'min(340px, calc(100vw - 32px))' : '100%',
             width: popoverWidth ? `${popoverWidth}px` : undefined,
-            maxWidth: '680px',
+            maxWidth: 'min(680px, calc(100vw - 32px))',
             zIndex: 1200,
             backgroundColor: '#ffffff',
             border: '1px solid #e2e8f0',

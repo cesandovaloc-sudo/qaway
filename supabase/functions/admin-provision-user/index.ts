@@ -160,8 +160,75 @@ serve(async (req: Request) => {
 
       if (createErr || !created?.user) {
         if (alreadyRegisteredError(createErr)) {
-          // Sin invitación huérfana: el correo ya pertenece a Qaway.
+          // Identidad ya existe en Qaway: no duplicar cuenta. Agregar membresía al tenant.
           await admin.from('user_invites').delete().eq('email', inviteEmail).eq('tenant_id', tenant_id)
+
+          const { data: existingUser } = await admin
+            .from('users')
+            .select('id, tenant_id')
+            .ilike('email', inviteEmail)
+            .maybeSingle()
+
+          if (existingUser) {
+            const { data: membershipRow } = await admin
+              .from('tenant_memberships')
+              .select('id, status')
+              .eq('user_id', existingUser.id)
+              .eq('tenant_id', tenant_id)
+              .maybeSingle()
+
+            if (membershipRow?.status === 'active') {
+              if (validSedeId) {
+                await admin.from('gp_sede_miembros').upsert(
+                  { empresa_id: tenant_id, sede_id: validSedeId, user_id: existingUser.id, is_primary: true, status: 'active' },
+                  { onConflict: 'sede_id,user_id' },
+                )
+              }
+              return json({ status: 'already_member' })
+            }
+
+            // Agregar/reactivar membresía (misma identidad, múltiples tenants)
+            await admin.from('tenant_memberships').upsert(
+              {
+                user_id: existingUser.id,
+                tenant_id,
+                role,
+                status: 'active',
+                is_default: false,
+                invited_by: caller.id,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: 'user_id,tenant_id' },
+            )
+
+            // Compatibilidad legacy: solo fijar users.tenant_id si no tiene uno
+            if (!existingUser.tenant_id) {
+              await admin.from('users').update({ tenant_id, role }).eq('id', existingUser.id)
+            }
+
+            if (validSlugs.length) {
+              const { data: appRows } = await admin.from('app_catalog').select('id, slug').in('slug', validSlugs)
+              const roleRows = (appRows || []).map((a: { id: string }) => ({
+                user_id: existingUser.id,
+                tenant_id,
+                app_id: a.id,
+                role,
+              }))
+              if (roleRows.length) {
+                await admin.from('user_app_roles').upsert(roleRows, { onConflict: 'user_id,tenant_id,app_id' })
+              }
+            }
+
+            if (validSedeId) {
+              await admin.from('gp_sede_miembros').upsert(
+                { empresa_id: tenant_id, sede_id: validSedeId, user_id: existingUser.id, is_primary: true, status: 'active' },
+                { onConflict: 'sede_id,user_id' },
+              )
+            }
+
+            return json({ ok: true, status: 'member_added', user_id: existingUser.id, email: inviteEmail })
+          }
+
           return json({ status: 'already_exists' })
         }
         console.error('[admin-provision-user] create_error', JSON.stringify({

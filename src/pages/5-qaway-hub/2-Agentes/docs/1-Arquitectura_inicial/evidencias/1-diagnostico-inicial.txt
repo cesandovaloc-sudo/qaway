@@ -1,0 +1,112 @@
+=====================================================================
+EVIDENCIAS - DIAGNOSTICO INICIAL DE 2-Agentes - 02-dic-2026
+Ruta: http://localhost:4100/hub/agentes
+=====================================================================
+
+1. ANTES DEL FIX
+---------------------------------------------------------------------
+Puppeteer 1440x900:
+  HTTP 200
+  h1: "Algo salio mal"
+  "No se pudo cargar la aplicacion. User is not defined
+   ReferenceError: User is not defined at AgentesHubPage ..."
+  2 errores JS:
+    ReferenceError: User is not defined
+    RootErrorBoundary caught: ReferenceError: User is not defined
+
+  Uso sin import: AgentesHubPage.tsx:248 -> icon: User
+  blame: commit 9ce7328d2  2026-09-22 17:43:48 -0500
+
+2. FIX APLICADO (unico cambio de codigo propio)
+---------------------------------------------------------------------
+diff --git a/src/pages/5-qaway-hub/2-Agentes/AgentesHubPage.tsx
+@@ -26,7 +26,8 @@ import {
+   ShieldCheck,
+   Save,
+   CheckCircle2,
+-  BarChart2
++  BarChart2,
++  User
+ } from 'lucide-react'
+
+3. DESPUES DEL FIX
+---------------------------------------------------------------------
+Puppeteer 1440x900:
+  HTTP 200 | url /hub/agentes | h1 "Agentes Studio"
+  longitud texto: 3097 | botones: 23
+  errores propios: 0
+  unica senal HTTP 401:
+    https://qrusdsqgygfolxfrafyd.supabase.co/rest/v1/tenants
+
+  Texto inicial:
+    "Q QAWAY LAB Agentes Studio MARCA ACTIVA Nueva Qaway Lab Digital
+     (Master) CoraVet Clinica Veterinaria Vallet Grupo Inmobiliario
+     ENTRENAMIENTO & CALIBRACION Entrenador de Oro (Few-Shot) 3
+     Simulador WhatsApp & Web ..."
+
+  Pestanas: Entrenamiento, Simulador, Estres, Correcciones,
+  Conocimiento, Identidad, Voz, Despliegue, Dashboard,
+  Entrenamiento en Vivo -> clicables, crash=false
+
+  Movil 375x812: scrollWidth = clientWidth (sin overflow)
+
+4. TESTS
+---------------------------------------------------------------------
+npx vitest run src/tests/agents
+  Test Files  3 passed (3)
+  Tests       23 passed (23)
+Nota: importan componentes/servicios, pero NO AgentesHubPage.
+
+5. BASE DE DATOS (proyecto principal)
+---------------------------------------------------------------------
+Tablas de agentes presentes:
+  tenants (con columna ai_settings), conversations, messages,
+  message_embeddings, knowledge_base, golden_examples,
+  correction_logs, training_sessions, ai_suggestions,
+  tenant_app_subscriptions, tenant_memberships
+
+Conteos:
+  tenants            12
+  golden_examples     3
+  knowledge_base      3
+  conversations       0
+  messages            0
+  correction_logs     0
+  training_sessions   0
+  message_embeddings  0
+  ai_suggestions      0
+
+6. RUTAS Y REGISTRY
+---------------------------------------------------------------------
+AppRouter.jsx:
+  635 <Route path="hub/agentes"  ...>
+  639 <Route path="/hub/agentes" ...>   -> duplicado
+
+routesRegistry.js (17 grupos, 261 rutas planas, 145 Auto-detectado):
+  /hub/agentes                              tag Auto-detectado
+  /sistemas-digitales/agentes-ia            tag Agentes IA
+  /sistemas-digitales/agentes-ia/agentesia  tag Auto-detectado (404)
+
+HubPanelPage.jsx -> tarjeta "Agentes de IA Responsable (Ley 31814)"
+                    access: 'pro'
+
+7. INVENTARIO
+---------------------------------------------------------------------
+42 archivos / 0.37 MB.
+Raiz: AgentesHubPage.tsx, AGENTS.md, REPORTE_ESTADO_VALIDADOR.md,
+SUPABASE_MIGRATION.md, creacion_app_implementacion.md,
+marco_maestro_agentes_ia_responsable.md, components/ (10 studios),
+services/, data/, types/.
+Sub-agentes 1 a 5: referencia con agentConfig.ts / tools.ts /
+_privado ; imports de @qaway/agent-kit (paquete no presente).
+
+8. GIT
+---------------------------------------------------------------------
+Cambio propio: M src/pages/5-qaway-hub/2-Agentes/AgentesHubPage.tsx
+Ajenos sin tocar:
+  M src/pages/5-qaway-hub/13-Gestor_Proyectos/src/modules/configuracion/PermisosTab.tsx
+  M supabase/functions/admin-provision-user/index.ts
+
+=====================================================================
+FIN - plan en 2-Plan_de_accion.md pendiente de aprobacion
+=====================================================================

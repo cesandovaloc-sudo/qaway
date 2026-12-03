@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/pages/5-qaway-hub/1-qawayLab-CRM/src/**/*.ts",
+    "src/pages/5-qaway-hub/1-qawayLab-CRM/src/**/*.tsx"
+  ]
+}

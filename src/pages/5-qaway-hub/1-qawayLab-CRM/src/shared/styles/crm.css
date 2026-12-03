@@ -1,0 +1,47 @@
+/* CRM · shared/styles/crm.css
+   Marco de referencia visual: 13-Gestor_Proyectos (Inter).
+   Todo el CSS de la app va encapsulado bajo el prefijo raiz .crm-v1.
+*/
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+.crm-v1 {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
+}
+
+.crm-v1 h1,
+.crm-v1 h2,
+.crm-v1 h3,
+.crm-v1 h4,
+.crm-v1 h5,
+.crm-v1 h6 {
+  font-family: var(--font-sans);
+}
+
+.crm-v1 button,
+.crm-v1 input,
+.crm-v1 select,
+.crm-v1 textarea {
+  font-family: inherit;
+}
+
+/* Footer funcional compartido (ModuleFooter) en modo oscuro y contraste */
+.crm-v1[data-mode='oscuro'] .footer {
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(17, 17, 17, 0.95);
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.crm-v1[data-mode='oscuro'] .footer strong {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.crm-v1[data-mode='contraste'] .footer {
+  border-color: rgba(255, 255, 255, 0.15);
+  background: #111111;
+  color: #ffffff;
+}
+
+.crm-v1[data-mode='contraste'] .footer strong {
+  color: #ffffff;
+}
