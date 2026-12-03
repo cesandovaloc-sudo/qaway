@@ -135,7 +135,7 @@ export default function AsistenteIAView() {
             {/* KPIs rápidos del agente */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200/70">
-                <div className="text-[11px] font-semibold text-zinc-500">Estado en CRM</div>
+                <div className="text-[12px] font-semibold text-zinc-500">Estado en CRM</div>
                 <div className="mt-1 flex items-center gap-1.5 text-sm font-bold text-zinc-900">
                   {enabled ? (
                     <>
@@ -152,7 +152,7 @@ export default function AsistenteIAView() {
               </div>
 
               <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200/70">
-                <div className="text-[11px] font-semibold text-zinc-500">Cumplimiento</div>
+                <div className="text-[12px] font-semibold text-zinc-500">Cumplimiento</div>
                 <div className="mt-1 flex items-center gap-1.5 text-sm font-bold text-zinc-900">
                   <ShieldCheck className={`w-4 h-4 ${compliant ? 'text-emerald-600' : 'text-amber-500'}`} />
                   {audit ? `${audit.overallScore}%` : '—'}
@@ -160,7 +160,7 @@ export default function AsistenteIAView() {
               </div>
 
               <div className="p-3.5 rounded-xl bg-zinc-50 border border-zinc-200/70">
-                <div className="text-[11px] font-semibold text-zinc-500">Canal / Tono</div>
+                <div className="text-[12px] font-semibold text-zinc-500">Canal / Tono</div>
                 <div className="mt-1 text-sm font-bold text-zinc-900 capitalize">
                   {workspace.channel} · {summary?.tone.replace('_', ' ')}
                 </div>
@@ -174,9 +174,9 @@ export default function AsistenteIAView() {
                   <Sparkles className="w-3.5 h-3.5 text-[#ff4b0b]" />
                   Instrucciones compiladas del agente (solo lectura)
                 </span>
-                <span className="text-[11px] text-zinc-400">Fuente: @/services/agents</span>
+                <span className="text-[12px] text-zinc-400">Fuente: @/services/agents</span>
               </div>
-              <pre className="p-3.5 rounded-xl bg-zinc-950 text-zinc-200 text-[11px] leading-relaxed font-mono whitespace-pre-wrap max-h-44 overflow-auto border border-zinc-800">
+              <pre className="p-3.5 rounded-xl bg-zinc-950 text-zinc-200 text-[12px] leading-relaxed font-mono whitespace-pre-wrap max-h-44 overflow-auto border border-zinc-800">
                 {truncatePrompt(compiledPrompt, 900) || 'Sin prompt compilado aún.'}
               </pre>
             </div>
@@ -188,14 +188,14 @@ export default function AsistenteIAView() {
                   <Database className="w-3.5 h-3.5 text-[#ff4b0b]" />
                   Fuentes RAG autorizadas (/hub/rag)
                 </span>
-                <span className="text-[11px] text-zinc-400">
+                <span className="text-[12px] text-zinc-400">
                   {allowedRagProjects.length} seleccionada(s)
                 </span>
               </div>
 
               {availableRagProjects.length === 0 ? (
                 <p className="text-xs text-zinc-500">
-                  No hay proyectos registrados en <code className="text-[11px]">rag_projects</code> o no son visibles para esta sesión.
+                  No hay proyectos registrados en <code className="text-[12px]">rag_projects</code> o no son visibles para esta sesión.
                 </p>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -220,10 +220,10 @@ export default function AsistenteIAView() {
                           />
                           <div className="truncate">
                             <div className="font-semibold truncate">{proj.name}</div>
-                            <div className="text-[11px] text-zinc-500 truncate">{proj.category}</div>
+                            <div className="text-[12px] text-zinc-500 truncate">{proj.category}</div>
                           </div>
                         </div>
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-zinc-200 text-zinc-600 shrink-0">
+                        <span className="text-[12px] font-semibold px-2 py-0.5 rounded bg-white border border-zinc-200 text-zinc-600 shrink-0">
                           {proj.badge}
                         </span>
                       </label>
@@ -242,7 +242,7 @@ export default function AsistenteIAView() {
           <div>
             <h4 className="text-sm font-bold text-zinc-900">Prueba rápida del asistente</h4>
             <p className="text-xs text-zinc-500">
-              Simula localmente sin costo o ejecuta en vivo contra <code className="text-[11px]">agent-run</code> con los proyectos RAG autorizados.
+              Simula localmente sin costo o ejecuta en vivo contra <code className="text-[12px]">agent-run</code> con los proyectos RAG autorizados.
             </p>
           </div>
 
@@ -277,7 +277,7 @@ export default function AsistenteIAView() {
           {probeResult && (
             <div className="p-4 rounded-xl bg-zinc-50 border border-zinc-200 space-y-2">
               <div className="text-xs text-zinc-800 whitespace-pre-wrap">{probeResult.reply}</div>
-              <div className="flex flex-wrap gap-2 text-[10px] font-semibold text-zinc-500">
+              <div className="flex flex-wrap gap-2 text-[12px] font-semibold text-zinc-500">
                 {probeResult.isHumanRequested && (
                   <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800">Derivación a humano</span>
                 )}
@@ -298,7 +298,7 @@ export default function AsistenteIAView() {
               ) : (
                 <>
                   <div className="text-xs text-zinc-900 whitespace-pre-wrap">{liveResult.data?.reply}</div>
-                  <div className="text-[10px] font-semibold text-emerald-800">
+                  <div className="text-[12px] font-semibold text-emerald-800">
                     Modelo: {liveResult.data?.model} · Fragmentos RAG usados: {liveResult.data?.ragChunksUsed ?? 0}
                   </div>
                 </>

@@ -355,15 +355,34 @@ export async function listarUsuariosEmpresa(): Promise<ResultadoUsuarios> {
   const appId = app?.id ?? '';
   if (!appId) return { estado: 'error', mensaje: 'La app gestor-proyectos no tiene id en app_catalog.' };
 
-  const [usersRes, rolesRes] = await Promise.all([
+  const [usersRes, rolesRes, membershipsRes] = await Promise.all([
     supabase.from('users').select('id,email,full_name,last_name,phone,must_change_password').eq('tenant_id', perfil.tenantId),
     supabase.from('user_app_roles').select('user_id,role,permissions').eq('app_id', appId).eq('tenant_id', perfil.tenantId),
+    supabase.from('tenant_memberships').select('user_id').eq('tenant_id', perfil.tenantId).eq('status', 'active'),
   ]);
   if (usersRes.error) {
     return { estado: 'error', mensaje: `No se pudo leer el directorio de la empresa: ${usersRes.error.message}` };
   }
   if (rolesRes.error) {
     return { estado: 'error', mensaje: `No se pudo leer los roles de la app: ${rolesRes.error.message}` };
+  }
+
+  const baseUsers = (usersRes.data ?? []) as Array<Record<string, unknown>>;
+  const baseIds = new Set(baseUsers.map((u) => (typeof u.id === 'string' ? u.id : '')).filter(Boolean));
+  const extraIds = Array.from(new Set([
+    ...((rolesRes.data ?? []) as Array<{ user_id?: unknown }>).map((r) => (typeof r.user_id === 'string' ? r.user_id : '')),
+    ...((membershipsRes.data ?? []) as Array<{ user_id?: unknown }>).map((m) => (typeof m.user_id === 'string' ? m.user_id : '')),
+  ].filter((id) => id !== '' && !baseIds.has(id))));
+
+  let allUsers = baseUsers;
+  if (extraIds.length > 0) {
+    const extraRes = await supabase
+      .from('users')
+      .select('id,email,full_name,last_name,phone,must_change_password')
+      .in('id', extraIds);
+    if (!extraRes.error && Array.isArray(extraRes.data)) {
+      allUsers = [...baseUsers, ...(extraRes.data as Array<Record<string, unknown>>)];
+    }
   }
 
   const rolesPorUsuario = new Map<string, { rol: string | null; permisos: string[] }>();
@@ -376,7 +395,7 @@ export async function listarUsuariosEmpresa(): Promise<ResultadoUsuarios> {
     }
   });
 
-  const usuarios: UsuarioEmpresa[] = ((usersRes.data ?? []) as Array<Record<string, unknown>>)
+  const usuarios: UsuarioEmpresa[] = allUsers
     .map((u) => {
       const id = typeof u.id === 'string' ? u.id : '';
       const nombre = [u.full_name, u.last_name]

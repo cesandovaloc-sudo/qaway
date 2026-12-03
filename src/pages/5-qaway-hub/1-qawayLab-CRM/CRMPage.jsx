@@ -483,7 +483,7 @@ function CRMContent() {
                 <AnimatePresence>
                   {isTenantOpen && (
                     <>
-                      <div className="fixed inset-0 z-40" onClick={() => setIsTenantOpen(false)} aria-label="Cerrar selector de marca" />
+                      <div className="fixed inset-0 z-40" onMouseDown={() => setIsTenantOpen(false)} onClick={() => setIsTenantOpen(false)} aria-label="Cerrar selector de marca" />
                       <motion.div
                         initial={{ opacity: 0, y: 6, scale: 0.97 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -689,6 +689,7 @@ function CRMContent() {
                   <>
                     <div 
                       className="fixed inset-0 z-40" 
+                      onMouseDown={() => setIsProfileOpen(false)}
                       onClick={() => setIsProfileOpen(false)}
                       aria-label="Cerrar perfil"
                     />

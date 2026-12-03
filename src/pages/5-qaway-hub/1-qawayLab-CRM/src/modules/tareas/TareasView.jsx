@@ -403,13 +403,13 @@ export default function TareasView({ onNavigateToChat }) {
                       <span className="text-zinc-300">•</span>
 
                       {/* Tipo */}
-                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-semibold border ${typeConfig.color}`}>
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[12px] font-semibold border ${typeConfig.color}`}>
                         <TypeIcon className="w-3.5 h-3.5" />
                         <span>{typeConfig.label}</span>
                       </span>
 
                       {/* Prioridad */}
-                      <span className={`inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider border ${priorityConfig.color}`}>
+                      <span className={`inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-md text-[12px] font-bold uppercase tracking-wider border ${priorityConfig.color}`}>
                         {task.priority === 'high' && <Flame className="w-3 h-3 text-red-500 inline" />}
                         <span>{priorityConfig.label}</span>
                       </span>
@@ -417,7 +417,7 @@ export default function TareasView({ onNavigateToChat }) {
                       <span className="text-zinc-300">•</span>
 
                       {/* Fecha Límite */}
-                      <span className="flex items-center gap-1 text-zinc-500 font-mono text-[11.5px] font-medium">
+                      <span className="flex items-center gap-1 text-zinc-500 font-mono text-[12px] font-medium">
                         <Clock className="w-3.5 h-3.5 text-zinc-400" />
                         <span>{task.dueDate}</span>
                       </span>
@@ -584,7 +584,7 @@ export default function TareasView({ onNavigateToChat }) {
           <button
             type="button"
             onClick={() => setShowNewTaskModal(true)}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#ff4b0b] hover:bg-[#e03f06] text-white rounded-lg text-[11px] font-bold shadow-xs transition-colors"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#ff4b0b] hover:bg-[#e03f06] text-white rounded-lg text-[12px] font-bold shadow-xs transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Nueva Tarea</span>

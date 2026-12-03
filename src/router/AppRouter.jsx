@@ -634,7 +634,7 @@ export default function AppRouter() {
         {/* Agentes de IA Responsable (Ley 31814 & Google PAIR): standalone FUERA del Layout */}
         <Route
           path="/hub/agentes"
-          element={renderRoute('hub', <AgentesHubPage />)}
+          element={renderRoute('hub', <HubAccessGuard><AgentesHubPage /></HubAccessGuard>)}
         />
         {/* CRM: standalone FUERA del Layout → sin navbar de marca */}
         <Route

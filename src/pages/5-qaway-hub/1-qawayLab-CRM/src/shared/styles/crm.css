@@ -25,6 +25,14 @@
   font-family: inherit;
 }
 
+/* Cursor de mano único para todo control interactivo del CRM: una sola fuente,
+   sin repetir `cursor-pointer` en cada botón/enlace de cada módulo. */
+.crm-v1 a:not([aria-disabled='true']),
+.crm-v1 button:not(:disabled),
+.crm-v1 [role='button']:not([aria-disabled='true']) {
+  cursor: pointer;
+}
+
 /* Footer funcional compartido (ModuleFooter) en modo oscuro y contraste */
 .crm-v1[data-mode='oscuro'] .footer {
   border-color: rgba(255, 255, 255, 0.1);

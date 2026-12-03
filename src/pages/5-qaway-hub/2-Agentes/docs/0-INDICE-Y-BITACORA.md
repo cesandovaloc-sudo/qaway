@@ -39,4 +39,6 @@ En la raíz de la app solo quedan `AgentesHubPage.tsx` (el archivo de la página
 | 03-dic-2026 | Paso 2: tarjeta manual en `routesRegistry.js` + exclusión `2-Agentes`. | ✅ Registry 17/260/143. |
 | 03-dic-2026 | Paso 3: ruta falsa `/agentesia` fuera del registry. | ✅ Validado en 4100. |
 | 03-dic-2026 | Paso 6: revisión de `_privado` solo lectura; sin mover ni versionar privados. | 🔎 Documentado. |
-| — | Pasos 4 y 5: guard vs. demo y destino de `agentConfig/tools`. | ⏳ Pendiente de decisión del usuario. |
+| 03-dic-2026 | Paso 4: `HubAccessGuard` aplicado a `/hub/agentes` (requiere sesión); sin sesión redirige a `/login`. | ✅ Validado en 4100. |
+| 03-dic-2026 | Paso 5: `agentConfig.ts` / `tools.ts` se quedan donde están por decisión del usuario. | ✅ Registrado como deuda. |
+| — | Paso 7: renombrado/numeración final. | ⏳ Reorden final del Hub. |

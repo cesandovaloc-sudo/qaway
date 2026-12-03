@@ -303,7 +303,7 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
             </span>
             <button
               type="button"
-              className="h-[30px] px-3 rounded-lg border border-[#ff4b0b] bg-[#ff4b0b] text-[11px] font-semibold text-white shadow-[0_2px_8px_rgba(255,75,11,0.25)] hover:bg-[#e03f06] hover:border-[#e03f06] transition-colors flex items-center gap-1.5"
+              className="h-[30px] px-3 rounded-lg border border-[#ff4b0b] bg-[#ff4b0b] text-[12px] font-semibold text-white shadow-[0_2px_8px_rgba(255,75,11,0.25)] hover:bg-[#e03f06] hover:border-[#e03f06] transition-colors flex items-center gap-1.5"
             >
               <Plus size={13} />
               <span>Agregar Componente</span>

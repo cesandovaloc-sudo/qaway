@@ -56,7 +56,7 @@ export default function CampaignsView() {
           subtitle="Control y monitoreo del rendimiento publicitario y adquisición."
         />
         {isUsingDemo && (
-          <span className="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200/70 px-3 py-1 rounded-full flex items-center gap-1.5">
+          <span className="text-[12px] font-bold text-amber-700 bg-amber-50 border border-amber-200/70 px-3 py-1 rounded-full flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" /> Datos de Demostración Meta Ads
           </span>
         )}
@@ -79,10 +79,10 @@ export default function CampaignsView() {
             >
               <div className="p-5 border-b border-zinc-100 flex justify-between items-start">
                 <div>
-                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider mb-3 ${camp.status === 'Activa' ? 'bg-green-50 text-green-700' : 'bg-zinc-100 text-zinc-500'}`}>
+                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-bold uppercase tracking-wider mb-3 ${camp.status === 'Activa' ? 'bg-green-50 text-green-700' : 'bg-zinc-100 text-zinc-500'}`}>
                     <Activity className="w-3 h-3" /> {camp.status}
                   </span>
-                  <h3 className="text-lg font-black text-zinc-900 leading-tight">{camp.name}</h3>
+                  <h3 className="text-base font-bold text-zinc-900 leading-tight">{camp.name}</h3>
                   <p className="text-xs text-zinc-500 mt-1 font-medium">{camp.platform}</p>
                 </div>
               </div>
@@ -90,34 +90,34 @@ export default function CampaignsView() {
               <div className="p-5 bg-zinc-50/50">
                 <div className="grid grid-cols-2 gap-y-4 gap-x-2">
                   <div>
-                    <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider block flex items-center gap-1">
+                    <span className="text-[12px] text-zinc-400 font-bold uppercase tracking-wider block flex items-center gap-1">
                       <DollarSign className="w-3.5 h-3.5" /> Gasto
                     </span>
-                    <strong className="text-sm font-black text-zinc-800">${camp.spend.toFixed(2)}</strong>
+                    <strong className="text-sm font-extrabold text-zinc-800">${camp.spend.toFixed(2)}</strong>
                   </div>
                   <div>
-                    <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider block flex items-center gap-1">
+                    <span className="text-[12px] text-zinc-400 font-bold uppercase tracking-wider block flex items-center gap-1">
                       <TrendingUp className="w-3.5 h-3.5" /> ROI
                     </span>
-                    <strong className={`text-sm font-black ${Number(roi) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                    <strong className={`text-sm font-extrabold ${Number(roi) > 0 ? 'text-green-600' : 'text-red-600'}`}>
                       {roi}%
                     </strong>
                   </div>
                   <div>
-                    <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider block flex items-center gap-1">
+                    <span className="text-[12px] text-zinc-400 font-bold uppercase tracking-wider block flex items-center gap-1">
                       <Users className="w-3.5 h-3.5" /> Leads
                     </span>
-                    <strong className="text-sm font-black text-zinc-800">{camp.leadsCount}</strong>
+                    <strong className="text-sm font-extrabold text-zinc-800">{camp.leadsCount}</strong>
                   </div>
                   <div>
-                    <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider block flex items-center gap-1">
+                    <span className="text-[12px] text-zinc-400 font-bold uppercase tracking-wider block flex items-center gap-1">
                       CPL Promedio
                     </span>
-                    <strong className="text-sm font-black text-zinc-800">${cpl}</strong>
+                    <strong className="text-sm font-extrabold text-zinc-800">${cpl}</strong>
                   </div>
                 </div>
               </div>
-              <div className="bg-zinc-100/50 px-5 py-3 border-t border-zinc-100 flex justify-between items-center text-[11px] font-medium text-zinc-500">
+              <div className="bg-zinc-100/50 px-5 py-3 border-t border-zinc-100 flex justify-between items-center text-[12px] font-medium text-zinc-500">
                 <span>Impresiones: {camp.impressions ? camp.impressions.toLocaleString() : '0'}</span>
                 <span>CTR: {ctr}%</span>
                 <span className="font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/50">ROAS: {roas}x</span>
@@ -147,7 +147,7 @@ export default function CampaignsView() {
                 { header: 'Leads', value: (camp) => camp.leadsCount }
               ]
             )}
-            className="h-[30px] px-3 rounded-lg border border-zinc-200/80 bg-white text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors shadow-2xs"
+            className="h-[30px] px-3 rounded-lg border border-zinc-200/80 bg-white text-[12px] font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors shadow-2xs"
           >
             Exportar
           </button>

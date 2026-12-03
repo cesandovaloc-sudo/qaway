@@ -38,6 +38,12 @@ function resolveHubAccessRule(pathname) {
   if (path === '/hub/crm' || path.startsWith('/hub/crm/') || path === '/hub/waba-crm' || path.startsWith('/hub/waba-crm/')) {
     return { type: 'app', appSlug: 'crm', moduleKey: 'crm' }
   }
+  // Agentes de IA Responsable: exige sesión válida. Todavía no existe su fila
+  // en app_catalog, así que no se puede validar suscripción 'pro' aquí; cuando
+  // se cree la app en app_catalog, cambiar a type: 'app'.
+  if (path === '/hub/agentes' || path.startsWith('/hub/agentes/')) {
+    return { type: 'session', moduleKey: 'agentes' }
+  }
   if (path === '/hub/agenda' || path.startsWith('/hub/agenda/')) {
     return { type: 'app', appSlug: 'agenda', moduleKey: 'agenda' }
   }

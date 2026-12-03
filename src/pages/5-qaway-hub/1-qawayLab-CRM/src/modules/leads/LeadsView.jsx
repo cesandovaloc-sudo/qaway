@@ -276,7 +276,7 @@ export default function LeadsView({ onNavigateToChat }) {
                           <p className="text-[14px] font-bold text-zinc-900 truncate flex items-center gap-1.5">
                             {displayName}
                             {lead.isHumanRequested && (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-amber-100 text-amber-800" title="Asesor humano requerido">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[12px] font-bold bg-amber-100 text-amber-800" title="Asesor humano requerido">
                                 ⚠️ Asesor
                               </span>
                             )}
@@ -290,17 +290,17 @@ export default function LeadsView({ onNavigateToChat }) {
                     <td className="py-4 px-4">
                       <div className="flex flex-col items-start gap-1">
                         {isWhatsApp ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                             WhatsApp WABA
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[12px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                             Web Form
                           </span>
                         )}
                         {referralAd && (
-                          <span className="text-[11px] text-purple-600 font-medium truncate max-w-[170px]" title={referralAd}>
+                          <span className="text-[12px] text-purple-600 font-medium truncate max-w-[170px]" title={referralAd}>
                             📢 {referralAd}
                           </span>
                         )}
@@ -328,7 +328,7 @@ export default function LeadsView({ onNavigateToChat }) {
                       <p className="text-zinc-700 truncate text-[13px] font-medium">
                         {lead.last_message || lead.lastMessage || 'Sin mensajes aún'}
                       </p>
-                      <span className="text-[11.5px] text-zinc-400 font-medium block mt-0.5">
+                      <span className="text-[12px] text-zinc-400 font-medium block mt-0.5">
                         Agente: {lead.agent || 'Qaway Lab AI'}
                       </span>
                     </td>
@@ -388,7 +388,7 @@ export default function LeadsView({ onNavigateToChat }) {
               {/* Header Drawer */}
               <div className="p-5 border-b border-zinc-100 flex items-center justify-between">
                 <div>
-                  <span className="text-[9px] font-bold uppercase tracking-wider text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded-md">
+                  <span className="text-[12px] font-bold uppercase tracking-wider text-zinc-400 bg-zinc-100 px-2 py-0.5 rounded-md">
                     Ficha de Prospecto
                   </span>
                   <h3 className="text-base font-bold text-zinc-900 mt-1">
@@ -425,7 +425,7 @@ export default function LeadsView({ onNavigateToChat }) {
                 {/* Atribución & Campaña */}
                 {(selectedLeadDrawer.campaign_name || selectedLeadDrawer.metadata?.referral) && (
                   <div className="bg-purple-50/50 border border-purple-100 rounded-xl p-3.5 space-y-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700">Atribución Publicitaria (CTWA)</span>
+                    <span className="text-[12px] font-bold uppercase tracking-wider text-purple-700">Atribución Publicitaria (CTWA)</span>
                     <p className="font-bold text-zinc-900 text-xs">
                       {selectedLeadDrawer.metadata?.referral?.headline || selectedLeadDrawer.campaign_name}
                     </p>
@@ -434,7 +434,7 @@ export default function LeadsView({ onNavigateToChat }) {
                         href={selectedLeadDrawer.metadata.referral.source_url} 
                         target="_blank" 
                         rel="noreferrer"
-                        className="text-[11px] text-purple-600 hover:underline flex items-center gap-1 mt-1"
+                        className="text-[12px] text-purple-600 hover:underline flex items-center gap-1 mt-1"
                       >
                         Ver anuncio origen <ExternalLink className="w-3 h-3" />
                       </a>
@@ -444,17 +444,17 @@ export default function LeadsView({ onNavigateToChat }) {
 
                 {/* Historial de Mensajes Recientes */}
                 <div className="space-y-2">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Historial Conversacional</span>
+                  <span className="text-[12px] font-bold uppercase tracking-wider text-zinc-400">Historial Conversacional</span>
                   <div className="bg-zinc-50 rounded-xl p-3 border border-zinc-200/60 max-h-56 overflow-y-auto space-y-2">
                     {(selectedLeadDrawer.history || []).length === 0 ? (
-                      <p className="text-zinc-400 italic text-[11px] text-center py-4">No hay mensajes previos en el historial.</p>
+                      <p className="text-zinc-400 italic text-[12px] text-center py-4">No hay mensajes previos en el historial.</p>
                     ) : (
                       selectedLeadDrawer.history.map((msg, idx) => (
                         <div 
                           key={idx} 
-                          className={`p-2 rounded-lg text-[11px] ${msg.sender === 'agent' ? 'bg-zinc-900 text-white ml-4' : 'bg-white border border-zinc-200 text-zinc-800 mr-4'}`}
+                          className={`p-2 rounded-lg text-[12px] ${msg.sender === 'agent' ? 'bg-zinc-900 text-white ml-4' : 'bg-white border border-zinc-200 text-zinc-800 mr-4'}`}
                         >
-                          <div className="flex justify-between items-center text-[9px] opacity-70 mb-0.5">
+                          <div className="flex justify-between items-center text-[12px] opacity-70 mb-0.5">
                             <span>{msg.sender === 'agent' ? 'Agente Qaway' : 'Cliente'}</span>
                             <span>{msg.time || ''}</span>
                           </div>
@@ -506,7 +506,7 @@ export default function LeadsView({ onNavigateToChat }) {
                 { header: 'Campaña', value: (lead) => lead.campaignName || lead.campaign_name || '' }
               ]
             )}
-            className="h-[30px] px-3 rounded-lg border border-zinc-200/80 bg-white text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors shadow-2xs"
+            className="h-[30px] px-3 rounded-lg border border-zinc-200/80 bg-white text-[12px] font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors shadow-2xs"
           >
             Exportar
           </button>

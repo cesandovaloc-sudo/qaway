@@ -210,7 +210,7 @@ export default function WhatsAppInboxView() {
         className="border-r border-zinc-100 flex flex-col h-full bg-zinc-50/50 shrink-0 select-none md:select-text"
       >
         <div className="p-4 border-b border-zinc-100 shrink-0">
-          <h4 className="text-[10px] font-extrabold text-zinc-400 uppercase tracking-widest mb-1">Chats de WhatsApp</h4>
+          <h4 className="text-[12px] font-extrabold text-zinc-400 uppercase tracking-widest mb-1">Chats de WhatsApp</h4>
           <span className="text-xs font-bold text-zinc-800">Bandeja Compartida</span>
         </div>
         <div className="flex-1 overflow-y-auto divide-y divide-zinc-100 custom-scrollbar">
@@ -231,7 +231,7 @@ export default function WhatsAppInboxView() {
                   }`}>
                     {lead.name}
                   </h5>
-                  <span className="text-[9px] bg-zinc-100 text-zinc-500 font-bold px-2 py-0.5 rounded border border-zinc-200/50 shrink-0">
+                  <span className="text-[12px] bg-zinc-100 text-zinc-500 font-bold px-2 py-0.5 rounded border border-zinc-200/50 shrink-0">
                     {(lead.campaignName || '').includes('Notion') ? 'Notion' : 'Visual Academy'}
                   </span>
                 </div>
@@ -244,7 +244,7 @@ export default function WhatsAppInboxView() {
                 {/* Etiquetas e indicadores */}
                 <div className="flex justify-between items-center mt-2">
                   <div className="flex items-center gap-1.5">
-                    <span className={`text-[9px] px-2 py-0.5 rounded font-extrabold uppercase tracking-wide ${
+                    <span className={`text-[12px] px-2 py-0.5 rounded font-extrabold uppercase tracking-wide ${
                       lead.status === 'new' ? 'bg-cyan-50 text-cyan-700 border border-cyan-100' :
                       lead.status === 'ganado' ? 'bg-green-50 text-green-700 border border-green-100' :
                       lead.status === 'negociacion' ? 'bg-amber-50 text-amber-700 border border-amber-100' :
@@ -253,14 +253,14 @@ export default function WhatsAppInboxView() {
                       {lead.status}
                     </span>
                     {lead.isHumanRequested && (
-                      <span className="text-[9px] px-1.5 py-0.5 rounded font-extrabold tracking-wide bg-red-50 text-red-700 border border-red-200 shrink-0">
+                      <span className="text-[12px] px-1.5 py-0.5 rounded font-extrabold tracking-wide bg-red-50 text-red-700 border border-red-200 shrink-0">
                         ⚠️ Asesor
                       </span>
                     )}
                   </div>
 
                   {lead.unreadCount > 0 && (
-                    <span className="w-5 h-5 rounded-full bg-green-500 text-white font-extrabold text-[10px] flex items-center justify-center shadow-xs">
+                    <span className="w-5 h-5 rounded-full bg-green-500 text-white font-extrabold text-[12px] flex items-center justify-center shadow-xs">
                       {lead.unreadCount}
                     </span>
                   )}
@@ -295,33 +295,33 @@ export default function WhatsAppInboxView() {
             </div>
             <div>
               <h4 className="text-base font-bold text-zinc-950">{selectedLead.name}</h4>
-              <p className="text-[11px] text-zinc-400 font-bold">{selectedLead.whatsapp}</p>
+              <p className="text-[12px] text-zinc-400 font-bold">{selectedLead.whatsapp}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
             {selectedLead.isHumanRequested && (
-              <span className="text-[10px] text-red-700 font-bold flex items-center gap-1.5 bg-red-50 px-2.5 py-1 rounded-lg border border-red-200 animate-pulse" title="El prospecto solicitó atención de un asesor humano (Handover Protocol Activo)">
+              <span className="text-[12px] text-red-700 font-bold flex items-center gap-1.5 bg-red-50 px-2.5 py-1 rounded-lg border border-red-200 animate-pulse" title="El prospecto solicitó atención de un asesor humano (Handover Protocol Activo)">
                 <span className="w-1.5 h-1.5 rounded-full bg-red-600" /> ⚠️ Asesor Requerido
               </span>
             )}
             {windowInfo.source === 'fep' ? (
-              <span className="text-[10px] text-emerald-700 font-bold flex items-center gap-1.5 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200/60" title="Free Entry Point abierto por el anuncio Click-to-WhatsApp: mensajes gratis hasta el vencimiento que reporta Meta">
+              <span className="text-[12px] text-emerald-700 font-bold flex items-center gap-1.5 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200/60" title="Free Entry Point abierto por el anuncio Click-to-WhatsApp: mensajes gratis hasta el vencimiento que reporta Meta">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> FEP activo · {formatRemaining(windowInfo.expiresAt, now)}
               </span>
             ) : is24hOpen ? (
-              <span className="text-[10px] text-emerald-700 font-bold flex items-center gap-1.5 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200/60" title="Ventana de servicio de 24 h abierta: mensajes de texto libre permitidos">
+              <span className="text-[12px] text-emerald-700 font-bold flex items-center gap-1.5 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200/60" title="Ventana de servicio de 24 h abierta: mensajes de texto libre permitidos">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Ventana 24h · {formatRemaining(windowInfo.expiresAt, now)}
               </span>
             ) : windowInfo.source === 'pending' ? (
-              <span className="text-[10px] text-amber-700 font-bold flex items-center gap-1.5 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200/60" title="Se respondió al anuncio pero Meta aún no reportó el vencimiento del Free Entry Point">
+              <span className="text-[12px] text-amber-700 font-bold flex items-center gap-1.5 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200/60" title="Se respondió al anuncio pero Meta aún no reportó el vencimiento del Free Entry Point">
                 <Lock className="w-3 h-3 text-amber-600" /> Confirmando ventana con Meta
               </span>
             ) : (
-              <span className="text-[10px] text-amber-700 font-bold flex items-center gap-1.5 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200/60" title="Sin ventana de servicio ni Free Entry Point: Meta solo acepta plantillas aprobadas (HSM)">
+              <span className="text-[12px] text-amber-700 font-bold flex items-center gap-1.5 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200/60" title="Sin ventana de servicio ni Free Entry Point: Meta solo acepta plantillas aprobadas (HSM)">
                 <Lock className="w-3 h-3 text-amber-600" /> Fuera de Ventana (Plantilla Requerida)
               </span>
             )}
-            <span className="text-[10px] text-zinc-500 font-bold flex items-center gap-1.5 bg-zinc-50 px-2.5 py-1 rounded-lg border border-zinc-200/60">
+            <span className="text-[12px] text-zinc-500 font-bold flex items-center gap-1.5 bg-zinc-50 px-2.5 py-1 rounded-lg border border-zinc-200/60">
               <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" /> Línea Oficial
             </span>
           </div>
@@ -343,7 +343,7 @@ export default function WhatsAppInboxView() {
                 }`}>
                   {msg.type === 'flow' ? (
                     <div className="space-y-2">
-                      <div className="flex items-center gap-1.5 text-[9px] font-extrabold uppercase tracking-wider text-emerald-400">
+                      <div className="flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wider text-emerald-400">
                         <FileText className="w-3.5 h-3.5" /> WhatsApp Flow 3.0 (Nativo)
                       </div>
                       <p className="font-bold text-sm text-white">{msg.payload?.title || 'Formulario WhatsApp'}</p>
@@ -358,14 +358,14 @@ export default function WhatsAppInboxView() {
                     </div>
                   ) : msg.type === 'product' ? (
                     <div className="space-y-2">
-                      <div className="flex items-center gap-1.5 text-[9px] font-extrabold uppercase tracking-wider text-green-400">
+                      <div className="flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wider text-green-400">
                         <ShoppingCart className="w-3.5 h-3.5" /> Catálogo Oficial & Pagos
                       </div>
                       <div className="bg-zinc-900/90 border border-zinc-800 rounded-xl p-3 text-left">
                         <p className="font-bold text-white text-sm">{msg.payload?.title || msg.text}</p>
                         <p className="text-xs text-zinc-400 mt-1 leading-relaxed">{msg.text}</p>
                         <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-zinc-800">
-                          <span className="text-sm font-black text-white">${Number(msg.payload?.price || 0).toFixed(2)} USD</span>
+                          <span className="text-sm font-extrabold text-white">${Number(msg.payload?.price || 0).toFixed(2)} USD</span>
                           <button
                             type="button"
                             onClick={() => alert(`Simulación WABA: Se dispara el checkout nativo de WhatsApp Pay para "${msg.payload?.title}".`)}
@@ -379,7 +379,7 @@ export default function WhatsAppInboxView() {
                   ) : (
                     <p className="whitespace-pre-line">{msg.text}</p>
                   )}
-                  <div className={`text-[8px] mt-1.5 flex justify-end items-center gap-1.5 ${isAgent ? 'text-white/60' : 'text-zinc-400'}`}>
+                  <div className={`text-[12px] mt-1.5 flex justify-end items-center gap-1.5 ${isAgent ? 'text-white/60' : 'text-zinc-400'}`}>
                     {msg.time}
                     {isAgent && <CheckCheck className="w-3.5 h-3.5 text-green-400" />}
                   </div>
@@ -396,7 +396,7 @@ export default function WhatsAppInboxView() {
               <button
                 type="button"
                 onClick={() => setActionTab('templates')}
-                className={`py-1.5 px-3 rounded-lg text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                className={`py-1.5 px-3 rounded-lg text-[12px] font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                   actionTab === 'templates'
                     ? 'bg-white text-zinc-950 shadow-xs border border-zinc-200/60'
                     : 'text-zinc-500 hover:text-zinc-900'
@@ -407,37 +407,37 @@ export default function WhatsAppInboxView() {
               <button
                 type="button"
                 onClick={() => setActionTab('flows')}
-                className={`py-1.5 px-3 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`py-1.5 px-3 rounded-lg text-[12px] font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                   actionTab === 'flows'
                     ? 'bg-emerald-600 text-white shadow-xs'
                     : 'text-zinc-600 hover:text-emerald-700'
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" /> WhatsApp Flows
-                <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-black ${actionTab === 'flows' ? 'bg-emerald-700 text-white' : 'bg-emerald-100 text-emerald-800'}`}>2</span>
+                <span className={`text-[12px] px-1.5 py-0.2 rounded-full font-extrabold ${actionTab === 'flows' ? 'bg-emerald-700 text-white' : 'bg-emerald-100 text-emerald-800'}`}>2</span>
               </button>
               <button
                 type="button"
                 onClick={() => setActionTab('catalog')}
-                className={`py-1.5 px-3 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`py-1.5 px-3 rounded-lg text-[12px] font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
                   actionTab === 'catalog'
                     ? 'bg-purple-600 text-white shadow-xs'
                     : 'text-zinc-600 hover:text-purple-700'
                 }`}
               >
                 <ShoppingCart className="w-3.5 h-3.5" /> Catálogo & Pagos
-                <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-black ${actionTab === 'catalog' ? 'bg-purple-700 text-white' : 'bg-purple-100 text-purple-800'}`}>2</span>
+                <span className={`text-[12px] px-1.5 py-0.2 rounded-full font-extrabold ${actionTab === 'catalog' ? 'bg-purple-700 text-white' : 'bg-purple-100 text-purple-800'}`}>2</span>
               </button>
             </div>
 
             {!is24hOpen && (
-              <span className="text-[10px] font-bold text-amber-800 flex items-center gap-1 bg-amber-100/90 border border-amber-200 px-2.5 py-1 rounded-lg shrink-0">
+              <span className="text-[12px] font-bold text-amber-800 flex items-center gap-1 bg-amber-100/90 border border-amber-200 px-2.5 py-1 rounded-lg shrink-0">
                 <Lock className="w-3 h-3 text-amber-700" /> Fuera de ventana (24 h / FEP): Meta rechaza el texto libre, usa una plantilla
               </span>
             )}
           </div>
 
-          <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-2">
+          <div className="text-[12px] font-bold uppercase tracking-wider text-zinc-400 mb-2">
             {actionTab === 'templates' && 'Plantillas oficiales aprobadas por Meta:'}
             {actionTab === 'flows' && 'WhatsApp Flows 3.0 (Formularios dinámicos dentro de WhatsApp):'}
             {actionTab === 'catalog' && 'Fichas de producto sincronizadas con botón de pago directo:'}
@@ -449,7 +449,7 @@ export default function WhatsAppInboxView() {
                 key={tpl.id}
                 type="button"
                 onClick={() => handleSendTemplate(tpl.text)}
-                className={`transition-all py-1.5 px-3 rounded-[15px] text-[10px] font-bold active:scale-95 shadow-2xs cursor-pointer ${
+                className={`transition-all py-1.5 px-3 rounded-[15px] text-[12px] font-bold active:scale-95 shadow-2xs cursor-pointer ${
                   !is24hOpen
                     ? 'bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 hover:border-amber-300'
                     : 'bg-zinc-50 hover:bg-green-50 hover:text-green-700 border border-zinc-200/70 hover:border-green-200 text-zinc-600'
@@ -464,7 +464,7 @@ export default function WhatsAppInboxView() {
                 key={flow.id}
                 type="button"
                 onClick={() => handleSendFlow(flow)}
-                className="bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 transition-all py-1.5 px-3 rounded-[15px] text-[10px] font-bold active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                className="bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 transition-all py-1.5 px-3 rounded-[15px] text-[12px] font-bold active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer"
               >
                 <FileText className="w-3 h-3 text-emerald-600" />
                 {flow.name}
@@ -476,7 +476,7 @@ export default function WhatsAppInboxView() {
                 key={prod.id}
                 type="button"
                 onClick={() => handleSendCatalog(prod)}
-                className="bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 transition-all py-1.5 px-3 rounded-[15px] text-[10px] font-bold active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                className="bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 transition-all py-1.5 px-3 rounded-[15px] text-[12px] font-bold active:scale-95 shadow-2xs flex items-center gap-1.5 cursor-pointer"
               >
                 <ShoppingCart className="w-3 h-3 text-purple-600" />
                 {prod.name} <span className="font-extrabold text-purple-700">(${prod.price.toFixed(0)})</span>
@@ -537,13 +537,13 @@ export default function WhatsAppInboxView() {
         className="border-l border-zinc-100 p-5 bg-zinc-50/50 flex flex-col gap-6 h-full overflow-y-auto custom-scrollbar shrink-0"
       >
         <div>
-          <h4 className="text-[10px] font-extrabold text-zinc-400 uppercase tracking-widest mb-3">Detalle del Lead</h4>
+          <h4 className="text-[12px] font-extrabold text-zinc-400 uppercase tracking-widest mb-3">Detalle del Lead</h4>
           
           <div className="space-y-4 text-xs">
             <div className="flex items-start gap-2">
               <Phone className="w-4 h-4 text-zinc-400 mt-0.5 shrink-0" />
               <div>
-                <p className="text-[9px] text-zinc-400 font-bold uppercase">WhatsApp</p>
+                <p className="text-[12px] text-zinc-400 font-bold uppercase">WhatsApp</p>
                 <p className="text-zinc-800 font-bold">{selectedLead.whatsapp}</p>
               </div>
             </div>
@@ -551,7 +551,7 @@ export default function WhatsAppInboxView() {
             <div className="flex items-start gap-2">
               <Mail className="w-4 h-4 text-zinc-400 mt-0.5 shrink-0" />
               <div>
-                <p className="text-[9px] text-zinc-400 font-bold uppercase">Correo</p>
+                <p className="text-[12px] text-zinc-400 font-bold uppercase">Correo</p>
                 <p className="text-zinc-800 font-bold truncate max-w-[140px]">{selectedLead.email}</p>
               </div>
             </div>
@@ -559,7 +559,7 @@ export default function WhatsAppInboxView() {
             <div className="flex items-start gap-2">
               <Megaphone className="w-4 h-4 text-zinc-400 mt-0.5 shrink-0" />
               <div>
-                <p className="text-[9px] text-zinc-400 font-bold uppercase">Adquisición</p>
+                <p className="text-[12px] text-zinc-400 font-bold uppercase">Adquisición</p>
                 <p className="text-zinc-800 font-bold truncate">{selectedLead.campaignName || 'Orgánico / Directo'}</p>
               </div>
             </div>
@@ -569,8 +569,8 @@ export default function WhatsAppInboxView() {
                 <Megaphone className="w-4 h-4 text-emerald-600 mt-0.5 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1">
-                    <p className="text-[9px] text-emerald-700 font-bold uppercase">Meta Ads (CTWA)</p>
-                    <span className={`text-[8px] font-extrabold px-1.5 py-0.5 rounded ${
+                    <p className="text-[12px] text-emerald-700 font-bold uppercase">Meta Ads (CTWA)</p>
+                    <span className={`text-[12px] font-extrabold px-1.5 py-0.5 rounded ${
                       windowInfo.source === 'fep'
                         ? 'bg-emerald-100 text-emerald-800'
                         : 'bg-zinc-100 text-zinc-600'
@@ -580,8 +580,8 @@ export default function WhatsAppInboxView() {
                         : (windowInfo.fepStartedAt ? 'FEP vencido' : 'CTWA sin FEP')}
                     </span>
                   </div>
-                  <p className="text-zinc-900 font-bold text-[11px] truncate mt-0.5">{selectedLead.referral.headline || 'Campaña Click-to-WhatsApp'}</p>
-                  <p className="text-zinc-400 text-[9px] font-mono truncate">Ad ID: {selectedLead.referral.ad_id || 'N/A'}</p>
+                  <p className="text-zinc-900 font-bold text-[12px] truncate mt-0.5">{selectedLead.referral.headline || 'Campaña Click-to-WhatsApp'}</p>
+                  <p className="text-zinc-400 text-[12px] font-mono truncate">Ad ID: {selectedLead.referral.ad_id || 'N/A'}</p>
                 </div>
               </div>
             )}
@@ -590,10 +590,10 @@ export default function WhatsAppInboxView() {
               <div className="flex items-start gap-2 pt-3 border-t border-zinc-200/50">
                 <ShoppingCart className="w-4 h-4 text-purple-500 mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-[9px] text-purple-600 font-bold uppercase">Compra en Web (WooCommerce)</p>
-                  <p className="text-zinc-800 font-bold text-[10px]">Orden: {selectedLead.metadata.wooCommerce.orderId}</p>
-                  <p className="text-zinc-500 text-[9px]">{(selectedLead.metadata.wooCommerce.products || []).join(', ')}</p>
-                  <span className="text-[9px] font-extrabold text-green-600 mt-1 inline-block">${selectedLead.metadata.wooCommerce.total?.toFixed(2) || '0.00'}</span>
+                  <p className="text-[12px] text-purple-600 font-bold uppercase">Compra en Web (WooCommerce)</p>
+                  <p className="text-zinc-800 font-bold text-[12px]">Orden: {selectedLead.metadata.wooCommerce.orderId}</p>
+                  <p className="text-zinc-500 text-[12px]">{(selectedLead.metadata.wooCommerce.products || []).join(', ')}</p>
+                  <span className="text-[12px] font-extrabold text-green-600 mt-1 inline-block">${selectedLead.metadata.wooCommerce.total?.toFixed(2) || '0.00'}</span>
                 </div>
               </div>
             )}
@@ -602,9 +602,9 @@ export default function WhatsAppInboxView() {
               <div className="flex items-start gap-2 pt-3 border-t border-zinc-200/50">
                 <MailOpen className="w-4 h-4 text-blue-500 mt-0.5 shrink-0" />
                 <div>
-                  <p className="text-[9px] text-blue-600 font-bold uppercase">Interacción Mailing</p>
-                  <p className="text-zinc-800 font-bold text-[10px] truncate max-w-[140px]">{selectedLead.metadata.mailing.campaignName}</p>
-                  <span className="text-[9px] font-extrabold text-zinc-500">Última Acción: <span className="text-zinc-800">{selectedLead.metadata.mailing.lastAction}</span></span>
+                  <p className="text-[12px] text-blue-600 font-bold uppercase">Interacción Mailing</p>
+                  <p className="text-zinc-800 font-bold text-[12px] truncate max-w-[140px]">{selectedLead.metadata.mailing.campaignName}</p>
+                  <span className="text-[12px] font-extrabold text-zinc-500">Última Acción: <span className="text-zinc-800">{selectedLead.metadata.mailing.lastAction}</span></span>
                 </div>
               </div>
             )}
@@ -613,7 +613,7 @@ export default function WhatsAppInboxView() {
 
         {/* Acciones de Pipeline */}
         <div>
-          <h4 className="text-[10px] font-extrabold text-zinc-400 uppercase tracking-widest mb-3">Etapa en Embudo</h4>
+          <h4 className="text-[12px] font-extrabold text-zinc-400 uppercase tracking-widest mb-3">Etapa en Embudo</h4>
           <div className="space-y-2">
             {['new', 'contactado', 'propuesta', 'negociacion', 'ganado'].map((stage, i) => {
               const isActive = selectedLead.status === stage
@@ -621,7 +621,7 @@ export default function WhatsAppInboxView() {
                 <button
                   key={stage}
                   onClick={() => updateLeadStatus(selectedLead.id, stage)}
-                  className={`w-full py-2 px-3 text-left rounded-[15px] text-[10px] font-bold uppercase transition-all duration-300 flex justify-between items-center border ${
+                  className={`w-full py-2 px-3 text-left rounded-[15px] text-[12px] font-bold uppercase transition-all duration-300 flex justify-between items-center border ${
                     isActive
                       ? 'border-qaway-accent text-zinc-900 bg-qaway-accent/10 shadow-[0_0_15px_rgba(255,210,0,0.25)]'
                       : 'bg-white hover:bg-zinc-100 text-zinc-500 hover:text-zinc-800 border-zinc-200/50'
@@ -659,7 +659,7 @@ export default function WhatsAppInboxView() {
                 { header: 'Hora', value: (msg) => msg.time || '' }
               ]
             )}
-            className="h-[30px] px-3 rounded-lg border border-zinc-200/80 bg-white text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed"
+            className="h-[30px] px-3 rounded-lg border border-zinc-200/80 bg-white text-[12px] font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Exportar conversación
           </button>

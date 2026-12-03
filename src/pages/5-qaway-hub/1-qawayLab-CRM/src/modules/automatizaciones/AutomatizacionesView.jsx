@@ -334,12 +334,12 @@ export default function AutomatizacionesView() {
                     </button>
                   </div>
 
-                  <p className="text-[11px] text-zinc-500 leading-relaxed mb-3">
+                  <p className="text-[12px] text-zinc-500 leading-relaxed mb-3">
                     {flow.description}
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-zinc-100 flex items-center justify-between text-[10px] text-zinc-400">
+                <div className="pt-3 border-t border-zinc-100 flex items-center justify-between text-[12px] text-zinc-400">
                   <div className="flex items-center gap-2 font-medium">
                     <span className="text-zinc-600">Ejecutado: <strong className="text-zinc-800">{flow.executionsToday}</strong> hoy</span>
                     <span>•</span>
@@ -364,7 +364,7 @@ export default function AutomatizacionesView() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs text-zinc-500">Últimos eventos procesados por la infraestructura del CRM:</span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Escuchando Webhooks
               </span>
             </div>
@@ -374,7 +374,7 @@ export default function AutomatizacionesView() {
                 <div key={log.id} className="p-3.5 text-xs hover:bg-zinc-50/70 transition-colors">
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <div className="flex items-center gap-2">
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold ${
+                      <span className={`px-2 py-0.5 rounded-md text-[12px] font-mono font-bold ${
                         log.status === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
                         log.status === 'warning' ? 'bg-amber-50 text-amber-700 border border-amber-200' :
                         'bg-red-50 text-red-700 border border-red-200'
@@ -382,17 +382,17 @@ export default function AutomatizacionesView() {
                         {log.code}
                       </span>
                       <strong className="text-zinc-900">{log.flow}</strong>
-                      <span className="text-zinc-400 text-[11px]">→ {log.recipient}</span>
+                      <span className="text-zinc-400 text-[12px]">→ {log.recipient}</span>
                     </div>
 
-                    <div className="flex items-center gap-2 text-zinc-400 font-mono text-[10px]">
+                    <div className="flex items-center gap-2 text-zinc-400 font-mono text-[12px]">
                       <span>{log.duration}</span>
                       <span>•</span>
                       <span>{log.time}</span>
                     </div>
                   </div>
 
-                  <p className="text-zinc-500 text-[11px] leading-relaxed pl-1">
+                  <p className="text-zinc-500 text-[12px] leading-relaxed pl-1">
                     {log.detail}
                   </p>
                 </div>
@@ -411,12 +411,12 @@ export default function AutomatizacionesView() {
                   <Smartphone className="w-4 h-4 text-emerald-600" />
                   <h4 className="text-xs font-bold text-zinc-900">Webhook de Meta WABA (Cloud API)</h4>
                 </div>
-                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Verificado</span>
+                <span className="text-[12px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Verificado</span>
               </div>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[12px] text-zinc-500">
                 Endpoint que recibe los mensajes entrantes de los clientes y los ecos desde la aplicación móvil.
               </p>
-              <div className="flex items-center gap-2 bg-zinc-50 border border-zinc-200/80 rounded-lg p-2 font-mono text-[11px] text-zinc-800">
+              <div className="flex items-center gap-2 bg-zinc-50 border border-zinc-200/80 rounded-lg p-2 font-mono text-[12px] text-zinc-800">
                 <span className="flex-1 truncate">https://hmnmcfaxeqxeqxrcsclb.supabase.co/functions/v1/whatsapp-webhook</span>
                 <button
                   onClick={() => copyToClipboard('https://hmnmcfaxeqxeqxrcsclb.supabase.co/functions/v1/whatsapp-webhook', 'waba')}
@@ -435,14 +435,14 @@ export default function AutomatizacionesView() {
                   <ShieldCheck className="w-4 h-4 text-purple-600" />
                   <h4 className="text-xs font-bold text-zinc-900">WABA System User Access Token</h4>
                 </div>
-                <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">Permanente (Sin Expiración)</span>
+                <span className="text-[12px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">Permanente (Sin Expiración)</span>
               </div>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[12px] text-zinc-500">
                 Inyectado en Supabase Vault Secrets como <code>WHATSAPP_ACCESS_TOKEN</code> para autorización Bearer 24/7.
               </p>
-              <div className="flex items-center gap-2 bg-zinc-50 border border-zinc-200/80 rounded-lg p-2 font-mono text-[11px] text-zinc-500">
+              <div className="flex items-center gap-2 bg-zinc-50 border border-zinc-200/80 rounded-lg p-2 font-mono text-[12px] text-zinc-500">
                 <span className="flex-1 truncate">EAAOddRUcwn8BSsThOxTbeghxb8dofh9qFVw... [Protegido en Vault]</span>
-                <span className="text-[10px] text-emerald-600 font-bold">Activo</span>
+                <span className="text-[12px] text-emerald-600 font-bold">Activo</span>
               </div>
             </div>
 
@@ -453,12 +453,12 @@ export default function AutomatizacionesView() {
                   <ExternalLink className="w-4 h-4 text-blue-600" />
                   <h4 className="text-xs font-bold text-zinc-900">Endpoint para Formularios Web Externos</h4>
                 </div>
-                <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">REST API</span>
+                <span className="text-[12px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">REST API</span>
               </div>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[12px] text-zinc-500">
                 Endpoint público para enviar formularios de prospección desde landing pages externas hacia la tabla <code>leads</code>.
               </p>
-              <div className="flex items-center gap-2 bg-zinc-50 border border-zinc-200/80 rounded-lg p-2 font-mono text-[11px] text-zinc-800">
+              <div className="flex items-center gap-2 bg-zinc-50 border border-zinc-200/80 rounded-lg p-2 font-mono text-[12px] text-zinc-800">
                 <span className="flex-1 truncate">https://hmnmcfaxeqxeqxrcsclb.supabase.co/rest/v1/leads</span>
                 <button
                   onClick={() => copyToClipboard('https://hmnmcfaxeqxeqxrcsclb.supabase.co/rest/v1/leads', 'rest')}
@@ -491,7 +491,7 @@ export default function AutomatizacionesView() {
                 { header: 'Ejecuciones de hoy', value: (flow) => flow.executionsToday }
               ]
             )}
-            className="h-[30px] px-3 rounded-lg border border-zinc-200/80 bg-white text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors shadow-2xs"
+            className="h-[30px] px-3 rounded-lg border border-zinc-200/80 bg-white text-[12px] font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors shadow-2xs"
           >
             Exportar
           </button>

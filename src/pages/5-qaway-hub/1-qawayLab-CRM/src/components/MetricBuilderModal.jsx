@@ -43,7 +43,7 @@ export default function MetricBuilderModal({ onClose }) {
       >
         <div className="flex items-center justify-between p-6 border-b border-zinc-100 bg-zinc-50/50">
           <div>
-            <h2 className="text-lg font-black text-zinc-900">Crear Métrica Personalizada</h2>
+            <h2 className="text-base font-bold text-zinc-900">Crear Métrica Personalizada</h2>
             <p className="text-xs text-zinc-500 font-medium">Define reglas de cálculo basadas en datos reales.</p>
           </div>
           <button onClick={onClose} className="p-2 hover:bg-zinc-200 rounded-full transition-colors">

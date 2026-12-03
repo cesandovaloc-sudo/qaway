@@ -12,9 +12,9 @@
 | 1 | Unificar `/hub/agentes` en una sola `<Route>` con slash inicial. | `src/router/AppRouter.jsx:635-642` | ✅ Hecho. React Router ya usaba la primera; no cambió comportamiento. |
 | 2 | Excluir `2-Agentes` del glob de `routesRegistry.js` y añadir entrada manual (`tag: 'Agentes IA'`). | `src/config/routesRegistry.js` | ✅ Hecho. Tarjeta curada en el grupo Qaway Hub. |
 | 3 | Eliminar o redirigir la ruta falsa `/sistemas-digitales/agentes-ia/agentesia`. | `src/config/routesRegistry.js` | ✅ Hecho. Excluida del escáner; la portada pública se conserva. |
-| 4 | Decidir acceso: aplicar `HubAccessGuard` a `/hub/agentes` **o** dejar demo explícita con aviso en UI. | `AppRouter.jsx`, `AgentesHubPage.tsx` | **Requiere decisión del usuario.** La tarjeta dice `pro` pero la ruta es pública y cae a demo con 401. |
-| 5 | Trasladar `agentConfig.ts` / `tools.ts` de `1-agente-supabase` a esta `docs/` como referencia, o eliminarlos si no se reinstala `@qaway/agent-kit`. | `1-agente-supabase/` | **Requiere decisión del usuario.** No se borra nada dudoso por cuenta propia. |
-| 6 | Revisar `_docs` / `_privado` antes de cualquier versionado; conservar en disco. | 5 sub-agentes | No versionar secretos sin revisión. |
+| 4 | Decidir acceso: aplicar `HubAccessGuard` a `/hub/agentes` **o** dejar demo explícita con aviso en UI. | `AppRouter.jsx`, `HubAccessGuard.jsx` | ✅ Hecho. La ruta ahora exige sesión; sin sesión redirige a `/login`. Falta suscripción `pro` cuando exista la app en `app_catalog`. |
+| 5 | Trasladar `agentConfig.ts` / `tools.ts` de `1-agente-supabase` a esta `docs/` como referencia, o eliminarlos si no se reinstala `@qaway/agent-kit`. | `1-agente-supabase/` | ✅ Decidido: se quedan donde están, como deuda. No se borra nada. |
+| 6 | Revisar `_docs` / `_privado` antes de cualquier versionado; conservar en disco. | 5 sub-agentes | ✅ Revisado. Solo `.gitignore` versionados; privados sin mover ni versionar. |
 | 7 | Renombrado/numeración de carpetas (`2-Agentes`, `1-agente-…`). | raíz de la app | Queda para el reorden final de todo el Hub. |
 
 ## Verificación posterior obligatoria

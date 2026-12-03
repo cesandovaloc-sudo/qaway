@@ -11,8 +11,8 @@
 | 1. Ruta única `/hub/agentes` | ✅ Hecho |
 | 2. Tarjeta curada en `routesRegistry.js` | ✅ Hecho |
 | 3. Ruta falsa `/agentesia` fuera del registry | ✅ Hecho |
-| 4. Guard vs. demo | ⏳ Pendiente de decisión del usuario |
-| 5. Destino de `agentConfig.ts` / `tools.ts` | ⏳ Pendiente de decisión del usuario |
+| 4. Guard vs. demo | ✅ Hecho — `HubAccessGuard` aplicado (requiere sesión) |
+| 5. Destino de `agentConfig.ts` / `tools.ts` | ✅ Decidido: se quedan donde están, como deuda |
 | 6. Revisión de `_privado` | 🔎 Revisado, sin cambios destructivos |
 | 7. Renombrado/numeración final | ⏳ Fuera de esta pasada (reorden del Hub) |
 
@@ -88,6 +88,7 @@ La portada pública real `/sistemas-digitales/agentes-ia` se conserva.
 | `http://localhost:4100/sistemas-digitales/agentes-ia` | HTTP 200, h1 `Asistentes inteligentes para tu equipo.` |
 | `http://localhost:4100/sistemas-digitales/agentes-ia/agentesia` | Ya no está en el registry; la URL cae en la pantalla SPA 404 genérica («Ups, un enlace fuera del workflow»). |
 | `http://localhost:4100/hub` | HTTP 200, h1 `Qaway Hub.` |
+| `http://localhost:4100/hub/agentes` sin sesión | Redirige a `/login?redirect=%2Fhub%2Fagentes`, 0 errores JS. |
 | Registry | 17 grupos, 260 rutas planas, 143 auto-detectadas. Coincidencias de «agente»: solo `/hub/agentes` y `/sistemas-digitales/agentes-ia`. Sin `/agentesia`. |
 | 10 pestañas de la app | Clicables, sin crash. |
 | Errores JS propios | 0. Única señal: HTTP 401 de `/rest/v1/tenants` sin sesión. |
@@ -95,6 +96,26 @@ La portada pública real `/sistemas-digitales/agentes-ia` se conserva.
 | `npx vitest run src/tests/agents` | 3 archivos, 23/23 passed. |
 
 Evidencia completa: `docs/1-Arquitectura_inicial/evidencias/2-rutas-1-3.txt`.
+
+### Paso 4 — `HubAccessGuard` aplicado
+
+`/hub/agentes` ya no es pública. Se envolvió la ruta con `HubAccessGuard` y se añadió su regla en `src/router/HubAccessGuard.jsx`:
+
+```js
+// Agentes de IA Responsable: exige sesión válida. Todavía no existe su fila
+// en app_catalog, así que no se puede validar suscripción 'pro' aquí.
+if (path === '/hub/agentes' || path.startsWith('/hub/agentes/')) {
+  return { type: 'session', moduleKey: 'agentes' }
+}
+```
+
+Comportamiento real comprobado: sin sesión, `http://localhost:4100/hub/agentes` redirige a `/login?redirect=%2Fhub%2Fagentes` (0 errores JS). Con sesión válida (incluido el dueño/platform admin) la app abre normal.
+
+**Deuda registrada:** la tarjeta dice `access: 'pro'`, pero `app_catalog` todavía no tiene una fila con slug `agentes`. Por eso el guard exige sesión pero no valida suscripción. Cuando exista esa fila, cambiar la regla a `type: 'app', appSlug: 'agentes'`.
+
+### Paso 5 — `agentConfig.ts` / `tools.ts`
+
+**Decisión del usuario:** dejarlos donde están. No se movieron ni borraron. Importan `@qaway/agent-kit` (paquete ausente) y no tienen import de runtime; quedan como deuda documentada en `1-agente-supabase/`.
 
 ## 5. Paso 6 — Revisión de `_privado` (solo lectura)
 
@@ -108,8 +129,11 @@ Evidencia completa: `docs/1-Arquitectura_inicial/evidencias/2-rutas-1-3.txt`.
 
 No se movió, borró ni versionó ningún archivo privado. Queda como deuda: esos documentos viven fuera del control de versiones por diseño del `.gitignore`.
 
-## 6. Pendiente de decisión del usuario
+## 6. Deuda que queda abierta
 
-- **Paso 4 — acceso:** aplicar `HubAccessGuard` a `/hub/agentes` (la tarjeta dice `access: 'pro'`) **o** dejar explícito el modo demo cuando no hay sesión.
-- **Paso 5 — `agentConfig.ts` / `tools.ts`:** viven en `1-agente-supabase/`, importan `@qaway/agent-kit` (paquete ausente) y no tienen import de runtime. Decidir si se mueven a `docs/` como referencia o se eliminan si no se reinstala el paquete.
-- **Paso 7 — renombrado/numeración:** se hará en el reorden final de todo el Hub.
+| # | Deuda | Siguiente acción |
+|---|---|---|
+| 1 | `app_catalog` no tiene la app `agentes`; el guard solo valida sesión, no suscripción `pro`. | Crear la fila y cambiar la regla a `type: 'app'` cuando el producto se comercialice. |
+| 2 | `agentConfig.ts` / `tools.ts` importan `@qaway/agent-kit`, paquete ausente. | Decidir si se reinstala el paquete o se archivan; por ahora se quedan. |
+| 3 | Los documentos de `_privado` viven fuera de git por diseño del `.gitignore`. | Revisar si alguno debe versionarse con excepción explícita. |
+| 4 | Renombrado/numeración de carpetas (`1-agente-…` a `5-agente-…`). | Se hará en el reorden final de todo el Hub. |

@@ -310,7 +310,7 @@ export default function DashboardView() {
 
             {showChannelMenu && (
               <div className="absolute left-0 top-[calc(100%+6px)] w-52 bg-white border border-zinc-200 rounded-xl shadow-xl z-50 p-1.5 text-xs animate-in fade-in duration-150">
-                <p className="px-2.5 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Canal de Origen</p>
+                <p className="px-2.5 py-1 text-[12px] font-bold text-zinc-400 uppercase tracking-wider">Canal de Origen</p>
                 {Object.entries(CHANNEL_LABELS).map(([key, label]) => (
                   <button
                     key={key}
@@ -403,12 +403,12 @@ export default function DashboardView() {
                               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${camp.status === 'Activa' ? 'bg-emerald-500' : 'bg-amber-400'}`} />
                               <span className="truncate font-semibold">{camp.name}</span>
                             </div>
-                            <span className={`text-[10px] truncate ${isSelected ? 'text-white/70' : 'text-zinc-400'}`}>
+                            <span className={`text-[12px] truncate ${isSelected ? 'text-white/70' : 'text-zinc-400'}`}>
                               {camp.platform}
                             </span>
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
-                            <span className={`text-[11px] font-medium ${isSelected ? 'text-white/90' : 'text-zinc-500'}`}>
+                            <span className={`text-[12px] font-medium ${isSelected ? 'text-white/90' : 'text-zinc-500'}`}>
                               S/ {camp.spend}
                             </span>
                             {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
@@ -450,7 +450,7 @@ export default function DashboardView() {
 
                 {showAdSetMenu && (
                   <div className="absolute left-0 top-[calc(100%+6px)] w-64 bg-white border border-zinc-200 rounded-xl shadow-xl z-50 p-2 text-xs animate-in fade-in duration-150">
-                    <p className="px-2.5 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Conjunto de Anuncios</p>
+                    <p className="px-2.5 py-1 text-[12px] font-bold text-zinc-400 uppercase tracking-wider">Conjunto de Anuncios</p>
                     <button
                       onClick={() => {
                         setSelectedAdSetId('all')
@@ -515,7 +515,7 @@ export default function DashboardView() {
 
                 {showAdMenu && (
                   <div className="absolute left-0 top-[calc(100%+6px)] w-64 bg-white border border-zinc-200 rounded-xl shadow-xl z-50 p-2 text-xs animate-in fade-in duration-150">
-                    <p className="px-2.5 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Creativo / Anuncio</p>
+                    <p className="px-2.5 py-1 text-[12px] font-bold text-zinc-400 uppercase tracking-wider">Creativo / Anuncio</p>
                     <button
                       onClick={() => {
                         setSelectedAdId('all')
@@ -994,7 +994,7 @@ export default function DashboardView() {
                   { header: 'Campaña', value: (lead) => lead.campaignName || lead.campaign_name || '' }
                 ]
               )}
-              className="h-[30px] px-3 rounded-lg border border-zinc-200/80 bg-white text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors shadow-2xs"
+              className="h-[30px] px-3 rounded-lg border border-zinc-200/80 bg-white text-[12px] font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors shadow-2xs"
             >
               Exportar
             </button>

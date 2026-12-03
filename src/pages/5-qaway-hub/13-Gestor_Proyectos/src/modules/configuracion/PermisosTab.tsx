@@ -482,6 +482,14 @@ export default function PermisosTab() {
       return;
     }
 
+    const incompleto = items.find((c) => !c.nombre || !c.apellido || !c.telefono || !c.unidadId);
+    if (incompleto) {
+      const msg = `Completa Nombre, Apellido, Teléfono y Área / Unidad para "${incompleto.email}". Todos los campos son obligatorios.`;
+      setAviso({ tipo: 'error', texto: msg });
+      setInviteFeedback({ tipo: 'error', texto: msg });
+      return;
+    }
+
     if (metodoAlta === 'directo') {
       const { dniLabel, dniDigitos } = reglaDocumentoPais;
       const claveInvalida = items.find((c) => {
@@ -854,9 +862,10 @@ export default function PermisosTab() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
                   <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
-                    Nombre (opcional)
+                    Nombre
                     <input
                       type="text"
+                      required
                       value={inviteNombre}
                       onChange={(e) => setInviteNombre(e.target.value)}
                       placeholder="Ej. Ana"
@@ -864,9 +873,10 @@ export default function PermisosTab() {
                     />
                   </label>
                   <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
-                    Apellido (opcional)
+                    Apellido
                     <input
                       type="text"
+                      required
                       value={inviteApellido}
                       onChange={(e) => setInviteApellido(e.target.value)}
                       placeholder="Ej. Torres"
@@ -888,6 +898,7 @@ export default function PermisosTab() {
                     Teléfono (WhatsApp)
                     <input
                       type="tel"
+                      required
                       value={inviteTelefono}
                       onChange={(e) => setInviteTelefono(e.target.value)}
                       placeholder="Ej. 999888777"
@@ -900,8 +911,8 @@ export default function PermisosTab() {
                     <span>Área / Unidad</span>
                     <SelectEstilizado
                       value={inviteUnidadId}
-                      placeholder="Sin área asignada (opcional)"
-                      options={[{ value: '', label: 'Sin área asignada (opcional)' }, ...unidadesArea]}
+                      placeholder="Selecciona área / unidad"
+                      options={unidadesArea}
                       searchable
                       onChange={(val) => setInviteUnidadId(val)}
                     />
@@ -956,8 +967,8 @@ export default function PermisosTab() {
                   <div style={{ flex: '1 1 240px', maxWidth: '340px' }}>
                     <SelectEstilizado
                       value={inviteUnidadLote}
-                      placeholder="Sin área asignada (aplicar a filas)"
-                      options={[{ value: '', label: 'Sin área asignada (opcional)' }, ...unidadesArea]}
+                      placeholder="Aplicar área a todo el lote"
+                      options={unidadesArea}
                       searchable
                       onChange={(val) => {
                         setInviteUnidadLote(val);
@@ -982,27 +993,30 @@ export default function PermisosTab() {
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
                       <input
                         type="text"
+                        required
                         value={fila.nombre}
                         onChange={(e) => {
                           const val = e.target.value;
                           setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, nombre: val } : f)));
                         }}
-                        placeholder="Nombre (opcional)"
+                        placeholder="Nombre"
                         style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
                       />
                       <input
                         type="text"
+                        required
                         value={fila.apellido}
                         onChange={(e) => {
                           const val = e.target.value;
                           setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, apellido: val } : f)));
                         }}
-                        placeholder="Apellido (opcional)"
+                        placeholder="Apellido"
                         style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
                       />
                       <input
                         ref={(el) => { inviteInputRefs.current[fila.id] = el; }}
                         type="email"
+                        required
                         value={fila.email}
                         onChange={(e) => {
                           const val = e.target.value;
@@ -1024,6 +1038,7 @@ export default function PermisosTab() {
                       />
                       <input
                         type="tel"
+                        required
                         value={fila.telefono}
                         onChange={(e) => {
                           const val = e.target.value;
@@ -1037,8 +1052,8 @@ export default function PermisosTab() {
                       <div style={{ flex: '1.3 1 150px' }}>
                         <SelectEstilizado
                           value={fila.unidadId}
-                          placeholder="Sin área asignada (opcional)"
-                          options={[{ value: '', label: 'Sin área asignada (opcional)' }, ...unidadesArea]}
+                          placeholder="Selecciona área / unidad"
+                          options={unidadesArea}
                           searchable
                           onChange={(val) => setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, unidadId: val } : f)))}
                         />

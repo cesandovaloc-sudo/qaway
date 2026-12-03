@@ -175,7 +175,7 @@ export default function ConfiguracionView() {
         >
           <ShieldCheck className="w-4 h-4" />
           Roles & Permisos
-          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${
+          <span className={`text-[12px] font-bold px-2 py-0.5 rounded-full capitalize ${
             activeTab === 'roles' ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-600'
           }`}>
             {currentRole}
@@ -233,7 +233,7 @@ export default function ConfiguracionView() {
                   </h3>
                   <p className="text-xs text-black/50">Datos comerciales impresos en presupuestos y cotizaciones de clientes.</p>
                 </div>
-                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                <span className="text-[12px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                   RUC Validado
                 </span>
               </div>
@@ -355,7 +355,7 @@ export default function ConfiguracionView() {
                 </div>
 
                 <div className="flex items-center gap-2 bg-[#fbfbfb] p-1 rounded-xl border border-black/10">
-                  <span className="text-[11px] font-semibold text-black/60 pl-2">Vista activa:</span>
+                  <span className="text-[12px] font-semibold text-black/60 pl-2">Vista activa:</span>
                   <select
                     value={currentRole}
                     onChange={(e) => setCurrentRole(e.target.value)}
@@ -382,11 +382,11 @@ export default function ConfiguracionView() {
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2 mb-2">
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${role.badgeColor}`}>
+                        <span className={`text-[12px] font-bold px-2 py-0.5 rounded-full border ${role.badgeColor}`}>
                           {role.badge}
                         </span>
                         {isCurrent && (
-                          <span className="flex items-center gap-1 text-[10px] font-bold text-[#ff4b0b]">
+                          <span className="flex items-center gap-1 text-[12px] font-bold text-[#ff4b0b]">
                             <UserCheck className="w-3 h-3" />
                             Activo
                           </span>
@@ -394,14 +394,14 @@ export default function ConfiguracionView() {
                       </div>
 
                       <h4 className="text-xs font-bold text-[#191918] mb-1">{role.name}</h4>
-                      <p className="text-[11px] text-black/50 mb-3 leading-relaxed">{role.description}</p>
+                      <p className="text-[12px] text-black/50 mb-3 leading-relaxed">{role.description}</p>
 
                       <div className="space-y-1.5 pt-3 border-t border-black/5">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-black/40 block mb-1">
+                        <span className="text-[12px] font-bold uppercase tracking-wider text-black/40 block mb-1">
                           Privilegios del rol:
                         </span>
                         {role.permissions.map((perm, idx) => (
-                          <div key={idx} className="flex items-start gap-1.5 text-[11px] text-black/70">
+                          <div key={idx} className="flex items-start gap-1.5 text-[12px] text-black/70">
                             <CheckCircle2 className="w-3 h-3 text-emerald-600 mt-0.5 shrink-0" />
                             <span>{perm}</span>
                           </div>
@@ -445,7 +445,7 @@ export default function ConfiguracionView() {
                 <div className="flex items-center justify-between p-3.5 rounded-lg bg-[#fbfbfb] border border-black/5">
                   <div className="pr-4">
                     <span className="text-xs font-bold text-[#191918] block">Alarma sonora en Handover Humano</span>
-                    <span className="text-[11px] text-black/50">
+                    <span className="text-[12px] text-black/50">
                       Emite un tono audible en el navegador cuando el Agente IA transfiere una conversación a un asesor.
                     </span>
                   </div>
@@ -460,7 +460,7 @@ export default function ConfiguracionView() {
                 <div className="flex items-center justify-between p-3.5 rounded-lg bg-[#fbfbfb] border border-black/5">
                   <div className="pr-4">
                     <span className="text-xs font-bold text-[#191918] block">Notificación de Nuevo Lead Entrante</span>
-                    <span className="text-[11px] text-black/50">
+                    <span className="text-[12px] text-black/50">
                       Dispara alerta inmediata cuando llega un prospecto desde la Web, Meta Ads o Webhook.
                     </span>
                   </div>
@@ -475,7 +475,7 @@ export default function ConfiguracionView() {
                 <div className="flex items-center justify-between p-3.5 rounded-lg bg-[#fbfbfb] border border-black/5">
                   <div className="pr-4">
                     <span className="text-xs font-bold text-[#191918] block">Aviso de Expiración de Ventana 24h WABA</span>
-                    <span className="text-[11px] text-black/50">
+                    <span className="text-[12px] text-black/50">
                       Alerta preventiva cuando falten 2 horas para que cierre la ventana gratuita de mensajería de WhatsApp.
                     </span>
                   </div>
@@ -490,7 +490,7 @@ export default function ConfiguracionView() {
                 <div className="flex items-center justify-between p-3.5 rounded-lg bg-[#fbfbfb] border border-black/5">
                   <div className="pr-4">
                     <span className="text-xs font-bold text-[#191918] block">Etiquetado Automático de Cuentas Enterprise (+$3,000 USD)</span>
-                    <span className="text-[11px] text-black/50">
+                    <span className="text-[12px] text-black/50">
                       Asigna prioridad de atención alta a presupuestos de alta facturación de forma autónoma.
                     </span>
                   </div>
@@ -540,14 +540,14 @@ export default function ConfiguracionView() {
                       <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
                       <span className="text-xs font-bold text-[#191918]">Supabase Cloud (PostgreSQL 15)</span>
                     </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700">
+                    <span className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700">
                       Conectado
                     </span>
                   </div>
-                  <p className="text-[11px] text-black/50 mb-2">
+                  <p className="text-[12px] text-black/50 mb-2">
                     Base de datos transaccional con Realtime para prospectos, mensajes y auditoría.
                   </p>
-                  <div className="text-[10px] font-mono text-black/40 bg-white p-2 rounded border border-black/5">
+                  <div className="text-[12px] font-mono text-black/40 bg-white p-2 rounded border border-black/5">
                     URL: https://***.supabase.co | Tabla: leads ({leads.length} registros cargados)
                   </div>
                 </div>
@@ -559,14 +559,14 @@ export default function ConfiguracionView() {
                       <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
                       <span className="text-xs font-bold text-[#191918]">Meta WABA Cloud API</span>
                     </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700">
+                    <span className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700">
                       Verificado
                     </span>
                   </div>
-                  <p className="text-[11px] text-black/50 mb-2">
+                  <p className="text-[12px] text-black/50 mb-2">
                     Canal oficial de mensajería empresarial con soporte para plantillas y webhooks bidireccionales.
                   </p>
-                  <div className="text-[10px] font-mono text-black/40 bg-white p-2 rounded border border-black/5">
+                  <div className="text-[12px] font-mono text-black/40 bg-white p-2 rounded border border-black/5">
                     Graph API: v20.0 | Número: +51 924 024 165
                   </div>
                 </div>
@@ -578,14 +578,14 @@ export default function ConfiguracionView() {
                       <div className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                       <span className="text-xs font-bold text-[#191918]">Edge Function: whatsapp-webhook</span>
                     </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700">
+                    <span className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700">
                       HTTP 200 OK
                     </span>
                   </div>
-                  <p className="text-[11px] text-black/50 mb-2">
+                  <p className="text-[12px] text-black/50 mb-2">
                     Servicio Serverless en Deno encargado de recibir los webhooks de Meta y enrutar a Supabase.
                   </p>
-                  <div className="text-[10px] font-mono text-black/40 bg-white p-2 rounded border border-black/5">
+                  <div className="text-[12px] font-mono text-black/40 bg-white p-2 rounded border border-black/5">
                     Endpoint: /functions/v1/whatsapp-webhook | Auth: Bearer Token
                   </div>
                 </div>
@@ -597,14 +597,14 @@ export default function ConfiguracionView() {
                       <Sparkles className="w-3.5 h-3.5 text-[#ff4b0b]" />
                       <span className="text-xs font-bold text-[#191918]">Google Gemini 2.5 Flash Engine</span>
                     </div>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-700">
+                    <span className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-purple-500/10 text-purple-700">
                       Activo
                     </span>
                   </div>
-                  <p className="text-[11px] text-black/50 mb-2">
+                  <p className="text-[12px] text-black/50 mb-2">
                     Motor de razonamiento autónomo para cualificación de prospectos y atención de primer contacto.
                   </p>
-                  <div className="text-[10px] font-mono text-black/40 bg-white p-2 rounded border border-black/5">
+                  <div className="text-[12px] font-mono text-black/40 bg-white p-2 rounded border border-black/5">
                     Temperatura: 0.2 | Ventana de contexto: 1M tokens
                   </div>
                 </div>
@@ -617,7 +617,7 @@ export default function ConfiguracionView() {
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                     Diagnóstico de Infraestructura Completado exitosamente a las {pingResult.timestamp}
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-emerald-900">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[12px] text-emerald-900">
                     <div>• <strong>Supabase:</strong> {pingResult.supabase}</div>
                     <div>• <strong>WhatsApp API:</strong> {pingResult.metaWaba}</div>
                     <div>• <strong>Gemini IA:</strong> {pingResult.gemini}</div>
@@ -644,7 +644,7 @@ export default function ConfiguracionView() {
         actions={
           <button
             onClick={handleSaveCompany}
-            className="flex items-center gap-1.5 h-[30px] px-3.5 rounded-lg bg-[#ff4b0b] hover:bg-[#e03e04] text-white text-[11px] font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
+            className="flex items-center gap-1.5 h-[30px] px-3.5 rounded-lg bg-[#ff4b0b] hover:bg-[#e03e04] text-white text-[12px] font-semibold shadow-xs transition-all active:scale-95 cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />
             Guardar cambios

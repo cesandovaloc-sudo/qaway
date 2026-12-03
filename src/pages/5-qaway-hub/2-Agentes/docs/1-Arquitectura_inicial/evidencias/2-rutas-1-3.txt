@@ -98,11 +98,36 @@ Movil 375x812: scrollWidth = clientWidth (sin overflow).
 5-agente-supervisor-auditor/_privado:.gitignore
 En git solo los .gitignore. No se movio, borro ni versiono nada privado.
 
-8. GIT
+8. PASO 4 - HUBACCESSGUARD (03-dic-2026)
 ---------------------------------------------------------------------
-Pendiente: commit total del working tree (instruccion del usuario).
+src/router/AppRouter.jsx
+  <Route path="/hub/agentes"
+         element={renderRoute('hub', <HubAccessGuard><AgentesHubPage /></HubAccessGuard>)} />
+
+src/router/HubAccessGuard.jsx
+  + if (path === '/hub/agentes' || path.startsWith('/hub/agentes/')) {
+  +   return { type: 'session', moduleKey: 'agentes' }
+  + }
+
+Comportamiento real (Puppeteer, sin sesion):
+  /hub/agentes -> /login?redirect=%2Fhub%2Fagentes | h1="Qaway Lab Workspace" | JS=0
+  /hub         -> /hub | h1="Qaway Hub." | JS=0
+
+Nota: app_catalog NO tiene fila con slug 'agentes' (solo agenda, blog, crm).
+Por eso el guard exige sesion pero aun no valida suscripcion 'pro'.
+Cuando se cree la fila, cambiar la regla a type:'app', appSlug:'agentes'.
+
+9. PASO 5 - ARCHIVOS agentConfig / tools
+---------------------------------------------------------------------
+Decision del usuario: dejarlos donde estan en 1-agente-supabase/.
+No se movieron ni borraron. Importan @qaway/agent-kit (ausente).
+Queda como deuda documentada.
+
+10. GIT
+---------------------------------------------------------------------
+Commit total del working tree (instruccion del usuario).
 Sin amend, reset, rebase ni force. Sin tocar commits anteriores.
 
 =====================================================================
-FIN - pasos 4, 5 y 7 pendientes de decision / reorden final
+FIN - pasos 1-6 ejecutados; paso 7 queda para el reorden final del Hub
 =====================================================================

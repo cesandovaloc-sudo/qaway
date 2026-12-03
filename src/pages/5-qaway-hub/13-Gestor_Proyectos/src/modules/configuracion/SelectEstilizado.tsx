@@ -344,10 +344,11 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
                   style={{
                     display: 'grid',
                     gridTemplateColumns: '1fr 1fr',
-                    gap: '4px',
-                    padding: '3px',
-                    borderRadius: '8px',
-                    backgroundColor: '#f1f5f9',
+                    gap: '6px',
+                    padding: '4px',
+                    borderRadius: '9px',
+                    backgroundColor: '#e2e8f0',
+                    border: '1px solid #cbd5e1',
                   }}
                 >
                   {([
@@ -364,16 +365,17 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
                           setActiveScope(tab.id);
                         }}
                         style={{
-                          padding: '5px 8px',
+                          padding: '6px 10px',
                           borderRadius: '6px',
-                          border: 'none',
-                          backgroundColor: isTabActive ? '#ffffff' : 'transparent',
-                          color: isTabActive ? '#0f172a' : '#64748b',
-                          boxShadow: isTabActive ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
+                          border: isTabActive ? '1px solid #0284c7' : '1px solid #cbd5e1',
+                          backgroundColor: isTabActive ? '#0284c7' : '#ffffff',
+                          color: isTabActive ? '#ffffff' : '#1e293b',
+                          boxShadow: isTabActive ? '0 1px 3px rgba(2, 132, 199, 0.28)' : '0 1px 1px rgba(15, 23, 42, 0.04)',
                           fontSize: '12px',
                           fontWeight: isTabActive ? 600 : 500,
                           cursor: 'pointer',
                           whiteSpace: 'nowrap',
+                          transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
                         }}
                       >
                         {tab.label}

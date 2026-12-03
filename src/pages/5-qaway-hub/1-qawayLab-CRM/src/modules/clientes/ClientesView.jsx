@@ -162,7 +162,7 @@ export default function ClientesView({ onNavigateToChat }) {
           subtitle="Gestión de cuentas activas, facturación acumulada (LTV) y seguimiento de contratos."
         />
         {isUsingDemo && (
-          <span className="inline-flex items-center gap-1.5 h-[26px] px-3 rounded-full bg-amber-50 border border-amber-200/70 text-[11px] font-bold text-amber-700">
+          <span className="inline-flex items-center gap-1.5 h-[26px] px-3 rounded-full bg-amber-50 border border-amber-200/70 text-[12px] font-bold text-amber-700">
             <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" /> Cuentas Demostrativas
           </span>
         )}
@@ -373,7 +373,7 @@ export default function ClientesView({ onNavigateToChat }) {
                           <p className="text-[14px] font-bold text-zinc-900 leading-tight group-hover:text-[#ff4b0b] transition-colors">
                             {clientName}
                           </p>
-                          <div className="flex items-center gap-1.5 mt-0.5 text-[11.5px] text-zinc-400 font-medium">
+                          <div className="flex items-center gap-1.5 mt-0.5 text-[12px] text-zinc-400 font-medium">
                             <Building2 className="w-3 h-3 text-zinc-400" />
                             <span>Cuenta Verificada</span>
                           </div>
@@ -393,7 +393,7 @@ export default function ClientesView({ onNavigateToChat }) {
                           <Phone className="w-3.5 h-3.5 text-emerald-600" />
                           <span>{phone}</span>
                         </a>
-                        <span className="flex items-center gap-1 text-[11.5px] text-zinc-400">
+                        <span className="flex items-center gap-1 text-[12px] text-zinc-400">
                           <Mail className="w-3 h-3" />
                           <span className="truncate max-w-[150px]">{email}</span>
                         </span>
@@ -414,12 +414,12 @@ export default function ClientesView({ onNavigateToChat }) {
                         <span className="text-emerald-700 font-extrabold text-[15px]">${budget.toLocaleString()}</span>
                         <span className="text-xs text-zinc-400 font-normal">USD</span>
                       </div>
-                      <span className="text-[11px] text-zinc-400 font-medium">Alta: {formattedDate}</span>
+                      <span className="text-[12px] text-zinc-400 font-medium">Alta: {formattedDate}</span>
                     </td>
 
                     {/* Estado de Entrega */}
                     <td className="py-4 px-4">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>Activo / Ganado</span>
                       </span>
@@ -427,8 +427,8 @@ export default function ClientesView({ onNavigateToChat }) {
 
                     {/* Asesor Asignado */}
                     <td className="py-4 px-4">
-                      <div className="flex items-center gap-2 text-zinc-700 font-medium text-[12.5px]">
-                        <div className="w-6 h-6 rounded-full bg-zinc-200 flex items-center justify-center text-[11px] font-bold text-zinc-700">
+                      <div className="flex items-center gap-2 text-zinc-700 font-medium text-[12px]">
+                        <div className="w-6 h-6 rounded-full bg-zinc-200 flex items-center justify-center text-[12px] font-bold text-zinc-700">
                           {agent[0] || 'Q'}
                         </div>
                         <span className="truncate max-w-[120px]">{agent}</span>
@@ -487,7 +487,7 @@ export default function ClientesView({ onNavigateToChat }) {
               {/* Cabecera del Drawer */}
               <div className="flex items-start justify-between border-b border-zinc-100 pb-4">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 mb-1.5">
+                  <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[12px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 mb-1.5">
                     <ShieldCheck className="w-3 h-3" />
                     <span>Cuenta de Cliente Activa</span>
                   </div>
@@ -508,14 +508,14 @@ export default function ClientesView({ onNavigateToChat }) {
               <div className="space-y-5 py-5 flex-1">
                 {/* Resumen Financiero del Cliente */}
                 <div className="bg-gradient-to-br from-zinc-50 to-zinc-100/80 p-4 rounded-xl border border-zinc-200/80">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Valor Acordado / Presupuesto</span>
+                  <span className="text-[12px] font-bold uppercase tracking-wider text-zinc-500">Valor Acordado / Presupuesto</span>
                   <div className="flex items-baseline gap-1 mt-1">
-                    <span className="text-2xl font-black text-emerald-700">
+                    <span className="text-2xl font-extrabold text-emerald-700">
                       ${(Number(selectedClientDrawer.budget) || 0).toLocaleString()}
                     </span>
                     <span className="text-xs font-semibold text-zinc-500">USD</span>
                   </div>
-                  <p className="text-[11px] text-zinc-500 mt-1">
+                  <p className="text-[12px] text-zinc-500 mt-1">
                     Asesor a cargo: <strong className="text-zinc-700">{selectedClientDrawer.agent || 'Equipo Qaway'}</strong>
                   </p>
                 </div>
@@ -565,7 +565,7 @@ export default function ClientesView({ onNavigateToChat }) {
                         {selectedClientDrawer.metadata?.service || selectedClientDrawer.campaignName || 'Solución Integral Digital'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-zinc-500 leading-relaxed">
+                    <p className="text-[12px] text-zinc-500 leading-relaxed">
                       Proyecto en curso bajo el marco de desarrollo de Qaway Lab con soporte técnico y automatización omnicanal.
                     </p>
                   </div>
@@ -575,7 +575,7 @@ export default function ClientesView({ onNavigateToChat }) {
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400">Historial de Comunicación</h4>
-                    <span className="text-[10px] text-zinc-400">
+                    <span className="text-[12px] text-zinc-400">
                       {selectedClientDrawer.history?.length || 0} mensajes
                     </span>
                   </div>
@@ -592,7 +592,7 @@ export default function ClientesView({ onNavigateToChat }) {
                           }`}
                         >
                           <p className="leading-snug">{msg.text}</p>
-                          <span className="text-[9px] text-zinc-400 block mt-1 text-right">{msg.time || ''}</span>
+                          <span className="text-[12px] text-zinc-400 block mt-1 text-right">{msg.time || ''}</span>
                         </div>
                       ))
                     ) : (
@@ -631,7 +631,7 @@ export default function ClientesView({ onNavigateToChat }) {
               <button
                 type="button"
                 onClick={() => setSelectedClientDrawer(null)}
-                className="h-[30px] px-3 rounded-lg border border-zinc-200/80 bg-white text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors shadow-2xs"
+                className="h-[30px] px-3 rounded-lg border border-zinc-200/80 bg-white text-[12px] font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors shadow-2xs"
               >
                 Cerrar detalle
               </button>
@@ -649,7 +649,7 @@ export default function ClientesView({ onNavigateToChat }) {
                   { header: 'Campaña', value: (client) => client.campaignName || client.campaign_name || '' }
                 ]
               )}
-              className="h-[30px] px-3 rounded-lg border border-zinc-200/80 bg-white text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors shadow-2xs"
+              className="h-[30px] px-3 rounded-lg border border-zinc-200/80 bg-white text-[12px] font-semibold text-zinc-700 hover:bg-zinc-50 transition-colors shadow-2xs"
             >
               Exportar
             </button>
