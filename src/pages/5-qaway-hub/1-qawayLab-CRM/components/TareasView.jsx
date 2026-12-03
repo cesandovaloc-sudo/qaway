@@ -182,29 +182,34 @@ export default function TareasView({ onNavigateToChat }) {
     <div className="bg-transparent text-zinc-900 max-w-7xl mx-auto space-y-6">
       
       {/* ── 1. CABECERA LIBRE SOBRE EL LIENZO ────────────────────── */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
-            Tareas & Seguimientos Comerciales
-          </h1>
-          <p className="text-[14px] text-zinc-500 font-medium mt-1">
-            Planificador de quehaceres, recordatorios de llamadas y cierres con clientes.
-          </p>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 flex-wrap">
+        <div className="flex items-center gap-3.5">
+          <div className="w-[38px] h-[38px] rounded-[10px] bg-zinc-100 border border-zinc-200/80 text-zinc-800 flex items-center justify-center shrink-0 shadow-2xs">
+            <Target size={20} strokeWidth={1.8} />
+          </div>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-zinc-900 leading-tight m-0">
+              Tareas & Seguimientos Comerciales
+            </h1>
+            <p className="text-[13px] md:text-[14px] text-zinc-500 font-medium mt-1 leading-normal">
+              Planificador de quehaceres, recordatorios de llamadas y cierres con clientes.
+            </p>
+          </div>
         </div>
       </div>
 
       {/* ── 2. CUATRO TARJETAS KPI INDEPENDIENTES CON LÍNEA DE TENDENCIA ──────────────────── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
         {/* Pendientes */}
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 flex flex-col justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] flex flex-col justify-between min-w-0">
           <div>
-            <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Pendientes</span>
+            <span className="text-xs font-semibold text-zinc-500">Pendientes</span>
             <div className="flex items-baseline gap-1.5 mt-1">
               <p className="text-3xl font-extrabold text-zinc-900 tracking-tight">{stats.pending}</p>
               <span className="text-xs text-amber-600 font-bold">por resolver</span>
             </div>
           </div>
-          <div className="h-8 w-full mt-3 -mb-1">
+          <div className="w-full h-8 mt-2.5">
             <svg className="w-full h-full overflow-visible" viewBox="0 0 100 28" preserveAspectRatio="none">
               <polyline
                 fill="none"
@@ -219,7 +224,7 @@ export default function TareasView({ onNavigateToChat }) {
         </div>
 
         {/* WhatsApp Pendiente */}
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 flex flex-col justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] flex flex-col justify-between min-w-0">
           <div>
             <span className="text-xs font-semibold text-emerald-600 uppercase tracking-wider">WhatsApp Pendiente</span>
             <div className="flex items-baseline gap-1 mt-1">
@@ -227,7 +232,7 @@ export default function TareasView({ onNavigateToChat }) {
               <span className="text-xs text-emerald-600 font-bold">mensajes</span>
             </div>
           </div>
-          <div className="h-8 w-full mt-3 -mb-1">
+          <div className="w-full h-8 mt-2.5">
             <svg className="w-full h-full overflow-visible" viewBox="0 0 100 28" preserveAspectRatio="none">
               <polyline
                 fill="none"
@@ -242,7 +247,7 @@ export default function TareasView({ onNavigateToChat }) {
         </div>
 
         {/* Demos / Reuniones */}
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 flex flex-col justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] flex flex-col justify-between min-w-0">
           <div>
             <span className="text-xs font-semibold text-purple-600 uppercase tracking-wider">Demos / Reuniones</span>
             <div className="flex items-baseline gap-1 mt-1">
@@ -250,7 +255,7 @@ export default function TareasView({ onNavigateToChat }) {
               <span className="text-xs text-purple-600 font-bold">agendadas</span>
             </div>
           </div>
-          <div className="h-8 w-full mt-3 -mb-1">
+          <div className="w-full h-8 mt-2.5">
             <svg className="w-full h-full overflow-visible" viewBox="0 0 100 28" preserveAspectRatio="none">
               <polyline
                 fill="none"
@@ -265,7 +270,7 @@ export default function TareasView({ onNavigateToChat }) {
         </div>
 
         {/* Completadas */}
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 flex flex-col justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] flex flex-col justify-between min-w-0">
           <div>
             <span className="text-xs font-semibold text-blue-600 uppercase tracking-wider">Completadas</span>
             <div className="flex items-baseline gap-1.5 mt-1">
@@ -273,7 +278,7 @@ export default function TareasView({ onNavigateToChat }) {
               <span className="text-xs text-blue-500 font-medium">de {stats.total}</span>
             </div>
           </div>
-          <div className="h-8 w-full mt-3 -mb-1">
+          <div className="w-full h-8 mt-2.5">
             <svg className="w-full h-full overflow-visible" viewBox="0 0 100 28" preserveAspectRatio="none">
               <polyline
                 fill="none"

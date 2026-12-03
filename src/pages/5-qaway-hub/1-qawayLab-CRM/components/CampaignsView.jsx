@@ -46,12 +46,15 @@ export default function CampaignsView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-end mb-6 border-b border-zinc-100 pb-4">
-        <div>
-          <h2 className="text-2xl font-black text-zinc-900 tracking-tight flex items-center gap-2">
-            <Megaphone className="w-6 h-6 text-purple-600" /> Gestor de Campañas
-          </h2>
-          <p className="text-sm text-zinc-500 font-medium mt-1">Control y monitoreo del rendimiento publicitario y adquisición.</p>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 flex-wrap">
+        <div className="flex items-center gap-3.5">
+          <div className="w-[38px] h-[38px] rounded-[10px] bg-zinc-100 border border-zinc-200/80 text-zinc-800 flex items-center justify-center shrink-0 shadow-2xs">
+            <Megaphone size={20} strokeWidth={1.8} />
+          </div>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-zinc-900 leading-tight m-0">Gestor de Campañas</h1>
+            <p className="text-[13px] md:text-[14px] text-zinc-500 font-medium mt-1 leading-normal">Control y monitoreo del rendimiento publicitario y adquisición.</p>
+          </div>
         </div>
         {isUsingDemo && (
           <span className="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200/70 px-3 py-1 rounded-full flex items-center gap-1.5">
@@ -73,7 +76,7 @@ export default function CampaignsView() {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.1 }}
-              className="bg-white rounded-[15px] border border-zinc-200 shadow-xs overflow-hidden"
+              className="bg-white rounded-xl border border-zinc-200/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] transition-all duration-200 ease-out overflow-hidden min-w-0"
             >
               <div className="p-5 border-b border-zinc-100 flex justify-between items-start">
                 <div>

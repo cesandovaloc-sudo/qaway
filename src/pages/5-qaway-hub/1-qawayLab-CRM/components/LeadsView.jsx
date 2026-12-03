@@ -62,29 +62,34 @@ export default function LeadsView({ onNavigateToChat }) {
   }
 
   return (
-    <div className="bg-transparent text-zinc-900 max-w-7xl mx-auto space-y-6">
-      
-      {/* ── 1. ENCABEZADO LIBRE SOBRE EL LIENZO ────────────────────── */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
-            Gestión Maestra de Leads
-          </h1>
-          <p className="text-[14px] text-zinc-500 font-medium mt-1">
-            Base centralizada de prospectos sincronizada con Supabase Cloud y WhatsApp WABA.
-          </p>
+    <div className="bg-transparent text-zinc-900 w-full min-w-0 space-y-6">
+
+      {/* ── 1. ENCABEZADO (referencia: Resumen) ─────────────────────── */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 flex-wrap">
+        <div className="flex items-center gap-3.5">
+          <div className="w-[38px] h-[38px] rounded-[10px] bg-zinc-100 border border-zinc-200/80 text-zinc-800 flex items-center justify-center shrink-0 shadow-2xs">
+            <Users size={20} strokeWidth={1.8} />
+          </div>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-zinc-900 leading-tight m-0">
+              Gestión Maestra de Leads
+            </h1>
+            <p className="text-[13px] md:text-[14px] text-zinc-500 font-medium mt-1 leading-normal">
+              Base centralizada de prospectos sincronizada con Supabase Cloud y WhatsApp WABA.
+            </p>
+          </div>
         </div>
       </div>
 
       {/* ── 2. CUATRO TARJETAS KPI INDEPENDIENTES CON LÍNEA DE TENDENCIA ──────────────────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* Total Leads */}
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 flex flex-col justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] flex flex-col justify-between min-w-0">
           <div>
-            <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Total Leads</span>
+            <span className="text-xs font-semibold text-zinc-600 truncate">Total Leads</span>
             <p className="text-3xl font-extrabold text-zinc-900 tracking-tight mt-1">{stats.total}</p>
           </div>
-          <div className="h-8 w-full mt-3 -mb-1">
+          <div className="w-full h-8 mt-2.5">
             <svg className="w-full h-full overflow-visible" viewBox="0 0 100 28" preserveAspectRatio="none">
               <polyline
                 fill="none"
@@ -99,12 +104,12 @@ export default function LeadsView({ onNavigateToChat }) {
         </div>
 
         {/* Por Atender */}
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 flex flex-col justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] flex flex-col justify-between min-w-0">
           <div>
-            <span className="text-xs font-semibold text-cyan-600 uppercase tracking-wider">Por Atender</span>
+            <span className="text-xs font-semibold text-cyan-600 truncate">Por Atender</span>
             <p className="text-3xl font-extrabold text-cyan-700 tracking-tight mt-1">{stats.nuevos}</p>
           </div>
-          <div className="h-8 w-full mt-3 -mb-1">
+          <div className="w-full h-8 mt-2.5">
             <svg className="w-full h-full overflow-visible" viewBox="0 0 100 28" preserveAspectRatio="none">
               <polyline
                 fill="none"
@@ -119,12 +124,12 @@ export default function LeadsView({ onNavigateToChat }) {
         </div>
 
         {/* Negociación */}
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 flex flex-col justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] flex flex-col justify-between min-w-0">
           <div>
-            <span className="text-xs font-semibold text-blue-600 uppercase tracking-wider">Negociación</span>
+            <span className="text-xs font-semibold text-blue-600 truncate">Negociación</span>
             <p className="text-3xl font-extrabold text-blue-700 tracking-tight mt-1">{stats.enNegociacion}</p>
           </div>
-          <div className="h-8 w-full mt-3 -mb-1">
+          <div className="w-full h-8 mt-2.5">
             <svg className="w-full h-full overflow-visible" viewBox="0 0 100 28" preserveAspectRatio="none">
               <polyline
                 fill="none"
@@ -139,12 +144,12 @@ export default function LeadsView({ onNavigateToChat }) {
         </div>
 
         {/* Ganados */}
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 flex flex-col justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] flex flex-col justify-between min-w-0">
           <div>
-            <span className="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Ganados</span>
+            <span className="text-xs font-semibold text-emerald-600 truncate">Ganados</span>
             <p className="text-3xl font-extrabold text-emerald-700 tracking-tight mt-1">{stats.ganados}</p>
           </div>
-          <div className="h-8 w-full mt-3 -mb-1">
+          <div className="w-full h-8 mt-2.5">
             <svg className="w-full h-full overflow-visible" viewBox="0 0 100 28" preserveAspectRatio="none">
               <polyline
                 fill="none"

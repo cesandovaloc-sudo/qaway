@@ -184,19 +184,24 @@ export default function AutomatizacionesView() {
     <div className="space-y-6 bg-transparent text-zinc-900 max-w-7xl mx-auto">
       
       {/* ── 1. CABECERA DESENCAPSULADA ─────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-900">Automatizaciones & Reglas</h1>
-          <p className="text-[14px] text-zinc-500 font-medium mt-1">Gestión de disparadores autónomos, auto-respuestas 24/7 y agentes inteligentes.</p>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 flex-wrap">
+        <div className="flex items-center gap-3.5">
+          <div className="w-[38px] h-[38px] rounded-[10px] bg-zinc-100 border border-zinc-200/80 text-zinc-800 flex items-center justify-center shrink-0 shadow-2xs">
+            <Zap size={20} strokeWidth={1.8} />
+          </div>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-zinc-900 leading-tight m-0">Automatizaciones & Reglas</h1>
+            <p className="text-[13px] md:text-[14px] text-zinc-500 font-medium mt-1 leading-normal">Gestión de disparadores autónomos, auto-respuestas 24/7 y agentes inteligentes.</p>
+          </div>
         </div>
       </div>
 
       {/* ── 2. CUADRO DE 4 KPIS CON SPARKLINES ───────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* KPI 1 */}
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-5 shadow-xs flex items-center justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] transition-all duration-200 ease-out flex items-center justify-between min-w-0">
           <div className="space-y-1">
-            <span className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Flujos Activos</span>
+            <span className="text-xs font-semibold text-zinc-600 truncate">Flujos Activos</span>
             <div className="text-3xl font-extrabold text-zinc-900 tracking-tight">{metrics.activeFlows}</div>
             <p className="text-[12px] text-zinc-400 font-medium">de {metrics.totalFlows} configurados</p>
           </div>
@@ -206,9 +211,9 @@ export default function AutomatizacionesView() {
         </div>
 
         {/* KPI 2 */}
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-5 shadow-xs flex items-center justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] transition-all duration-200 ease-out flex items-center justify-between min-w-0">
           <div className="space-y-1">
-            <span className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Disparos Hoy</span>
+            <span className="text-xs font-semibold text-zinc-600 truncate">Disparos Hoy</span>
             <div className="text-3xl font-extrabold text-zinc-900 tracking-tight">{metrics.totalExecutions}</div>
             <p className="text-[12px] text-emerald-600 font-bold">eventos ejecutados</p>
           </div>
@@ -218,9 +223,9 @@ export default function AutomatizacionesView() {
         </div>
 
         {/* KPI 3 */}
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-5 shadow-xs flex items-center justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] transition-all duration-200 ease-out flex items-center justify-between min-w-0">
           <div className="space-y-1">
-            <span className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Tasa de Éxito</span>
+            <span className="text-xs font-semibold text-zinc-600 truncate">Tasa de Éxito</span>
             <div className="text-3xl font-extrabold text-zinc-900 tracking-tight">{metrics.successRate}</div>
             <p className="text-[12px] text-purple-600 font-bold">uptime del sistema</p>
           </div>
@@ -230,9 +235,9 @@ export default function AutomatizacionesView() {
         </div>
 
         {/* KPI 4 */}
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-5 shadow-xs flex items-center justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] transition-all duration-200 ease-out flex items-center justify-between min-w-0">
           <div className="space-y-1">
-            <span className="text-[12px] font-bold text-zinc-500 uppercase tracking-wider">Ahorro de Tiempo</span>
+            <span className="text-xs font-semibold text-zinc-600 truncate">Ahorro de Tiempo</span>
             <div className="text-3xl font-extrabold text-zinc-900 tracking-tight">~{metrics.hoursSaved}h</div>
             <p className="text-[12px] text-blue-600 font-bold">horas estimadas</p>
           </div>

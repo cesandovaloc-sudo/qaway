@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useCRM } from '../context/CRMContext'
-import { XCircle, Star, Settings2, Eye, EyeOff, X, Mail, Phone, Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
+import { XCircle, Star, Settings2, Eye, EyeOff, X, Mail, Phone, Calendar, ChevronLeft, ChevronRight, Columns3 } from 'lucide-react'
 
 const COLUMNS = [
   { id: 'new', title: 'Nuevos', color: 'bg-cyan-50 text-cyan-700 border-cyan-100' },
@@ -65,9 +65,14 @@ export default function KanbanView() {
       
       {/* CABECERA DESENCAPSULADA Y CONFIGURACIÓN */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-900">Embudo Comercial</h1>
-          <p className="text-[14px] text-zinc-500 font-medium mt-1">Control visual y progresión de los prospectos en el proceso de ventas.</p>
+        <div className="flex items-center gap-3.5">
+          <div className="w-[38px] h-[38px] rounded-[10px] bg-zinc-100 border border-zinc-200/80 text-zinc-800 flex items-center justify-center shrink-0 shadow-2xs">
+            <Columns3 size={20} strokeWidth={1.8} />
+          </div>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-zinc-900 leading-tight m-0">Embudo Comercial</h1>
+            <p className="text-[13px] md:text-[14px] text-zinc-500 font-medium mt-1 leading-normal">Control visual y progresión de los prospectos en el proceso de ventas.</p>
+          </div>
         </div>
 
         {/* Botón de Configurar Columnas */}

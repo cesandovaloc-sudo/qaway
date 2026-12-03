@@ -130,22 +130,24 @@ export default function ConfiguracionView() {
   ]
 
   return (
-    <div className="space-y-6 bg-transparent text-zinc-900 max-w-7xl mx-auto">
+    <div className="space-y-6 bg-transparent text-zinc-900 w-full min-w-0">
       {/* Header Superior Desencapsulado */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900">Configuración del CRM</h1>
-            <span className="text-[11px] font-bold tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200/80">
-              Qaway Master Hub
-            </span>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 flex-wrap">
+        <div className="flex items-center gap-3.5">
+          <div className="w-[38px] h-[38px] rounded-[10px] bg-zinc-100 border border-zinc-200/80 text-zinc-800 flex items-center justify-center shrink-0 shadow-2xs">
+            <Sliders size={20} strokeWidth={1.8} />
           </div>
-          <p className="text-[14px] text-zinc-500 font-medium mt-1">
-            Administra los parámetros comerciales, roles del equipo, alertas en tiempo real e infraestructura.
-          </p>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-zinc-900 leading-tight m-0">
+              Configuración del CRM
+            </h1>
+            <p className="text-[13px] md:text-[14px] text-zinc-500 font-medium mt-1 leading-normal">
+              Administra los parámetros comerciales, roles del equipo, alertas en tiempo real e infraestructura.
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 ml-auto">
           {saveSuccess && (
             <span className="flex items-center gap-1.5 text-[13px] font-semibold text-emerald-700 bg-emerald-50 px-3.5 py-2 rounded-xl border border-emerald-200 animate-fade-in shadow-xs">
               <CheckCircle2 className="w-4 h-4 text-emerald-600" />

@@ -146,39 +146,42 @@ export default function ClientesView({ onNavigateToChat }) {
   }
 
   return (
-    <div className="bg-transparent text-zinc-900 max-w-7xl mx-auto space-y-6">
-      
-      {/* ── 1. CABECERA LIBRE SOBRE EL LIENZO ────────────────────── */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900">
+    <div className="bg-transparent text-zinc-900 w-full min-w-0 space-y-6">
+
+      {/* ── 1. ENCABEZADO (referencia: Resumen) ─────────────────────── */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 flex-wrap">
+        <div className="flex items-center gap-3.5">
+          <div className="w-[38px] h-[38px] rounded-[10px] bg-zinc-100 border border-zinc-200/80 text-zinc-800 flex items-center justify-center shrink-0 shadow-2xs">
+            <Briefcase size={20} strokeWidth={1.8} />
+          </div>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-zinc-900 leading-tight m-0">
               Cartera de Clientes & Cuentas Clave
             </h1>
-            {isUsingDemo && (
-              <span className="text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200/70 px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" /> Cuentas Demostrativas
-              </span>
-            )}
+            <p className="text-[13px] md:text-[14px] text-zinc-500 font-medium mt-1 leading-normal">
+              Gestión de cuentas activas, facturación acumulada (LTV) y seguimiento de contratos.
+            </p>
           </div>
-          <p className="text-[14px] text-zinc-500 font-medium mt-1">
-            Gestión de cuentas activas, facturación acumulada (LTV) y seguimiento de contratos.
-          </p>
         </div>
+        {isUsingDemo && (
+          <span className="inline-flex items-center gap-1.5 h-[26px] px-3 rounded-full bg-amber-50 border border-amber-200/70 text-[11px] font-bold text-amber-700">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" /> Cuentas Demostrativas
+          </span>
+        )}
       </div>
 
       {/* ── 2. CUATRO TARJETAS KPI INDEPENDIENTES CON LÍNEA DE TENDENCIA ──────────────────── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* Clientes Activos */}
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 flex flex-col justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] flex flex-col justify-between min-w-0">
           <div>
-            <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Clientes Activos</span>
+            <span className="text-xs font-semibold text-zinc-500">Clientes Activos</span>
             <div className="flex items-baseline gap-1.5 mt-1">
               <p className="text-3xl font-extrabold text-zinc-900 tracking-tight">{metrics.totalClients}</p>
               <span className="text-xs text-emerald-600 font-bold">Cerrados</span>
             </div>
           </div>
-          <div className="h-8 w-full mt-3 -mb-1">
+          <div className="w-full h-8 mt-2.5">
             <svg className="w-full h-full overflow-visible" viewBox="0 0 100 28" preserveAspectRatio="none">
               <polyline
                 fill="none"
@@ -193,15 +196,15 @@ export default function ClientesView({ onNavigateToChat }) {
         </div>
 
         {/* Cartera Total */}
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 flex flex-col justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] flex flex-col justify-between min-w-0">
           <div>
-            <span className="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Cartera Total</span>
+            <span className="text-xs font-semibold text-emerald-600">Cartera Total</span>
             <div className="flex items-baseline gap-1 mt-1">
               <p className="text-3xl font-extrabold text-emerald-800 tracking-tight">${metrics.totalRevenue.toLocaleString()}</p>
               <span className="text-xs text-emerald-600 font-bold">USD</span>
             </div>
           </div>
-          <div className="h-8 w-full mt-3 -mb-1">
+          <div className="w-full h-8 mt-2.5">
             <svg className="w-full h-full overflow-visible" viewBox="0 0 100 28" preserveAspectRatio="none">
               <polyline
                 fill="none"
@@ -216,7 +219,7 @@ export default function ClientesView({ onNavigateToChat }) {
         </div>
 
         {/* Ticket Promedio */}
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 flex flex-col justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] flex flex-col justify-between min-w-0">
           <div>
             <span className="text-xs font-semibold text-blue-600 uppercase tracking-wider">Ticket Promedio</span>
             <div className="flex items-baseline gap-1 mt-1">
@@ -224,7 +227,7 @@ export default function ClientesView({ onNavigateToChat }) {
               <span className="text-xs text-blue-600 font-bold">USD</span>
             </div>
           </div>
-          <div className="h-8 w-full mt-3 -mb-1">
+          <div className="w-full h-8 mt-2.5">
             <svg className="w-full h-full overflow-visible" viewBox="0 0 100 28" preserveAspectRatio="none">
               <polyline
                 fill="none"
@@ -239,7 +242,7 @@ export default function ClientesView({ onNavigateToChat }) {
         </div>
 
         {/* Tasa de Cierre */}
-        <div className="bg-white border border-zinc-200/80 rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all hover:-translate-y-0.5 flex flex-col justify-between">
+        <div className="bg-white border border-zinc-200/80 rounded-xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] flex flex-col justify-between min-w-0">
           <div>
             <span className="text-xs font-semibold text-purple-600 uppercase tracking-wider">Tasa de Cierre</span>
             <div className="flex items-baseline gap-1.5 mt-1">
@@ -247,7 +250,7 @@ export default function ClientesView({ onNavigateToChat }) {
               <span className="text-xs text-purple-500 font-medium">del embudo</span>
             </div>
           </div>
-          <div className="h-8 w-full mt-3 -mb-1">
+          <div className="w-full h-8 mt-2.5">
             <svg className="w-full h-full overflow-visible" viewBox="0 0 100 28" preserveAspectRatio="none">
               <polyline
                 fill="none"
