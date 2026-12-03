@@ -163,7 +163,7 @@ export default function PermisosTab() {
   const [inviteFilas, setInviteFilas] = useState<Array<{ id: string; nombre: string; apellido: string; email: string; telefono: string; clave: string; rol: 'editor' | 'viewer' | 'guest'; unidadId: string }>>([
     { id: 'fila-1', nombre: '', apellido: '', email: '', telefono: '', clave: '', rol: 'editor', unidadId: '' },
   ]);
-  const [credencialesCreadas, setCredencialesCreadas] = useState<Array<{ tipo: 'directo' | 'correo'; nombre: string; email: string; telefono: string; password: string; enviado?: boolean }>>([]);
+  const [credencialesCreadas, setCredencialesCreadas] = useState<Array<{ tipo: 'directo' | 'correo' | 'vinculado'; nombre: string; email: string; telefono: string; password: string; enviado?: boolean }>>([]);
   const [copiadoIdx, setCopiadoIdx] = useState<number | null>(null);
   const [copiadoResumen, setCopiadoResumen] = useState(false);
   const [llavesMenuAbiertoId, setLlavesMenuAbiertoId] = useState<string | null>(null);
@@ -440,13 +440,16 @@ export default function PermisosTab() {
     return `${window.location.origin}/login?redirect=${encodeURIComponent('/hub/gestor_proyectos')}`;
   };
 
-  const armarMensajeAcceso = (cred: { tipo: 'directo' | 'correo'; nombre: string; email: string; password: string }) => {
+  const armarMensajeAcceso = (cred: { tipo: 'directo' | 'correo' | 'vinculado'; nombre: string; email: string; password: string }) => {
     const saludo = cred.nombre ? `Hola ${cred.nombre},` : 'Hola,';
     if (cred.tipo === 'correo') {
       const correoUrl = resolverEnlaceCorreo(cred.email);
       return `${saludo} te enviamos una invitación al Gestor de Proyectos al correo ${cred.email}.\n\nRevisa tu bandeja de entrada (o spam) aquí: ${correoUrl}`;
     }
     const link = `${window.location.origin}/login?redirect=${encodeURIComponent('/hub/gestor_proyectos')}`;
+    if (cred.tipo === 'vinculado') {
+      return `${saludo} ya fuiste vinculado a esta empresa en Qaway Hub (Gestor de Proyectos).\n\nIngresa aquí: ${link}\nUsuario: ${cred.email}\nUsa tu contraseña actual de Qaway y selecciona esta empresa en tu menú superior.`;
+    }
     return `${saludo} ya tienes acceso al Gestor de Proyectos.\n\nIngresa aquí: ${link}\nUsuario: ${cred.email}\nClave provisional: ${cred.password}\n\nPor seguridad, el sistema te pedirá cambiar la clave en tu primer ingreso.`;
   };
 
@@ -539,7 +542,7 @@ export default function PermisosTab() {
     let existentes = 0;
     let errores = 0;
     let ultimoError = '';
-    const nuevasCreds: Array<{ tipo: 'directo' | 'correo'; nombre: string; email: string; telefono: string; password: string; enviado?: boolean }> = [];
+    const nuevasCreds: Array<{ tipo: 'directo' | 'correo' | 'vinculado'; nombre: string; email: string; telefono: string; password: string; enviado?: boolean }> = [];
 
     try {
       for (const item of items) {
@@ -600,7 +603,7 @@ export default function PermisosTab() {
           } else if (data?.status === 'member_added') {
             enviadas += 1;
             nuevasCreds.push({
-              tipo: 'correo',
+              tipo: 'vinculado',
               nombre: [item.nombre, item.apellido].filter(Boolean).join(' '),
               email: data.email || item.email,
               telefono: item.telefono,
@@ -637,7 +640,7 @@ export default function PermisosTab() {
           setInviteFilas([{ id: `fila-${Date.now()}`, nombre: '', apellido: '', email: '', telefono: '', clave: '', rol: 'editor', unidadId: '' }]);
           setInvitarAbierto(false);
           const primerEmail = items[0]?.email ?? '';
-          const fueVinculado = nuevasCreds.some((c) => c.email === primerEmail && c.password === '');
+          const fueVinculado = nuevasCreds.some((c) => c.email === primerEmail && c.tipo === 'vinculado');
           const okMsg = metodoAlta === 'correo'
             ? `Invitación enviada a "${primerEmail}".`
             : fueVinculado
@@ -1237,6 +1240,10 @@ export default function PermisosTab() {
                         {cred.tipo === 'directo' ? (
                           <>
                             Usuario: <b>{cred.email}</b> · Clave provisional: <code style={{ background: '#f1f5f9', padding: '1px 6px', borderRadius: '4px', fontWeight: 700, color: '#0f172a' }}>{cred.password}</code>
+                          </>
+                        ) : cred.tipo === 'vinculado' ? (
+                          <>
+                            Cuenta existente vinculada: <b>{cred.email}</b> · Ingresa con su contraseña actual de Qaway
                           </>
                         ) : (
                           <>

@@ -62,10 +62,10 @@ class ErrorBoundary extends React.Component {
               </a>
             </div>
             <details className="text-left mt-5 pt-4 border-t border-zinc-800/60">
-              <summary className="text-[11px] text-zinc-500 hover:text-zinc-400 cursor-pointer select-none">
+              <summary className="text-[12px] text-zinc-500 hover:text-zinc-400 cursor-pointer select-none">
                 Ver reporte técnico del sistema
               </summary>
-              <pre className="mt-2 p-3 bg-zinc-950 border border-zinc-800 rounded-xl text-[10px] text-zinc-400 font-mono overflow-auto max-h-36">
+              <pre className="mt-2 p-3 bg-zinc-950 border border-zinc-800 rounded-xl text-[12px] text-zinc-400 font-mono overflow-auto max-h-36">
                 {this.state.error?.toString()}
                 {this.state.errorInfo?.componentStack}
               </pre>
@@ -107,6 +107,8 @@ function CRMContent() {
     setGlobalSearchQuery
   } = useCRM()
   const searchInputRef = useRef(null)
+  const profileRef = useRef(null)
+  const tenantRef = useRef(null)
   const [activeTab, setActiveTab] = useState(() => (
     resolveModuleFromPath(window.location.pathname + window.location.search + window.location.hash) || 'resumen'
   ))
@@ -166,10 +168,33 @@ function CRMContent() {
         e.preventDefault()
         searchInputRef.current?.focus()
       }
+      if (e.key === 'Escape') {
+        setIsProfileOpen(false)
+        setIsTenantOpen(false)
+        setIsWaffleOpen(false)
+      }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
+
+  // Cierre por click fuera (mousedown, igual que el App Switcher: funciona aunque
+  // el overlay quede por debajo de la cabecera o haya animación de salida).
+  useEffect(() => {
+    if (!isProfileOpen && !isTenantOpen) return undefined
+
+    const handlePointerDown = (event) => {
+      if (isProfileOpen && profileRef.current && !profileRef.current.contains(event.target)) {
+        setIsProfileOpen(false)
+      }
+      if (isTenantOpen && tenantRef.current && !tenantRef.current.contains(event.target)) {
+        setIsTenantOpen(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handlePointerDown)
+    return () => document.removeEventListener('mousedown', handlePointerDown)
+  }, [isProfileOpen, isTenantOpen])
 
   const tabs = (ROLE_MODULES[currentRole] || ROLE_MODULES.management).map((id) => ({
     id,
@@ -391,7 +416,7 @@ function CRMContent() {
 
           {/* Atribución institucional obligatoria bajo Configuración */}
           {!isSidebarCollapsed && (
-            <p className={`px-3 pt-3 mt-1 text-[10px] leading-snug border-t ${isDark ? 'border-white/10 text-white/30' : 'border-zinc-200 text-zinc-400'}`}>
+            <p className={`px-3 pt-3 mt-1 text-[12px] leading-snug border-t ${isDark ? 'border-white/10 text-white/30' : 'border-zinc-200 text-zinc-400'}`}>
               Sistema creado por Qaway Lab · Derechos reservados
             </p>
           )}
@@ -467,7 +492,7 @@ function CRMContent() {
 
             {/* Selector Multi-Tenant de Marca / Empresa */}
             {tenants && tenants.length > 0 && (
-              <div className="relative">
+              <div ref={tenantRef} className="relative">
                 <button
                   type="button"
                   onClick={() => setIsTenantOpen((o) => !o)}
@@ -495,7 +520,7 @@ function CRMContent() {
                       >
                         <div className={`p-4 border-b ${isDark ? 'border-white/5 bg-white/5' : 'border-zinc-100 bg-zinc-50'}`}>
                           <p className={`text-xs font-extrabold ${isDark ? 'text-white' : 'text-zinc-900'}`}>Cambiar de marca</p>
-                          <p className={`text-[10px] mt-0.5 ${isDark ? 'text-white/50' : 'text-zinc-500'}`}>Las vistas se filtran por la marca activa.</p>
+                          <p className={`text-[12px] mt-0.5 ${isDark ? 'text-white/50' : 'text-zinc-500'}`}>Las vistas se filtran por la marca activa.</p>
                         </div>
                         <div className="p-2 max-h-64 overflow-y-auto">
                           {tenants.map((t) => (
@@ -511,7 +536,7 @@ function CRMContent() {
                             >
                               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${selectedTenantId === t.id ? 'bg-orange-500' : (isDark ? 'bg-white/20' : 'bg-zinc-300')}`} />
                               <span className="truncate">{t.name}</span>
-                              <span className={`ml-auto text-[10px] font-semibold shrink-0 ${isDark ? 'text-white/40' : 'text-zinc-400'}`}>{t.client_code}</span>
+                              <span className={`ml-auto text-[12px] font-semibold shrink-0 ${isDark ? 'text-white/40' : 'text-zinc-400'}`}>{t.client_code}</span>
                             </button>
                           ))}
                         </div>
@@ -568,8 +593,8 @@ function CRMContent() {
                 </button>
               ) : (
                 <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                  <kbd className={`px-1.5 py-0.5 text-[10px] font-mono rounded border ${isDark ? 'bg-white/10 border-white/5 text-white/50' : 'bg-zinc-200/60 border-zinc-300/50 text-zinc-500'}`}>⌘</kbd>
-                  <kbd className={`px-1.5 py-0.5 text-[10px] font-mono rounded border ${isDark ? 'bg-white/10 border-white/5 text-white/50' : 'bg-zinc-200/60 border-zinc-300/50 text-zinc-500'}`}>K</kbd>
+                  <kbd className={`px-1.5 py-0.5 text-[12px] font-mono rounded border ${isDark ? 'bg-white/10 border-white/5 text-white/50' : 'bg-zinc-200/60 border-zinc-300/50 text-zinc-500'}`}>⌘</kbd>
+                  <kbd className={`px-1.5 py-0.5 text-[12px] font-mono rounded border ${isDark ? 'bg-white/10 border-white/5 text-white/50' : 'bg-zinc-200/60 border-zinc-300/50 text-zinc-500'}`}>K</kbd>
                 </div>
               )}
 
@@ -605,7 +630,7 @@ function CRMContent() {
                       return (
                         <div className="flex flex-col">
                           <div className={`px-4 py-2.5 border-b ${isDark ? 'border-white/5 bg-white/5 text-white/50' : 'border-zinc-100 bg-zinc-50 text-zinc-500'}`}>
-                            <span className="text-[11px] font-bold uppercase tracking-wider">Resultados Rápidos</span>
+                            <span className="text-[12px] font-bold uppercase tracking-wider">Resultados Rápidos</span>
                           </div>
                           <ul className="py-1">
                             {searchResults.map(lead => {
@@ -628,7 +653,7 @@ function CRMContent() {
                                       <p className={`text-sm font-semibold truncate group-hover:text-[#ff4b0b] transition-colors ${isDark ? 'text-white' : 'text-zinc-900'}`}>{titleName}</p>
                                       <div className={`flex items-center gap-2 text-xs ${isDark ? 'text-white/40' : 'text-zinc-500'}`}>
                                         <span className="truncate">{lead.whatsapp || lead.email}</span>
-                                        <span className={`px-1.5 py-0.5 rounded-sm text-[10px] ${isDark ? 'bg-white/5 text-white/50' : 'bg-zinc-100 text-zinc-600'}`}>{lead.status || lead.stage}</span>
+                                        <span className={`px-1.5 py-0.5 rounded-sm text-[12px] ${isDark ? 'bg-white/5 text-white/50' : 'bg-zinc-100 text-zinc-600'}`}>{lead.status || lead.stage}</span>
                                       </div>
                                     </div>
                                     <MessageSquare className={`w-4 h-4 group-hover:text-[#ff4b0b] opacity-0 group-hover:opacity-100 transition-all shrink-0 ${isDark ? 'text-white/20' : 'text-zinc-400'}`} />
@@ -637,7 +662,7 @@ function CRMContent() {
                               );
                             })}
                           </ul>
-                          <div className={`px-4 py-2 border-t flex items-center justify-between text-[11px] ${isDark ? 'bg-white/5 border-white/5 text-white/40' : 'bg-zinc-50 border-zinc-100 text-zinc-400'}`}>
+                          <div className={`px-4 py-2 border-t flex items-center justify-between text-[12px] ${isDark ? 'bg-white/5 border-white/5 text-white/40' : 'bg-zinc-50 border-zinc-100 text-zinc-400'}`}>
                             <span>Saltar directo al chat</span>
                             <span>Esc para cerrar</span>
                           </div>
@@ -671,7 +696,7 @@ function CRMContent() {
             </button>
             
             {/* 4. Perfil del Usuario Estándar con Selector de Tema */}
-            <div className="relative z-[100] ml-1">
+            <div ref={profileRef} className="relative z-[100] ml-1">
               <button 
                 onClick={() => setIsProfileOpen(!isProfileOpen)}
                 className={`flex items-center gap-2 cursor-pointer p-1 rounded-xl transition-colors text-left border border-transparent focus:outline-none ${isDark ? 'hover:bg-white/5' : 'hover:bg-zinc-100'}`}
@@ -729,7 +754,7 @@ function CRMContent() {
                       {/* Selector de Tema (Regla idéntica a Inventario / Hub) */}
                       <div className={`h-px my-1 ${isDark ? 'bg-white/10' : 'bg-zinc-200'}`} />
                       <div className="flex items-center justify-between px-3.5 py-2">
-                        <span className={`text-[11px] font-semibold uppercase tracking-wider ${isDark ? 'text-white/50' : 'text-zinc-500'}`}>Tema</span>
+                        <span className={`text-[12px] font-semibold uppercase tracking-wider ${isDark ? 'text-white/50' : 'text-zinc-500'}`}>Tema</span>
                         <div className="flex items-center gap-1">
                           <button
                             onClick={() => setThemeMode('blanco')}

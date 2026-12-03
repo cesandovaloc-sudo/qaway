@@ -159,6 +159,61 @@ serve(async (req: Request) => {
               { onConflict: 'sede_id,user_id' },
             )
           }
+
+          try {
+            const { data: tRow } = await admin.from('tenants').select('name').eq('id', tenant_id).maybeSingle()
+            const tenantName = tRow?.name || 'una empresa en Qaway Hub'
+            const title = `Te incorporaron a ${tenantName}`
+            const body = `Ahora tienes acceso como ${role} en ${tenantName}. Cambia de empresa desde el selector superior.`
+            const { data: ev } = await admin
+              .from('hub_communication_events')
+              .insert({
+                tenant_id,
+                app_slug: 'gestor_proyectos',
+                event_type: 'tenant.member_added',
+                entity_type: 'tenant_membership',
+                entity_id: String(existingUser.id),
+                actor_user_id: caller.id,
+                title,
+                body,
+                priority: 'MEDIUM',
+                payload: { tenant_id, role },
+              })
+              .select('id')
+              .single()
+            if (ev?.id) {
+              const { data: notif } = await admin
+                .from('hub_notifications')
+                .insert({
+                  event_id: ev.id,
+                  tenant_id,
+                  app_slug: 'gestor_proyectos',
+                  type: 'tenant.member_added',
+                  priority: 'MEDIUM',
+                  title,
+                  message: body,
+                  link: '/hub/gestor_proyectos',
+                  source: 'Gestor de Proyectos',
+                  created_by: caller.id,
+                })
+                .select('id')
+                .single()
+              if (notif?.id) {
+                await admin.from('hub_notification_recipients').insert({
+                  notification_id: notif.id,
+                  event_id: ev.id,
+                  tenant_id,
+                  recipient_user_id: existingUser.id,
+                  is_read: false,
+                  delivery: [{ channel: 'internal', status: 'enviado', at: new Date().toISOString() }],
+                  metadata: { app_slug: 'gestor_proyectos', event_type: 'tenant.member_added' },
+                })
+              }
+            }
+          } catch {
+            // No bloquear la invitación si falla la notificación in-app
+          }
+
           return json({ ok: true, status: 'member_added' })
         }
         return json({ status: 'existing_account' })
