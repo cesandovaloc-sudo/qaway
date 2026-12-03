@@ -1406,12 +1406,16 @@ export default function PermisosTab() {
                                 fontWeight: 600,
                                 padding: '2px 8px',
                                 borderRadius: '999px',
-                                background: u.mustChangePassword ? '#fef3c7' : '#ecfdf5',
-                                color: u.mustChangePassword ? '#b45309' : '#059669',
-                                border: `1px solid ${u.mustChangePassword ? '#fde68a' : '#a7f3d0'}`,
+                                background: (u.membershipStatus === 'invited' || u.mustChangePassword) ? '#fef3c7' : '#ecfdf5',
+                                color: (u.membershipStatus === 'invited' || u.mustChangePassword) ? '#b45309' : '#059669',
+                                border: `1px solid ${(u.membershipStatus === 'invited' || u.mustChangePassword) ? '#fde68a' : '#a7f3d0'}`,
                               }}
                             >
-                              {u.mustChangePassword ? 'Pendiente de ingreso' : 'Activo'}
+                              {u.membershipStatus === 'invited'
+                                ? 'Pendiente de aceptación'
+                                : u.mustChangePassword
+                                  ? 'Pendiente de ingreso'
+                                  : 'Activo'}
                             </span>
                           </div>
                           <div style={{ fontSize: '11.5px', color: nombreLimpio ? '#64748b' : '#94a3b8', marginTop: '2px' }}>

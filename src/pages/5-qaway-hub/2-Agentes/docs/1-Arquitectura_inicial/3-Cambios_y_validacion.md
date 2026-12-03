@@ -115,7 +115,7 @@ Comportamiento real comprobado: sin sesión, `http://localhost:4100/hub/agentes`
 
 ### Paso 5 — `agentConfig.ts` / `tools.ts`
 
-**Decisión del usuario:** dejarlos donde están. No se movieron ni borraron. Importan `@qaway/agent-kit` (paquete ausente) y no tienen import de runtime; quedan como deuda documentada en `1-agente-supabase/`.
+**Decisión del usuario:** dejarlos donde están. No se movieron ni borraron. No tienen consumidor de runtime y `tools.ts` importa `@/config/supabase`; quedan como deuda documentada en `1-agente-supabase/`.
 
 ## 5. Paso 6 — Revisión de `_privado` (solo lectura)
 
@@ -134,6 +134,42 @@ No se movió, borró ni versionó ningún archivo privado. Queda como deuda: eso
 | # | Deuda | Siguiente acción |
 |---|---|---|
 | 1 | `app_catalog` no tiene la app `agentes`; el guard solo valida sesión, no suscripción `pro`. | Crear la fila y cambiar la regla a `type: 'app'` cuando el producto se comercialice. |
-| 2 | `agentConfig.ts` / `tools.ts` importan `@qaway/agent-kit`, paquete ausente. | Decidir si se reinstala el paquete o se archivan; por ahora se quedan. |
+| 2 | `agentConfig.ts` / `tools.ts` no tienen consumidor de runtime. | Decidir si se archivan o se conectan; por ahora se quedan. |
 | 3 | Los documentos de `_privado` viven fuera de git por diseño del `.gitignore`. | Revisar si alguno debe versionarse con excepción explícita. |
 | 4 | Renombrado/numeración de carpetas (`1-agente-…` a `5-agente-…`). | Se hará en el reorden final de todo el Hub. |
+
+## 7. Auditoría contra el estándar del Hub (03-dic-2026)
+
+Se releyó completo `docs/13-Estandar_creacion_apps_hub/` (solo lectura) y se contrastó la app punto por punto. Resultado completo en `4-Auditoria_estandar_hub.md`; evidencia cruda en `evidencias/3-auditoria-estandar.txt`.
+
+### 7.1 Hallazgos principales
+
+| Bloque | Hallazgo |
+|---|---|
+| Estructura | No existe `src/` (`App.tsx`, `config/`, `validations/`, `shared/`, `modules/`, `tests/`). Los 10 módulos son componentes planos en `components/`. |
+| Rutas | Los 10 módulos son `activeTab` interno; no hay slug propio ni recarga/Atrás por módulo. No hay `ViewSwitcher` ni `viewMode`. |
+| Visual | Shell propio índigo (no `WorkspaceShell`), sin `ModuleHeader` ni `<footer className="footer">` con contador `Mostrando X–Y de Z` ni acción `Ver Detalle`. Leyenda institucional ya presente al pie del sidebar. |
+| Guardado | No hay `useModoSync`, `SaveHistoryToolbar` ni Undo/Redo. `localStorage` guarda el objeto completo `workspaces` (negocio), no solo preferencias visuales. |
+| BD | `tenant_id` en vez de `empresa_id`; sin prefijo `ag_`, sin catálogos `_c`, sin `created_by`/`is_deleted`. Índices parciales existen, pero falta la malla completa de `UNIQUE` parciales. `anon` conserva grants en 3 tablas. |
+| Seguridad | 0 secretos en código de la app, pero `AGENTS.md` contiene el Verify Token `QAWAY_WB_VT_9f3a7c2e5b81d4a0`. |
+| Limpieza | Raíz solo con `AgentesHubPage.tsx` y `AGENTS.md`; históricos en `docs/2-Historicos/`; 0 imágenes importadas; 0 skills en el repo; `dist` sin `.md` ni rutas absolutas. |
+
+### 7.2 Ajustes aplicados en esta revisión
+
+- Leyenda `Sistema creado por Qaway Lab · Derechos reservados` en el pie del sidebar.
+- `AGENTS.md`: referencias históricas corregidas a `docs/2-Historicos/`.
+- Documentación: auditoría, evidencia, índice/bitácora y este archivo actualizados.
+
+**No** se reestructuró la app, **no** se tocó la BD y **no** se editó `docs/13-Estandar_creacion_apps_hub/`.
+
+### 7.3 Fases pendientes de aprobación
+
+| Fase | Acción |
+|---|---|
+| B | Rotar/mover el Verify Token de `AGENTS.md`. |
+| C | Revocar grants de `anon` y endurecer políticas a `TO authenticated`. |
+| D | URL propia por módulo (`/hub/agentes/<modulo>`) con `config/routes.ts`. |
+| E | Migrar a `src/modules/<modulo>/<Modulo>View.tsx` + `views/`, `shared/`, `validations/`, `moduleCoverage.test.ts`. |
+| F | `WorkspaceShell`, `ModuleHeader`, footer con contador y tokens de `13-Gestor_Proyectos`. |
+| G | `useModoSync` + Undo/Redo y sacar el negocio de `localStorage`. |
+| H | Tablas con prefijo propio y columnas estándar (`empresa_id`, `created_by`, `is_deleted`, catálogos `_c`). |

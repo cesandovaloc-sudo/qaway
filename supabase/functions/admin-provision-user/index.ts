@@ -187,13 +187,13 @@ serve(async (req: Request) => {
               return json({ status: 'already_member' })
             }
 
-            // Agregar/reactivar membresía (misma identidad, múltiples tenants)
+            // Invitación pendiente hasta que el usuario acepte desde su cuenta Qaway
             await admin.from('tenant_memberships').upsert(
               {
                 user_id: existingUser.id,
                 tenant_id,
                 role,
-                status: 'active',
+                status: 'invited',
                 is_default: false,
                 invited_by: caller.id,
                 updated_at: new Date().toISOString(),

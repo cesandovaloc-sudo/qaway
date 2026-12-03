@@ -383,6 +383,10 @@ export default function AgentesHubPage() {
                 v4.0
               </span>
             </div>
+
+            <p className="text-[10px] leading-tight text-indigo-200/70 border-t border-white/10 pt-3">
+              Sistema creado por Qaway Lab · Derechos reservados
+            </p>
           </div>
         </aside>
 

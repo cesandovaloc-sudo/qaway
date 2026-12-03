@@ -54,11 +54,12 @@ bitácoras/credenciales locales que no deben versionarse.
 
 ## 5. Documentos de referencia del módulo
 
-- `marco_maestro_agentes_ia_responsable.md` — marco de gobernanza y normativa (Ley 31814, Google AI).
-- `creacion_app_implementacion.md` — bitácora de implementación por iteración (contexto histórico).
-- `SUPABASE_MIGRATION.md` — esquema SQL (11 tablas), RPCs, Edge Functions, Vault, pg_cron. **Zona del agente Supabase.**
-- `REPORTE_ESTADO_VALIDADOR.md` — reporte de estado del validador.
-- `_docs/` — documentos sensibles/protocolos locales protegidos por `.gitignore` (no salen en git ni a build).
+- `docs/2-Historicos/marco_maestro_agentes_ia_responsable.md` — marco de gobernanza y normativa (Ley 31814, Google AI).
+- `docs/2-Historicos/creacion_app_implementacion.md` — bitácora de implementación por iteración (contexto histórico).
+- `docs/2-Historicos/SUPABASE_MIGRATION.md` — esquema SQL (11 tablas), RPCs, Edge Functions, Vault, pg_cron. **Zona del agente Supabase.**
+- `docs/2-Historicos/REPORTE_ESTADO_VALIDADOR.md` — reporte de estado del validador.
+- `docs/1-Arquitectura_inicial/` — diagnóstico, plan, cambios y auditoría contra el estándar del Hub.
+- Los `_privado/.gitignore` de cada sub-agente siguen siendo el candado de privacidad local.
 
 ## 6. Reglas de oro del módulo (obligatorias)
 

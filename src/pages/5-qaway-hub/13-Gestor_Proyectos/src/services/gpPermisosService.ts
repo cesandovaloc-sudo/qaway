@@ -331,6 +331,8 @@ export interface UsuarioEmpresa {
   permisos: string[];
   /** ¿Tiene fila en user_app_roles para esta app? */
   tieneFila: boolean;
+  /** Estado de membresía en la empresa ('active' | 'invited'). */
+  membershipStatus?: 'active' | 'invited';
 }
 
 export type ResultadoUsuarios =
@@ -358,7 +360,7 @@ export async function listarUsuariosEmpresa(): Promise<ResultadoUsuarios> {
   const [usersRes, rolesRes, membershipsRes] = await Promise.all([
     supabase.from('users').select('id,email,full_name,last_name,phone,must_change_password').eq('tenant_id', perfil.tenantId),
     supabase.from('user_app_roles').select('user_id,role,permissions').eq('app_id', appId).eq('tenant_id', perfil.tenantId),
-    supabase.from('tenant_memberships').select('user_id').eq('tenant_id', perfil.tenantId).eq('status', 'active'),
+    supabase.from('tenant_memberships').select('user_id,status').eq('tenant_id', perfil.tenantId).in('status', ['active', 'invited']),
   ]);
   if (usersRes.error) {
     return { estado: 'error', mensaje: `No se pudo leer el directorio de la empresa: ${usersRes.error.message}` };
@@ -384,6 +386,13 @@ export async function listarUsuariosEmpresa(): Promise<ResultadoUsuarios> {
       allUsers = [...baseUsers, ...(extraRes.data as Array<Record<string, unknown>>)];
     }
   }
+
+  const estadoPorUsuario = new Map<string, 'active' | 'invited'>();
+  ((membershipsRes.data ?? []) as Array<{ user_id?: unknown; status?: unknown }>).forEach((m) => {
+    if (typeof m.user_id === 'string' && (m.status === 'active' || m.status === 'invited')) {
+      estadoPorUsuario.set(m.user_id, m.status);
+    }
+  });
 
   const rolesPorUsuario = new Map<string, { rol: string | null; permisos: string[] }>();
   ((rolesRes.data ?? []) as Array<{ user_id?: unknown; role?: unknown; permissions?: unknown }>).forEach((r) => {
@@ -413,6 +422,7 @@ export async function listarUsuariosEmpresa(): Promise<ResultadoUsuarios> {
         rol: datos?.rol ?? null,
         permisos: datos?.permisos ?? [],
         tieneFila: Boolean(datos),
+        membershipStatus: estadoPorUsuario.get(id) ?? 'active',
       };
     })
     .filter((u) => u.id !== '');

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Bell, BellOff, CheckCheck, Clock, Info } from 'lucide-react';
+import { AlertTriangle, Bell, BellOff, Building2, CheckCheck, Clock, Info } from 'lucide-react';
+import { supabase } from '../services/supabaseClient';
 import { getScheduleAlertState } from '../shared/cronograma-core/scheduleMetrics';
 import { getParametrosCronograma, workingDaysBetween } from '../services/gpCronogramaConfigService';
 import {
@@ -156,11 +157,59 @@ interface NotificationPopoverProps {
   tenantId?: string | undefined;
 }
 
+type PendingInvite = {
+  tenant_id: string;
+  tenant_name: string;
+  role: string;
+  created_at: string;
+};
+
 export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onSelectNotification, tenantId }) => {
   const [items, setItems] = useState<AppNotification[]>(load);
   const [open, setOpen] = useState(false);
   const [filterTab, setFilterTab] = useState<FilterTab>('all');
+  const [pendingInvites, setPendingInvites] = useState<PendingInvite[]>([]);
+  const [respondingId, setRespondingId] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
+
+  const loadPendingInvites = useCallback(async () => {
+    if (!supabase) return;
+    try {
+      const { data, error } = await supabase.rpc('get_my_pending_invitations');
+      if (!error && Array.isArray(data)) {
+        setPendingInvites(data as PendingInvite[]);
+      }
+    } catch {
+      /* sin sesión o RPC aún no desplegado */
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadPendingInvites();
+  }, [loadPendingInvites]);
+
+  useEffect(() => {
+    if (open) void loadPendingInvites();
+  }, [open, loadPendingInvites]);
+
+  const handleRespondInvite = async (inviteTenantId: string, accept: boolean) => {
+    if (!supabase || respondingId) return;
+    setRespondingId(inviteTenantId);
+    try {
+      const { data, error } = await supabase.rpc('respond_tenant_invitation', {
+        p_tenant_id: inviteTenantId,
+        p_accept: accept,
+      });
+      if (!error && data?.ok) {
+        setPendingInvites((prev) => prev.filter((i) => i.tenant_id !== inviteTenantId));
+        if (accept) {
+          window.location.reload();
+        }
+      }
+    } finally {
+      setRespondingId(null);
+    }
+  };
 
   useEffect(() => {
     const onNotificationsUpdated = () => setItems(load());
@@ -198,6 +247,7 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onSele
   );
   const visibles = items.filter(esDelTenant);
   const unread = visibles.filter((n) => !n.read).length;
+  const totalBadge = unread + pendingInvites.length;
   const criticalCount = visibles.filter((n) => n.priority === 'CRITICAL').length;
   const filtradas = visibles.filter((n) => {
     if (filterTab === 'unread') return !n.read;
@@ -219,15 +269,15 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onSele
         type="button"
         className="qm-topbar-btn"
         style={{ position: 'relative' }}
-        aria-label={`Notificaciones${unread ? `, ${unread} sin leer` : ''}`}
+        aria-label={`Notificaciones${totalBadge ? `, ${totalBadge} sin leer` : ''}`}
         aria-expanded={open}
         title="Notificaciones y alertas preventivas"
         onClick={() => setOpen((v) => !v)}
       >
         <Bell size={18} />
-        {unread > 0 && (
+        {totalBadge > 0 && (
           <span className="qm-notif-badge">
-            {unread > 99 ? '99+' : unread}
+            {totalBadge > 99 ? '99+' : totalBadge}
           </span>
         )}
       </button>
@@ -241,7 +291,7 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onSele
           <div className="qm-notif-header">
             <div className="qm-notif-title-wrap">
               <h3 className="qm-notif-title">Notificaciones</h3>
-              {unread > 0 && <span className="qm-notif-count-pill">{unread}</span>}
+              {totalBadge > 0 && <span className="qm-notif-count-pill">{totalBadge}</span>}
             </div>
             <button
               type="button"
@@ -288,7 +338,81 @@ export const NotificationPopover: React.FC<NotificationPopoverProps> = ({ onSele
           </div>
 
           <div className="qm-notif-body">
-            {filtradas.length === 0 ? (
+            {pendingInvites.length > 0 && (
+              <div style={{ padding: '8px 10px', borderBottom: '1px solid #e2e8f0', background: '#f8fafc' }}>
+                <div className="qm-notif-group-head" style={{ color: '#0284c7', padding: '2px 2px 6px' }}>
+                  <span>Invitaciones a empresas</span>
+                  <span className="qm-notif-group-count">{pendingInvites.length}</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {pendingInvites.map((inv) => {
+                    const busy = respondingId === inv.tenant_id;
+                    return (
+                      <div
+                        key={inv.tenant_id}
+                        style={{
+                          padding: '10px',
+                          borderRadius: '8px',
+                          background: '#ffffff',
+                          border: '1px solid #bfdbfe',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+                          <span className="qm-notif-icon info" aria-hidden="true" style={{ flexShrink: 0 }}>
+                            <Building2 size={15} />
+                          </span>
+                          <div style={{ fontSize: '12.5px', color: '#0f172a', lineHeight: 1.4 }}>
+                            <b>{inv.tenant_name}</b> te invita a participar como <b>{inv.role}</b>.
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleRespondInvite(inv.tenant_id, false)}
+                            style={{
+                              padding: '5px 10px',
+                              borderRadius: '6px',
+                              border: '1px solid #fecaca',
+                              background: '#fef2f2',
+                              color: '#b91c1c',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              cursor: busy ? 'not-allowed' : 'pointer',
+                              opacity: busy ? 0.6 : 1,
+                            }}
+                          >
+                            Rechazar
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void handleRespondInvite(inv.tenant_id, true)}
+                            style={{
+                              padding: '5px 12px',
+                              borderRadius: '6px',
+                              border: '1px solid #0284c7',
+                              background: '#0284c7',
+                              color: '#ffffff',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              cursor: busy ? 'not-allowed' : 'pointer',
+                              opacity: busy ? 0.6 : 1,
+                            }}
+                          >
+                            {busy ? 'Procesando…' : 'Aceptar'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {filtradas.length === 0 && pendingInvites.length === 0 ? (
               <div className="qm-notif-empty">
                 <BellOff size={22} style={{ color: '#94a3b8' }} aria-hidden="true" />
                 <span>

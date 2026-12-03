@@ -505,7 +505,6 @@ function CRMContent() {
                   <span className="max-w-40 truncate">{selectedTenantId === 'all' ? 'Todas las Marcas' : (tenants.find((t) => t.id === selectedTenantId)?.name || 'Todas las Marcas')}</span>
                   <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${isDark ? 'text-white/40' : 'text-zinc-400'} ${isTenantOpen ? 'rotate-180' : ''}`} />
                 </button>
-                <AnimatePresence>
                   {isTenantOpen && (
                     <>
                       <div className="fixed inset-0 z-40" onMouseDown={() => setIsTenantOpen(false)} onClick={() => setIsTenantOpen(false)} aria-label="Cerrar selector de marca" />
@@ -557,7 +556,6 @@ function CRMContent() {
                       </motion.div>
                     </>
                   )}
-                </AnimatePresence>
               </div>
             )}
           </div>
@@ -709,8 +707,7 @@ function CRMContent() {
               </button>
 
               {/* Dropdown de Perfil Estándar */}
-              <AnimatePresence>
-                {isProfileOpen && (
+              {isProfileOpen && (
                   <>
                     <div 
                       className="fixed inset-0 z-40" 
@@ -819,7 +816,6 @@ function CRMContent() {
                     </motion.div>
                   </>
                 )}
-              </AnimatePresence>
             </div>
 
           </div>
