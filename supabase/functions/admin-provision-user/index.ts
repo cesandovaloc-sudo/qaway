@@ -36,8 +36,10 @@ function provisionalPassword(len = 12): string {
 function alreadyRegisteredError(err: { code?: string; status?: number; message?: string } | null): boolean {
   const detail = `${err?.message || ''} ${err?.status ?? ''} ${err?.code || ''}`.toLowerCase()
   return detail.includes('already registered')
+    || detail.includes('already been registered')
     || detail.includes('already exists')
     || detail.includes('user_already_exists')
+    || detail.includes('email_exists')
     || detail.includes('duplicate')
 }
 

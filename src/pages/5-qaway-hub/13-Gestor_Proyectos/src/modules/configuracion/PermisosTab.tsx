@@ -187,6 +187,7 @@ export default function PermisosTab() {
   const inviteInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [enviandoInvite, setEnviandoInvite] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+  const [inviteFeedback, setInviteFeedback] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
 
   const puedeAdministrar = Boolean(perfil) && capacidades.administrarPermisos;
 
@@ -448,19 +449,25 @@ export default function PermisosTab() {
           .filter((f) => f.email.length > 0);
 
     if (items.length === 0) {
-      setAviso({ tipo: 'error', texto: 'Ingresa al menos un correo electrónico válido.' });
+      const msg = 'Ingresa al menos un correo electrónico válido.';
+      setAviso({ tipo: 'error', texto: msg });
+      setInviteFeedback({ tipo: 'error', texto: msg });
       return;
     }
     const invalidos = items.filter((c) => !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email));
     if (invalidos[0]) {
-      setAviso({ tipo: 'error', texto: `Correo no válido: ${invalidos[0].email}` });
+      const msg = `Correo no válido: ${invalidos[0].email}`;
+      setAviso({ tipo: 'error', texto: msg });
+      setInviteFeedback({ tipo: 'error', texto: msg });
       return;
     }
 
     if (metodoAlta === 'directo') {
       const claveCorta = items.find((c) => c.clave.length > 0 && c.clave.length < 8);
       if (claveCorta) {
-        setAviso({ tipo: 'error', texto: `La clave provisional para "${claveCorta.email}" debe tener al menos 8 caracteres (o déjala vacía para generarla automática).` });
+        const msg = `La clave provisional para "${claveCorta.email}" debe tener al menos 8 caracteres (o déjala vacía para generarla automática).`;
+        setAviso({ tipo: 'error', texto: msg });
+        setInviteFeedback({ tipo: 'error', texto: msg });
         return;
       }
     }
@@ -472,7 +479,9 @@ export default function PermisosTab() {
     );
     const yaEnEmpresa = items.find((c) => correosExistentes.has(c.email.toLowerCase()));
     if (yaEnEmpresa) {
-      setAviso({ tipo: 'error', texto: `El correo "${yaEnEmpresa.email}" ya pertenece a esta empresa (correo duplicado).` });
+      const msg = `El correo "${yaEnEmpresa.email}" ya pertenece a esta empresa (correo duplicado).`;
+      setAviso({ tipo: 'error', texto: msg });
+      setInviteFeedback({ tipo: 'error', texto: msg });
       return;
     }
 
@@ -480,7 +489,9 @@ export default function PermisosTab() {
     for (const c of items) {
       const key = c.email.toLowerCase();
       if (vistosLote.has(key)) {
-        setAviso({ tipo: 'error', texto: `Correo duplicado en el lote: ${c.email}` });
+        const msg = `Correo duplicado en el lote: ${c.email}`;
+        setAviso({ tipo: 'error', texto: msg });
+        setInviteFeedback({ tipo: 'error', texto: msg });
         return;
       }
       vistosLote.add(key);
@@ -488,6 +499,7 @@ export default function PermisosTab() {
 
     setEnviandoInvite(true);
     setAviso(null);
+    setInviteFeedback(null);
     let enviadas = 0;
     let existentes = 0;
     let errores = 0;
@@ -580,17 +592,20 @@ export default function PermisosTab() {
           setInviteFilas([{ id: `fila-${Date.now()}`, nombre: '', apellido: '', email: '', telefono: '', clave: '', rol: 'editor', unidadId: '' }]);
           setInvitarAbierto(false);
           const primerEmail = items[0]?.email ?? '';
-          setAviso({
-            tipo: 'ok',
-            texto: metodoAlta === 'correo'
-              ? `Invitación enviada a "${primerEmail}".`
-              : `Cuenta creada para "${primerEmail}". Ya puedes copiar o enviar su acceso por WhatsApp.`,
-          });
+          const okMsg = metodoAlta === 'correo'
+            ? `Invitación enviada a "${primerEmail}".`
+            : `Cuenta creada para "${primerEmail}". Ya figura en la lista y su acceso está listo abajo.`;
+          setAviso({ tipo: 'ok', texto: okMsg });
+          setInviteFeedback({ tipo: 'ok', texto: okMsg });
           cargar();
         } else if (existentes === 1) {
-          setAviso({ tipo: 'error', texto: `El correo "${items[0]?.email ?? ''}" ya tiene cuenta o ya pertenece a esta empresa.` });
+          const errMsg = `El correo "${items[0]?.email ?? ''}" ya está registrado en Qaway o ya pertenece a esta empresa.`;
+          setAviso({ tipo: 'error', texto: errMsg });
+          setInviteFeedback({ tipo: 'error', texto: errMsg });
         } else {
-          setAviso({ tipo: 'error', texto: ultimoError || 'No se pudo completar el alta.' });
+          const errMsg = ultimoError || 'No se pudo completar el alta.';
+          setAviso({ tipo: 'error', texto: errMsg });
+          setInviteFeedback({ tipo: 'error', texto: errMsg });
         }
         return;
       }
@@ -601,10 +616,14 @@ export default function PermisosTab() {
         setInvitarAbierto(false);
         cargar();
       }
-      setAviso({
-        tipo: errores > 0 && enviadas === 0 ? 'error' : 'ok',
-        texto: `Lote procesado: ${enviadas} enviada(s)${existentes ? ` · ${existentes} ya registrada(s)` : ''}${errores ? ` · ${errores} con error (${ultimoError})` : ''}.`,
-      });
+      const loteTipo = errores > 0 && enviadas === 0 ? 'error' : 'ok';
+      const loteMsg = [
+        enviadas > 0 ? `${enviadas} ${metodoAlta === 'correo' ? 'invitaciones enviadas' : 'accesos directos creados'}` : '',
+        existentes > 0 ? `${existentes} ya registrados` : '',
+        errores > 0 ? `${errores} con error${ultimoError ? ` (${ultimoError})` : ''}` : '',
+      ].filter(Boolean).join(' · ') || 'Sin cambios.';
+      setAviso({ tipo: loteTipo, texto: loteMsg });
+      setInviteFeedback({ tipo: loteTipo, texto: loteMsg });
     } finally {
       setEnviandoInvite(false);
     }
@@ -1014,6 +1033,39 @@ export default function PermisosTab() {
               </div>
             )}
           </form>
+        )}
+
+        {inviteFeedback && (
+          <div
+            role="status"
+            style={{
+              marginLeft: '20px',
+              padding: '10px 14px',
+              borderRadius: '10px',
+              border: inviteFeedback.tipo === 'ok' ? '1px solid #bbf7d0' : '1px solid #fecaca',
+              background: inviteFeedback.tipo === 'ok' ? '#f0fdf4' : '#fef2f2',
+              color: inviteFeedback.tipo === 'ok' ? '#166534' : '#991b1b',
+              fontSize: '12.5px',
+              fontWeight: 600,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {inviteFeedback.tipo === 'ok' ? <CheckCircle2 size={15} color="#16a34a" /> : <ShieldAlert size={15} color="#dc2626" />}
+              <span>{inviteFeedback.texto}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setInviteFeedback(null)}
+              aria-label="Cerrar aviso"
+              style={{ border: 'none', background: 'transparent', color: 'inherit', cursor: 'pointer', fontSize: '14px', lineHeight: 1, padding: '2px 4px' }}
+            >
+              ×
+            </button>
+          </div>
         )}
 
         {credencialesCreadas.length > 0 && (

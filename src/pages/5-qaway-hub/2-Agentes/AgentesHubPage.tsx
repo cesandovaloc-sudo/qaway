@@ -26,7 +26,8 @@ import {
   ShieldCheck,
   Save,
   CheckCircle2,
-  BarChart2
+  BarChart2,
+  User
 } from 'lucide-react'
 
 const STORAGE_KEY_AGENTS = 'qaway_responsible_agents_v2'
