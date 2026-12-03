@@ -12,9 +12,10 @@ import Topbar from './components/Topbar';
 import CreateProjectModal from './components/CreateProjectModal';
 import CambiarContrasenaModal from './components/CambiarContrasenaModal';
 import { supabase } from './services/supabaseClient';
-import { obtenerUsuarioSesion } from './services/contextoSesion';
-import { usePerfilGp, capacidadesDe } from './services/gpPermisosService';
+import { invalidarContexto, obtenerUsuarioSesion } from './services/contextoSesion';
+import { invalidarPerfilGp, usePerfilGp, capacidadesDe } from './services/gpPermisosService';
 import { usePerfilVisible } from './services/perfilVisibleService';
+import { invalidarCacheAcceso } from '../../../../router/sessionCache';
 import { GestorRouteLoading } from '../../../../router/GestorRouteLoading';
 const ResumenView = lazy(() => import('./modules/resumen/ResumenView'));
 const TareasView = lazy(() => import('./modules/tareas/TareasView'));
@@ -124,6 +125,80 @@ function GestorProyectosApp() {
   // get_auth_tenant_id()). Nunca se infiere de localStorage ni se fuerza a null.
   const gestorTenantId: string | null = perfilGp?.tenantId ?? null;
   const [mustChangePassword, setMustChangePassword] = useState(false);
+
+  type TenantMembershipOption = {
+    tenant_id: string;
+    tenant_name: string;
+    membership_role: string;
+    is_active_context: boolean;
+  };
+  const [tenantOptions, setTenantOptions] = useState<TenantMembershipOption[]>([]);
+  const [needsTenantChoice, setNeedsTenantChoice] = useState(false);
+  const [checkingTenants, setCheckingTenants] = useState(true);
+  const [switchingTenantId, setSwitchingTenantId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let activeEffect = true;
+    const uid = perfilGp?.userId;
+    if (cargandoPerfilGp) return;
+    if (!supabase || !uid) {
+      setCheckingTenants(false);
+      setNeedsTenantChoice(false);
+      return;
+    }
+    const alreadyConfirmed = typeof window !== 'undefined' && window.sessionStorage.getItem('qaway_gp_tenant_confirmed') === uid;
+    supabase
+      .rpc('get_my_tenant_memberships')
+      .then(
+        ({ data, error }) => {
+          if (!activeEffect) return;
+          const rows = (!error && Array.isArray(data) ? data : []) as TenantMembershipOption[];
+          setTenantOptions(rows);
+          if (rows.length >= 2 && !alreadyConfirmed) {
+            setNeedsTenantChoice(true);
+          } else {
+            if (rows.length === 1 && typeof window !== 'undefined') {
+              window.sessionStorage.setItem('qaway_gp_tenant_confirmed', uid);
+            }
+            setNeedsTenantChoice(false);
+          }
+          setCheckingTenants(false);
+        },
+        () => {
+          if (activeEffect) {
+            setCheckingTenants(false);
+            setNeedsTenantChoice(false);
+          }
+        },
+      );
+    return () => {
+      activeEffect = false;
+    };
+  }, [cargandoPerfilGp, perfilGp?.userId]);
+
+  const handleSelectInitialTenant = async (opt: TenantMembershipOption) => {
+    if (!supabase || !perfilGp?.userId || switchingTenantId) return;
+    setSwitchingTenantId(opt.tenant_id);
+    try {
+      if (opt.tenant_id !== gestorTenantId) {
+        const { error } = await supabase.rpc('set_active_tenant', { p_tenant_id: opt.tenant_id });
+        if (error) {
+          setSwitchingTenantId(null);
+          return;
+        }
+        invalidarCacheAcceso();
+        invalidarContexto();
+        invalidarPerfilGp();
+        window.sessionStorage.setItem('qaway_gp_tenant_confirmed', perfilGp.userId);
+        window.location.reload();
+        return;
+      }
+      window.sessionStorage.setItem('qaway_gp_tenant_confirmed', perfilGp.userId);
+      setNeedsTenantChoice(false);
+    } finally {
+      setSwitchingTenantId(null);
+    }
+  };
 
   useEffect(() => {
     if (!supabase) return;
@@ -586,9 +661,97 @@ function GestorProyectosApp() {
   // con projects=[] y "Cargando...", y el usuario veía la cara vacía durante
   // milisegundos. Ahora el loader real cubre toda la espera; si el tenant tiene
   // 0 proyectos, el estado vacío aparece recién cuando la BD lo confirmó.
-  if (!listo) {
+  if (!listo || checkingTenants) {
     // MISMO loader que usó el router: una sola vista desde la ruta hasta el shell.
     return <GestorRouteLoading />;
+  }
+
+  if (needsTenantChoice && tenantOptions.length >= 2) {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'grid',
+          placeItems: 'center',
+          padding: '24px',
+          background: 'linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #f1f5f9 100%)',
+        }}
+      >
+        <div
+          style={{
+            width: '100%',
+            maxWidth: '440px',
+            background: '#ffffff',
+            borderRadius: '14px',
+            border: '1px solid #e2e8f0',
+            boxShadow: '0 20px 45px rgba(15, 23, 42, 0.08)',
+            padding: '28px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '18px',
+          }}
+        >
+          <div>
+            <div style={{ fontSize: '12px', fontWeight: 700, letterSpacing: '0.06em', color: '#0284c7', textTransform: 'uppercase', marginBottom: '6px' }}>
+              Qaway Hub · Gestor de Proyectos
+            </div>
+            <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 700, color: '#0f172a', lineHeight: 1.3 }}>
+              Selecciona la empresa
+            </h1>
+            <p style={{ margin: '6px 0 0', fontSize: '13.5px', color: '#64748b', lineHeight: 1.45 }}>
+              Tu cuenta pertenece a múltiples organizaciones. Elige a cuál deseas ingresar ahora para mantener cada entorno aislado.
+            </p>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {tenantOptions.map((opt) => {
+              const busy = switchingTenantId === opt.tenant_id;
+              const esActual = opt.is_active_context || opt.tenant_id === gestorTenantId;
+              return (
+                <button
+                  key={opt.tenant_id}
+                  type="button"
+                  disabled={Boolean(switchingTenantId)}
+                  onClick={() => void handleSelectInitialTenant(opt)}
+                  style={{
+                    width: '100%',
+                    padding: '12px 14px',
+                    borderRadius: '10px',
+                    border: esActual ? '1.5px solid #0284c7' : '1px solid #e2e8f0',
+                    background: esActual ? '#f0f9ff' : '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '12px',
+                    textAlign: 'left',
+                    cursor: switchingTenantId ? 'wait' : 'pointer',
+                    transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '14px', fontWeight: 600, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {opt.tenant_name}
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
+                      Rol: <span style={{ fontWeight: 600, color: '#334155', textTransform: 'capitalize' }}>{opt.membership_role}</span>
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: '#0284c7',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {busy ? 'Ingresando…' : 'Ingresar →'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -630,6 +793,7 @@ function GestorProyectosApp() {
           activeProject={activeProject}
           onOpenConfig={handleOpenConfig}
           perfilVisible={perfilVisible}
+          tenantMemberships={tenantOptions}
           breadcrumbDetail={isElementDetailRoute ? 'Ficha' : undefined}
           onBreadcrumbModuleClick={isElementDetailRoute ? () => navigate(MODULE_SLUGS[active]) : undefined}
         />

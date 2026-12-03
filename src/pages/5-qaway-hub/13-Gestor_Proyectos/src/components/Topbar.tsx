@@ -2,10 +2,14 @@ import React, { useState, useRef, useEffect } from 'react';
 import type { ModuleKey, UserRole } from '../types';
 import { NotificationPopover } from './NotificationPopover';
 import { supabase } from '../services/supabaseClient';
+import { invalidarContexto } from '../services/contextoSesion';
+import { invalidarPerfilGp } from '../services/gpPermisosService';
+import { invalidarCacheAcceso } from '../../../../../router/sessionCache';
 import type { PerfilVisible } from '../services/perfilVisibleService';
 import { MODULE_LABELS } from '../config/navigation';
 import {
   Bell,
+  Building2,
   Check,
   ChevronDown,
   ChevronRight,
@@ -41,6 +45,13 @@ interface TopbarProps {
   onOpenConfig?: (tab: 'perfil' | 'preferencias') => void;
   /** Perfil ya resuelto por App: el Topbar NO consulta ni muestra "Cargando...". */
   perfilVisible?: PerfilVisible | null | undefined;
+  /** Empresas activas del usuario (para cambiar de tenant si pertenece a 2+). */
+  tenantMemberships?: Array<{
+    tenant_id: string;
+    tenant_name: string;
+    membership_role: string;
+    is_active_context: boolean;
+  }> | undefined;
   /** Etiqueta adicional en el breadcrumb (ej. "Ficha" al abrir un elemento). */
   breadcrumbDetail?: string | undefined;
   /** Acción al hacer clic en el módulo padre del breadcrumb (para volver desde Ficha). */
@@ -59,6 +70,7 @@ export default function Topbar({
   activeProject,
   onOpenConfig,
   perfilVisible,
+  tenantMemberships = [],
   breadcrumbDetail,
   onBreadcrumbModuleClick,
 }: TopbarProps) {
@@ -395,6 +407,60 @@ export default function Topbar({
               </button>
             </div>
 
+            {tenantMemberships.length > 1 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', padding: '6px 0', borderBottom: '1px solid #f1f5f9', marginBottom: '4px' }}>
+                <div style={{ fontSize: '10.5px', fontWeight: 700, letterSpacing: '0.05em', color: '#94a3b8', padding: '4px 10px' }}>
+                  CAMBIAR DE EMPRESA
+                </div>
+                {tenantMemberships.map((m) => {
+                  const esActual = m.is_active_context || m.tenant_id === perfilVisible?.tenantId;
+                  return (
+                    <button
+                      key={m.tenant_id}
+                      type="button"
+                      onClick={async () => {
+                        if (esActual || !supabase) {
+                          setIsProfileMenuOpen(false);
+                          return;
+                        }
+                        const { error } = await supabase.rpc('set_active_tenant', { p_tenant_id: m.tenant_id });
+                        if (!error) {
+                          invalidarCacheAcceso();
+                          invalidarContexto();
+                          invalidarPerfilGp();
+                          if (perfilVisible?.userId) {
+                            window.sessionStorage.setItem('qaway_gp_tenant_confirmed', perfilVisible.userId);
+                          }
+                          window.location.reload();
+                        }
+                      }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        padding: '7px 10px',
+                        border: 'none',
+                        background: esActual ? '#eff6ff' : 'transparent',
+                        color: esActual ? '#1d4ed8' : '#334155',
+                        fontSize: '12.5px',
+                        fontWeight: esActual ? 600 : 500,
+                        borderRadius: '8px',
+                        cursor: esActual ? 'default' : 'pointer',
+                        textAlign: 'left',
+                      }}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                        <Building2 size={14} style={{ flexShrink: 0, color: esActual ? '#2563eb' : '#64748b' }} />
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.tenant_name}</span>
+                      </span>
+                      {esActual && <Check size={14} style={{ flexShrink: 0, color: '#2563eb' }} />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
             {/* Cerrar sesión */}
             <div style={{ paddingTop: '2px' }}>
               <button
@@ -422,6 +488,7 @@ export default function Topbar({
                 }}
                 onClick={async () => {
                   setIsProfileMenuOpen(false);
+                  window.sessionStorage.removeItem('qaway_gp_tenant_confirmed');
                   if (supabase) {
                     await supabase.auth.signOut();
                   }

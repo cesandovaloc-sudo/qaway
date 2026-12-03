@@ -12,7 +12,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, CheckCircle2, CheckSquare, ChevronDown, ChevronRight, Copy, FolderKanban, Key, KeyRound, Layers, Mail, Pencil, Plus, Save, Search, Send, ShieldAlert, ShieldCheck, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { Check, CheckCircle2, CheckSquare, ChevronDown, ChevronRight, Clock, Copy, FolderKanban, Key, KeyRound, Layers, Mail, Pencil, Plus, Save, Search, Send, ShieldAlert, ShieldCheck, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { supabase } from '../../services/supabaseClient';
 import { APP_SLUG } from '../../services/contextoSesion';
 import { aNodosJerarquia, listarUnidadesParaJerarquia } from '../../services/organizacionJerarquiaLectura';
@@ -197,8 +197,8 @@ export default function PermisosTab() {
   const [guardandoLoteLlave, setGuardandoLoteLlave] = useState(false);
   const inviteInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [enviandoInvite, setEnviandoInvite] = useState(false);
-  const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
-  const [inviteFeedback, setInviteFeedback] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+  const [aviso, setAviso] = useState<{ tipo: 'ok' | 'pendiente' | 'error'; texto: string } | null>(null);
+  const [inviteFeedback, setInviteFeedback] = useState<{ tipo: 'ok' | 'pendiente' | 'error'; texto: string } | null>(null);
 
   const puedeAdministrar = Boolean(perfil) && capacidades.administrarPermisos;
 
@@ -642,12 +642,12 @@ export default function PermisosTab() {
           const primerEmail = items[0]?.email ?? '';
           const fueVinculado = nuevasCreds.some((c) => c.email === primerEmail && c.tipo === 'vinculado');
           const okMsg = metodoAlta === 'correo'
-            ? `Invitación enviada a "${primerEmail}".`
+            ? `Invitación enviada a "${primerEmail}". Queda en espera de su ingreso desde el correo.`
             : fueVinculado
-              ? `Cuenta existente "${primerEmail}" vinculada a esta empresa. Ingresa con su contraseña actual de Qaway.`
-              : `Cuenta creada para "${primerEmail}". Ya figura en la lista y su acceso está listo abajo.`;
-          setAviso({ tipo: 'ok', texto: okMsg });
-          setInviteFeedback({ tipo: 'ok', texto: okMsg });
+              ? `Invitación registrada para "${primerEmail}". Avísale para que confirme su incorporación.`
+              : `Acceso generado para "${primerEmail}". Comparte sus credenciales para activar su acceso.`;
+          setAviso({ tipo: 'pendiente', texto: okMsg });
+          setInviteFeedback({ tipo: 'pendiente', texto: okMsg });
           cargar();
         } else if (existentes === 1) {
           const errMsg = `El correo "${items[0]?.email ?? ''}" ya está registrado en Qaway o ya pertenece a esta empresa.`;
@@ -747,6 +747,8 @@ export default function PermisosTab() {
         >
           {aviso.tipo === 'ok' ? (
             <CheckCircle2 size={16} color="#00b96b" />
+          ) : aviso.tipo === 'pendiente' ? (
+            <Clock size={16} color="#d97706" />
           ) : (
             <ShieldAlert size={16} color="#dc2626" />
           )}
@@ -1139,9 +1141,21 @@ export default function PermisosTab() {
               marginLeft: '20px',
               padding: '10px 14px',
               borderRadius: '10px',
-              border: inviteFeedback.tipo === 'ok' ? '1px solid #bbf7d0' : '1px solid #fecaca',
-              background: inviteFeedback.tipo === 'ok' ? '#f0fdf4' : '#fef2f2',
-              color: inviteFeedback.tipo === 'ok' ? '#166534' : '#991b1b',
+              border: inviteFeedback.tipo === 'ok'
+                ? '1px solid #bbf7d0'
+                : inviteFeedback.tipo === 'pendiente'
+                  ? '1px solid #fde68a'
+                  : '1px solid #fecaca',
+              background: inviteFeedback.tipo === 'ok'
+                ? '#f0fdf4'
+                : inviteFeedback.tipo === 'pendiente'
+                  ? '#fffbeb'
+                  : '#fef2f2',
+              color: inviteFeedback.tipo === 'ok'
+                ? '#166534'
+                : inviteFeedback.tipo === 'pendiente'
+                  ? '#92400e'
+                  : '#991b1b',
               fontSize: '12.5px',
               fontWeight: 600,
               display: 'flex',
@@ -1151,7 +1165,13 @@ export default function PermisosTab() {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              {inviteFeedback.tipo === 'ok' ? <CheckCircle2 size={15} color="#16a34a" /> : <ShieldAlert size={15} color="#dc2626" />}
+              {inviteFeedback.tipo === 'ok' ? (
+                <CheckCircle2 size={15} color="#16a34a" />
+              ) : inviteFeedback.tipo === 'pendiente' ? (
+                <Clock size={15} color="#d97706" />
+              ) : (
+                <ShieldAlert size={15} color="#dc2626" />
+              )}
               <span>{inviteFeedback.texto}</span>
             </div>
             <button
