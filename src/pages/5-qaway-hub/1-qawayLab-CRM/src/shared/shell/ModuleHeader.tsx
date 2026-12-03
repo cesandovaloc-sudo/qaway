@@ -18,10 +18,10 @@ export default function ModuleHeader({ icon: Icon, title, subtitle }: ModuleHead
         <Icon size={20} strokeWidth={1.8} />
       </div>
       <div>
-        <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-zinc-900 leading-tight m-0">
+        <h1 className="text-[24px] font-extrabold tracking-tight text-zinc-900 leading-tight m-0">
           {title}
         </h1>
-        <p className="text-[13px] md:text-[14px] text-zinc-500 font-medium mt-1 leading-normal">
+        <p className="text-[13.5px] text-zinc-500 font-normal mt-1 leading-normal">
           {subtitle}
         </p>
       </div>

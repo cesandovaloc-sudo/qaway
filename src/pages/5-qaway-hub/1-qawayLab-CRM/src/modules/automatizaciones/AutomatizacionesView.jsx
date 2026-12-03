@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import ModuleHeader from '../../shared/shell/ModuleHeader'
 import ModuleFooter from '../../shared/shell/ModuleFooter'
+import ViewSwitcher from '../../shared/shell/ViewSwitcher.tsx'
 import { exportRowsToCsv } from '../../shared/table-engine/exportCsv'
 import { 
   Zap, Bot, RefreshCw, CheckCircle2, AlertCircle, Clock, 
@@ -117,6 +118,7 @@ const INITIAL_LOGS = [
 ]
 
 export default function AutomatizacionesView() {
+  const [viewMode, setViewMode] = useState('general')
   const [activeSubTab, setActiveSubTab] = useState('flows') // 'flows' | 'logs' | 'endpoints'
   
   // Estado de flujos con persistencia

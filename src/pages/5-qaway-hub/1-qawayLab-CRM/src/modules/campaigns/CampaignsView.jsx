@@ -1,9 +1,10 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Megaphone, TrendingUp, Users, DollarSign, Activity } from 'lucide-react'
 import { useCRM } from '../../context/CRMContext'
 import ModuleHeader from '../../shared/shell/ModuleHeader'
 import ModuleFooter from '../../shared/shell/ModuleFooter'
+import ViewSwitcher from '../../shared/shell/ViewSwitcher.tsx'
 import { exportRowsToCsv } from '../../shared/table-engine/exportCsv'
 
 const DEMO_CAMPAIGNS = [
@@ -43,6 +44,7 @@ const DEMO_CAMPAIGNS = [
 ]
 
 export default function CampaignsView() {
+  const [viewMode, setViewMode] = useState('general')
   const { campaigns } = useCRM()
   const isUsingDemo = !campaigns || campaigns.length === 0
   const displayCampaigns = isUsingDemo ? DEMO_CAMPAIGNS : campaigns

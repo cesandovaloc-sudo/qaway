@@ -22,10 +22,12 @@ import {
 import { useCRM } from '../../context/CRMContext'
 import ModuleHeader from '../../shared/shell/ModuleHeader'
 import ModuleFooter from '../../shared/shell/ModuleFooter'
+import ViewSwitcher from '../../shared/shell/ViewSwitcher.tsx'
 
 const AsistenteIAView = lazy(() => import('../../components/AsistenteIAView'))
 
 export default function ConfiguracionView() {
+  const [viewMode, setViewMode] = useState('general')
   const { currentRole, setCurrentRole, leads } = useCRM()
   const [activeTab, setActiveTab] = useState('general') // 'general' | 'roles' | 'notifications' | 'integrations' | 'asistente'
   const [saveSuccess, setSaveSuccess] = useState(false)

@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { BarChart3, MessageSquare, RefreshCw, Layers, ShieldCheck, Target, Briefcase, Search, Bell, Plus, Zap, ChevronRight, Users, Settings2, Settings, Sparkles, ChevronDown, AlertCircle, X, Menu, Home, LayoutGrid, Sun, Moon, Contrast } from 'lucide-react'
 import { CRMProvider, useCRM } from './src/context/CRMContext'
-import DashboardView from './src/modules/resumen/DashboardView'
-import KanbanView from './src/modules/pipeline/KanbanView'
-import WhatsAppInboxView from './src/modules/mensajes/WhatsAppInboxView'
+import ResumenView from './src/modules/resumen/ResumenView'
+import PipelineView from './src/modules/pipeline/PipelineView'
+import MensajesView from './src/modules/mensajes/MensajesView'
 import CampaignsView from './src/modules/campaigns/CampaignsView'
 import LeadsView from './src/modules/leads/LeadsView'
 import ClientesView from './src/modules/clientes/ClientesView'
@@ -833,10 +833,10 @@ function CRMContent() {
                 transition={{ duration: 0.15 }}
                 style={{ transform: 'none' }}
               >
-                {activeTab === 'resumen' && <DashboardView />}
+                {activeTab === 'resumen' && <ResumenView />}
                 {activeTab === 'campaigns' && <CampaignsView />}
-                {activeTab === 'pipeline'  && <KanbanView />}
-                {activeTab === 'mensajes'  && <WhatsAppInboxView />}
+                {activeTab === 'pipeline'  && <PipelineView />}
+                {activeTab === 'mensajes'  && <MensajesView />}
                 {activeTab === 'leads'     && (
                   <LeadsView 
                     onNavigateToChat={(leadId) => {

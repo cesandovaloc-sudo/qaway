@@ -9,6 +9,7 @@ import {
 import { useCRM } from '../../context/CRMContext'
 import ModuleHeader from '../../shared/shell/ModuleHeader'
 import ModuleFooter from '../../shared/shell/ModuleFooter'
+import ViewSwitcher from '../../shared/shell/ViewSwitcher.tsx'
 import { exportRowsToCsv } from '../../shared/table-engine/exportCsv'
 import MetricBuilderModal from '../../components/MetricBuilderModal'
 import {
@@ -107,7 +108,8 @@ const CHANNEL_LABELS = {
   tiktok: 'TikTok Ads'
 }
 
-export default function DashboardView() {
+export default function ResumenView() {
+  const [viewMode, setViewMode] = useState('general')
   const { campaigns, leads, currentRole, customMetrics, removeCustomMetric } = useCRM()
   
   // 1. Estados y Refs para la Cascada de Filtros

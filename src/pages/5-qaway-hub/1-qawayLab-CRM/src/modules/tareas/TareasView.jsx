@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useCRM } from '../../context/CRMContext'
 import ModuleHeader from '../../shared/shell/ModuleHeader'
 import ModuleFooter from '../../shared/shell/ModuleFooter'
+import ViewSwitcher from '../../shared/shell/ViewSwitcher.tsx'
 import { 
   Target, CheckSquare, Square, Clock, Plus, Search, 
   Phone, Calendar, MessageSquare, FileText, X, AlertCircle, 
@@ -82,6 +83,7 @@ const PRIORITY_CONFIG = {
 }
 
 export default function TareasView({ onNavigateToChat }) {
+  const [viewMode, setViewMode] = useState('general')
   const { leads, setSelectedLeadId, globalSearchQuery, setGlobalSearchQuery } = useCRM()
 
   // Estado de tareas con persistencia en localStorage

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useCRM } from '../../context/CRMContext'
 import ModuleHeader from '../../shared/shell/ModuleHeader'
 import ModuleFooter from '../../shared/shell/ModuleFooter'
+import ViewSwitcher from '../../shared/shell/ViewSwitcher.tsx'
 import { exportRowsToCsv } from '../../shared/table-engine/exportCsv'
 import { useEscapeKey } from '../../shared/shell/useEscapeKey'
 import { 
@@ -22,6 +23,7 @@ const STATUS_CONFIG = {
 }
 
 export default function LeadsView({ onNavigateToChat }) {
+  const [viewMode, setViewMode] = useState('general')
   const { leads, updateLeadStatus, setSelectedLeadId, globalSearchQuery, setGlobalSearchQuery } = useCRM()
   
   const [searchTerm, setSearchTerm] = useState('')

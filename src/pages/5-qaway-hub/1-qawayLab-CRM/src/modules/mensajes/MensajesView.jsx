@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react'
 import { useCRM } from '../../context/CRMContext'
 import ModuleHeader from '../../shared/shell/ModuleHeader'
 import ModuleFooter from '../../shared/shell/ModuleFooter'
+import ViewSwitcher from '../../shared/shell/ViewSwitcher.tsx'
 import { exportRowsToCsv } from '../../shared/table-engine/exportCsv'
 import { Send, CheckCheck, User, Sparkles, Megaphone, Phone, Mail, Award, ShoppingCart, MailOpen, MessageSquare, Lock, FileText, CreditCard, ExternalLink } from 'lucide-react'
 
@@ -60,7 +61,8 @@ const formatRemaining = (expiresAt, now) => {
   return `${minutes}m`
 }
 
-export default function WhatsAppInboxView() {
+export default function MensajesView() {
+  const [viewMode, setViewMode] = useState('general')
   const { leads, selectedLead, setSelectedLeadId, sendChatMessage, updateLeadStatus, getWindow } = useCRM()
   const windowInfo = getWindow
     ? getWindow(selectedLead)

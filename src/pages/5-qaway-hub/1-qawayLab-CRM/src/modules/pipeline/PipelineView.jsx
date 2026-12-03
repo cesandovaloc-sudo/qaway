@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useCRM } from '../../context/CRMContext'
 import ModuleHeader from '../../shared/shell/ModuleHeader'
 import ModuleFooter from '../../shared/shell/ModuleFooter'
+import ViewSwitcher from '../../shared/shell/ViewSwitcher.tsx'
 import { useEscapeKey } from '../../shared/shell/useEscapeKey'
 import { XCircle, Star, Settings2, Eye, EyeOff, X, Mail, Phone, Calendar, ChevronLeft, ChevronRight, Columns3 } from 'lucide-react'
 
@@ -14,7 +15,8 @@ const COLUMNS = [
   { id: 'ganado', title: 'Ganados', color: 'bg-green-50 text-green-700 border-green-100' }
 ]
 
-export default function KanbanView() {
+export default function PipelineView() {
+  const [viewMode, setViewMode] = useState('general')
   const { leads, selectedLead, updateLeadStatus, setSelectedLeadId, currentRole, globalSearchQuery } = useCRM()
   
   // Estados para columnas visibles y panel de configuración

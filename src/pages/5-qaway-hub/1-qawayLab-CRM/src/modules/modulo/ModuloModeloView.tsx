@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import ModuleHeader from '../../shared/shell/ModuleHeader';
 import ModuleFooter from '../../shared/shell/ModuleFooter';
+import ViewSwitcher from '../../shared/shell/ViewSwitcher.tsx';
 import type React from 'react';
 import '../../shared/styles/crm.css';
 import {
@@ -83,6 +84,7 @@ function MetricCard({
 }
 
 export default function ModuloModeloView({ activeProject, onActions }: ModuloModeloViewProps) {
+  const [viewMode, setViewMode] = useState('general')
   const workspaceRef = useRef<HTMLDivElement>(null);
   const [showSummaryCards, setShowSummaryCards] = useState(true);
   const [showSecondaryFilters, setShowSecondaryFilters] = useState(false);

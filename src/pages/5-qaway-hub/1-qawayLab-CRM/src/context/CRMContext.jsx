@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react'
-import { crmAdapter, checkIs24hWindowActive, getMessagingWindow } from '../adapters/crmAdapter'
+import { crmAdapter, checkIs24hWindowActive, getMessagingWindow } from '../services/crmAdapter'
+import { validateLeadPayload, validateMensajePayload } from '../validations'
 
 const CRMContext = createContext()
 
@@ -117,6 +118,18 @@ export function CRMProvider({ children }) {
       }
     }
 
+    // Validación de payload antes de persistir/enviar (estándar Hub §6.1)
+    const msgValidation = validateMensajePayload({
+      to: lead.whatsapp || '',
+      type: effectiveType,
+      text,
+      templateName: payload?.templateName || undefined,
+    })
+    if (!msgValidation.valid) {
+      console.warn('[CRMContext] mensaje inválido, no se envía:', msgValidation.errors)
+      return { success: false, code: 'VALIDATION_FAILED', errors: msgValidation.errors }
+    }
+
     const timestamp = Date.now()
     const newMessage = {
       sender: 'agent',
@@ -206,6 +219,20 @@ export function CRMProvider({ children }) {
       },
       tenant_id: (selectedTenantId && selectedTenantId !== 'all') ? selectedTenantId : '00000000-0000-0000-0000-000000000001',
       unread_count: 1
+    }
+
+    // Validación de payload antes de persistir (estándar Hub §6.1)
+    const leadValidation = validateLeadPayload({
+      name: leadToInsert.name,
+      whatsapp: leadToInsert.whatsapp,
+      email: leadToInsert.email,
+      status: leadToInsert.status,
+      budget: leadToInsert.budget,
+    })
+    if (!leadValidation.valid) {
+      console.warn('[CRMContext] lead inválido, no se inserta:', leadValidation.errors)
+      setLeads(prev => [leadToInsert, ...prev])
+      return
     }
 
     // Inserción en DB
