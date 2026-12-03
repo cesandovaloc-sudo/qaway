@@ -33,7 +33,18 @@ interface Props {
 
 type SignupStep = 1 | 2 | 3
 
-export const DEFAULT_VERIFY_TOKEN = 'QAWAY_WB_VT_9f3a7c2e5b81d4a0'
+/**
+ * El Verify Token NO se versiona. El valor real vive en los secrets de la
+ * Edge Function de Supabase (`WHATSAPP_VERIFY_TOKEN`). La UI solo conserva el
+ * token del workspace para poder copiarlo al panel de Meta; si no existe,
+ * arranca vacío y el usuario lo pega manualmente.
+ */
+function createVerifyToken(): string {
+  const random = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID().replace(/-/g, '')
+    : `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`
+  return `QAWAY_WB_VT_${random.slice(0, 16)}`
+}
 
 const WEBHOOK_URL = 'https://qrusdsqgygfolxfrafyd.supabase.co/functions/v1/whatsapp-webhook'
 
@@ -49,8 +60,13 @@ export const AgentDeploymentStudio: React.FC<Props> = ({
   const [authPending, setAuthPending] = useState(false)
   const [testPing, setTestPing] = useState<'idle' | 'testing' | 'ok' | 'fail'>('idle')
   const [verifyToken, setVerifyToken] = useState(
-    workspace.aiSettings.waba_verify_token || DEFAULT_VERIFY_TOKEN
+    workspace.aiSettings.waba_verify_token || ''
   )
+
+  // Al cambiar de marca/workspace, reflejamos su token guardado (o vacío).
+  useEffect(() => {
+    setVerifyToken(workspace.aiSettings.waba_verify_token || '')
+  }, [workspace.id, workspace.aiSettings.waba_verify_token])
 
   const wabaPhoneId = workspace.aiSettings.waba_phone_number_id
   const isConnected = Boolean(wabaPhoneId)
@@ -108,20 +124,32 @@ export const AgentDeploymentStudio: React.FC<Props> = ({
     }))
   }
 
-  const handleResetToken = () => {
-    const next = DEFAULT_VERIFY_TOKEN
-    setVerifyToken(next)
+  const persistVerifyToken = (next: string) => {
+    const value = next.trim()
+    setVerifyToken(value)
     onUpdateWorkspace(prev => ({
       ...prev,
       aiSettings: {
         ...prev.aiSettings,
-        waba_verify_token: next
+        waba_verify_token: value
       }
     }))
     setCopiedVerify(false)
   }
 
+  const handleResetToken = () => {
+    persistVerifyToken(createVerifyToken())
+  }
+
+  const handleVerifyTokenBlur = () => {
+    persistVerifyToken(verifyToken)
+  }
+
   const handleTestWebhook = async () => {
+    if (!verifyToken.trim()) {
+      setTestPing('fail')
+      return
+    }
     setTestPing('testing')
     const challenge = `qaway_challenge_${Date.now()}`
     try {
@@ -170,7 +198,8 @@ export const AgentDeploymentStudio: React.FC<Props> = ({
   }
 
   const handleCopyVerify = () => {
-    navigator.clipboard.writeText(verifyToken)
+    if (!verifyToken.trim()) return
+    navigator.clipboard.writeText(verifyToken.trim())
     setCopiedVerify(true)
     setTimeout(() => setCopiedVerify(false), 2000)
   }
@@ -454,7 +483,7 @@ export const AgentDeploymentStudio: React.FC<Props> = ({
           </div>
 
           <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="font-bold text-slate-800 flex items-center gap-1.5">
                 <Key className="w-3.5 h-3.5" />
                 Verify Token:
@@ -462,24 +491,39 @@ export const AgentDeploymentStudio: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={handleResetToken}
+                title="Genera un token nuevo; recuerda actualizar WHATSAPP_VERIFY_TOKEN en Supabase Secrets"
                 className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" />
-                Restablecer
+                Generar
               </button>
             </div>
             <div className="flex gap-2 items-center">
-              <code className="flex-1 text-[11px] font-mono text-indigo-600 bg-white px-2.5 py-1.5 rounded-sm border border-slate-200 truncate select-all">
-                {verifyToken}
-              </code>
+              <input
+                type="text"
+                value={verifyToken}
+                onChange={event => setVerifyToken(event.target.value)}
+                onBlur={handleVerifyTokenBlur}
+                placeholder="Pega el token configurado en Supabase Secrets"
+                spellCheck={false}
+                autoComplete="off"
+                className="flex-1 min-w-0 text-[11px] font-mono text-indigo-600 bg-white px-2.5 py-1.5 rounded-sm border border-slate-200 truncate placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+              />
               <button
                 type="button"
                 onClick={handleCopyVerify}
-                className="p-1.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                disabled={!verifyToken.trim()}
+                title={verifyToken.trim() ? 'Copiar Verify Token' : 'Configura primero el token'}
+                className="p-1.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-400"
               >
                 {copiedVerify ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
             </div>
+            {!verifyToken.trim() && (
+              <p className="text-[10px] leading-snug text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1.5">
+                Sin token local. Configúralo en Supabase Edge Function secrets como <span className="font-mono font-bold">WHATSAPP_VERIFY_TOKEN</span> y pégalo aquí para copiarlo al panel de Meta.
+              </p>
+            )}
           </div>
         </div>
 

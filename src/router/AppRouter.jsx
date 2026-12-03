@@ -636,6 +636,15 @@ export default function AppRouter() {
           path="/hub/agentes"
           element={renderRoute('hub', <HubAccessGuard><AgentesHubPage /></HubAccessGuard>)}
         />
+        {/* Enlaces por módulo: /hub/agentes/<slug> (entrenamiento, simulador, ...) */}
+        <Route
+          path="/hub/agentes/:module"
+          element={renderRoute('hub', <HubAccessGuard><AgentesHubPage /></HubAccessGuard>)}
+        />
+        <Route
+          path="hub/agentes/:module"
+          element={renderRoute('hub', <HubAccessGuard><AgentesHubPage /></HubAccessGuard>)}
+        />
         {/* CRM: standalone FUERA del Layout → sin navbar de marca */}
         <Route
           path="/hub/crm"

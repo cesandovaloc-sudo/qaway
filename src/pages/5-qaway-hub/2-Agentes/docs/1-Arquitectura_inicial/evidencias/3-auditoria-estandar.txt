@@ -87,9 +87,11 @@ npx tsc -b
 ---------------------------------------------------------------------
 Patrones buscados: service_role, sk-*, eyJ*, password=, api_key=.
 Resultado en .ts/.tsx/.js/.jsx: 0 coincidencias.
-Hallazgo aparte: AGENTS.md (linea 76-77) incluye el Verify Token
-  QAWAY_WB_VT_9f3a7c2e5b81d4a0
-  => debe moverse a variable de entorno / rotarse. Informado al usuario.
+Hallazgo aparte (historico): AGENTS.md (linea 76-77) incluia un Verify Token
+  QAWAY_WB_VT_[REDACTADO]
+  => resuelto en fase B (03-dic-2026): eliminado del codigo y de los docs.
+  El valor real vive en Supabase Edge Function secrets (WHATSAPP_VERIFY_TOKEN).
+  Pendiente externo: rotar el valor en Meta/Supabase Secrets.
 
 8. IMAGENES Y DIST
 ---------------------------------------------------------------------

@@ -80,7 +80,7 @@
 | E4 | SQL gobernado: borrador en `docs/`, migración solo tras ejecutar y validar | ❌ | No existe `supabase/migrations/` dentro de la app ni SQL versionado propio; el esquema vive en el repo global y en `docs/2-Historicos/SUPABASE_MIGRATION.md`. |
 | E5 | Skills solo en el home (`C:\Users\csand\.agents\skills\`), nunca en el repo | ✅ | 0 carpetas `skills` dentro del repositorio (fuera de `node_modules`/`docs`/`dist`). |
 | E6 | Eliminar archivos/carpetas residuales, consultando dudas | ✅ | La raíz solo tiene `AgentesHubPage.tsx` y `AGENTS.md`; los documentos antiguos se conservaron en `docs/2-Historicos/`. Nada dudoso se borró. |
-| E7 | Barrido final de secretos (0 claves/tokens/`service_role` en código o `dist`) | ⚠️ | 0 secretos en código `.ts/.tsx/.js/.jsx`. **Hallazgo:** `AGENTS.md` incluye el Verify Token `QAWAY_WB_VT_9f3a7c2e5b81d4a0`; debe rotarse/moverse a variable de entorno. |
+| E7 | Barrido final de secretos (0 claves/tokens/`service_role` en código o `dist`) | ✅ | 0 secretos en código `.ts/.tsx/.js/.jsx` y 0 tokens en docs. **Fase B (03-dic-2026):** se eliminó `DEFAULT_VERIFY_TOKEN` y se redactó el valor histórico. El token vive en Supabase Edge Function secrets (`WHATSAPP_VERIFY_TOKEN`); la UI lo guarda por workspace y arranca vacío. **Pendiente externo:** rotar el valor en Meta/Supabase Secrets. |
 | E8 | `docs/` en `.gitignore`, `dist` sin `.md` y sin rutas absolutas | ✅ | `.gitignore` L24 ignora `docs/`; `dist` sin `.md` y 0 archivos con `C:/Users`/`C:\Users`. Nota: los docs de esta app se forzaron a git por la instrucción de “commit total”. |
 
 ## 3. Brecha estructural (la más importante)
@@ -106,6 +106,8 @@ Estructura actual                 Estructura que exige el manual
 
 Migrar esto **no es un cambio cosmético**: toca imports, ruteo, guardado, tests y el shell visual. Por eso **no se ejecutó** sin aprobación.
 
+> **Avance fase D (03-dic-2026):** ya existen `config/routes.ts` y `config/navigation.ts` dentro de `2-Agentes/` (config local del módulo, no un `src/` global para no pisar otras apps del Hub). Los 10 módulos ya tienen slug propio en `/hub/agentes/<slug>`.
+
 ## 4. Hallazgos de base de datos (solo lectura)
 
 - RLS activo en: `tenants`, `knowledge_base`, `golden_examples`, `correction_logs`, `training_sessions`, `conversations`, `messages`, `message_embeddings`, `ai_suggestions`, `tenant_app_subscriptions`, `tenant_memberships`.
@@ -122,9 +124,9 @@ Migrar esto **no es un cambio cosmético**: toca imports, ruteo, guardado, tests
 | Fase | Acción | Riesgo | Aprobación |
 |---|---|---|---|
 | A | Documentación y checklist (este documento), leyenda del sidebar y rutas de `AGENTS.md` corregidas. | Bajo | ✅ Hecho |
-| B | Rotar/mover el Verify Token de `AGENTS.md` a variable de entorno; revisar si el repositorio debe conservarlo. | Bajo | ⏳ Requiere decisión |
+| B | Rotar/mover el Verify Token de `AGENTS.md` a variable de entorno; revisar si el repositorio debe conservarlo. | Bajo | ✅ Hecho (03-dic-2026); falta rotación externa en Meta/Supabase. |
 | C | Revocar grants de `anon` en `ai_suggestions`, `tenant_app_subscriptions`, `tenant_memberships` y endurecer políticas a `TO authenticated` mediante migración. | Medio (BD) | ⏳ Requiere aprobación explícita |
-| D | Dar URL propia a cada módulo (`/hub/agentes/<modulo>`) con `src/config/routes.ts` y `navigation.ts`, manteniendo el tab activo como respaldo. | Medio | ⏳ Requiere aprobación |
+| D | Dar URL propia a cada módulo (`/hub/agentes/<modulo>`) con `config/routes.ts` y `config/navigation.ts`, manteniendo el tab activo como respaldo. | Medio | ✅ Hecho (03-dic-2026). |
 | E | Migrar los 10 componentes a `src/modules/<modulo>/<Modulo>View.tsx` + `views/`, crear `shared/`, `validations/` y `moduleCoverage.test.ts`. | Alto | ⏳ Requiere aprobación |
 | F | Unificar shell (`WorkspaceShell`), `ModuleHeader`, footer con contador/`Ver Detalle`, tipografía y tokens con `13-Gestor_Proyectos`. | Alto (visual) | ⏳ Requiere aprobación |
 | G | Introducir `useModoSync` + `SaveHistoryToolbar` + Undo/Redo y sacar el estado de negocio de `localStorage`. | Alto (datos) | ⏳ Requiere aprobación |
@@ -136,8 +138,10 @@ Migrar esto **no es un cambio cosmético**: toca imports, ruteo, guardado, tests
 - Añadida la leyenda oficial en el sidebar: `Sistema creado por Qaway Lab · Derechos reservados`.
 - Corregidas las rutas de referencia de `AGENTS.md` (los históricos ahora viven en `docs/2-Historicos/`).
 - Registrada esta auditoría y su evidencia; actualizados el índice y `3-Cambios_y_validacion.md`.
-- **No** se reestructuró la app, **no** se tocó la base de datos y **no** se editó `docs/13-Estandar_creacion_apps_hub/`.
+- **Fase B:** Verify Token eliminado del código y de la documentación; la UI arranca vacía y el valor vive en `WHATSAPP_VERIFY_TOKEN` (Supabase Edge Function secrets).
+- **Fase D:** slugs canónicos por módulo, helpers en `config/routes.ts`/`config/navigation.ts`, deep links y rutas `/hub/agentes/:module` en `AppRouter.jsx`.
+- **No** se reestructuró la app a `src/modules/`, **no** se tocó la base de datos y **no** se editó `docs/13-Estandar_creacion_apps_hub/`.
 
 ## 7. Conclusión honesta
 
-`2-Agentes` está **operativa y asegurada a nivel de sesión**, pero **no está lista para declararse “estandarizada”**. Le faltan rutas por módulo, estructura `src/modules/`, `WorkspaceShell`/`ModuleHeader`/footer, validaciones, candado de cobertura, `useModoSync`/Undo-Redo y la unificación de tablas. Es un proyecto de migración por fases, no un ajuste de una tarde.
+`2-Agentes` está **operativa, asegurada a nivel de sesión y ya con URL propia por módulo**. Todavía **no está lista para declararse “estandarizada”**: le faltan estructura `src/modules/`, `WorkspaceShell`/`ModuleHeader`/footer, validaciones, candado de cobertura, `useModoSync`/Undo-Redo y la unificación de tablas. Es un proyecto de migración por fases, no un ajuste de una tarde.

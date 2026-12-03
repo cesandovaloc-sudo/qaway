@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { DEFAULT_AGENTS_DATA } from './data/defaultAgents'
 import { TenantAgentWorkspace } from './types/agent.types'
 import { AgentTrainingStudio } from './components/AgentTrainingStudio'
@@ -12,7 +13,20 @@ import { AgentDeploymentStudio } from './components/AgentDeploymentStudio'
 import { AgentExecutiveDashboard } from './components/AgentExecutiveDashboard'
 import { AgentLiveTrainingStudio } from './components/AgentLiveTrainingStudio'
 import { assembleCompleteSystemPrompt } from './services/promptEngine'
+import {
+  DEFAULT_AGENTES_MODULE,
+  agentesModulePath,
+  isAgentesModuleSlug,
+  slugToModule,
+  type AgentesModuleKey
+} from './config/routes'
+import {
+  AGENTES_MODULE_LABELS,
+  AGENTES_NAV_ORDER,
+  AGENTES_NAV_SECTION
+} from './config/navigation'
 import { supabase } from '@/config/supabase'
+import type { LucideIcon } from 'lucide-react'
 import {
   Sparkles,
   Zap,
@@ -32,6 +46,19 @@ import {
 
 const STORAGE_KEY_AGENTS = 'qaway_responsible_agents_v2'
 
+const NAV_ICONS: Record<AgentesModuleKey, LucideIcon> = {
+  training: Sparkles,
+  playground: Zap,
+  stresstest: ShieldAlert,
+  corrections: FileEdit,
+  knowledge: Database,
+  identity: Bot,
+  voice: Volume2,
+  deploy: Share2,
+  livetraining: User,
+  dashboard: BarChart2
+}
+
 export default function AgentesHubPage() {
   // 1. Estados de Agentes y Tenants
   const [workspaces, setWorkspaces] = useState<TenantAgentWorkspace[]>(() => {
@@ -47,20 +74,21 @@ export default function AgentesHubPage() {
     workspaces[0]?.id || 'tenant-qaway-master'
   )
 
-  // 2. Navegación por Pestañas Operativas (Prioridad al Entrenamiento & Pruebas)
-  type ActiveTab = 
-    | 'training' 
-    | 'playground' 
-    | 'stresstest' 
-    | 'corrections' 
-    | 'knowledge' 
-    | 'identity' 
-    | 'voice' 
-    | 'deploy' 
-    | 'dashboard'
-    | 'livetraining'
+  // 2. Navegación por módulos con URL propia (deep link, recarga y botón Atrás)
+  const navigate = useNavigate()
+  const { module: moduleSlug } = useParams<{ module?: string }>()
+  const activeTab = slugToModule(moduleSlug)
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('training')
+  const setActiveTab = (tab: AgentesModuleKey) => {
+    navigate(agentesModulePath(tab))
+  }
+
+  // Base y slugs inexistentes se canonizan al módulo por defecto.
+  useEffect(() => {
+    if (!moduleSlug || !isAgentesModuleSlug(moduleSlug)) {
+      navigate(agentesModulePath(DEFAULT_AGENTES_MODULE), { replace: true })
+    }
+  }, [moduleSlug, navigate])
 
   // 3. Estados de Guardado y Feedback
   const [isSaving, setIsSaving] = useState(false)
@@ -193,63 +221,23 @@ export default function AgentesHubPage() {
     setNewBrandIndustry('')
   }
 
-  // Navegación enfocada en entrenamiento real y calibración
-  const navItems = [
-    {
-      key: 'training' as ActiveTab,
-      label: 'Entrenador de Oro (Few-Shot)',
-      icon: Sparkles,
-      badge: (activeWorkspace.goldenExamples || []).length
-    },
-    {
-      key: 'playground' as ActiveTab,
-      label: 'Simulador WhatsApp & Web',
-      icon: Zap,
-      badge: 'Play'
-    },
-    {
-      key: 'stresstest' as ActiveTab,
-      label: 'Batería de Estrés (Red Teaming)',
-      icon: ShieldAlert,
-      badge: '1 Día'
-    },
-    {
-      key: 'corrections' as ActiveTab,
-      label: 'Notas de Corrección',
-      icon: FileEdit,
-      badge: (activeWorkspace.correctionLogs || []).filter(c => c.status === 'pendiente').length || undefined
-    },
-    {
-      key: 'knowledge' as ActiveTab,
-      label: 'Catálogo & Traspaso Humano',
-      icon: Database,
-      badge: activeWorkspace.knowledgeBase.length
-    },
-    {
-      key: 'identity' as ActiveTab,
-      label: 'Identidad & Motor LLM',
-      icon: Bot,
-      badge: undefined
-    },
-    {
-      key: 'voice' as ActiveTab,
-      label: 'Voz, Tono & PAIR',
-      icon: Volume2,
-      badge: undefined
-    },
-    {
-      key: 'deploy' as ActiveTab,
-      label: 'Despliegue WABA & Web',
-      icon: Share2,
-      badge: undefined
-    },
-    {
-      key: 'livetraining' as ActiveTab,
-      label: 'Entrenamiento en Vivo',
-      icon: User,
-      badge: activeWorkspace.aiSettings.trainingMode ? 'ACTIVO' : undefined
-    }
-  ]
+  // Navegación enfocada en entrenamiento real y calibración.
+  // Las etiquetas y el orden viven en config/navigation.ts.
+  const navBadges: Partial<Record<AgentesModuleKey, string | number>> = {
+    training: (activeWorkspace.goldenExamples || []).length,
+    playground: 'Play',
+    stresstest: '1 Día',
+    corrections: (activeWorkspace.correctionLogs || []).filter(c => c.status === 'pendiente').length || undefined,
+    knowledge: activeWorkspace.knowledgeBase.length,
+    livetraining: activeWorkspace.aiSettings.trainingMode ? 'ACTIVO' : undefined
+  }
+
+  const navItems = AGENTES_NAV_ORDER.map(key => ({
+    key,
+    label: AGENTES_MODULE_LABELS[key],
+    icon: NAV_ICONS[key],
+    badge: navBadges[key]
+  }))
 
   return (
     <div className="min-h-screen bg-[#f4f6fa] text-slate-800 selection:bg-[#4f46e5] selection:text-white font-sans flex flex-col">
@@ -307,7 +295,7 @@ export default function AgentesHubPage() {
             {/* Menú de Navegación Vertical */}
             <nav className="space-y-1.5">
               <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-200/80 px-3 block mb-2">
-                Entrenamiento & Calibración
+                {AGENTES_NAV_SECTION}
               </span>
 
               {navItems.map(item => {

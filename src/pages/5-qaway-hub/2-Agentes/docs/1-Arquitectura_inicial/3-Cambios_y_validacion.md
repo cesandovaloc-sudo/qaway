@@ -147,11 +147,11 @@ Se releyó completo `docs/13-Estandar_creacion_apps_hub/` (solo lectura) y se co
 | Bloque | Hallazgo |
 |---|---|
 | Estructura | No existe `src/` (`App.tsx`, `config/`, `validations/`, `shared/`, `modules/`, `tests/`). Los 10 módulos son componentes planos en `components/`. |
-| Rutas | Los 10 módulos son `activeTab` interno; no hay slug propio ni recarga/Atrás por módulo. No hay `ViewSwitcher` ni `viewMode`. |
+| Rutas | **Fase D aplicada:** los 10 módulos tienen slug propio en `/hub/agentes/<slug>` (`config/routes.ts` + `config/navigation.ts`), con deep link, recarga y botón Atrás. Pendiente `ViewSwitcher`/`viewMode`. |
 | Visual | Shell propio índigo (no `WorkspaceShell`), sin `ModuleHeader` ni `<footer className="footer">` con contador `Mostrando X–Y de Z` ni acción `Ver Detalle`. Leyenda institucional ya presente al pie del sidebar. |
 | Guardado | No hay `useModoSync`, `SaveHistoryToolbar` ni Undo/Redo. `localStorage` guarda el objeto completo `workspaces` (negocio), no solo preferencias visuales. |
 | BD | `tenant_id` en vez de `empresa_id`; sin prefijo `ag_`, sin catálogos `_c`, sin `created_by`/`is_deleted`. Índices parciales existen, pero falta la malla completa de `UNIQUE` parciales. `anon` conserva grants en 3 tablas. |
-| Seguridad | 0 secretos en código de la app, pero `AGENTS.md` contiene el Verify Token `QAWAY_WB_VT_9f3a7c2e5b81d4a0`. |
+| Seguridad | **Fase B aplicada:** 0 secretos en código y 0 tokens en docs. El valor real vive en Supabase Edge Function secrets (`WHATSAPP_VERIFY_TOKEN`); la UI lo guarda por workspace y arranca vacío si no existe. Pendiente externo: rotar el valor en Meta/Supabase. |
 | Limpieza | Raíz solo con `AgentesHubPage.tsx` y `AGENTS.md`; históricos en `docs/2-Historicos/`; 0 imágenes importadas; 0 skills en el repo; `dist` sin `.md` ni rutas absolutas. |
 
 ### 7.2 Ajustes aplicados en esta revisión
@@ -159,17 +159,37 @@ Se releyó completo `docs/13-Estandar_creacion_apps_hub/` (solo lectura) y se co
 - Leyenda `Sistema creado por Qaway Lab · Derechos reservados` en el pie del sidebar.
 - `AGENTS.md`: referencias históricas corregidas a `docs/2-Historicos/`.
 - Documentación: auditoría, evidencia, índice/bitácora y este archivo actualizados.
+- **Fase B:** eliminado `DEFAULT_VERIFY_TOKEN` de `AgentDeploymentStudio.tsx`; el token se lee de `aiSettings.waba_verify_token`, arranca vacío y se puede pegar/generar/copiar desde la UI. Secreto del servidor: `WHATSAPP_VERIFY_TOKEN`.
+- **Fase D:** creados `config/routes.ts` y `config/navigation.ts`; `AgentesHubPage.tsx` deriva el módulo de `useParams`, navega con `useNavigate` y canoniza base/slug inválido. Rutas nuevas `/hub/agentes/:module` en `AppRouter.jsx`.
+- **Tests:** `src/tests/agents/navigation.test.ts` cubre un slug único por módulo, roundtrip slug↔módulo y resolución por pathname.
 
-**No** se reestructuró la app, **no** se tocó la BD y **no** se editó `docs/13-Estandar_creacion_apps_hub/`.
+**No** se reestructuró la app a `src/modules/`, **no** se tocó la BD y **no** se editó `docs/13-Estandar_creacion_apps_hub/`.
 
 ### 7.3 Fases pendientes de aprobación
 
 | Fase | Acción |
 |---|---|
-| B | Rotar/mover el Verify Token de `AGENTS.md`. |
+| B | ✅ Hecha (03-dic-2026): token fuera del repo. Pendiente externo: rotarlo en Meta/Supabase Secrets. |
 | C | Revocar grants de `anon` y endurecer políticas a `TO authenticated`. |
-| D | URL propia por módulo (`/hub/agentes/<modulo>`) con `config/routes.ts`. |
+| D | ✅ Hecha (03-dic-2026): URL propia por módulo con `config/routes.ts` y `navigation.ts`. |
 | E | Migrar a `src/modules/<modulo>/<Modulo>View.tsx` + `views/`, `shared/`, `validations/`, `moduleCoverage.test.ts`. |
 | F | `WorkspaceShell`, `ModuleHeader`, footer con contador y tokens de `13-Gestor_Proyectos`. |
 | G | `useModoSync` + Undo/Redo y sacar el negocio de `localStorage`. |
 | H | Tablas con prefijo propio y columnas estándar (`empresa_id`, `created_by`, `is_deleted`, catálogos `_c`). |
+
+### 7.4 Validación de fases B y D (03-dic-2026)
+
+| Comprobación | Resultado |
+|---|---|
+| `npx tsc -b` | ✅ 0 errores |
+| `npx vitest run src/tests/agents` | ✅ 4 archivos, 29/29 tests |
+| Deep link `/hub/agentes/<slug>` (10 módulos) | ✅ Los 10 renderizan y conservan su URL |
+| `/hub/agentes` sin slug | ✅ Canoniza a `/hub/agentes/entrenamiento` |
+| Slug inexistente | ✅ Canoniza a `/hub/agentes/entrenamiento` |
+| Recarga de `/hub/agentes/voz` | ✅ Mantiene URL y módulo activo |
+| Atrás tras navegar por el menú | ✅ Vuelve al módulo anterior |
+| UI del Verify Token | ✅ Arranca vacía, copia deshabilitada y aviso de `WHATSAPP_VERIFY_TOKEN` |
+| Consola del navegador | ✅ 0 errores |
+| Móvil 375×812 | ✅ Sin overflow horizontal |
+
+Evidencia completa: `docs/1-Arquitectura_inicial/evidencias/4-validacion-fase-b-d.txt`.

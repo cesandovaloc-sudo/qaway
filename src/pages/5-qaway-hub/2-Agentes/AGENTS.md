@@ -75,5 +75,8 @@ bitácoras/credenciales locales que no deben versionarse.
 ## 7. Estado de frontend relevantes (no inventar)
 
 - Deploy: webhook real `https://qrusdsqgygfolxfrafyd.supabase.co/functions/v1/whatsapp-webhook`;
-  Verify Token fijo `QAWAY_WB_VT_9f3a7c2e5b81d4a0` (env del servidor debe coincidir para handshake OK).
-- Tests del módulo actualmente 23/23 verdes (junto con academy-catalog: suite raíz 49/49).
+  el Verify Token **no se versiona**. El valor real vive en Supabase Edge Function secrets
+  (`WHATSAPP_VERIFY_TOKEN`) y la UI de Despliegue lo lee de `aiSettings.waba_verify_token`
+  (vacío si no existe) para copiarlo al panel de Meta.
+- Tests del módulo actualmente 29/29 verdes (`src/tests/agents/`, incluye `navigation.test.ts`).
+- Rutas: cada módulo tiene slug propio en `/hub/agentes/<slug>` vía `config/routes.ts` y `config/navigation.ts`.

@@ -1,0 +1,71 @@
+VALIDACION FASE B + D - 2-Agentes
+Fecha: 2026-12-03
+Entorno: http://localhost:4100 con sesion real guardada fuera del repo.
+Alcance: token fuera del repo + URL propia por modulo.
+
+1. BARRIDO DE TOKEN
+-------------------------------------------------------------------------
+- Token literal anterior: 0 coincidencias en src/ y docs/.
+- Unica aparicion de "QAWAY_WB_VT_": prefijo generado por createVerifyToken()
+  en AgentDeploymentStudio.tsx. No es un secreto.
+- El valor real vive en Supabase Edge Function secrets:
+  WHATSAPP_VERIFY_TOKEN.
+
+2. TYPECHECK
+-------------------------------------------------------------------------
+- npx tsc -b
+  => 0 errores.
+- Typecheck puntual de los archivos tocados (config temporal, ya eliminado):
+  => 0 errores nuevos en AgentesHubPage.tsx, config/routes.ts,
+     config/navigation.ts, AgentDeploymentStudio.tsx y navigation.test.ts.
+  => Se observaron errores PREVIOS en componentes no modificados
+     (AgentLiveTrainingStudio, AgentPlaygroundSimulator, contextEngine y
+     el import JS de @/config/supabase).
+
+3. TESTS
+-------------------------------------------------------------------------
+- npx vitest run src/tests/agents
+  => 4 archivos, 29/29 tests pasados.
+- Nuevo: src/tests/agents/navigation.test.ts (6 tests)
+  => slug unico por modulo, roundtrip, URL canonica, deep link, invalidos,
+     integridad del menu.
+
+4. DEEP LINKS (10 MODULOS)
+-------------------------------------------------------------------------
+- /hub/agentes/entrenamiento      -> 200, main renderizado
+- /hub/agentes/simulador          -> 200, main renderizado
+- /hub/agentes/estres             -> 200, main renderizado
+- /hub/agentes/correcciones       -> 200, main renderizado
+- /hub/agentes/catalogo           -> 200, main renderizado
+- /hub/agentes/identidad          -> 200, main renderizado
+- /hub/agentes/voz                -> 200, main renderizado
+- /hub/agentes/despliegue         -> 200, main renderizado
+- /hub/agentes/entrenamiento-vivo -> 200, main renderizado
+- /hub/agentes/dashboard          -> 200, main renderizado
+
+5. NAVEGACION Y CANONIZACION
+-------------------------------------------------------------------------
+- /hub/agentes                -> /hub/agentes/entrenamiento (replace)
+- /hub/agentes/no-existe      -> /hub/agentes/entrenamiento (replace)
+- Click "Voz, Tono & PAIR"    -> /hub/agentes/voz
+- Atras del navegador        -> /hub/agentes/entrenamiento
+- Recarga de /hub/agentes/voz -> mantiene URL y modulo activo.
+
+6. UI DEL VERIFY TOKEN (DESPLIEGUE)
+-------------------------------------------------------------------------
+- Input vacio por defecto.
+- Placeholder: "Pega el token configurado en Supabase Secrets".
+- Boton copiar deshabilitado con title "Configura primero el token".
+- Aviso visible: "Sin token local..." con WHATSAPP_VERIFY_TOKEN.
+- Boton "Generar" crea un token nuevo y lo persiste por workspace.
+
+7. CONSOLA Y MOVIL
+-------------------------------------------------------------------------
+- Consola: 0 errores, 2 warnings preexistentes de Vite/React.
+- Viewport 375x812: scrollWidth = clientWidth = 375, sin overflow.
+
+8. LIMITES CONOCIDOS
+-------------------------------------------------------------------------
+- Rotar el valor real del token en Meta/Supabase Secrets requiere accion
+  externa del usuario.
+- Fases C y E-H siguen pendientes de aprobacion (BD, modules/, shell, sync).
