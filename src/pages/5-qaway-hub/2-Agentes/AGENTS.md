@@ -27,13 +27,19 @@ Ley Nº 29733 y Google Responsible AI / PAIR.
 
 | Ruta | Contenido |
 | :--- | :--- |
-| `AgentesHubPage.tsx` | Orquestador de tabs + switch de tenant (Supabase + localStorage) |
-| `components/AgentDeploymentStudio.tsx` | Despliegue: Embedded Signup Meta (WABA) + widget web + webhook real |
-| `components/AgentLiveTrainingStudio.tsx` | Entrenamiento en vivo: aprobar/rechazar/corregir → Golden Example |
-| `components/AgentStressTestStudio.tsx` | Red Teaming (4 rondas) |
-| `components/AgentCorrectionLogStudio.tsx` | Bitácora de correcciones |
-| `components/AgentTrainingStudio.tsx` | Entrenador de Ejemplos de Oro (few-shot) |
-| `components/AgentPlaygroundSimulator.tsx` | Simulador + inspector de contexto recuperado |
+| `AgentesHubPage.tsx` | Orquestador de tabs + switch de tenant (Supabase + preferencias de UI) |
+| `modules/despliegue/DespliegueView.tsx` + `views/` | Despliegue: Embedded Signup Meta (WABA) + widget web + webhook real |
+| `modules/entrenamiento-vivo/EntrenamientoVivoView.tsx` + `views/` | Entrenamiento en vivo: aprobar/rechazar/corregir → Golden Example |
+| `modules/estres/EstresView.tsx` + `views/` | Red Teaming (4 rondas) |
+| `modules/correcciones/CorreccionesView.tsx` + `views/` | Bitácora de correcciones |
+| `modules/entrenamiento/EntrenamientoView.tsx` + `views/` | Entrenador de Ejemplos de Oro (few-shot) |
+| `modules/simulador/SimuladorView.tsx` + `views/` | Simulador + inspector de contexto recuperado |
+| `modules/catalogo/CatalogoView.tsx` + `views/` | Catálogo & Traspaso Humano |
+| `modules/identidad/IdentidadView.tsx` + `views/` | Identidad & Motor LLM |
+| `modules/voz/VozView.tsx` + `views/` | Voz, Tono & PAIR |
+| `modules/dashboard/DashboardView.tsx` + `views/` | Dashboard Ejecutivo |
+| `validations/index.ts` + `<modulo>.schema.ts` | Esquemas por módulo y `MODULE_VALIDATORS` (candado 100%) |
+| `tests/moduleCoverage.test.ts` | Candado de cobertura módulo ↔ carpeta ↔ validador |
 | `services/contextEngine.ts` | BuildTenantContext + buildContextForTurn (retrieval por tenant) |
 | `services/promptEngine.ts` | Compilación prompt 3 capas + negativas contextuales |
 | `types/agent.types.ts` | Tipos del módulo (ai_settings, LiveMessage, ContextPackage, etc.) |
@@ -63,13 +69,12 @@ bitácoras/credenciales locales que no deben versionarse.
 
 ## 6. Reglas de oro del módulo (obligatorias)
 
-1. **Nunca tocar `supabase/functions/` ni migraciones** — pertenecen al agente `1-agente-supabase`.
+1. **`supabase/functions/` pertenece al agente `1-agente-supabase`.** Las migraciones SQL solo se tocan cuando la fase lo exige y queda registrada en `docs/`; nunca se editan migraciones históricas.
 2. **No editar archivos de otros módulos/agentes** (`HubPanelPage.jsx`, `src/index.css`, `vite.config.js`
    salvo el bloque de test, módulos 6/8/9/10, landings, blog, etc.).
-3. **Validación:** correr la suite del módulo → `npx vitest run src/tests/agents` (y la raíz
-   `npx vitest run` sin regresiones fuera del módulo). Tests: `src/tests/agents/{playground,live-training,cross-tenant}`.
+3. **Validación:** correr la suite del módulo → `npx vitest run src/tests/agents "src/pages/5-qaway-hub/2-Agentes/tests/moduleCoverage.test.ts"` (y la raíz `npx vitest run` sin regresiones fuera del módulo).
 4. **Typecheck puntual de componentes tocados** (tsc CLI con flags; el tsconfig raíz no cubre este módulo).
-5. **Commits:** totales con `git add -A`; mensaje con prefijo numérico (ej. `11_: ...`). No push/deploy.
+5. **Commits:** por fase, con rutas explícitas de `2-Agentes` (y migración si aplica); nunca `git add -A` para no arrastrar trabajo de otros agentes. Mensaje con prefijo numérico (ej. `12_: ...`). No push/deploy.
 6. **Si el mensaje/instrucción no corresponde al frontend de este módulo, avisar y no ejecutar** (evitar pisar zonas ajenas).
 
 ## 7. Estado de frontend relevantes (no inventar)
@@ -78,5 +83,6 @@ bitácoras/credenciales locales que no deben versionarse.
   el Verify Token **no se versiona**. El valor real vive en Supabase Edge Function secrets
   (`WHATSAPP_VERIFY_TOKEN`) y la UI de Despliegue lo lee de `aiSettings.waba_verify_token`
   (vacío si no existe) para copiarlo al panel de Meta.
-- Tests del módulo actualmente 29/29 verdes (`src/tests/agents/`, incluye `navigation.test.ts`).
+- Tests del módulo actualmente 34/34 verdes (`src/tests/agents/` + `tests/moduleCoverage.test.ts`).
 - Rutas: cada módulo tiene slug propio en `/hub/agentes/<slug>` vía `config/routes.ts` y `config/navigation.ts`.
+- **Fase E (04-dic-2026):** los 10 módulos viven en `modules/<slug>/<Modulo>View.tsx` con `views/`; cada módulo tiene esquema en `validations/` y el candado `tests/moduleCoverage.test.ts`.

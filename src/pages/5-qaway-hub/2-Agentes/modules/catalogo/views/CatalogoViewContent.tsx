@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { TenantAgentWorkspace, KnowledgeItem, FaqItem } from '../types/agent.types'
+import { TenantAgentWorkspace, KnowledgeItem, FaqItem } from '../../../types/agent.types'
 import {
   Database,
   Plus,
@@ -18,7 +18,7 @@ interface Props {
   onUpdateWorkspace: (updater: (prev: TenantAgentWorkspace) => TenantAgentWorkspace) => void
 }
 
-export const AgentKnowledgeStudio: React.FC<Props> = ({
+export const CatalogoViewContent: React.FC<Props> = ({
   workspace,
   onUpdateWorkspace
 }) => {

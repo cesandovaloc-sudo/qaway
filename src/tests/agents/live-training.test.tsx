@@ -1,6 +1,6 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { AgentLiveTrainingStudio } from '@/pages/5-qaway-hub/2-Agentes/components/AgentLiveTrainingStudio'
+import { EntrenamientoVivoView } from '@/pages/5-qaway-hub/2-Agentes/modules/entrenamiento-vivo/EntrenamientoVivoView'
 import type { TenantAgentWorkspace } from '@/pages/5-qaway-hub/2-Agentes/types/agent.types'
 
 const QAWAY_UUID = '00000000-0000-0000-0000-000000000001'
@@ -51,7 +51,7 @@ describe('AgentLiveTrainingStudio', () => {
   })
 
   test('renderiza cabecera con métricas live', () => {
-    render(<AgentLiveTrainingStudio workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
+    render(<EntrenamientoVivoView workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
 
     expect(screen.getByText('Supervisión de Conversaciones en Tiempo Real')).toBeInTheDocument()
     expect(screen.getByText(/Entrenamiento en Vivo/)).toBeInTheDocument()
@@ -59,7 +59,7 @@ describe('AgentLiveTrainingStudio', () => {
   })
 
   test('renderiza lista de conversaciones con métricas', () => {
-    render(<AgentLiveTrainingStudio workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
+    render(<EntrenamientoVivoView workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
 
     expect(screen.getByText('María González')).toBeInTheDocument()
     expect(screen.getByText('Carlos Mendoza')).toBeInTheDocument()
@@ -69,7 +69,7 @@ describe('AgentLiveTrainingStudio', () => {
   })
 
   test('filtra conversaciones por estado seleccionado', async () => {
-    render(<AgentLiveTrainingStudio workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
+    render(<EntrenamientoVivoView workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
 
     const select = screen.getByRole('combobox')
 
@@ -86,7 +86,7 @@ describe('AgentLiveTrainingStudio', () => {
   })
 
   test('busca conversaciones por query', () => {
-    render(<AgentLiveTrainingStudio workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
+    render(<EntrenamientoVivoView workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
 
     const searchInput = screen.getByPlaceholderText('Buscar por usuario, mensaje, tema...')
     fireEvent.change(searchInput, { target: { value: 'María' } })
@@ -96,7 +96,7 @@ describe('AgentLiveTrainingStudio', () => {
   })
 
   test('aprueba mensaje de agente y actualiza estado', async () => {
-    render(<AgentLiveTrainingStudio workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
+    render(<EntrenamientoVivoView workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
 
     fireEvent.click(screen.getByText('María González'))
 
@@ -113,7 +113,7 @@ describe('AgentLiveTrainingStudio', () => {
   })
 
   test('rechaza mensaje de agente', async () => {
-    render(<AgentLiveTrainingStudio workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
+    render(<EntrenamientoVivoView workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
 
     fireEvent.click(screen.getByText('María González'))
 
@@ -130,7 +130,7 @@ describe('AgentLiveTrainingStudio', () => {
   })
 
   test('corrige mensaje y crea Golden Example', async () => {
-    render(<AgentLiveTrainingStudio workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
+    render(<EntrenamientoVivoView workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
 
     fireEvent.click(screen.getByText('María González'))
 
@@ -156,18 +156,18 @@ describe('AgentLiveTrainingStudio', () => {
 
   test('muestra badge trainingMode ACTIVO/INACTIVO', () => {
     const active = render(
-      <AgentLiveTrainingStudio workspace={createMockWorkspace(true)} onUpdateWorkspace={mockOnUpdateWorkspace} />
+      <EntrenamientoVivoView workspace={createMockWorkspace(true)} onUpdateWorkspace={mockOnUpdateWorkspace} />
     )
     expect(screen.getByText('ACTIVO')).toBeInTheDocument()
     active.unmount()
 
-    render(<AgentLiveTrainingStudio workspace={createMockWorkspace(false)} onUpdateWorkspace={mockOnUpdateWorkspace} />)
+    render(<EntrenamientoVivoView workspace={createMockWorkspace(false)} onUpdateWorkspace={mockOnUpdateWorkspace} />)
     expect(screen.queryByText('ACTIVO')).not.toBeInTheDocument()
     expect(screen.getByText('INACTIVO')).toBeInTheDocument()
   })
 
   test('simular nuevas conversaciones refresca lista', () => {
-    render(<AgentLiveTrainingStudio workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
+    render(<EntrenamientoVivoView workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
 
     const initialCount = screen.getAllByText(/María González|Carlos Mendoza|Ana Torres|Pedro Ruiz|Lucía Fernández/).length
 

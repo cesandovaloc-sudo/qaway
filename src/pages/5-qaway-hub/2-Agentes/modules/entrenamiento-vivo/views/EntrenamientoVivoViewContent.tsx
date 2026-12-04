@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { TenantAgentWorkspace, GoldenExample, ChatMessage, CorrectionLogItem } from '../types/agent.types'
+import { TenantAgentWorkspace, GoldenExample, ChatMessage, CorrectionLogItem } from '../../../types/agent.types'
 import {
   CheckCircle2,
   XCircle,
@@ -27,7 +27,7 @@ interface Props {
   onUpdateWorkspace: (updater: (prev: TenantAgentWorkspace) => TenantAgentWorkspace) => void
 }
 
-export const AgentLiveTrainingStudio: React.FC<Props> = ({
+export const EntrenamientoVivoViewContent: React.FC<Props> = ({
   workspace,
   onUpdateWorkspace
 }) => {
@@ -356,7 +356,15 @@ function generateMockConversations(workspace: TenantAgentWorkspace): LiveConvers
 }
 
 // Componentes hijos
-function LiveConversationCard({ conversation, onSelect, onApprove, onReject, onCorrect }: any) {
+interface LiveConversationCardProps {
+  conversation: LiveConversation
+  onSelect: () => void
+  onApprove?: (conversationId: string, messageIndex: number) => void
+  onReject?: (conversationId: string, messageIndex: number) => void
+  onCorrect?: (conversationId: string, messageIndex: number) => void
+}
+
+function LiveConversationCard({ conversation, onSelect }: LiveConversationCardProps) {
   const lastMsg = conversation.messages[conversation.messages.length - 1]
   const pendingMsgs = conversation.messages.filter(m => m.status === 'pending' && m.sender === 'agent').length
 
@@ -402,7 +410,15 @@ function LiveConversationCard({ conversation, onSelect, onApprove, onReject, onC
   )
 }
 
-function LiveConversationModal({ conversation, onClose, onApprove, onReject, onCorrect }: any) {
+interface LiveConversationModalProps {
+  conversation: LiveConversation
+  onClose: () => void
+  onApprove: (conversationId: string, messageIndex: number) => void
+  onReject: (conversationId: string, messageIndex: number) => void
+  onCorrect: (conversationId: string, messageIndex: number) => void
+}
+
+function LiveConversationModal({ conversation, onClose, onApprove, onReject, onCorrect }: LiveConversationModalProps) {
   return (
     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
       <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[85vh] overflow-hidden shadow-2xl flex flex-col">
@@ -443,19 +459,29 @@ function LiveConversationModal({ conversation, onClose, onApprove, onReject, onC
   )
 }
 
-function LiveMessageBubble({ message, index, onApprove, onReject, onCorrect }: any) {
+interface LiveMessageBubbleProps {
+  message: LiveMessage
+  index: number
+  onApprove: () => void
+  onReject: () => void
+  onCorrect: () => void
+}
+
+function LiveMessageBubble({ message, index, onApprove, onReject, onCorrect }: LiveMessageBubbleProps) {
   const isAgent = message.sender === 'agent'
-  const statusColors = {
+  const statusColors: Record<LiveMessage['status'], string> = {
     pending: 'bg-amber-50 border-amber-200 text-amber-700',
     approved: 'bg-emerald-50 border-emerald-200 text-emerald-700',
     rejected: 'bg-rose-50 border-rose-200 text-rose-700',
-    corrected: 'bg-indigo-50 border-indigo-200 text-indigo-700'
+    corrected: 'bg-indigo-50 border-indigo-200 text-indigo-700',
+    needs_review: 'bg-sky-50 border-sky-200 text-sky-700'
   }
-  const statusLabels = {
+  const statusLabels: Record<LiveMessage['status'], string> = {
     pending: 'Pendiente',
     approved: 'Aprobado',
     rejected: 'Rechazado',
-    corrected: 'Corregido'
+    corrected: 'Corregido',
+    needs_review: 'Por revisar'
   }
 
   return (

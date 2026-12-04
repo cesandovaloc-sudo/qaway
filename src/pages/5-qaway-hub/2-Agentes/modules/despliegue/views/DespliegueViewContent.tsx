@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { TenantAgentWorkspace } from '../types/agent.types'
+import { TenantAgentWorkspace } from '../../../types/agent.types'
 import {
   Share2,
   Copy,
@@ -48,7 +48,7 @@ function createVerifyToken(): string {
 
 const WEBHOOK_URL = 'https://qrusdsqgygfolxfrafyd.supabase.co/functions/v1/whatsapp-webhook'
 
-export const AgentDeploymentStudio: React.FC<Props> = ({
+export const DespliegueViewContent: React.FC<Props> = ({
   workspace,
   onUpdateWorkspace
 }) => {

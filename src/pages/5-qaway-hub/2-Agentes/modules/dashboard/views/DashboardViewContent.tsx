@@ -1,5 +1,5 @@
 import React from 'react'
-import { TenantAgentWorkspace } from '../types/agent.types'
+import { TenantAgentWorkspace } from '../../../types/agent.types'
 import {
   ShieldCheck,
   Bot,
@@ -21,7 +21,7 @@ interface Props {
   onRunSimulation: () => void
 }
 
-export const AgentExecutiveDashboard: React.FC<Props> = ({
+export const DashboardViewContent: React.FC<Props> = ({
   workspace,
   onNavigateTab,
   onRunSimulation

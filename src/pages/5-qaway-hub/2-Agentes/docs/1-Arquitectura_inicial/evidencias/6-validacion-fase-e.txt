@@ -1,0 +1,41 @@
+Fase E - Estructura modular, validaciones y cobertura (2026-12-04)
+Ruta revisada: http://localhost:4100/hub/agentes
+
+ESTRUCTURA CREADA (module-local, sin mover a src/ para no pisar otras apps):
+modules/<slug>/<Modulo>View.tsx
+modules/<slug>/views/<Modulo>ViewContent.tsx
+
+Slugs y vistas:
+entrenamiento        -> EntrenamientoView / EntrenamientoViewContent
+simulador            -> SimuladorView / SimuladorViewContent
+estres               -> EstresView / EstresViewContent
+correcciones         -> CorreccionesView / CorreccionesViewContent
+catalogo             -> CatalogoView / CatalogoViewContent
+identidad            -> IdentidadView / IdentidadViewContent
+voz                  -> VozView / VozViewContent
+despliegue           -> DespliegueView / DespliegueViewContent
+entrenamiento-vivo   -> EntrenamientoVivoView / EntrenamientoVivoViewContent
+dashboard            -> DashboardView / DashboardViewContent
+
+VALIDACIONES:
+- validations/types.ts (ValidationIssue, WorkspaceValidator, helpers)
+- 10 esquemas <modulo>.schema.ts
+- validations/index.ts con MODULE_VALIDATORS (10/10) y validateWorkspace()
+- AgentesHubPage.handleSaveAll ejecuta validateWorkspace() antes de persistir.
+
+CANDADO:
+- tests/moduleCoverage.test.ts: modulo <-> carpeta <-> <Modulo>View.tsx <-> views/ <-> validador.
+- No quedan componentes planos en components/ (carpeta eliminada).
+
+COMANDOS:
+- npx vitest run src/tests/agents "src/pages/5-qaway-hub/2-Agentes/tests/moduleCoverage.test.ts"
+  Resultado: 5 archivos, 34/34 tests passed.
+- tsc focalizado: solo persisten errores preexistentes de tipado del modulo JS @/config/supabase
+  (AgentesHubPage, 1-agente-supabase/tools.ts, services/contextEngine.ts). No hay errores nuevos
+  de los archivos movidos.
+
+NAVEGACION AUTENTICADA (Playwright, sesion storage state):
+- 10 deep links abiertos: entrenamiento, simulador, estres, correcciones, catalogo, identidad,
+  voz, despliegue, entrenamiento-vivo, dashboard.
+- URL conservada en los 10; 0 overflow horizontal; consola 0 errores (2 warnings preexistentes
+  de multiple GoTrueClient).

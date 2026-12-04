@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { TenantAgentWorkspace, CorrectionLogItem, GoldenExample } from '../types/agent.types'
+import { TenantAgentWorkspace, CorrectionLogItem, GoldenExample } from '../../../types/agent.types'
 import {
   FileEdit,
   Plus,
@@ -17,7 +17,7 @@ interface Props {
   onUpdateWorkspace: (updater: (prev: TenantAgentWorkspace) => TenantAgentWorkspace) => void
 }
 
-export const AgentCorrectionLogStudio: React.FC<Props> = ({
+export const CorreccionesViewContent: React.FC<Props> = ({
   workspace,
   onUpdateWorkspace
 }) => {

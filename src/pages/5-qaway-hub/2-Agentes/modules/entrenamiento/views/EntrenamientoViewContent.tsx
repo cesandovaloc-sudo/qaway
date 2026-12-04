@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { TenantAgentWorkspace, GoldenExample } from '../types/agent.types'
+import { TenantAgentWorkspace, GoldenExample } from '../../../types/agent.types'
 import {
   Sparkles,
   Plus,
@@ -20,7 +20,7 @@ interface Props {
   onUpdateWorkspace: (updater: (prev: TenantAgentWorkspace) => TenantAgentWorkspace) => void
 }
 
-export const AgentTrainingStudio: React.FC<Props> = ({
+export const EntrenamientoViewContent: React.FC<Props> = ({
   workspace,
   onUpdateWorkspace
 }) => {

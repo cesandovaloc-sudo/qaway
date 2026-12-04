@@ -1,5 +1,5 @@
 import React from 'react'
-import { TenantAgentWorkspace, ToneArchetype } from '../types/agent.types'
+import { TenantAgentWorkspace, ToneArchetype } from '../../../types/agent.types'
 import {
   Volume2,
   Sparkles,
@@ -17,7 +17,7 @@ interface Props {
   onUpdateWorkspace: (updater: (prev: TenantAgentWorkspace) => TenantAgentWorkspace) => void
 }
 
-export const AgentVoiceStudio: React.FC<Props> = ({
+export const VozViewContent: React.FC<Props> = ({
   workspace,
   onUpdateWorkspace
 }) => {

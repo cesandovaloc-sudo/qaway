@@ -2,16 +2,16 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { DEFAULT_AGENTS_DATA } from './data/defaultAgents'
 import { TenantAgentWorkspace } from './types/agent.types'
-import { AgentTrainingStudio } from './components/AgentTrainingStudio'
-import { AgentStressTestStudio } from './components/AgentStressTestStudio'
-import { AgentCorrectionLogStudio } from './components/AgentCorrectionLogStudio'
-import { AgentPlaygroundSimulator } from './components/AgentPlaygroundSimulator'
-import { AgentKnowledgeStudio } from './components/AgentKnowledgeStudio'
-import { AgentIdentityStudio } from './components/AgentIdentityStudio'
-import { AgentVoiceStudio } from './components/AgentVoiceStudio'
-import { AgentDeploymentStudio } from './components/AgentDeploymentStudio'
-import { AgentExecutiveDashboard } from './components/AgentExecutiveDashboard'
-import { AgentLiveTrainingStudio } from './components/AgentLiveTrainingStudio'
+import { EntrenamientoView } from './modules/entrenamiento/EntrenamientoView'
+import { SimuladorView } from './modules/simulador/SimuladorView'
+import { EstresView } from './modules/estres/EstresView'
+import { CorreccionesView } from './modules/correcciones/CorreccionesView'
+import { CatalogoView } from './modules/catalogo/CatalogoView'
+import { IdentidadView } from './modules/identidad/IdentidadView'
+import { VozView } from './modules/voz/VozView'
+import { DespliegueView } from './modules/despliegue/DespliegueView'
+import { DashboardView } from './modules/dashboard/DashboardView'
+import { EntrenamientoVivoView } from './modules/entrenamiento-vivo/EntrenamientoVivoView'
 import { assembleCompleteSystemPrompt } from './services/promptEngine'
 import {
   DEFAULT_AGENTES_MODULE,
@@ -25,6 +25,7 @@ import {
   AGENTES_NAV_ORDER,
   AGENTES_NAV_SECTION
 } from './config/navigation'
+import { validateWorkspace } from './validations'
 import { supabase } from '@/config/supabase'
 import type { LucideIcon } from 'lucide-react'
 import {
@@ -137,6 +138,14 @@ export default function AgentesHubPage() {
 
   // Guardar y sincronizar con la nube (Supabase `tenants.ai_settings`)
   const handleSaveAll = async () => {
+    // Candado de validacion: ningun modulo persiste si su esquema falla.
+    const validation = validateWorkspace(activeWorkspace)
+    if (!validation.ok) {
+      setSaveToast(`No se guardo: ${validation.issues[0].message}`)
+      setTimeout(() => setSaveToast(null), 4000)
+      return
+    }
+
     setIsSaving(true)
     const compiledPrompt = assembleCompleteSystemPrompt(activeWorkspace)
     
@@ -451,21 +460,21 @@ export default function AgentesHubPage() {
           {/* VISTAS MODULARES SEGÚN PESTAÑA */}
           <div className="p-4 sm:p-8 flex-1 max-w-7xl w-full">
             {activeTab === 'training' && (
-              <AgentTrainingStudio
+              <EntrenamientoView
                 workspace={activeWorkspace}
                 onUpdateWorkspace={updateActiveWorkspace}
               />
             )}
 
             {activeTab === 'playground' && (
-              <AgentPlaygroundSimulator
+              <SimuladorView
                 workspace={activeWorkspace}
                 onUpdateWorkspace={updateActiveWorkspace}
               />
             )}
 
             {activeTab === 'stresstest' && (
-              <AgentStressTestStudio
+              <EstresView
                 workspace={activeWorkspace}
                 onUpdateWorkspace={updateActiveWorkspace}
                 onNavigateToTraining={() => setActiveTab('training')}
@@ -473,42 +482,42 @@ export default function AgentesHubPage() {
             )}
 
             {activeTab === 'corrections' && (
-              <AgentCorrectionLogStudio
+              <CorreccionesView
                 workspace={activeWorkspace}
                 onUpdateWorkspace={updateActiveWorkspace}
               />
             )}
 
             {activeTab === 'knowledge' && (
-              <AgentKnowledgeStudio
+              <CatalogoView
                 workspace={activeWorkspace}
                 onUpdateWorkspace={updateActiveWorkspace}
               />
             )}
 
             {activeTab === 'identity' && (
-              <AgentIdentityStudio
+              <IdentidadView
                 workspace={activeWorkspace}
                 onUpdateWorkspace={updateActiveWorkspace}
               />
             )}
 
             {activeTab === 'voice' && (
-              <AgentVoiceStudio
+              <VozView
                 workspace={activeWorkspace}
                 onUpdateWorkspace={updateActiveWorkspace}
               />
             )}
 
             {activeTab === 'deploy' && (
-              <AgentDeploymentStudio
+              <DespliegueView
                 workspace={activeWorkspace}
                 onUpdateWorkspace={updateActiveWorkspace}
               />
             )}
 
             {activeTab === 'dashboard' && (
-              <AgentExecutiveDashboard
+              <DashboardView
                 workspace={activeWorkspace}
                 onNavigateTab={tab => setActiveTab(tab)}
                 onRunSimulation={() => setActiveTab('playground')}
@@ -516,7 +525,7 @@ export default function AgentesHubPage() {
             )}
 
             {activeTab === 'livetraining' && (
-              <AgentLiveTrainingStudio
+              <EntrenamientoVivoView
                 workspace={activeWorkspace}
                 onUpdateWorkspace={updateActiveWorkspace}
               />

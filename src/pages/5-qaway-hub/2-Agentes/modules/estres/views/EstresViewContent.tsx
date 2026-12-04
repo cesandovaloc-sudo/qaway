@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
-import { TenantAgentWorkspace, StressTestCase, GoldenExample } from '../types/agent.types'
-import { simulateAgentResponse } from '../services/promptEngine'
+import { TenantAgentWorkspace, StressTestCase, GoldenExample } from '../../../types/agent.types'
+import { simulateAgentResponse } from '../../../services/promptEngine'
 import {
   ShieldAlert,
   Play,
@@ -24,7 +24,7 @@ interface Props {
   onNavigateToTraining: () => void
 }
 
-export const AgentStressTestStudio: React.FC<Props> = ({
+export const EstresViewContent: React.FC<Props> = ({
   workspace,
   onUpdateWorkspace,
   onNavigateToTraining

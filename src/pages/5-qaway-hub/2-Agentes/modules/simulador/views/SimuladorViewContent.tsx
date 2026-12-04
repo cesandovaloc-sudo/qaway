@@ -1,12 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { TenantAgentWorkspace, ChatMessage, ContextPackage, ContextInspection } from '../types/agent.types'
+import { TenantAgentWorkspace, ChatMessage, ContextPackage, ContextInspection, TenantContext } from '../../../types/agent.types'
 import {
   simulateAgentResponse,
   assembleCompleteSystemPrompt,
   auditPromptCompliance,
   assemblePromptWithContext
-} from '../services/promptEngine'
-import { buildTenantContext, buildContextForTurn, createContextInspection, DEMO_VECTOR_768 } from '../services/contextEngine'
+} from '../../../services/promptEngine'
+import { buildTenantContext, buildContextForTurn, createContextInspection, DEMO_VECTOR_768 } from '../../../services/contextEngine'
 import {
   Send,
   RotateCcw,
@@ -36,7 +36,7 @@ interface Props {
   onUpdateWorkspace: (updater: (prev: TenantAgentWorkspace) => TenantAgentWorkspace) => void
 }
 
-export const AgentPlaygroundSimulator: React.FC<Props> = ({
+export const SimuladorViewContent: React.FC<Props> = ({
   workspace,
   onUpdateWorkspace
 }) => {

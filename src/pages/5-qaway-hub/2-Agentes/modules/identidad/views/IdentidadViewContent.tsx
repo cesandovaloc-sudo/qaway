@@ -1,5 +1,5 @@
 import React from 'react'
-import { TenantAgentWorkspace, ModelProvider, BillingMode, AgentRole } from '../types/agent.types'
+import { TenantAgentWorkspace, ModelProvider, BillingMode, AgentRole } from '../../../types/agent.types'
 import {
   Bot,
   ShieldCheck,
@@ -16,7 +16,7 @@ interface Props {
   onUpdateWorkspace: (updater: (prev: TenantAgentWorkspace) => TenantAgentWorkspace) => void
 }
 
-export const AgentIdentityStudio: React.FC<Props> = ({
+export const IdentidadViewContent: React.FC<Props> = ({
   workspace,
   onUpdateWorkspace
 }) => {

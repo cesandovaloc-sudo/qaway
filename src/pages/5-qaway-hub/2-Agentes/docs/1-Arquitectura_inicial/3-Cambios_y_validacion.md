@@ -172,7 +172,7 @@ Se releyó completo `docs/13-Estandar_creacion_apps_hub/` (solo lectura) y se co
 | B | ✅ Hecha (03-dic-2026): token fuera del repo. Pendiente externo: rotarlo en Meta/Supabase Secrets. |
 | C | ✅ Hecha (03-dic-2026): grants `anon` revocados y políticas `TO authenticated` en 3 tablas sensibles. |
 | D | ✅ Hecha (03-dic-2026): URL propia por módulo con `config/routes.ts` y `navigation.ts`. |
-| E | Migrar a `src/modules/<modulo>/<Modulo>View.tsx` + `views/`, `shared/`, `validations/`, `moduleCoverage.test.ts`. |
+| E | ✅ Hecha (04-dic-2026): `modules/`, `views/`, `validations/` y candado de cobertura (estructura module-local). |
 | F | `WorkspaceShell`, `ModuleHeader`, footer con contador y tokens de `13-Gestor_Proyectos`. |
 | G | `useModoSync` + Undo/Redo y sacar el negocio de `localStorage`. |
 | H | Tablas con prefijo propio y columnas estándar (`empresa_id`, `created_by`, `is_deleted`, catálogos `_c`). |
@@ -205,3 +205,20 @@ Evidencia completa: `docs/1-Arquitectura_inicial/evidencias/4-validacion-fase-b-
 | Advisors security | ✅ Sin hallazgos nuevos sobre estas tablas; persisten hallazgos globales preexistentes |
 
 Evidencia: `docs/1-Arquitectura_inicial/evidencias/5-validacion-fase-c.txt`.
+
+### 7.6 Fase E — Estructura modular, validaciones y cobertura (04-dic-2026)
+
+| Comprobación | Resultado |
+|---|---|
+| `modules/<slug>/<Modulo>View.tsx` para los 10 módulos | ✅ Creados con `viewMode` preparado |
+| `modules/<slug>/views/` obligatoria | ✅ 10/10 con al menos una vista |
+| Componentes planos en `components/` | ✅ Eliminados (carpeta retirada) |
+| `validations/<modulo>.schema.ts` + `MODULE_VALIDATORS` | ✅ 10/10 registrados |
+| Validación conectada al guardado | ✅ `handleSaveAll` bloquea si `validateWorkspace()` falla |
+| Candado `tests/moduleCoverage.test.ts` | ✅ 4 tests: validador, menú, carpeta/views y ausencia de componentes planos |
+| Suite Agentes + cobertura | ✅ 5 archivos, 34/34 tests |
+| 10 deep links autenticados | ✅ URL conservada, 0 overflow, consola 0 errores |
+
+**Desviación documentada:** la app mantiene su estructura *module-local* (`2-Agentes/modules`, `validations`, `tests`) en lugar de crear un `src/` propio, para no duplicar `src/` ni tocar la configuración global del repo. El entry point sigue siendo `AgentesHubPage.tsx`.
+
+Evidencia: `docs/1-Arquitectura_inicial/evidencias/6-validacion-fase-e.txt`.

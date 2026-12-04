@@ -21,11 +21,11 @@
 
 | # | Requisito | Estado | Evidencia / brecha |
 |---|---|---|---|
-| A1 | `src/App.tsx` con shell único (Sidebar + Topbar + Keep-Alive + ErrorBoundary) | ❌ | No existe `src/` dentro de la app. Todo vive en `AgentesHubPage.tsx` y `components/`. |
-| A2 | `src/modules/<modulo>/<Modulo>View.tsx` + subcarpeta `views/` obligatoria + `viewMode` | ❌ | 10 componentes planos en `components/`; no hay `src/modules/`, no hay `views/`, no hay `viewMode`. |
-| A3 | `src/config/routes.ts` y `navigation.ts`; cero rutas hardcodeadas | ⚠️ | No existen los archivos de config. En código de UI no hay URLs de la app hardcodeadas (solo `AppRouter.jsx` define `/hub/agentes`), pero los sub-agentes y `data/defaultAgents.ts` escriben `/hub/agenda` en prompts/enlaces. |
-| A4 | `src/validations/*` + `MODULE_VALIDATORS` conectados a `upsert*`/`save*` | ❌ | No existe `src/validations/`. La persistencia se hace con estado + `localStorage` + `supabase.from('tenants').update(...)` sin esquema formal. |
-| A5 | `src/tests/moduleCoverage.test.ts` en verde (candado 100%) | ❌ | No existe candado de cobertura. Los tests viven en `src/tests/agents/` de la raíz (3 archivos, 23 tests). |
+| A1 | `src/App.tsx` con shell único (Sidebar + Topbar + Keep-Alive + ErrorBoundary) | ❌ | No existe `src/` dentro de la app. El entry point sigue siendo `AgentesHubPage.tsx`, que hace de shell único. |
+| A2 | `src/modules/<modulo>/<Modulo>View.tsx` + subcarpeta `views/` obligatoria + `viewMode` | ✅ | **Fase E:** 10 módulos en `modules/<slug>/<Modulo>View.tsx` + `views/`, cada orquestador con `viewMode` preparado. Estructura module-local documentada. |
+| A3 | `src/config/routes.ts` y `navigation.ts`; cero rutas hardcodeadas | ⚠️ | `config/routes.ts` y `config/navigation.ts` existen (module-local) y la UI navega por helpers. Persisten URLs `/hub/agenda` en prompts/enlaces de sub-agentes y seeds `data/defaultAgents.ts` (contenido de negocio, no rutas de esta app). |
+| A4 | `src/validations/*` + `MODULE_VALIDATORS` conectados a `upsert*`/`save*` | ✅ | **Fase E:** 10 esquemas en `validations/` y `MODULE_VALIDATORS`; `handleSaveAll` ejecuta `validateWorkspace()` antes de persistir. |
+| A5 | `src/tests/moduleCoverage.test.ts` en verde (candado 100%) | ✅ | **Fase E:** `tests/moduleCoverage.test.ts` (4 tests) + suite `src/tests/agents`: 34/34 en verde. |
 | A6 | Cero shims temporales (`from './*'` a duplicados de `shared/`) | ✅ | No se encontraron re-exportaciones shim. |
 | A7 | Cero archivos sin consumidores | ⚠️ | `agentConfig.ts` y `tools.ts` de los 5 sub-agentes no tienen consumidor de runtime. **Decisión del usuario:** se quedan como deuda. |
 | A8 | Vistas compartidas viven una sola vez en `src/shared/`; prohibido importar entre módulos hermanos | ✅ | Los 10 studios son exclusivos y no se importan entre sí. No existe `src/shared/`, pero tampoco hay vistas duplicadas que extraer. |
@@ -74,7 +74,7 @@
 
 | # | Requisito | Estado | Evidencia / brecha |
 |---|---|---|---|
-| E1 | Esquemas por módulo antes de persistir y cobertura del 100% (no “módulos principales”) | ❌ | No hay `src/validations/`; no hay cobertura de validación para los 10 módulos. |
+| E1 | Esquemas por módulo antes de persistir y cobertura del 100% (no “módulos principales”) | ✅ | **Fase E:** 10 esquemas + `MODULE_VALIDATORS`, validación conectada a `handleSaveAll` y candado de cobertura. |
 | E2 | Una sola carpeta `docs/` con `N-Nombre/` y los 3 archivos ordenados | ✅ | `docs/0-INDICE-Y-BITACORA.md`, `1-Arquitectura_inicial/{1-Diagnostico,2-Plan_de_accion,3-Cambios_y_validacion}.md`, `evidencias/` y `2-Historicos/`. No hay `doc/` ni `doc2/`. |
 | E3 | Imágenes de referencia visual se conservan, no se importan desde `src/` ni van a `public/`/`dist` | ✅ | 0 carpetas de imágenes y 0 imports de imágenes dentro de la app; `dist` sin `.md`. No había imágenes que conservar. |
 | E4 | SQL gobernado: borrador en `docs/`, migración solo tras ejecutar y validar | ❌ | No existe `supabase/migrations/` dentro de la app ni SQL versionado propio; el esquema vive en el repo global y en `docs/2-Historicos/SUPABASE_MIGRATION.md`. |
@@ -127,7 +127,7 @@ Migrar esto **no es un cambio cosmético**: toca imports, ruteo, guardado, tests
 | B | Rotar/mover el Verify Token de `AGENTS.md` a variable de entorno; revisar si el repositorio debe conservarlo. | Bajo | ✅ Hecho (03-dic-2026); falta rotación externa en Meta/Supabase. |
 | C | Revocar grants de `anon` en `ai_suggestions`, `tenant_app_subscriptions`, `tenant_memberships` y endurecer políticas a `TO authenticated` mediante migración. | Medio (BD) | ✅ Hecho (03-dic-2026) |
 | D | Dar URL propia a cada módulo (`/hub/agentes/<modulo>`) con `config/routes.ts` y `config/navigation.ts`, manteniendo el tab activo como respaldo. | Medio | ✅ Hecho (03-dic-2026). |
-| E | Migrar los 10 componentes a `src/modules/<modulo>/<Modulo>View.tsx` + `views/`, crear `shared/`, `validations/` y `moduleCoverage.test.ts`. | Alto | ⏳ Requiere aprobación |
+| E | Migrar los 10 componentes a `src/modules/<modulo>/<Modulo>View.tsx` + `views/`, crear `shared/`, `validations/` y `moduleCoverage.test.ts`. | Alto | ✅ Hecho (04-dic-2026), estructura module-local |
 | F | Unificar shell (`WorkspaceShell`), `ModuleHeader`, footer con contador/`Ver Detalle`, tipografía y tokens con `13-Gestor_Proyectos`. | Alto (visual) | ⏳ Requiere aprobación |
 | G | Introducir `useModoSync` + `SaveHistoryToolbar` + Undo/Redo y sacar el estado de negocio de `localStorage`. | Alto (datos) | ⏳ Requiere aprobación |
 | H | Renombrar tablas a prefijo propio y columnas estándar (`empresa_id`, `created_by`, `is_deleted`, catálogos `_c`, `UNIQUE` parciales). | Muy alto (BD) | ⏳ Requiere aprobación y ventana de migración |
@@ -140,8 +140,10 @@ Migrar esto **no es un cambio cosmético**: toca imports, ruteo, guardado, tests
 - Registrada esta auditoría y su evidencia; actualizados el índice y `3-Cambios_y_validacion.md`.
 - **Fase B:** Verify Token eliminado del código y de la documentación; la UI arranca vacía y el valor vive en `WHATSAPP_VERIFY_TOKEN` (Supabase Edge Function secrets).
 - **Fase D:** slugs canónicos por módulo, helpers en `config/routes.ts`/`config/navigation.ts`, deep links y rutas `/hub/agentes/:module` en `AppRouter.jsx`.
-- **No** se reestructuró la app a `src/modules/`, **no** se tocó la base de datos y **no** se editó `docs/13-Estandar_creacion_apps_hub/`.
+- **Fase C:** migración aplicada para revocar grants de `anon` y limitar 6 políticas a `authenticated`.
+- **Fase E:** 10 módulos migrados a `modules/<slug>/<Modulo>View.tsx` + `views/`, con `validations/` y candado de cobertura.
+- **No** se creó un `src/` paralelo (estructura module-local), **no** se editó `docs/13-Estandar_creacion_apps_hub/`.
 
 ## 7. Conclusión honesta
 
-`2-Agentes` está **operativa, asegurada a nivel de sesión y ya con URL propia por módulo**. Todavía **no está lista para declararse “estandarizada”**: le faltan estructura `src/modules/`, `WorkspaceShell`/`ModuleHeader`/footer, validaciones, candado de cobertura, `useModoSync`/Undo-Redo y la unificación de tablas. Es un proyecto de migración por fases, no un ajuste de una tarde.
+`2-Agentes` está **operativa, asegurada a nivel de sesión, con URL propia por módulo, estructura modular, validaciones y candado de cobertura**. Todavía **no está lista para declararse “estandarizada”**: le faltan `WorkspaceShell`/`ModuleHeader`/footer, `useModoSync`/Undo-Redo con negocio fuera de `localStorage` y la unificación de tablas. Es un proyecto de migración por fases, no un ajuste de una tarde.

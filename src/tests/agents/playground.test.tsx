@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeAll, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
-import { AgentPlaygroundSimulator } from '@/pages/5-qaway-hub/2-Agentes/components/AgentPlaygroundSimulator'
+import { SimuladorView } from '@/pages/5-qaway-hub/2-Agentes/modules/simulador/SimuladorView'
 import { buildTenantContext, DEMO_VECTOR_768 } from '@/pages/5-qaway-hub/2-Agentes/services/contextEngine'
 import type { TenantAgentWorkspace, ChatMessage } from '@/pages/5-qaway-hub/2-Agentes/types/agent.types'
 
@@ -88,21 +88,21 @@ describe('AgentPlaygroundSimulator', () => {
   })
 
   const renderAndWaitContext = async () => {
-    render(<AgentPlaygroundSimulator workspace={createMockWorkspace(QAWAY_UUID)} onUpdateWorkspace={mockOnUpdateWorkspace} />)
+    render(<SimuladorView workspace={createMockWorkspace(QAWAY_UUID)} onUpdateWorkspace={mockOnUpdateWorkspace} />)
     await act(async () => {
       await new Promise(r => setTimeout(r, 0))
     })
   }
 
   test('renderiza el chat con mensaje de bienvenida', () => {
-    render(<AgentPlaygroundSimulator workspace={createMockWorkspace(QAWAY_UUID)} onUpdateWorkspace={mockOnUpdateWorkspace} />)
+    render(<SimuladorView workspace={createMockWorkspace(QAWAY_UUID)} onUpdateWorkspace={mockOnUpdateWorkspace} />)
 
     expect(screen.getByText('¡Hola! Soy tu asistente virtual. ¿En qué te ayudo?')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Escribe un mensaje de prueba...')).toBeInTheDocument()
   })
 
   test('cambia entre vista WhatsApp y Web', () => {
-    render(<AgentPlaygroundSimulator workspace={createMockWorkspace(QAWAY_UUID)} onUpdateWorkspace={mockOnUpdateWorkspace} />)
+    render(<SimuladorView workspace={createMockWorkspace(QAWAY_UUID)} onUpdateWorkspace={mockOnUpdateWorkspace} />)
 
     expect(screen.getByText('WhatsApp WABA')).toBeInTheDocument()
     expect(screen.getByText('Widget Web')).toBeInTheDocument()
@@ -129,7 +129,7 @@ describe('AgentPlaygroundSimulator', () => {
 
   test('cambia tenant y dispara RPC con tenant_id real', async () => {
     const { rerender } = render(
-      <AgentPlaygroundSimulator workspace={createMockWorkspace(QAWAY_UUID)} onUpdateWorkspace={mockOnUpdateWorkspace} />
+      <SimuladorView workspace={createMockWorkspace(QAWAY_UUID)} onUpdateWorkspace={mockOnUpdateWorkspace} />
     )
 
     await act(async () => {
@@ -146,7 +146,7 @@ describe('AgentPlaygroundSimulator', () => {
       expect(hasQaway).toBe(true)
     })
 
-    rerender(<AgentPlaygroundSimulator workspace={createMockWorkspace(CORAVET_UUID)} onUpdateWorkspace={mockOnUpdateWorkspace} />)
+    rerender(<SimuladorView workspace={createMockWorkspace(CORAVET_UUID)} onUpdateWorkspace={mockOnUpdateWorkspace} />)
 
     await act(async () => {
       await new Promise(r => setTimeout(r, 0))

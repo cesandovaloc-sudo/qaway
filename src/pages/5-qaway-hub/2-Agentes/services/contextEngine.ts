@@ -41,7 +41,7 @@ async function searchUnifiedContext(
     return []
   }
 
-  return (data || []).map(r => ({
+  return (data || []).map((r: any) => ({
     id: r.id,
     title: r.title,
     category: r.category || 'general',
