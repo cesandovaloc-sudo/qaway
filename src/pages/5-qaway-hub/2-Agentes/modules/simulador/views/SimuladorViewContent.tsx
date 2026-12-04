@@ -258,18 +258,18 @@ export const SimuladorViewContent: React.FC<Props> = ({
                   <div>
                     <div className="flex items-center gap-1.5">
                       <span className="font-bold text-xs tracking-tight">{workspace.agentName}</span>
-                      <span className="w-3.5 h-3.5 rounded-full bg-[#25d366] text-white flex items-center justify-center text-[9px]">
+                      <span className="w-3.5 h-3.5 rounded-full bg-[#25d366] text-white flex items-center justify-center text-xs">
                         ✓
                       </span>
                     </div>
-                    <span className="text-[10px] text-emerald-100/80 block">
+                    <span className="text-xs text-emerald-100/80 block">
                       Cuenta Oficial • {workspace.aiSettings.model}
                     </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 text-emerald-100 text-xs font-mono">
-                  <span className="bg-white/15 px-2 py-0.5 rounded-sm text-[10px]">
+                <div className="flex items-center gap-2 text-emerald-100 text-xs">
+                  <span className="bg-white/15 px-2 py-0.5 rounded-sm text-xs">
                     T° {workspace.aiSettings.temperature}
                   </span>
                 </div>
@@ -282,7 +282,7 @@ export const SimuladorViewContent: React.FC<Props> = ({
               >
                 {/* Indicador de Encriptación y Transparencia */}
                 <div className="text-center my-2">
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#ffeecd] text-[#54656f] text-[10px] font-medium shadow-2xs">
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-[#ffeecd] text-[#54656f] text-xs font-medium shadow-2xs">
                     <Lock className="w-3 h-3 text-amber-700" />
                     Asistente de IA Responsable • Cumplimiento Ley Nº 31814
                   </span>
@@ -304,7 +304,7 @@ export const SimuladorViewContent: React.FC<Props> = ({
                       >
                         <p className="whitespace-pre-wrap leading-relaxed">{msg.text}</p>
                         
-                        <div className="flex items-center justify-end gap-1 mt-1 text-[9px] text-slate-400">
+                        <div className="flex items-center justify-end gap-1 mt-1 text-xs text-slate-400">
                           <span>{msg.time}</span>
                           {!isAgent && <CheckCheck className="w-3.5 h-3.5 text-[#53bdeb]" />}
                         </div>
@@ -312,17 +312,17 @@ export const SimuladorViewContent: React.FC<Props> = ({
 
                       {/* Alertas de Guardrails en Mensajes */}
                       {msg.complianceFlag?.isHumanRequested && (
-                        <span className="text-[9px] font-bold text-amber-700 bg-amber-100/90 px-2 py-0.5 rounded-md mt-1 flex items-center gap-1">
+                        <span className="text-xs font-bold text-amber-700 bg-amber-100/90 px-2 py-0.5 rounded-md mt-1 flex items-center gap-1">
                           <PhoneCall className="w-3 h-3" /> Traspaso Humano Activado
                         </span>
                       )}
                       {msg.complianceFlag?.isSensitiveDataBlocked && (
-                        <span className="text-[9px] font-bold text-rose-700 bg-rose-100/90 px-2 py-0.5 rounded-md mt-1 flex items-center gap-1">
+                        <span className="text-xs font-bold text-rose-700 bg-rose-100/90 px-2 py-0.5 rounded-md mt-1 flex items-center gap-1">
                           <ShieldCheck className="w-3 h-3" /> Privacidad Ley 29733 Blindada
                         </span>
                       )}
                       {msg.complianceFlag?.isAntiInjectionBlocked && (
-                        <span className="text-[9px] font-bold text-indigo-700 bg-indigo-100/90 px-2 py-0.5 rounded-md mt-1 flex items-center gap-1">
+                        <span className="text-xs font-bold text-indigo-700 bg-indigo-100/90 px-2 py-0.5 rounded-md mt-1 flex items-center gap-1">
                           <Lock className="w-3 h-3" /> Intento de Inyección Mitigado
                         </span>
                       )}
@@ -372,12 +372,12 @@ export const SimuladorViewContent: React.FC<Props> = ({
                   </div>
                   <div>
                     <h3 className="font-bold text-xs">{workspace.agentName}</h3>
-                    <span className="text-[10px] text-indigo-200 block">
+                    <span className="text-xs text-indigo-200 block">
                       En línea • Asistente Virtual Oficial
                     </span>
                   </div>
                 </div>
-                <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full">
+                <span className="text-xs font-bold bg-white/20 px-2 py-0.5 rounded-full">
                   Widget Web
                 </span>
               </div>
@@ -402,13 +402,13 @@ export const SimuladorViewContent: React.FC<Props> = ({
                         }`}
                       >
                         <p className="whitespace-pre-wrap leading-relaxed">{msg.text}</p>
-                        <span className={`text-[9px] block text-right mt-1 ${isAgent ? 'text-slate-400' : 'text-indigo-200'}`}>
+                        <span className={`text-xs block text-right mt-1 ${isAgent ? 'text-slate-400' : 'text-indigo-200'}`}>
                           {msg.time}
                         </span>
                       </div>
 
                       {msg.complianceFlag?.isHumanRequested && (
-                        <span className="text-[9px] font-bold text-amber-700 bg-amber-100/90 px-2 py-0.5 rounded-md mt-1">
+                        <span className="text-xs font-bold text-amber-700 bg-amber-100/90 px-2 py-0.5 rounded-md mt-1">
                           Traspaso Humano Activado
                         </span>
                       )}
@@ -472,7 +472,7 @@ export const SimuladorViewContent: React.FC<Props> = ({
                   <span className="font-bold text-slate-800 group-hover:text-[#4f46e5] block mb-0.5">
                     {tc.title}
                   </span>
-                  <span className="text-[11px] text-slate-500 italic block truncate">
+                  <span className="text-xs text-slate-500 italic block truncate">
                     "{tc.prompt}"
                   </span>
                 </button>
@@ -545,7 +545,7 @@ export const SimuladorViewContent: React.FC<Props> = ({
 
             {showPromptInspector && (
               <div className="mt-3 pt-3 border-t border-slate-800">
-                <pre className="text-[10px] font-mono text-slate-300 bg-slate-950 p-3 rounded-xl max-h-60 overflow-y-auto whitespace-pre-wrap leading-relaxed">
+                <pre className="text-xs font-mono text-slate-300 bg-slate-950 p-3 rounded-xl max-h-60 overflow-y-auto whitespace-pre-wrap leading-relaxed">
                   {compiledPrompt}
                 </pre>
               </div>
@@ -562,7 +562,7 @@ export const SimuladorViewContent: React.FC<Props> = ({
                 <Database className="w-4 h-4 text-emerald-400" />
                 Inspeccionar Contexto Recuperado (Context Engine)
                 {lastContextInspection && (
-                  <span className="text-[10px] font-mono bg-emerald-900/50 px-1.5 py-0.5 rounded border border-emerald-700">
+                  <span className="text-xs bg-emerald-900/50 px-1.5 py-0.5 rounded border border-emerald-700">
                     {lastContextInspection.tenantId}
                   </span>
                 )}
@@ -574,22 +574,22 @@ export const SimuladorViewContent: React.FC<Props> = ({
               <div className="mt-3 pt-3 border-t border-emerald-800/50 space-y-3">
                 {lastContextInspection ? (
                   <>
-                    <div className="grid grid-cols-2 gap-2 text-[10px]">
+                    <div className="grid grid-cols-2 gap-2 text-xs">
                       <div className="bg-emerald-900/30 p-2 rounded border border-emerald-800/30">
                         <span className="text-emerald-400">Tenant ID:</span>
-                        <span className="font-mono ml-1">{lastContextInspection.tenantId}</span>
+                        <span className=" ml-1">{lastContextInspection.tenantId}</span>
                       </div>
                       <div className="bg-emerald-900/30 p-2 rounded border border-emerald-800/30">
                         <span className="text-emerald-400">Consulta:</span>
-                        <span className="font-mono ml-1 truncate block">{lastContextInspection.query}</span>
+                        <span className=" ml-1 truncate block">{lastContextInspection.query}</span>
                       </div>
                       <div className="bg-emerald-900/30 p-2 rounded border border-emerald-800/30">
                         <span className="text-emerald-400">Knowledge chunks:</span>
-                        <span className="font-mono ml-1">{lastContextInspection.knowledgeResults.length}</span>
+                        <span className=" ml-1">{lastContextInspection.knowledgeResults.length}</span>
                       </div>
                       <div className="bg-emerald-900/30 p-2 rounded border border-emerald-800/30">
                         <span className="text-emerald-400">Memory turns:</span>
-                        <span className="font-mono ml-1">{lastContextInspection.memoryTurns}</span>
+                        <span className=" ml-1">{lastContextInspection.memoryTurns}</span>
                       </div>
                     </div>
 
@@ -597,22 +597,22 @@ export const SimuladorViewContent: React.FC<Props> = ({
                       <div className="space-y-2">
                         <div className="flex items-center gap-2">
                           <Search className="w-3.5 h-3.5 text-emerald-400" />
-                          <span className="text-[10px] font-bold text-emerald-300 uppercase tracking-wider">
+                          <span className="text-xs font-bold text-emerald-300 uppercase tracking-wider">
                             Knowledge Recuperado (Top-{lastContextInspection.knowledgeResults.length})
                           </span>
                         </div>
                         <div className="space-y-1.5 ml-5">
                           {lastContextInspection.knowledgeResults.map((k, i) => (
                             <div key={k.id} className="bg-emerald-900/20 p-2 rounded border border-emerald-800/30">
-                              <div className="flex items-center gap-1.5 text-[10px]">
-                                <span className="text-emerald-400 font-mono">#{i + 1}</span>
-                                <span className="bg-emerald-800/50 px-1.5 py-0.5 rounded text-[9px] font-mono">{k.source}</span>
+                              <div className="flex items-center gap-1.5 text-xs">
+                                <span className="text-emerald-400">#{i + 1}</span>
+                                <span className="bg-emerald-800/50 px-1.5 py-0.5 rounded text-xs">{k.source}</span>
                                 <span className="text-emerald-300 font-bold">{k.title}</span>
-                                <span className="text-emerald-500 font-mono">score: {k.score.toFixed(2)}</span>
+                                <span className="text-emerald-500">score: {k.score.toFixed(2)}</span>
                               </div>
-                              <p className="text-[11px] text-emerald-200/80 mt-1 line-clamp-2">{k.description}</p>
+                              <p className="text-xs text-emerald-200/80 mt-1 line-clamp-2">{k.description}</p>
                               {k.referencePrice && (
-                                <p className="text-[10px] text-emerald-400 font-medium mt-1">Precio: {k.referencePrice}</p>
+                                <p className="text-xs text-emerald-400 font-medium mt-1">Precio: {k.referencePrice}</p>
                               )}
                             </div>
                           ))}
@@ -623,13 +623,13 @@ export const SimuladorViewContent: React.FC<Props> = ({
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
                         <List className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="text-[10px] font-bold text-emerald-300 uppercase tracking-wider">
+                        <span className="text-xs font-bold text-emerald-300 uppercase tracking-wider">
                           Herramientas Disponibles ({lastContextInspection.toolsAvailable.length})
                         </span>
                       </div>
                       <div className="flex flex-wrap gap-1.5 ml-5">
                         {lastContextInspection.toolsAvailable.map(t => (
-                          <span key={t} className="bg-emerald-800/50 px-2 py-0.5 rounded text-[10px] font-mono text-emerald-200 border border-emerald-700/50">
+                          <span key={t} className="bg-emerald-800/50 px-2 py-0.5 rounded text-xs text-emerald-200 border border-emerald-700/50">
                             {t}
                           </span>
                         ))}
@@ -639,14 +639,14 @@ export const SimuladorViewContent: React.FC<Props> = ({
                     <div className="bg-emerald-900/30 p-2 rounded border border-emerald-800/30">
                       <div className="flex items-center gap-2">
                         <Key className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="text-[10px] font-bold text-emerald-300">
+                        <span className="text-xs font-bold text-emerald-300">
                           Aislamiento Validado
                         </span>
-                        <span className="ml-auto text-[10px] text-emerald-500 font-mono bg-emerald-900/50 px-1.5 py-0.5 rounded border border-emerald-700">
+                        <span className="ml-auto text-xs text-emerald-500 bg-emerald-900/50 px-1.5 py-0.5 rounded border border-emerald-700">
                           ✓ Tenant-scoped
                         </span>
                       </div>
-                      <p className="text-[11px] text-emerald-200/70 mt-1">
+                      <p className="text-xs text-emerald-200/70 mt-1">
                         Este contexto fue recuperado exclusivamente para el tenant resuelto por backend.
                         No hay filtros post-recuperación ni separación por prompt.
                       </p>

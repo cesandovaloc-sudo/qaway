@@ -153,8 +153,8 @@ export function ExcelImportModal<T>({
         aria-label={headersModalOpen ? 'Cabeceras de archivo Excel' : title}
         style={{
           width: '100%',
-          maxWidth: headersModalOpen ? 620 : step === 'preview' ? 920 : 620,
-          maxHeight: '88vh',
+          maxWidth: headersModalOpen ? 640 : step === 'preview' ? 960 : 640,
+          maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',
           background: '#ffffff',
@@ -163,6 +163,9 @@ export function ExcelImportModal<T>({
           boxShadow: '0 20px 40px rgba(15, 23, 42, 0.18)',
           overflow: 'hidden',
           contain: 'layout style paint',
+          fontFamily: "var(--font-sans, 'Inter', system-ui, -apple-system, sans-serif)",
+          color: '#132344',
+          WebkitFontSmoothing: 'antialiased',
         }}
       >
         {/* Cabecera */}
@@ -171,22 +174,22 @@ export function ExcelImportModal<T>({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 12,
-            padding: '16px 20px',
+            gap: 14,
+            padding: '20px 26px',
             borderBottom: '1px solid #e2e8f0',
             background: '#f8fafc',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             {headersModalOpen ? (
               <button
                 type="button"
                 onClick={() => setHeadersModalOpen(false)}
                 aria-label="Volver a importación"
                 style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 8,
+                  width: 36,
+                  height: 36,
+                  borderRadius: 9,
                   border: '1px solid #cbd5e1',
                   background: '#ffffff',
                   color: '#334155',
@@ -194,6 +197,7 @@ export function ExcelImportModal<T>({
                   placeItems: 'center',
                   cursor: 'pointer',
                   flexShrink: 0,
+                  fontFamily: 'inherit',
                 }}
               >
                 <ArrowLeft size={16} />
@@ -201,8 +205,8 @@ export function ExcelImportModal<T>({
             ) : (
               <div
                 style={{
-                  width: 38,
-                  height: 38,
+                  width: 42,
+                  height: 42,
                   borderRadius: 10,
                   background: '#e0f2fe',
                   color: '#0369a1',
@@ -211,14 +215,14 @@ export function ExcelImportModal<T>({
                   flexShrink: 0,
                 }}
               >
-                <FileSpreadsheet size={20} />
+                <FileSpreadsheet size={21} />
               </div>
             )}
             <div>
-              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#0f172a' }}>
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#0f172a', lineHeight: 1.25 }}>
                 {headersModalOpen ? 'Cabeceras de archivo Excel' : title}
               </h2>
-              <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#64748b' }}>
+              <p style={{ margin: '4px 0 0', fontSize: 13.5, color: '#64748b', lineHeight: 1.45 }}>
                 {headersModalOpen
                   ? 'Columnas oficiales de la plantilla y formato esperado para cada campo.'
                   : subtitle}
@@ -230,8 +234,8 @@ export function ExcelImportModal<T>({
             onClick={headersModalOpen ? () => setHeadersModalOpen(false) : handleClose}
             aria-label="Cerrar"
             style={{
-              width: 32,
-              height: 32,
+              width: 34,
+              height: 34,
               borderRadius: 8,
               border: '1px solid #e2e8f0',
               background: '#ffffff',
@@ -239,6 +243,8 @@ export function ExcelImportModal<T>({
               display: 'grid',
               placeItems: 'center',
               cursor: 'pointer',
+              flexShrink: 0,
+              fontFamily: 'inherit',
             }}
           >
             <X size={16} />
@@ -248,22 +254,22 @@ export function ExcelImportModal<T>({
         {/* Cuerpo */}
         {headersModalOpen ? (
           <>
-            <div style={{ padding: 20, overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ padding: '22px 26px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 14 }}>
               {columns.map((col) => (
                 <div
                   key={col.key}
                   style={{
-                    paddingBottom: 10,
+                    paddingBottom: 12,
                     borderBottom: '1px solid #f1f5f9',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>{col.label}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
+                    <span style={{ fontSize: 13.5, fontWeight: 700, color: '#0f172a' }}>{col.label}</span>
                     <span
                       style={{
-                        fontSize: 11,
+                        fontSize: 11.5,
                         fontWeight: 600,
-                        padding: '1px 7px',
+                        padding: '2px 8px',
                         borderRadius: 999,
                         background: col.required ? '#fee2e2' : '#f1f5f9',
                         color: col.required ? '#b91c1c' : '#475569',
@@ -272,11 +278,11 @@ export function ExcelImportModal<T>({
                       {col.required ? 'Requerido' : 'Opcional'}
                     </span>
                   </div>
-                  <p style={{ margin: 0, fontSize: 12.5, color: '#475569', lineHeight: 1.5 }}>
+                  <p style={{ margin: 0, fontSize: 13, color: '#475569', lineHeight: 1.55 }}>
                     {col.description}
                   </p>
                   {col.example && (
-                    <p style={{ margin: '4px 0 0', fontSize: 11.5, color: '#64748b' }}>
+                    <p style={{ margin: '5px 0 0', fontSize: 12, color: '#64748b' }}>
                       Ejemplo: <b>{col.example}</b>
                     </p>
                   )}
@@ -285,7 +291,7 @@ export function ExcelImportModal<T>({
             </div>
             <div
               style={{
-                padding: '12px 20px',
+                padding: '16px 26px',
                 borderTop: '1px solid #e2e8f0',
                 display: 'flex',
                 justifyContent: 'flex-end',
@@ -296,15 +302,16 @@ export function ExcelImportModal<T>({
                 type="button"
                 onClick={() => setHeadersModalOpen(false)}
                 style={{
-                  height: 34,
-                  padding: '0 16px',
+                  height: 38,
+                  padding: '0 18px',
                   borderRadius: 8,
                   border: '1px solid #cbd5e1',
                   background: '#ffffff',
                   color: '#0f172a',
-                  fontSize: 12.5,
+                  fontSize: 13,
                   fontWeight: 600,
                   cursor: 'pointer',
+                  fontFamily: 'inherit',
                 }}
               >
                 Volver
@@ -312,7 +319,7 @@ export function ExcelImportModal<T>({
             </div>
           </>
         ) : (
-          <div style={{ padding: 20, overflowY: 'auto', flex: 1 }}>
+          <div style={{ padding: '24px 26px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 18 }}>
             {/* Barra superior: enlace de descarga */}
             <div
               style={{
@@ -320,10 +327,10 @@ export function ExcelImportModal<T>({
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: 12,
-                marginBottom: 14,
+                flexWrap: 'wrap',
               }}
             >
-              <span style={{ fontSize: 12.5, fontWeight: 600, color: '#334155' }}>
+              <span style={{ fontSize: 13, fontWeight: 600, color: '#334155' }}>
                 {step === 'upload'
                   ? 'Paso 1: Selecciona tu archivo Excel (.xlsx)'
                   : `Paso 2: Vista previa${sheetName ? ` · Hoja "${sheetName}"` : ''}`}
@@ -335,14 +342,15 @@ export function ExcelImportModal<T>({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
-                  border: 'none',
-                  background: 'transparent',
+                  border: '1px solid #bbf7d0',
+                  background: '#f0fdf4',
                   color: '#15803d',
                   fontSize: 12.5,
                   fontWeight: 600,
                   cursor: 'pointer',
-                  padding: '4px 6px',
-                  borderRadius: 6,
+                  padding: '6px 12px',
+                  borderRadius: 8,
+                  fontFamily: 'inherit',
                 }}
               >
                 <Download size={14} />
@@ -585,7 +593,7 @@ export function ExcelImportModal<T>({
                     background: '#ffffff',
                   }}
                 >
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
                     <thead>
                       <tr style={{ background: '#f8fafc', position: 'sticky', top: 0, zIndex: 1 }}>
                         {columns.map((col) => (
@@ -593,8 +601,8 @@ export function ExcelImportModal<T>({
                             key={col.key}
                             style={{
                               textAlign: 'left',
-                              padding: '9px 12px',
-                              fontSize: 11.5,
+                              padding: '12px 16px',
+                              fontSize: 12,
                               fontWeight: 700,
                               color: '#1e293b',
                               borderBottom: '1px solid #e2e8f0',
@@ -607,38 +615,54 @@ export function ExcelImportModal<T>({
                       </tr>
                     </thead>
                     <tbody>
-                      {visibleRows.map((row, idx) => {
-                        const cells = getRowCells(row);
-                        return (
-                          <tr
-                            key={idx}
-                            style={{ background: idx % 2 === 0 ? '#ffffff' : '#f8fafc' }}
+                      {visibleRows.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={columns.length}
+                            style={{
+                              padding: '32px 20px',
+                              textAlign: 'center',
+                              fontSize: 13,
+                              color: '#64748b',
+                            }}
                           >
-                            {columns.map((col) => {
-                              const rawVal = cells[col.key];
-                              const text =
-                                rawVal === null || rawVal === undefined || rawVal === '' ? '—' : String(rawVal);
-                              return (
-                                <td
-                                  key={col.key}
-                                  style={{
-                                    padding: '8px 12px',
-                                    borderBottom: '1px solid #f1f5f9',
-                                    color: text === '—' ? '#94a3b8' : '#334155',
-                                    whiteSpace: 'nowrap',
-                                    maxWidth: 240,
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                  }}
-                                  title={text}
-                                >
-                                  {text}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        );
-                      })}
+                            No hay registros con datos para mostrar en esta vista previa. Completa al menos una fila en Excel y vuelve a subir el archivo.
+                          </td>
+                        </tr>
+                      ) : (
+                        visibleRows.map((row, idx) => {
+                          const cells = getRowCells(row);
+                          return (
+                            <tr
+                              key={idx}
+                              style={{ background: idx % 2 === 0 ? '#ffffff' : '#f8fafc' }}
+                            >
+                              {columns.map((col) => {
+                                const rawVal = cells[col.key];
+                                const text =
+                                  rawVal === null || rawVal === undefined || rawVal === '' ? '—' : String(rawVal);
+                                return (
+                                  <td
+                                    key={col.key}
+                                    style={{
+                                      padding: '10px 16px',
+                                      borderBottom: '1px solid #f1f5f9',
+                                      color: text === '—' ? '#94a3b8' : '#334155',
+                                      whiteSpace: 'nowrap',
+                                      maxWidth: 260,
+                                      overflow: 'hidden',
+                                      textOverflow: 'ellipsis',
+                                    }}
+                                    title={text}
+                                  >
+                                    {text}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          );
+                        })
+                      )}
                     </tbody>
                   </table>
                 </div>

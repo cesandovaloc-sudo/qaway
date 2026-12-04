@@ -74,9 +74,9 @@
 .agentes-v1 .agentes-module-eyebrow {
   display: block;
   margin-bottom: 3px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ag-color-muted);
 }
@@ -91,7 +91,7 @@
 .agentes-v1 .agentes-module-title-row h1 {
   margin: 0;
   font-family: var(--ag-font-sans);
-  font-size: 20px;
+  font-size: 24px;
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: -0.015em;
@@ -107,7 +107,7 @@
   border: 1px solid #e0e7ff;
   color: var(--ag-color-primary);
   font-family: var(--ag-font-sans);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -115,7 +115,8 @@
 .agentes-v1 .agentes-module-copy p {
   margin: 5px 0 0;
   max-width: 68ch;
-  font-size: 12px;
+  font-size: 13.5px;
+  font-weight: 400;
   line-height: 1.45;
   color: var(--ag-color-muted);
 }
@@ -162,13 +163,13 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 32px;
+  min-height: 34px;
   padding: 0 12px;
   border-radius: 8px;
   border: 1px solid transparent;
   font-family: var(--ag-font-sans);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
@@ -234,14 +235,14 @@
 .agentes-v1 .agentes-detail-head h2 {
   margin: 0;
   font-family: var(--ag-font-sans);
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 14.5px;
+  font-weight: 700;
   color: var(--ag-color-ink);
 }
 
 .agentes-v1 .agentes-detail-head p {
   margin: 3px 0 0;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ag-color-muted);
 }
 
@@ -276,9 +277,9 @@
 .agentes-v1 .agentes-detail-group h3 {
   margin: 0 0 8px;
   font-family: var(--ag-font-sans);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.07em;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--ag-color-muted);
 }
@@ -298,7 +299,7 @@
 
 .agentes-v1 .agentes-detail-fact dt {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ag-color-muted);
 }
@@ -307,7 +308,7 @@
   margin: 0;
   max-width: 62%;
   text-align: right;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ag-color-ink);
   overflow-wrap: anywhere;
@@ -352,7 +353,7 @@
   background: transparent;
   padding: 4px 9px;
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ag-color-muted);
   cursor: pointer;
@@ -361,6 +362,7 @@
 .agentes-v1 .agentes-mode-toggle button.is-active {
   background: var(--ag-color-surface);
   color: var(--ag-color-ink);
+  font-weight: 700;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
@@ -373,7 +375,7 @@
   padding: 0 5px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.24);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 

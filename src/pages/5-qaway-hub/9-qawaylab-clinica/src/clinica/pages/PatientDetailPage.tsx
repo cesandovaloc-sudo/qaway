@@ -22,11 +22,11 @@ function NewConsultationForm({ patientId, onClose }: { patientId: string; onClos
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={onClose}>
-      <form onSubmit={handleSubmit} onClick={e => e.stopPropagation()} className="bg-[#18181b] border border-white/10 rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={onClose}>
+      <form onSubmit={handleSubmit} onClick={e => e.stopPropagation()} className="bg-ink border border-line rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
         <div className="flex items-center justify-between mb-5">
-          <h2 className="font-black text-lg">Nueva consulta</h2>
-          <button type="button" onClick={onClose} className="text-white/40 hover:text-white text-xl leading-none">×</button>
+          <h2 className="font-black text-lg text-slate-900">Nueva consulta</h2>
+          <button type="button" onClick={onClose} className="text-muted hover:text-slate-900 text-xl leading-none">×</button>
         </div>
 
         <div className="grid grid-cols-3 gap-3 mb-4">
@@ -42,7 +42,7 @@ function NewConsultationForm({ patientId, onClose }: { patientId: string; onClos
           <TextArea label="P · Plan" value={form.plan} onChange={set('plan')} placeholder="Tratamiento, estudios, seguimiento…" />
         </div>
 
-        <button type="submit" disabled={saving} className="mt-5 w-full bg-[#ff4b0b] hover:bg-[#ff5c1f] disabled:opacity-50 font-bold rounded-xl py-3 text-sm transition-all">
+        <button type="submit" disabled={saving} className="mt-5 w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-white font-bold rounded-xl py-3 text-sm transition-all">
           {saving ? 'Guardando…' : 'Guardar consulta'}
         </button>
       </form>
@@ -53,8 +53,8 @@ function NewConsultationForm({ patientId, onClose }: { patientId: string; onClos
 function Field({ label, ...props }: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div>
-      <label className="text-[11px] text-white/40 font-bold mb-1 block">{label}</label>
-      <input {...props} className="w-full bg-[#111111] border border-white/10 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-[#ff4b0b] transition-colors" />
+      <label className="text-[11px] text-muted font-bold mb-1 block">{label}</label>
+      <input {...props} className="w-full bg-ink-2 border border-line rounded-lg px-3 py-2.5 text-sm text-slate-900 placeholder:text-muted outline-none focus:border-accent transition-colors" />
     </div>
   )
 }
@@ -62,8 +62,8 @@ function Field({ label, ...props }: { label: string } & React.InputHTMLAttribute
 function TextArea({ label, ...props }: { label: string } & React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
   return (
     <div>
-      <label className="text-[11px] text-white/40 font-bold mb-1 block">{label}</label>
-      <textarea rows={3} {...props} className="w-full bg-[#111111] border border-white/10 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-[#ff4b0b] transition-colors resize-y" />
+      <label className="text-[11px] text-muted font-bold mb-1 block">{label}</label>
+      <textarea rows={3} {...props} className="w-full bg-ink-2 border border-line rounded-lg px-3 py-2.5 text-sm text-slate-900 placeholder:text-muted outline-none focus:border-accent transition-colors resize-y" />
     </div>
   )
 }
@@ -92,7 +92,7 @@ function NewVaccineForm({ patientId, onClose }: { patientId: string; onClose: ()
         <Field label="Fecha aplicación" type="date" value={form.administered_date} onChange={set('administered_date')} required />
         <Field label="Próximo refuerzo" type="date" value={form.next_due_date} onChange={set('next_due_date')} />
       </div>
-      <button onClick={handleSubmit} disabled={saving} className="mt-4 w-full bg-[#ff4b0b] hover:bg-[#ff5c1f] disabled:opacity-50 font-bold rounded-xl py-3 text-sm transition-all">
+      <button onClick={handleSubmit} disabled={saving} className="mt-4 w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-white font-bold rounded-xl py-3 text-sm transition-all">
         {saving ? 'Guardando…' : 'Guardar'}
       </button>
     </Modal>
@@ -117,7 +117,7 @@ function NewAllergyForm({ patientId, onClose }: { patientId: string; onClose: ()
     <Modal title="Registrar alergia" onClose={onClose}>
       <div className="space-y-3">
         <Field label="Alérgeno" value={form.allergen} onChange={e => setForm(f => ({ ...f, allergen: e.target.value }))} required />
-        <select value={form.severity} onChange={e => setForm(f => ({ ...f, severity: e.target.value }))} className="w-full bg-[#111111] border border-white/10 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-[#ff4b0b]">
+        <select value={form.severity} onChange={e => setForm(f => ({ ...f, severity: e.target.value }))} className="w-full bg-ink-2 border border-line rounded-lg px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-accent">
           <option value="mild">Leve</option>
           <option value="moderate">Moderada</option>
           <option value="severe">Severa</option>
@@ -125,7 +125,7 @@ function NewAllergyForm({ patientId, onClose }: { patientId: string; onClose: ()
         </select>
         <TextArea label="Reacción" value={form.reaction_description} onChange={e => setForm(f => ({ ...f, reaction_description: e.target.value }))} />
       </div>
-      <button onClick={handleSubmit} disabled={saving} className="mt-4 w-full bg-[#ff4b0b] hover:bg-[#ff5c1f] disabled:opacity-50 font-bold rounded-xl py-3 text-sm transition-all">
+      <button onClick={handleSubmit} disabled={saving} className="mt-4 w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-white font-bold rounded-xl py-3 text-sm transition-all">
         {saving ? 'Guardando…' : 'Guardar'}
       </button>
     </Modal>
@@ -159,7 +159,7 @@ function NewPrescriptionForm({ patientId, onClose }: { patientId: string; onClos
       <div className="mt-3">
         <TextArea label="Indicaciones" value={form.instructions} onChange={set('instructions')} />
       </div>
-      <button onClick={handleSubmit} disabled={saving} className="mt-4 w-full bg-[#ff4b0b] hover:bg-[#ff5c1f] disabled:opacity-50 font-bold rounded-xl py-3 text-sm transition-all">
+      <button onClick={handleSubmit} disabled={saving} className="mt-4 w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-white font-bold rounded-xl py-3 text-sm transition-all">
         {saving ? 'Guardando…' : 'Guardar'}
       </button>
     </Modal>
@@ -168,11 +168,11 @@ function NewPrescriptionForm({ patientId, onClose }: { patientId: string; onClos
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={onClose}>
-      <div onClick={e => e.stopPropagation()} className="bg-[#18181b] border border-white/10 rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={onClose}>
+      <div onClick={e => e.stopPropagation()} className="bg-ink border border-line rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
         <div className="flex items-center justify-between mb-5">
-          <h2 className="font-black text-lg">{title}</h2>
-          <button type="button" onClick={onClose} className="text-white/40 hover:text-white text-xl leading-none">×</button>
+          <h2 className="font-black text-lg text-slate-900">{title}</h2>
+          <button type="button" onClick={onClose} className="text-muted hover:text-slate-900 text-xl leading-none">×</button>
         </div>
         {children}
       </div>
@@ -189,13 +189,13 @@ export default function PatientDetailPage() {
   const [link, setLink] = useState('')
   const [copied, setCopied] = useState(false)
 
-  if (!session) return <Navigate to="/login" replace />
+  if (!session) return <Navigate to="/hub/clinica/login" replace />
 
   const patient = patients.find(p => p.id === id)
   if (!patient) {
     return (
-      <div className="min-h-dvh bg-[#111111] text-white flex items-center justify-center">
-        <p className="text-white/40">Paciente no encontrado.</p>
+      <div className="min-h-dvh bg-ink text-slate-900 flex items-center justify-center">
+        <p className="text-muted">Paciente no encontrado.</p>
       </div>
     )
   }
@@ -226,20 +226,20 @@ export default function PatientDetailPage() {
   ]
 
   return (
-    <div className="min-h-dvh bg-[#111111] text-white">
-      <header className="border-b border-white/10">
+    <div className="min-h-dvh bg-ink text-slate-900">
+      <header className="border-b border-line">
         <div className="max-w-5xl mx-auto px-6 py-4">
-          <Link to="/panel" className="inline-flex items-center gap-1.5 text-xs text-white/40 hover:text-white transition-colors mb-4">
+          <Link to="/hub/clinica/panel" className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-slate-900 transition-colors mb-4">
             <ArrowLeft className="w-3.5 h-3.5" /> Panel
           </Link>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <span className="w-14 h-14 rounded-2xl bg-[#ff4b0b]/10 border border-[#ff4b0b]/20 flex items-center justify-center">
-                <HeartPulse className="w-7 h-7 text-[#ff4b0b]" />
+              <span className="w-14 h-14 rounded-2xl bg-accent-soft border border-accent-line flex items-center justify-center">
+                <HeartPulse className="w-7 h-7 text-accent" />
               </span>
               <div>
-                <h1 className="text-2xl font-black">{patientName(patient)}</h1>
-                <p className="text-sm text-white/40">
+                <h1 className="text-2xl font-black text-slate-900">{patientName(patient)}</h1>
+                <p className="text-sm text-muted">
                   {patient.patient_type === 'animal'
                     ? `${patient.species || 'Mascota'}${patient.breed ? ' · ' + patient.breed : ''}${patient.gender ? ' · ' + patient.gender : ''}`
                     : `${patient.gender || ''}${patient.document_id ? ' · DNI ' + patient.document_id : ''}`}
@@ -249,12 +249,12 @@ export default function PatientDetailPage() {
             </div>
             <div className="flex items-center gap-2">
               {link ? (
-                <button onClick={copyLink} className="bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold rounded-xl px-4 py-2.5 inline-flex items-center gap-1.5 transition-colors">
-                  {copied ? <Check className="w-3.5 h-3.5 text-green-400" /> : <Copy className="w-3.5 h-3.5" />}
+                <button onClick={copyLink} className="bg-ink-2 hover:bg-ink-3 border border-line text-xs font-bold rounded-xl px-4 py-2.5 inline-flex items-center gap-1.5 transition-colors text-slate-900">
+                  {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
                   {copied ? '¡Copiado!' : 'Copiar link del dueño'}
                 </button>
               ) : (
-                <button onClick={handleShare} className="bg-[#ff4b0b] hover:bg-[#ff5c1f] text-xs font-bold rounded-xl px-4 py-2.5 inline-flex items-center gap-1.5 transition-colors">
+                <button onClick={handleShare} className="bg-accent hover:bg-accent-hover text-white text-xs font-bold rounded-xl px-4 py-2.5 inline-flex items-center gap-1.5 transition-colors">
                   <Link2 className="w-3.5 h-3.5" /> Link del dueño
                 </button>
               )}
@@ -268,12 +268,12 @@ export default function PatientDetailPage() {
         <div className="flex gap-2 mb-6 overflow-x-auto">
           {tabs.map(t => (
             <button key={t.id} onClick={() => setTab(t.id)}
-              className={`flex items-center gap-2 whitespace-nowrap text-xs font-bold rounded-xl px-4 py-2.5 transition-colors ${tab === t.id ? 'bg-[#ff4b0b] text-white' : 'bg-white/5 text-white/40 hover:text-white'}`}>
+              className={`flex items-center gap-2 whitespace-nowrap text-xs font-bold rounded-xl px-4 py-2.5 transition-colors ${tab === t.id ? 'bg-accent text-white' : 'bg-ink-2 border border-line text-muted hover:text-slate-900'}`}>
               <t.icon className="w-3.5 h-3.5" /> {t.label}
-              <span className={`text-[10px] rounded-full px-1.5 py-0.5 ${tab === t.id ? 'bg-white/20' : 'bg-white/10'}`}>{t.count}</span>
+              <span className={`text-[10px] rounded-full px-1.5 py-0.5 ${tab === t.id ? 'bg-white/20 text-white' : 'bg-ink-3 text-muted-bright'}`}>{t.count}</span>
             </button>
           ))}
-          <button onClick={() => setModal(tab === 'consultas' ? 'consultation' : tab === 'vacunas' ? 'vaccine' : tab === 'alergias' ? 'allergy' : 'prescription')} className="ml-auto bg-white/5 hover:bg-white/10 border border-dashed border-white/20 text-xs font-bold rounded-xl px-4 py-2.5 inline-flex items-center gap-1.5 text-white/60 hover:text-white transition-colors">
+          <button onClick={() => setModal(tab === 'consultas' ? 'consultation' : tab === 'vacunas' ? 'vaccine' : tab === 'alergias' ? 'allergy' : 'prescription')} className="ml-auto bg-ink-2 hover:bg-ink-3 border border-dashed border-line text-xs font-bold rounded-xl px-4 py-2.5 inline-flex items-center gap-1.5 text-muted-bright hover:text-slate-900 transition-colors">
             <Plus className="w-3.5 h-3.5" />
             {tab === 'consultas' && 'Nueva consulta'}
             {tab === 'vacunas' && 'Registrar vacuna'}
@@ -287,10 +287,10 @@ export default function PatientDetailPage() {
           <div className="space-y-3">
             {pConsultations.length === 0 && <Empty text="Aún no hay consultas registradas." />}
             {pConsultations.map(c => (
-              <div key={c.id} className="bg-[#18181b] border border-white/10 rounded-2xl p-5">
+              <div key={c.id} className="bg-ink-2 border border-line rounded-2xl p-5">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs text-white/40 font-bold">{c.created_at ? new Date(c.created_at).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span>
-                  <div className="flex gap-2 text-[10px] text-white/50">
+                  <span className="text-xs text-muted font-bold">{c.created_at ? new Date(c.created_at).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span>
+                  <div className="flex gap-2 text-[10px] text-muted-bright">
                     {c.weight_kg && <span>⚖ {c.weight_kg} kg</span>}
                     {c.temperature && <span>🌡 {c.temperature}°C</span>}
                     {c.heart_rate && <span>❤ {c.heart_rate}</span>}
@@ -311,20 +311,20 @@ export default function PatientDetailPage() {
           <div className="grid md:grid-cols-2 gap-3">
             {pVaccines.length === 0 && <Empty text="Aún no hay vacunas registradas." />}
             {pVaccines.map(v => (
-              <div key={v.id} className="bg-[#18181b] border border-white/10 rounded-2xl p-5">
+              <div key={v.id} className="bg-ink-2 border border-line rounded-2xl p-5">
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="flex items-center gap-2">
-                    <Syringe className="w-4 h-4 text-[#ff4b0b]" />
-                    <p className="font-bold">{v.vaccine_name}</p>
+                    <Syringe className="w-4 h-4 text-accent" />
+                    <p className="font-bold text-slate-900">{v.vaccine_name}</p>
                   </div>
                   {v.next_due_date && (
-                    <span className={`text-[10px] font-bold rounded-full px-2.5 py-1 ${v.next_due_date < todayKey() ? 'bg-red-400/10 text-red-400' : 'bg-yellow-400/10 text-yellow-400'}`}>
+                    <span className={`text-[10px] font-bold rounded-full px-2.5 py-1 ${v.next_due_date < todayKey() ? 'bg-danger/10 text-danger' : 'bg-warning/10 text-warning'}`}>
                       Refuerzo: {formatDate(v.next_due_date)}
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-white/40">Aplicada: {formatDate(v.administered_date)}{v.batch_number ? ` · Lote ${v.batch_number}` : ''}</p>
-                {v.notes && <p className="text-xs text-white/50 mt-2">{v.notes}</p>}
+                <p className="text-xs text-muted">Aplicada: {formatDate(v.administered_date)}{v.batch_number ? ` · Lote ${v.batch_number}` : ''}</p>
+                {v.notes && <p className="text-xs text-muted-bright mt-2">{v.notes}</p>}
               </div>
             ))}
           </div>
@@ -334,13 +334,13 @@ export default function PatientDetailPage() {
           <div className="space-y-3">
             {pAllergies.length === 0 && <Empty text="Sin alergias registradas." />}
             {pAllergies.map(a => (
-              <div key={a.id} className="bg-[#18181b] border border-red-400/20 rounded-2xl p-5 flex items-center justify-between gap-3">
+              <div key={a.id} className="bg-ink-2 border border-danger/20 rounded-2xl p-5 flex items-center justify-between gap-3">
                 <div>
-                  <p className="font-bold flex items-center gap-2">
-                    <AlertTriangle className={`w-4 h-4 ${a.severity === 'life-threatening' || a.severity === 'severe' ? 'text-red-400' : 'text-yellow-400'}`} />
+                  <p className="font-bold text-slate-900 flex items-center gap-2">
+                    <AlertTriangle className={`w-4 h-4 ${a.severity === 'life-threatening' || a.severity === 'severe' ? 'text-danger' : 'text-warning'}`} />
                     {a.allergen}
                   </p>
-                  <p className="text-xs text-white/40 mt-1">
+                  <p className="text-xs text-muted mt-1">
                     Severidad: {a.severity === 'mild' ? 'Leve' : a.severity === 'moderate' ? 'Moderada' : a.severity === 'severe' ? 'Severa' : 'Pone en riesgo la vida'}
                     {a.reaction_description ? ` · ${a.reaction_description}` : ''}
                   </p>
@@ -354,13 +354,13 @@ export default function PatientDetailPage() {
           <div className="grid md:grid-cols-2 gap-3">
             {pPrescriptions.length === 0 && <Empty text="Aún no hay recetas." />}
             {pPrescriptions.map(p => (
-              <div key={p.id} className="bg-[#18181b] border border-white/10 rounded-2xl p-5">
-                <p className="font-bold flex items-center gap-2"><Pill className="w-4 h-4 text-[#ff4b0b]" /> {p.medication_name}</p>
-                <div className="mt-2 space-y-0.5 text-xs text-white/50">
+              <div key={p.id} className="bg-ink-2 border border-line rounded-2xl p-5">
+                <p className="font-bold text-slate-900 flex items-center gap-2"><Pill className="w-4 h-4 text-accent" /> {p.medication_name}</p>
+                <div className="mt-2 space-y-0.5 text-xs text-muted-bright">
                   {p.dosage && <p>Dosis: {p.dosage}</p>}
                   {p.frequency && <p>Frecuencia: {p.frequency}</p>}
                   {p.duration && <p>Duración: {p.duration}</p>}
-                  {p.instructions && <p className="text-white/60">{p.instructions}</p>}
+                  {p.instructions && <p className="text-slate-700">{p.instructions}</p>}
                 </div>
               </div>
             ))}
@@ -379,12 +379,12 @@ export default function PatientDetailPage() {
 function SoapBlock({ label, text }: { label: string; text: string }) {
   return (
     <div>
-      <p className="text-[10px] font-black uppercase tracking-widest text-white/30 mb-1">{label}</p>
-      <p className="text-sm text-white/70 whitespace-pre-wrap">{text}</p>
+      <p className="text-[10px] font-black uppercase tracking-widest text-muted mb-1">{label}</p>
+      <p className="text-sm text-slate-700 whitespace-pre-wrap">{text}</p>
     </div>
   )
 }
 
 function Empty({ text }: { text: string }) {
-  return <p className="text-white/30 text-sm bg-white/5 rounded-xl p-6 text-center">{text}</p>
+  return <p className="text-muted text-sm bg-ink-2 border border-line rounded-xl p-6 text-center">{text}</p>
 }

@@ -112,9 +112,9 @@ export const VozViewContent: React.FC<Props> = ({
                         <h4 className="text-xs font-black text-slate-800">{t.title}</h4>
                         {isSelected && <CheckCircle2 className="w-4 h-4 text-[#4f46e5]" />}
                       </div>
-                      <p className="text-[11px] text-slate-500 mb-3">{t.desc}</p>
+                      <p className="text-xs text-slate-500 mb-3">{t.desc}</p>
                     </div>
-                    <div className="p-2.5 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-700 italic">
+                    <div className="p-2.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-700 italic">
                       "{t.sample}"
                     </div>
                   </div>
@@ -156,7 +156,7 @@ export const VozViewContent: React.FC<Props> = ({
                 className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#4f46e5]"
               />
 
-              <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-400">
                 <span>0.1 (Determinista / Mínimo error)</span>
                 <span className="text-emerald-600">0.25 - 0.30 (Estándar Qaway Lab)</span>
                 <span>0.8 (Alta Alucinación / Ficción)</span>

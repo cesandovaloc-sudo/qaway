@@ -25,21 +25,21 @@ function RecordPreview() {
           { k: 'FC', v: '92' },
           { k: 'FR', v: '24' },
         ].map(m => (
-          <div key={m.k} className="bg-white/[0.04] border border-line rounded-lg p-2.5 text-center">
+          <div key={m.k} className="bg-ink-3 border border-line rounded-lg p-2.5 text-center">
             <p className="text-[9px] font-bold uppercase text-muted">{m.k}</p>
-            <p className="font-mono text-sm text-white mt-0.5">{m.v}</p>
+            <p className="font-mono text-sm text-slate-900 mt-0.5">{m.v}</p>
           </div>
         ))}
       </div>
 
       <div className="space-y-2">
-        <div className="flex items-center justify-between bg-white/[0.03] border border-line rounded-lg px-3 py-2 text-[11px]">
+        <div className="flex items-center justify-between bg-ink-3 border border-line rounded-lg px-3 py-2 text-[11px]">
           <span className="text-muted">Vacuna DHPPL</span>
-          <span className="font-mono text-white">12 mar 2026</span>
+          <span className="font-mono text-slate-900">12 mar 2026</span>
         </div>
-        <div className="flex items-center justify-between bg-white/[0.03] border border-line rounded-lg px-3 py-2 text-[11px]">
+        <div className="flex items-center justify-between bg-ink-3 border border-line rounded-lg px-3 py-2 text-[11px]">
           <span className="text-muted">Desparasitación</span>
-          <span className="font-mono text-white">28 feb 2026</span>
+          <span className="font-mono text-slate-900">28 feb 2026</span>
         </div>
         <div className="flex items-center justify-between bg-warning/10 border border-warning/25 rounded-lg px-3 py-2 text-[11px]">
           <span className="text-warning">Próxima: refuerzo</span>
@@ -52,16 +52,16 @@ function RecordPreview() {
 
 export default function HomePage() {
   return (
-    <div className="min-h-[100dvh] bg-ink text-white">
+    <div className="min-h-[100dvh] bg-ink text-slate-900">
       <header className="border-b border-line">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-lg bg-accent flex items-center justify-center font-display font-bold text-sm">
+            <span className="w-8 h-8 rounded-lg bg-accent text-white flex items-center justify-center font-display font-bold text-sm">
               {APP_NAME.charAt(0)}
             </span>
             <span className="font-display font-bold tracking-tight">{APP_NAME}</span>
           </div>
-          <Link to="/panel" className="text-xs bg-white/[0.04] hover:bg-white/[0.08] border border-line rounded-xl px-4 py-2 font-bold transition-colors">
+          <Link to="/hub/clinica/panel" className="text-xs bg-ink-2 hover:bg-ink-3 border border-line rounded-xl px-4 py-2 font-bold transition-colors">
             Entrar al panel
           </Link>
         </div>
@@ -86,7 +86,7 @@ export default function HomePage() {
                 Para clínicas humanas y veterinarias. Tus pacientes acceden con un link seguro, sin login.
               </p>
               <Link
-                to="/panel"
+                to="/hub/clinica/panel"
                 className="inline-flex items-center gap-2 bg-accent hover:bg-accent-hover active:scale-[0.98] text-white font-display font-bold px-8 py-4 rounded-xl transition-all"
               >
                 Crear mi clínica <ArrowRight className="w-4 h-4" />

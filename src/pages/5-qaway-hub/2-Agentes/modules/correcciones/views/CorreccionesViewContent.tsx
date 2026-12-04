@@ -143,15 +143,15 @@ export const CorreccionesViewContent: React.FC<Props> = ({
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-100">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold text-slate-400 flex items-center gap-1">
+                    <span className="text-xs font-bold text-slate-400 flex items-center gap-1">
                       <Clock className="w-3 h-3" /> {log.dateString}
                     </span>
                     {isApplied ? (
-                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-sm border border-emerald-200 flex items-center gap-1">
+                      <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-sm border border-emerald-200 flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Inyectado en Prompt
                       </span>
                     ) : (
-                      <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-sm">
+                      <span className="text-xs font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-sm">
                         Pendiente de Inyección
                       </span>
                     )}
@@ -172,7 +172,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                   {/* Consulta Usuario */}
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">
                       Pregunta del Cliente:
                     </span>
                     <p className="font-bold text-slate-800">
@@ -182,7 +182,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
 
                   {/* Lo que dijo el bot (malo) */}
                   <div className="p-3 rounded-xl bg-rose-50/50 border border-rose-100">
-                    <span className="text-[10px] font-bold text-rose-700 uppercase tracking-wider block mb-1 flex items-center gap-1">
+                    <span className="text-xs font-bold text-rose-700 uppercase tracking-wider block mb-1 flex items-center gap-1">
                       <XCircle className="w-3 h-3" /> Respuesta Insatisfactoria del Bot:
                     </span>
                     <p className="text-slate-700 italic">
@@ -192,7 +192,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
 
                   {/* Corrección humana */}
                   <div className="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200">
-                    <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block mb-1 flex items-center gap-1">
+                    <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider block mb-1 flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Corrección Humana Ideal:
                     </span>
                     <p className="text-slate-900 font-medium">

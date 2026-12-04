@@ -113,21 +113,21 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
         {/* Resumen de Cobertura */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5 mt-5 border-t border-slate-100">
           <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/60">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
               Total Ejemplos
             </span>
             <span className="text-xl font-black text-slate-800">{examples.length}</span>
           </div>
 
           <div className="bg-emerald-50/60 p-3 rounded-xl border border-emerald-100">
-            <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">
               Activos en Prompt
             </span>
             <span className="text-xl font-black text-emerald-700">{approvedCount}</span>
           </div>
 
           <div className="bg-indigo-50/60 p-3 rounded-xl border border-indigo-100">
-            <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider block">
               Precisión Estimada
             </span>
             <span className="text-xl font-black text-indigo-700">
@@ -136,7 +136,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
           </div>
 
           <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/60">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
               Meta Recomendada
             </span>
             <span className="text-xl font-black text-slate-700">5 a 10 pares</span>
@@ -198,18 +198,18 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
                 <div className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-black flex items-center justify-center">
+                  <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-xs font-black flex items-center justify-center">
                     {index + 1}
                   </span>
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-slate-100 text-slate-700">
+                  <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-slate-100 text-slate-700">
                     {ex.category.replace(/_/g, ' ')}
                   </span>
                   {ex.isApproved ? (
-                    <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-sm flex items-center gap-1">
+                    <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-sm flex items-center gap-1">
                       <Check className="w-3 h-3" /> Inyectado en Prompt
                     </span>
                   ) : (
-                    <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-sm">
+                    <span className="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-sm">
                       Pausado
                     </span>
                   )}
@@ -237,7 +237,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
               {/* Par Pregunta - Respuesta */}
               <div className="space-y-3 text-xs">
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">
                     Pregunta Difícil del Cliente:
                   </span>
                   <p className="font-bold text-slate-800 text-xs sm:text-sm">
@@ -246,7 +246,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200/70">
-                  <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider block mb-1">
+                  <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider block mb-1">
                     Respuesta de Oro Aprobada (Golden Answer):
                   </span>
                   <p className="text-slate-800 leading-relaxed whitespace-pre-wrap">
@@ -255,7 +255,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
                 </div>
 
                 {ex.rationale && (
-                  <p className="text-[11px] text-slate-500 italic pl-1">
+                  <p className="text-xs text-slate-500 italic pl-1">
                     <strong className="font-bold text-slate-600 not-italic">Criterio de Marca:</strong> {ex.rationale}
                   </p>
                 )}

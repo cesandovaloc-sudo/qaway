@@ -1,4 +1,5 @@
 import { supabaseProductAdapter, type ProductsAdapter } from './adapters/supabaseProductAdapter'
+import { assertValidModulePayload } from '@/validations'
 import type {
   Product,
   ProductFilters,
@@ -32,6 +33,7 @@ export const productService = {
   },
 
   async createProduct(data: Partial<Product>): Promise<Product | null> {
+    assertValidModulePayload('products', data)
     // Generate SKU if not provided
     if (!data.sku) {
       data.sku = generateSku(data.name || 'PROD')

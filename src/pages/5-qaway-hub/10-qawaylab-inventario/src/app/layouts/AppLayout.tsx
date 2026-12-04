@@ -48,7 +48,7 @@ export default function AppLayout() {
       >
         <Header collapsed={collapsed} onToggleSidebar={() => setCollapsed((c) => !c)} />
         <main className="flex-1 min-h-0 overflow-y-auto transition-colors duration-200">
-          <div className="p-6 min-h-full">
+          <div className="inv-workspace min-h-full">
             <Outlet />
           </div>
         </main>

@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom"
+import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard,
   Package,
@@ -21,73 +21,58 @@ import {
 import { useMemo, useState } from 'react'
 import { useAuth } from '@/context/AuthContext'
 import { useTenant } from '@/context/TenantContext'
-import { isInventoryModuleReleased, type InventoryModuleKey } from '@/config/moduleRelease'
+import { isInventoryModuleReleased } from '@/config/moduleRelease'
+import {
+  SIDEBAR_ATTRIBUTION_TEXT,
+  SIDEBAR_NAV_ITEMS,
+  type NavIconKey,
+} from '@/config/navigation'
+import { MODULE_ROUTER_PATHS, resolveAppHref } from '@/config/routes'
 
-interface NavItem {
-  to: string
-  label: string
-  icon: React.ReactNode
-  section?: string
-  end?: boolean
-  moduleKey: InventoryModuleKey
+const ICON_MAP: Record<NavIconKey, React.ReactNode> = {
+  dashboard: <LayoutDashboard size={18} />,
+  products: <Package size={18} />,
+  categories: <FolderTree size={18} />,
+  movements: <ArrowLeftRight size={18} />,
+  sedes: <Building2 size={18} />,
+  clientes: <Users size={18} />,
+  catalogos: <FileText size={18} />,
+  precios: <Tag size={18} />,
+  listas: <Tags size={18} />,
+  panel: <Layers size={18} />,
+  paquetes: <Gift size={18} />,
+  kits: <Layers size={18} />,
+  cotizaciones: <ClipboardList size={18} />,
+  ventas: <Receipt size={18} />,
+  pos: <ShoppingCart size={18} />,
+  registro_ventas: <FileText size={18} />,
+  pedidos_web: <Globe size={18} />,
+  pedidos: <Package size={18} />,
+  compras: <ShoppingCart size={18} />,
+  proveedores: <Users size={18} />,
+  ordenes_compra: <ClipboardList size={18} />,
+  promociones: <Zap size={18} />,
+  liquidaciones: <Receipt size={18} />,
+  finanzas: <Tag size={18} />,
+  reportes: <FileText size={18} />,
 }
-
-const navItems: NavItem[] = [
-  { to: '/', label: 'Resumen', icon: <LayoutDashboard size={18} />, end: true, moduleKey: 'dashboard' },
-
-  { to: '/productos', label: 'Productos', icon: <Package size={18} />, section: 'LOGÍSTICA', end: true, moduleKey: 'products' },
-  { to: '/logistica/categorias', label: 'Categorías', icon: <FolderTree size={18} />, moduleKey: 'categories' },
-  { to: '/logistica/movimientos', label: 'Movimientos', icon: <ArrowLeftRight size={18} />, moduleKey: 'movements' },
-  { to: '/sedes', label: 'Sedes', icon: <Building2 size={18} />, moduleKey: 'sedes' },
-
-  { to: '/clientes', label: 'Clientes', icon: <Users size={18} />, section: 'COMERCIAL', moduleKey: 'clientes' },
-  { to: '/promociones/catalogos', label: 'Catálogos', icon: <FileText size={18} />, moduleKey: 'catalogos' },
-  { to: '/precios', label: 'Precios', icon: <Tag size={18} />, moduleKey: 'precios' },
-  { to: '/precios/listas', label: 'Listas', icon: <Tags size={18} />, moduleKey: 'precios' },
-  { to: '/precios-panel', label: 'Precios (Diseño)', icon: <Layers size={18} />, moduleKey: 'precios_panel' },
-  { to: '/paquetes', label: 'Paquetes', icon: <Gift size={18} />, moduleKey: 'paquetes' },
-  { to: '/kits', label: 'Kits', icon: <Layers size={18} />, moduleKey: 'kits' },
-  { to: '/cotizaciones', label: 'Cotizaciones', icon: <ClipboardList size={18} />, moduleKey: 'cotizaciones' },
-
-  { to: '/ventas', label: 'Ventas', icon: <Receipt size={18} />, section: 'VENTAS', end: true, moduleKey: 'ventas' },
-  { to: '/punto-de-venta', label: 'Punto de Venta', icon: <ShoppingCart size={18} />, moduleKey: 'punto_de_venta' },
-  { to: '/ventas/registro', label: 'Registro de Ventas', icon: <FileText size={18} />, moduleKey: 'registro_ventas' },
-  { to: '/ventas/pedidos-web', label: 'Pedidos Web', icon: <Globe size={18} />, moduleKey: 'pedidos_web' },
-  { to: '/pedidos', label: 'Pedidos', icon: <Package size={18} />, moduleKey: 'pedidos' },
-
-  { to: '/compras', label: 'Compras', icon: <ShoppingCart size={18} />, section: 'COMPRAS', moduleKey: 'compras' },
-  { to: '/compras/proveedores', label: 'Proveedores', icon: <Users size={18} />, moduleKey: 'proveedores' },
-  { to: '/compras/ordenes', label: 'Órdenes de Compra', icon: <ClipboardList size={18} />, moduleKey: 'ordenes_compra' },
-  { to: '/compras-panel', label: 'Compras (Diseño)', icon: <Layers size={18} />, moduleKey: 'compras_panel' },
-
-  { to: '/promociones', label: 'Campañas', icon: <Zap size={18} />, section: 'PROMOCIONES', end: true, moduleKey: 'promociones' },
-  { to: '/liquidaciones', label: 'Liquidaciones', icon: <Receipt size={18} />, moduleKey: 'liquidaciones' },
-
-  { to: '/caja', label: 'Caja Chica', icon: <Tag size={18} />, section: 'FINANZAS', moduleKey: 'caja' },
-  { to: '/gastos', label: 'Gastos', icon: <Tag size={18} />, moduleKey: 'gastos' },
-  { to: '/contabilidad', label: 'Contabilidad', icon: <Tag size={18} />, moduleKey: 'contabilidad' },
-
-  { to: '/reportes', label: 'Reportes', icon: <FileText size={18} />, section: 'REPORTES', moduleKey: 'reportes' },
-]
 
 // Uniformización Hub: el colapso se gobierna desde el topbar (AppLayout pasa
 // la prop). El estado interno queda como respaldo si se usa sin prop.
 export default function Sidebar({ collapsed: collapsedProp }: { collapsed?: boolean }) {
-  const [internalCollapsed, setInternalCollapsed] = useState(false)
+  const [internalCollapsed] = useState(false)
   const collapsed = collapsedProp ?? internalCollapsed
-  const setCollapsed = setInternalCollapsed
   const { profile } = useAuth()
   const { activeTenant } = useTenant()
   const isPlatformAdmin = Boolean(
     profile?.is_platform_admin === true ||
-    (profile?.role === 'admin' && !profile?.tenant_id),
+      (profile?.role === 'admin' && !profile?.tenant_id),
   )
 
   const visibleNavItems = useMemo(() => {
-    const released = navItems.filter((item) =>
+    const released = SIDEBAR_NAV_ITEMS.filter((item) =>
       isInventoryModuleReleased(item.moduleKey, { isPlatformAdmin, tenant: activeTenant }),
     )
-    // Ocultar etiqueta de sección si es el mismo grupo que el item visible anterior.
     let lastSection: string | undefined
     return released.map((item) => {
       const section = item.section && item.section !== lastSection ? item.section : undefined
@@ -98,26 +83,19 @@ export default function Sidebar({ collapsed: collapsedProp }: { collapsed?: bool
 
   const showConfig = isInventoryModuleReleased('config', { isPlatformAdmin, tenant: activeTenant })
 
-  const getHref = (to: string) => {
-    const pathname = typeof window !== 'undefined' ? window.location.pathname : ''
-    const basePrefix = pathname.startsWith('/hub/inventario')
-      ? '/hub/inventario'
-      : pathname.startsWith('/inventario')
-      ? '/inventario'
-      : ''
-    if (!basePrefix) return to
-    if (to === '/') return basePrefix
-    return `${basePrefix}${to.startsWith('/') ? to : `/${to}`}`
-  }
-
   return (
     <aside
       className={`hub-chrome fixed left-0 top-0 bottom-0 z-40 flex flex-col bg-[var(--hub-bg)] border-r border-[var(--hub-border)] transition-all duration-300 ${
         collapsed ? 'w-[72px] overflow-visible' : 'w-64 overflow-hidden'
       } [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
     >
-      {/* Logo Inventi Pro */}
-      <div className="flex items-center gap-3 px-4 h-[72px] shrink-0 border-b border-[var(--hub-border)]">
+      {/* Cabecera superior clicable como botón único de Inicio */}
+      <NavLink
+        to={resolveAppHref(MODULE_ROUTER_PATHS.dashboard)}
+        end
+        title="Ir al inicio"
+        className="flex items-center gap-3 px-4 h-[72px] shrink-0 border-b border-[var(--hub-border)] hover:bg-[var(--hub-chip)] transition-colors"
+      >
         <div
           className="w-[30px] h-[30px] flex-shrink-0 relative"
           style={{
@@ -140,7 +118,7 @@ export default function Sidebar({ collapsed: collapsedProp }: { collapsed?: bool
                 Inventi
               </span>
               <span
-                className="text-[11px] font-semibold rounded-[6px] px-[7px] py-[3px] leading-none"
+                className="text-[11.5px] font-semibold rounded-[6px] px-[7px] py-[3px] leading-none"
                 style={{
                   backgroundColor: '#fff2eb',
                   color: '#ff4b0b',
@@ -149,28 +127,27 @@ export default function Sidebar({ collapsed: collapsedProp }: { collapsed?: bool
                 Pro
               </span>
             </div>
-            <span className="text-[11px] text-[var(--hub-dim)] mt-[3px] leading-none whitespace-nowrap">
+            <span className="text-[11.5px] text-[var(--hub-dim)] mt-[3px] leading-none whitespace-nowrap">
               Inventario &amp; ERP Comercial
             </span>
           </div>
         )}
-      </div>
+      </NavLink>
 
       {/* Nav */}
       <nav className="flex-1 min-h-0 overflow-y-auto py-4 px-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {visibleNavItems.map((item) => (
           <div key={item.to} className="relative group">
-            {item.section && (
-              collapsed ? (
+            {item.section &&
+              (collapsed ? (
                 <div className="my-2.5 mx-auto w-7 h-[1px] bg-[var(--hub-border)]" />
               ) : (
-                <div className="px-3 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--hub-dim)]">
+                <div className="px-3 pt-4 pb-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-[var(--hub-dim)]">
                   {item.section}
                 </div>
-              )
-            )}
+              ))}
             <NavLink
-              to={getHref(item.to)}
+              to={resolveAppHref(item.to)}
               end={item.end}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
@@ -180,11 +157,10 @@ export default function Sidebar({ collapsed: collapsedProp }: { collapsed?: bool
                 } ${collapsed ? 'justify-center' : ''}`
               }
             >
-              <span className="flex-shrink-0">{item.icon}</span>
+              <span className="flex-shrink-0">{ICON_MAP[item.iconKey]}</span>
               {!collapsed && <span>{item.label}</span>}
             </NavLink>
 
-            {/* Pop-up flotante al pasar el mouse por el ícono (modo colapsado) */}
             {collapsed && (
               <div className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2.5 hidden group-hover:flex items-center z-50">
                 <div
@@ -204,12 +180,12 @@ export default function Sidebar({ collapsed: collapsedProp }: { collapsed?: bool
         ))}
       </nav>
 
-      {/* Settings */}
+      {/* Settings + Atribución oficial Qaway Lab */}
       {showConfig && (
         <div className="p-3 border-t border-[var(--hub-border)]">
           <div className="relative group">
             <NavLink
-              to={getHref('/config')}
+              to={resolveAppHref(MODULE_ROUTER_PATHS.config)}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${
                   isActive
@@ -218,7 +194,9 @@ export default function Sidebar({ collapsed: collapsedProp }: { collapsed?: bool
                 } ${collapsed ? 'justify-center' : ''}`
               }
             >
-              <span className="flex-shrink-0"><Settings size={18} /></span>
+              <span className="flex-shrink-0">
+                <Settings size={18} />
+              </span>
               {!collapsed && <span>Configuración</span>}
             </NavLink>
             {collapsed && (
@@ -237,6 +215,12 @@ export default function Sidebar({ collapsed: collapsedProp }: { collapsed?: bool
               </div>
             )}
           </div>
+
+          {!collapsed && (
+            <p className="px-3 pt-2 text-[11.5px] leading-snug text-[var(--hub-dim)]">
+              {SIDEBAR_ATTRIBUTION_TEXT}
+            </p>
+          )}
         </div>
       )}
     </aside>

@@ -1,4 +1,6 @@
 
+@import "./shared/styles/workspace.css";
+
 @theme {
   /* ── Colors: Qaway Design System ── */
   --color-brand: #ff4b0b;
@@ -22,10 +24,10 @@
   --color-warm-muted: #e5e3dd;
   --color-warm-dark: #dcd9cf;
 
-  /* ── Typography ── */
-  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  /* ── Typography (unificada bajo --font-sans) ── */
+  --font-display: "Inter", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-mono: "Inter", system-ui, sans-serif;
 
   /* ── Spacing ── */
   --spacing-sidebar: 260px;
@@ -43,8 +45,8 @@
   --shadow-elevated: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
 }
 
-/* ── Base ── */
-:root {
+/* ── Base (encapsulado bajo .qaway-inventario-root) ── */
+.qaway-inventario-root {
   color-scheme: light;
   font-family: var(--font-body);
   background: var(--color-surface);
@@ -53,7 +55,7 @@
 
 
 /* ── Themes ── */
-html.dark, [data-theme='dark'] {
+.qaway-inventario-root[data-theme='dark'] {
   color-scheme: dark;
   --color-surface: #09090b;
   --color-surface-muted: #18181b;
@@ -61,7 +63,7 @@ html.dark, [data-theme='dark'] {
   --color-muted: #a1a1aa;
 }
 
-[data-theme='contraste'] {
+.qaway-inventario-root[data-theme='contraste'] {
   color-scheme: dark;
   --color-surface: #f4f4f5;
   --color-surface-muted: #e4e4e7;
@@ -178,53 +180,8 @@ html.dark, [data-theme='dark'] {
   border-color: rgba(255, 255, 255, 0.1) !important;
 }
 
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-height: 100dvh;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-/* ── Scrollbar ── */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--color-muted-light);
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-muted);
-}
-
-/* ── Focus ring ── */
-:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 2px;
-}
-
-/* ── Reduced motion ── */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
+/* Reglas globales de scrollbar, box-sizing, focus-visible y reduced-motion
+   viven encapsuladas en src/shared/styles/workspace.css bajo .qaway-inventario-root */
 
 
 /* ═══════════════════════════════════════════════════════════════ */

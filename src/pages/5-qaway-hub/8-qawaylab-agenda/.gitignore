@@ -1,5 +1,7 @@
 node_modules
 dist
+docs/
+doc/
 .env
 .env.*
 !.env.example

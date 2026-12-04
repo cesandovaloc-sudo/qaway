@@ -1,0 +1,76 @@
+.qw-clinica-root {
+  --color-accent: #4f46e5;
+  --color-accent-hover: #4338ca;
+  --color-accent-soft: rgba(79, 70, 229, 0.08);
+  --color-accent-line: rgba(79, 70, 229, 0.24);
+
+  --color-ink: #ffffff;
+  --color-ink-2: #f8fafc;
+  --color-ink-3: #f1f5f9;
+  --color-line: #e2e8f0;
+  --color-line-soft: rgba(15, 23, 42, 0.06);
+
+  --color-muted: #64748b;
+  --color-muted-bright: #475569;
+
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  font-family: var(--font-sans);
+  background-color: var(--color-ink);
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.qw-clinica-root h1:not([class*="text-"]),
+.qw-clinica-root h2:not([class*="text-"]),
+.qw-clinica-root h3:not([class*="text-"]),
+.qw-clinica-root h4:not([class*="text-"]),
+.qw-clinica-root p:not([class*="text-"]),
+.qw-clinica-root span:not([class*="text-"]),
+.qw-clinica-root a:not([class*="text-"]),
+.qw-clinica-root div:not([class*="text-"]) {
+  color: #0f172a;
+}
+
+.qw-clinica-root h1,
+.qw-clinica-root h2,
+.qw-clinica-root h3,
+.qw-clinica-root h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.qw-clinica-root p {
+  text-wrap: pretty;
+}
+
+/* Utilidades de tokens propios de Clinica (aisladas bajo .qw-clinica-root para funcionar dentro del Hub) */
+.qw-clinica-root .bg-ink { background-color: var(--color-ink); }
+.qw-clinica-root .bg-ink\/90 { background-color: rgba(255, 255, 255, 0.9); }
+.qw-clinica-root .bg-ink-2 { background-color: var(--color-ink-2); }
+.qw-clinica-root .bg-ink-3 { background-color: var(--color-ink-3); }
+.qw-clinica-root .hover\:bg-ink-3:hover { background-color: var(--color-ink-3); }
+
+.qw-clinica-root .text-muted-bright { color: var(--color-muted-bright); }
+
+.qw-clinica-root .text-success { color: var(--color-success); }
+.qw-clinica-root .bg-success\/10 { background-color: rgba(22, 163, 74, 0.1); }
+.qw-clinica-root .bg-success\/15 { background-color: rgba(22, 163, 74, 0.15); }
+.qw-clinica-root .border-success\/20 { border-color: rgba(22, 163, 74, 0.2); }
+
+.qw-clinica-root .text-warning { color: var(--color-warning); }
+.qw-clinica-root .bg-warning\/10 { background-color: rgba(217, 119, 6, 0.1); }
+.qw-clinica-root .border-warning\/25 { border-color: rgba(217, 119, 6, 0.25); }
+
+.qw-clinica-root .text-danger { color: var(--color-danger); }
+.qw-clinica-root .bg-danger\/5 { background-color: rgba(220, 38, 38, 0.05); }
+.qw-clinica-root .bg-danger\/10 { background-color: rgba(220, 38, 38, 0.1); }
+.qw-clinica-root .border-danger\/20 { border-color: rgba(220, 38, 38, 0.2); }

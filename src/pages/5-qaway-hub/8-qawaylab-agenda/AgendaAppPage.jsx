@@ -1,12 +1,14 @@
 import React from 'react'
 import { Routes, Route } from 'react-router-dom'
-import { AgendaProvider, useAgenda } from './src/agenda/context/AgendaContext'
-import HomePage from './src/agenda/pages/HomePage'
-import PublicBookingPage from './src/agenda/pages/PublicBookingPage'
-import ManageBookingPage from './src/agenda/pages/ManageBookingPage'
-import AdminPanelPage from './src/agenda/pages/AdminPanelPage'
 import { CheckCircle2, AlertCircle } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { AgendaProvider, useAgenda } from './src/shared/context/AgendaContext'
+import { WorkspaceShell } from './src/shared/shell/WorkspaceShell'
+import InicioView from './src/modules/inicio/InicioView'
+import PanelView from './src/modules/panel/PanelView'
+import ReservasView from './src/modules/reservas/ReservasView'
+import GestionView from './src/modules/gestion/GestionView'
+import './src/index.css'
 
 function Toast() {
   const { toast } = useAgenda()
@@ -17,12 +19,12 @@ function Toast() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 10 }}
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 bg-white border border-slate-200 text-slate-900 font-bold text-xs rounded-2xl px-5 py-3.5 shadow-2xl shadow-slate-300/50"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 bg-surface border border-line text-main font-bold text-xs rounded-2xl px-5 py-3.5 shadow-2xl"
         >
           {toast.type === 'error' ? (
-            <AlertCircle className="w-4 h-4 text-red-500" />
+            <AlertCircle className="w-4 h-4 text-danger" />
           ) : (
-            <CheckCircle2 className="w-4 h-4 text-green-600" />
+            <CheckCircle2 className="w-4 h-4 text-success" />
           )}
           {toast.msg}
         </motion.div>
@@ -33,16 +35,19 @@ function Toast() {
 
 function AgendaInnerRoutes() {
   return (
-    <div className="min-h-screen bg-[#f5f6fe] text-slate-900 font-sans selection:bg-indigo-500 selection:text-white">
+    <WorkspaceShell>
       <Routes>
-        <Route index element={<HomePage />} />
-        <Route path="panel" element={<AdminPanelPage />} />
-        <Route path="gestionar/:token" element={<ManageBookingPage />} />
-        <Route path=":slug/:eventSlug" element={<PublicBookingPage />} />
-        <Route path=":slug" element={<PublicBookingPage />} />
+        <Route index element={<InicioView />} />
+        <Route path="inicio" element={<InicioView />} />
+        <Route path="panel" element={<PanelView />} />
+        <Route path="reservas" element={<ReservasView />} />
+        <Route path="gestionar/:token" element={<GestionView />} />
+        <Route path="gestion" element={<GestionView />} />
+        <Route path=":slug/:eventSlug" element={<ReservasView />} />
+        <Route path=":slug" element={<ReservasView />} />
       </Routes>
       <Toast />
-    </div>
+    </WorkspaceShell>
   )
 }
 

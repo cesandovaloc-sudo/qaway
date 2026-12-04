@@ -158,7 +158,7 @@ export const IdentidadViewContent: React.FC<Props> = ({
                 <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                   Mensaje de Saludo Inicial (Transparencia Ley 31814)
                 </label>
-                <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-sm">
+                <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-sm">
                   Debe identificarse como IA
                 </span>
               </div>
@@ -169,7 +169,7 @@ export const IdentidadViewContent: React.FC<Props> = ({
                 placeholder="¡Hola! Soy el Asistente Virtual Oficial de la empresa (IA)..."
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#4f46e5]/30 focus:border-[#4f46e5]"
               />
-              <p className="text-[11px] text-slate-500 italic">
+              <p className="text-xs text-slate-500 italic">
                 * Conforme al Art. 5 del D.S. 066-2024-PCM, el usuario debe saber en su primer contacto que interactúa con un sistema de inteligencia artificial.
               </p>
             </div>
@@ -198,7 +198,7 @@ export const IdentidadViewContent: React.FC<Props> = ({
                       <h4 className="text-xs font-bold text-slate-800">{r.label}</h4>
                       {isSelected && <CheckCircle2 className="w-4 h-4 text-[#4f46e5]" />}
                     </div>
-                    <p className="text-[11px] text-slate-500 leading-relaxed">{r.desc}</p>
+                    <p className="text-xs text-slate-500 leading-relaxed">{r.desc}</p>
                   </div>
                 )
               })}
@@ -222,9 +222,9 @@ export const IdentidadViewContent: React.FC<Props> = ({
                     : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                 }`}
               >
-                <span className="text-[10px] font-bold text-[#4f46e5] uppercase block">Google</span>
+                <span className="text-xs font-bold text-[#4f46e5] uppercase block">Google</span>
                 <span className="text-xs font-bold text-slate-800">Gemini 2.5 Flash</span>
-                <span className="text-[10px] text-slate-500 block mt-1">Recomendado • Baja latencia</span>
+                <span className="text-xs text-slate-500 block mt-1">Recomendado • Baja latencia</span>
               </button>
 
               <button
@@ -236,9 +236,9 @@ export const IdentidadViewContent: React.FC<Props> = ({
                     : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                 }`}
               >
-                <span className="text-[10px] font-bold text-emerald-600 uppercase block">OpenAI</span>
+                <span className="text-xs font-bold text-emerald-600 uppercase block">OpenAI</span>
                 <span className="text-xs font-bold text-slate-800">GPT-4o / 4o-mini</span>
-                <span className="text-[10px] text-slate-500 block mt-1">Alta precisión semántica</span>
+                <span className="text-xs text-slate-500 block mt-1">Alta precisión semántica</span>
               </button>
 
               <button
@@ -250,9 +250,9 @@ export const IdentidadViewContent: React.FC<Props> = ({
                     : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                 }`}
               >
-                <span className="text-[10px] font-bold text-purple-600 uppercase block">Anthropic</span>
+                <span className="text-xs font-bold text-purple-600 uppercase block">Anthropic</span>
                 <span className="text-xs font-bold text-slate-800">Claude 3.5 Sonnet</span>
-                <span className="text-[10px] text-slate-500 block mt-1">Razonamiento profundo</span>
+                <span className="text-xs text-slate-500 block mt-1">Razonamiento profundo</span>
               </button>
             </div>
 
@@ -269,7 +269,7 @@ export const IdentidadViewContent: React.FC<Props> = ({
                 <span className="text-xs font-bold block mb-1">
                   Plan Gestionado (Qaway Managed)
                 </span>
-                <p className={`text-[11px] leading-relaxed ${workspace.aiSettings.mode === 'managed' ? 'text-slate-300' : 'text-slate-500'}`}>
+                <p className={`text-xs leading-relaxed ${workspace.aiSettings.mode === 'managed' ? 'text-slate-300' : 'text-slate-500'}`}>
                   Usa la infraestructura y Master Keys de Qaway Lab sin preocuparte por cuentas externas ni saldos.
                 </p>
               </div>
@@ -285,7 +285,7 @@ export const IdentidadViewContent: React.FC<Props> = ({
                 <span className="text-xs font-bold block mb-1">
                   Bring Your Own Key (BYOK)
                 </span>
-                <p className={`text-[11px] leading-relaxed ${workspace.aiSettings.mode === 'byok' ? 'text-slate-300' : 'text-slate-500'}`}>
+                <p className={`text-xs leading-relaxed ${workspace.aiSettings.mode === 'byok' ? 'text-slate-300' : 'text-slate-500'}`}>
                   El cliente ingresa su propia clave API para facturar el consumo de tokens en su propia cuenta de desarrollador.
                 </p>
               </div>
@@ -302,9 +302,9 @@ export const IdentidadViewContent: React.FC<Props> = ({
                   value={workspace.aiSettings.api_key || ''}
                   onChange={e => handleApiKeyChange(e.target.value)}
                   placeholder={`Ej. ${workspace.aiSettings.provider === 'openai' ? 'sk-proj-...' : 'AIzaSy...'}`}
-                  className="w-full bg-white border border-amber-300 rounded-lg px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="w-full bg-white border border-amber-300 rounded-lg px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
-                <p className="text-[10px] text-amber-800">
+                <p className="text-xs text-amber-800">
                   * La clave se guarda de manera segura en tu tenant y solo se invoca en llamadas autenticadas.
                 </p>
               </div>
@@ -349,7 +349,7 @@ export const IdentidadViewContent: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-[11px] flex items-start gap-2">
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-start gap-2">
               <ShieldCheck className="w-4 h-4 shrink-0 text-emerald-400 mt-0.5" />
               <span>Garantía de cumplimiento legal activa en todos los canales.</span>
             </div>

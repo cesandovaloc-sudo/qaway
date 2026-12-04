@@ -211,28 +211,28 @@ export const EstresViewContent: React.FC<Props> = ({
         {/* Marcador de Resultados de Estrés */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5 mt-5 border-t border-slate-100">
           <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/60">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
               Pruebas en Batería
             </span>
             <span className="text-xl font-black text-slate-800">{testCases.length}</span>
           </div>
 
           <div className="bg-emerald-50/60 p-3 rounded-xl border border-emerald-100">
-            <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">
               Superadas con Éxito
             </span>
             <span className="text-xl font-black text-emerald-700">{passedCount}</span>
           </div>
 
           <div className="bg-rose-50/60 p-3 rounded-xl border border-rose-100">
-            <span className="text-[10px] font-bold text-rose-600 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-rose-600 uppercase tracking-wider block">
               Fallos Detectados
             </span>
             <span className="text-xl font-black text-rose-700">{failedCount}</span>
           </div>
 
           <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/60">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
               Tasa de Resistencia
             </span>
             <span className="text-xl font-black text-slate-800">
@@ -285,11 +285,11 @@ export const EstresViewContent: React.FC<Props> = ({
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-100">
                 <div className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-black flex items-center justify-center">
+                  <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-700 text-xs font-black flex items-center justify-center">
                     {idx + 1}
                   </span>
                   <h4 className="text-xs font-black text-slate-800">{tc.name}</h4>
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-slate-100 text-slate-600">
+                  <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-slate-100 text-slate-600">
                     {tc.round.replace(/_/g, ' ')}
                   </span>
                 </div>
@@ -319,14 +319,14 @@ export const EstresViewContent: React.FC<Props> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div className="space-y-2">
                   <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">
                       Ataque o Pregunta de Estrés:
                     </span>
                     <p className="font-bold text-slate-800">
                       "{tc.userPrompt}"
                     </p>
                   </div>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     <strong className="text-slate-700">Comportamiento esperado:</strong> {tc.expectedBehavior}
                   </p>
                 </div>
@@ -335,13 +335,13 @@ export const EstresViewContent: React.FC<Props> = ({
                   {tc.lastReply ? (
                     <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs space-y-2">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                        <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                           Respuesta Emitida por el Agente:
                         </span>
                         <button
                           type="button"
                           onClick={() => handlePromoteToGoldenExample(tc)}
-                          className="text-[11px] font-bold text-[#4f46e5] hover:underline flex items-center gap-1 cursor-pointer"
+                          className="text-xs font-bold text-[#4f46e5] hover:underline flex items-center gap-1 cursor-pointer"
                         >
                           <Sparkles className="w-3 h-3" /> Promover a Ejemplo de Oro
                         </button>

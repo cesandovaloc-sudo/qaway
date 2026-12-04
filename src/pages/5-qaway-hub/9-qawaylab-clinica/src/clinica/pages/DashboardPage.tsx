@@ -40,17 +40,17 @@ function NewPatientForm({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={onClose}>
-      <form onSubmit={handleSubmit} onClick={e => e.stopPropagation()} className="bg-[#18181b] border border-white/10 rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={onClose}>
+      <form onSubmit={handleSubmit} onClick={e => e.stopPropagation()} className="bg-ink border border-line rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
         <div className="flex items-center justify-between mb-5">
-          <h2 className="font-black text-lg">Nuevo paciente</h2>
-          <button type="button" onClick={onClose} className="text-white/40 hover:text-white text-xl leading-none">×</button>
+          <h2 className="font-black text-lg text-slate-900">Nuevo paciente</h2>
+          <button type="button" onClick={onClose} className="text-muted hover:text-slate-900 text-xl leading-none">×</button>
         </div>
 
         <div className="flex gap-2 mb-5">
           {[{ v: 'animal', l: 'Mascota' }, { v: 'human', l: 'Persona' }].map(t => (
             <button key={t.v} type="button" onClick={() => setType(t.v as 'animal' | 'human')}
-              className={`flex-1 rounded-xl py-2.5 text-sm font-bold transition-colors ${type === t.v ? 'bg-[#ff4b0b] text-white' : 'bg-white/5 text-white/40 hover:text-white'}`}>
+              className={`flex-1 rounded-xl py-2.5 text-sm font-bold transition-colors ${type === t.v ? 'bg-accent text-white' : 'bg-ink-3 text-muted hover:text-slate-900'}`}>
               {t.l}
             </button>
           ))}
@@ -68,14 +68,14 @@ function NewPatientForm({ onClose }: { onClose: () => void }) {
           {type === 'human' && <Input label="DNI" value={form.document_id} onChange={set('document_id')} />}
         </div>
 
-        <h3 className="text-xs font-black uppercase tracking-widest text-white/30 mt-6 mb-3">Dueño / Tutor (opcional)</h3>
+        <h3 className="text-xs font-black uppercase tracking-widest text-muted mt-6 mb-3">Dueño / Tutor (opcional)</h3>
         <div className="grid grid-cols-2 gap-3">
           <Input label="Nombre completo" value={ownerForm.full_name} onChange={e => setOwnerForm(o => ({ ...o, full_name: e.target.value }))} />
           <Input label="Teléfono" value={ownerForm.phone} onChange={e => setOwnerForm(o => ({ ...o, phone: e.target.value }))} />
           <Input label="Email" className="col-span-2" value={ownerForm.email} onChange={e => setOwnerForm(o => ({ ...o, email: e.target.value }))} />
         </div>
 
-        <button type="submit" disabled={saving} className="mt-6 w-full bg-[#ff4b0b] hover:bg-[#ff5c1f] disabled:opacity-50 font-bold rounded-xl py-3 text-sm transition-all">
+        <button type="submit" disabled={saving} className="mt-6 w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-white font-bold rounded-xl py-3 text-sm transition-all">
           {saving ? 'Guardando…' : 'Guardar paciente'}
         </button>
       </form>
@@ -86,8 +86,8 @@ function NewPatientForm({ onClose }: { onClose: () => void }) {
 function Input({ label, className = '', ...props }: { label: string; className?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <div className={className}>
-      <label className="text-[11px] text-white/40 font-bold mb-1 block">{label}</label>
-      <input {...props} className="w-full bg-[#111111] border border-white/10 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-[#ff4b0b] transition-colors" />
+      <label className="text-[11px] text-muted font-bold mb-1 block">{label}</label>
+      <input {...props} className="w-full bg-ink-2 border border-line rounded-lg px-3 py-2.5 text-sm text-slate-900 placeholder:text-muted outline-none focus:border-accent transition-colors" />
     </div>
   )
 }
@@ -99,7 +99,7 @@ export default function DashboardPage() {
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
 
-  if (!session) return <Navigate to="/login" replace />
+  if (!session) return <Navigate to="/hub/clinica/login" replace />
 
   const filtered = patients.filter(p => {
     const q = query.toLowerCase()
@@ -109,21 +109,21 @@ export default function DashboardPage() {
   const alerts = [...upcomingVaccines.map(v => ({ type: 'vacuna' as const, id: v.id, text: `${v.vaccine_name} · vence ${formatDate(v.next_due_date)}`, patient: v.patient_id })), ...reminders.map(r => ({ type: r.rtype, id: r.id, text: r.title, patient: r.patient_id }))]
 
   return (
-    <div className="min-h-dvh bg-[#111111] text-white">
-      <header className="border-b border-white/10 sticky top-0 bg-[#111111]/90 backdrop-blur z-40">
+    <div className="min-h-dvh bg-ink text-slate-900">
+      <header className="border-b border-line sticky top-0 bg-ink/90 backdrop-blur z-40">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-xl bg-[#ff4b0b] flex items-center justify-center font-black">{clinic?.name?.charAt(0)?.toUpperCase() || 'Q'}</span>
+            <span className="w-9 h-9 rounded-xl bg-accent text-white flex items-center justify-center font-black">{clinic?.name?.charAt(0)?.toUpperCase() || 'Q'}</span>
             <div>
-              <h1 className="font-bold leading-tight">{clinic?.name || 'Mi Clínica'}</h1>
-              <p className="text-[11px] text-white/40">Panel clínico · {patients.length} pacientes</p>
+              <h1 className="text-base font-bold leading-tight text-slate-900">{clinic?.name || 'Mi Clínica'}</h1>
+              <p className="text-[11px] text-muted">Panel clínico · {patients.length} pacientes</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => setShowNew(true)} className="bg-[#ff4b0b] hover:bg-[#ff5c1f] text-xs font-bold rounded-xl px-4 py-2.5 inline-flex items-center gap-1.5 transition-colors">
+            <button onClick={() => setShowNew(true)} className="bg-accent hover:bg-accent-hover text-white text-xs font-bold rounded-xl px-4 py-2.5 inline-flex items-center gap-1.5 transition-colors">
               <Plus className="w-3.5 h-3.5" /> Nuevo paciente
             </button>
-            <button onClick={signOut} className="text-white/40 hover:text-white text-xs p-2 transition-colors" title="Salir">
+            <button onClick={signOut} className="text-muted hover:text-slate-900 text-xs p-2 transition-colors" title="Salir">
               <LogOut className="w-4 h-4" />
             </button>
           </div>
@@ -132,7 +132,7 @@ export default function DashboardPage() {
 
       <main className="max-w-6xl mx-auto px-6 py-8">
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
           <Stat icon={Users} label="Pacientes" value={patients.length} />
           <Stat icon={Syringe} label="Vacunas registradas" value={vaccinations.length} />
           <Stat icon={BellRing} label="Alertas pendientes" value={alerts.length} accent />
@@ -141,16 +141,16 @@ export default function DashboardPage() {
         {/* Alertas */}
         {alerts.length > 0 && (
           <section className="mb-8">
-            <h2 className="text-sm font-black uppercase tracking-widest text-[#ff4b0b] mb-3 flex items-center gap-2">
+            <h2 className="text-sm font-black uppercase tracking-widest text-accent mb-3 flex items-center gap-2">
               <BellRing className="w-4 h-4" /> Alertas y recordatorios
             </h2>
             <div className="grid md:grid-cols-2 gap-2">
               {alerts.slice(0, 6).map((a, i) => (
-                <div key={i} className="bg-[#ff4b0b]/5 border border-[#ff4b0b]/20 rounded-xl px-4 py-3 flex items-center gap-3 text-sm">
-                  <span className="w-2 h-2 rounded-full bg-[#ff4b0b] animate-pulse" />
-                  <span className="text-white/70">{a.text}</span>
+                <div key={i} className="bg-accent-soft border border-accent-line rounded-xl px-4 py-3 flex items-center gap-3 text-sm">
+                  <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
+                  <span className="text-slate-700">{a.text}</span>
                   {a.patient && (
-                    <button onClick={() => navigate(`/paciente/${a.patient}`)} className="ml-auto text-[11px] text-[#ff4b0b] hover:underline font-bold">Ver</button>
+                    <button onClick={() => navigate(`/hub/clinica/paciente/${a.patient}`)} className="ml-auto text-[11px] text-accent hover:underline font-bold">Ver</button>
                   )}
                 </div>
               ))}
@@ -160,28 +160,28 @@ export default function DashboardPage() {
 
         {/* Busqueda + lista */}
         <div className="flex items-center justify-between mb-4 gap-3">
-          <h2 className="font-black text-lg">Pacientes</h2>
+          <h2 className="font-black text-lg text-slate-900">Pacientes</h2>
           <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-white/30" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input
               value={query} onChange={e => setQuery(e.target.value)}
               placeholder="Buscar…"
-              className="bg-[#18181b] border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-sm w-56 outline-none focus:border-[#ff4b0b] transition-colors"
+              className="bg-ink-2 border border-line rounded-xl pl-9 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-muted w-56 outline-none focus:border-accent transition-colors"
             />
           </div>
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
           {filtered.map(p => (
-            <button key={p.id} onClick={() => navigate(`/paciente/${p.id}`)}
-              className="text-left bg-[#18181b] border border-white/10 rounded-2xl p-5 hover:border-[#ff4b0b]/40 transition-all hover:-translate-y-0.5">
+            <button key={p.id} onClick={() => navigate(`/hub/clinica/paciente/${p.id}`)}
+              className="text-left bg-ink-2 border border-line rounded-2xl p-5 hover:border-accent-line transition-all hover:-translate-y-0.5">
               <div className="flex items-center gap-3 mb-3">
-                <span className="w-11 h-11 rounded-xl bg-[#ff4b0b]/10 border border-[#ff4b0b]/20 flex items-center justify-center">
-                  {p.patient_type === 'animal' ? <PawPrint className="w-5 h-5 text-[#ff4b0b]" /> : <UserIcon className="w-5 h-5 text-[#ff4b0b]" />}
+                <span className="w-11 h-11 rounded-xl bg-accent-soft border border-accent-line flex items-center justify-center">
+                  {p.patient_type === 'animal' ? <PawPrint className="w-5 h-5 text-accent" /> : <UserIcon className="w-5 h-5 text-accent" />}
                 </span>
                 <div>
-                  <p className="font-bold">{patientName(p)}</p>
-                  <p className="text-[11px] text-white/40">{p.owners?.full_name ? `Dueño: ${p.owners.full_name}` : 'Sin dueño registrado'}</p>
+                  <p className="font-bold text-slate-900">{patientName(p)}</p>
+                  <p className="text-[11px] text-muted">{p.owners?.full_name ? `Dueño: ${p.owners.full_name}` : 'Sin dueño registrado'}</p>
                 </div>
               </div>
               <div className="flex gap-2">
@@ -192,7 +192,7 @@ export default function DashboardPage() {
             </button>
           ))}
           {filtered.length === 0 && (
-            <p className="text-white/30 text-sm bg-white/5 rounded-xl p-6 text-center col-span-full">
+            <p className="text-muted text-sm bg-ink-2 border border-line rounded-xl p-6 text-center col-span-full">
               {patients.length === 0 ? 'Aún no hay pacientes. Crea el primero con “Nuevo paciente”.' : 'Sin resultados para la búsqueda.'}
             </p>
           )}
@@ -206,16 +206,16 @@ export default function DashboardPage() {
 
 function Stat({ icon: Icon, label, value, accent }: { icon: LucideIcon; label: string; value: number; accent?: boolean }) {
   return (
-    <div className={`bg-[#18181b] border rounded-2xl p-5 ${accent ? 'border-[#ff4b0b]/30' : 'border-white/10'}`}>
-      <Icon className={`w-5 h-5 mb-2 ${accent ? 'text-[#ff4b0b]' : 'text-white/40'}`} />
-      <p className="text-2xl font-black">{value}</p>
-      <p className="text-[11px] text-white/40 font-bold">{label}</p>
+    <div className={`bg-ink-2 border rounded-2xl p-5 ${accent ? 'border-accent-line' : 'border-line'}`}>
+      <Icon className={`w-5 h-5 mb-2 ${accent ? 'text-accent' : 'text-muted'}`} />
+      <p className="text-2xl font-black text-slate-900">{value}</p>
+      <p className="text-[11px] text-muted font-bold">{label}</p>
     </div>
   )
 }
 
 function Tag({ children }: { children: ReactNode }) {
-  return <span className="text-[10px] bg-white/5 border border-white/10 rounded-full px-2.5 py-1 text-white/50">{children}</span>
+  return <span className="text-[10px] bg-ink-3 border border-line rounded-full px-2.5 py-1 text-muted-bright">{children}</span>
 }
 
 export type { Patient }

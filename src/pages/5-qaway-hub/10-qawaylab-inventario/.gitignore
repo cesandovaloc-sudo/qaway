@@ -31,3 +31,6 @@ coverage
 .env.*
 !.env.example
 .gstack/
+
+# Documentación interna de desarrollo (no va a producción)
+docs/

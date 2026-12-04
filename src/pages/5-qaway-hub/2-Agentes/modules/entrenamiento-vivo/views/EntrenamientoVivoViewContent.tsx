@@ -162,19 +162,19 @@ export const EntrenamientoVivoViewContent: React.FC<Props> = ({
         {/* Métricas Live */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5 mt-5 border-t border-slate-100">
           <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/60">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Conversaciones activas</span>
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Conversaciones activas</span>
             <span className="text-xl font-black text-slate-800">{liveConversations.length}</span>
           </div>
           <div className="bg-amber-50/60 p-3 rounded-xl border border-amber-100">
-            <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wider block">Pendientes de revisión</span>
+            <span className="text-xs font-bold text-amber-600 uppercase tracking-wider block">Pendientes de revisión</span>
             <span className="text-xl font-black text-amber-700">{pendingCount}</span>
           </div>
           <div className="bg-emerald-50/60 p-3 rounded-xl border border-emerald-100">
-            <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider block">Aprobadas</span>
+            <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">Aprobadas</span>
             <span className="text-xl font-black text-emerald-700">{approvedCount}</span>
           </div>
           <div className="bg-indigo-50/60 p-3 rounded-xl border border-indigo-100">
-            <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider block">Modo entrenamiento</span>
+            <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider block">Modo entrenamiento</span>
             <span className="text-xl font-black text-indigo-700">{workspace.aiSettings.trainingMode ? 'ACTIVO' : 'INACTIVO'}</span>
           </div>
         </div>
@@ -381,15 +381,15 @@ function LiveConversationCard({ conversation, onSelect }: LiveConversationCardPr
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-bold text-slate-800 truncate">{conversation.userName}</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+              <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
                 {conversation.channel === 'whatsapp' ? 'WhatsApp' : 'Web'}
               </span>
               {conversation.tags.map(t => (
-                <span key={t} className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">{t}</span>
+                <span key={t} className="text-xs font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">{t}</span>
               ))}
             </div>
             <p className="text-xs text-slate-500 truncate mt-0.5">{lastMsg.text.slice(0, 80)}</p>
-            <div className="flex items-center gap-2 mt-1 text-[10px] text-slate-400">
+            <div className="flex items-center gap-2 mt-1 text-xs text-slate-400">
               <Clock className="w-3 h-3" />
               <span>{new Date(conversation.lastActivity).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
               {conversation.userPhone && <span>• {conversation.userPhone}</span>}
@@ -399,11 +399,11 @@ function LiveConversationCard({ conversation, onSelect }: LiveConversationCardPr
 
         <div className="flex items-center gap-1.5 shrink-0">
           {pendingMsgs > 0 && (
-            <span className="bg-amber-50 text-amber-700 text-[10px] font-bold px-2 py-0.5 rounded-full border border-amber-200 flex items-center gap-1">
+            <span className="bg-amber-50 text-amber-700 text-xs font-bold px-2 py-0.5 rounded-full border border-amber-200 flex items-center gap-1">
               <AlertCircle className="w-3 h-3" /> {pendingMsgs} pendientes
             </span>
           )}
-          <span className="text-[10px] text-slate-400">Ver →</span>
+          <span className="text-xs text-slate-400">Ver →</span>
         </div>
       </div>
     </div>
@@ -430,11 +430,11 @@ function LiveConversationModal({ conversation, onClose, onApprove, onReject, onC
             <div>
               <h3 className="font-bold text-slate-800">{conversation.userName}</h3>
               <p className="text-xs text-slate-500 flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">
+                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">
                   {conversation.channel === 'whatsapp' ? 'WhatsApp' : 'Web'}
                 </span>
                 {conversation.tags.map(t => (
-                  <span key={t} className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">{t}</span>
+                  <span key={t} className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-xs font-bold">{t}</span>
                 ))}
               </p>
             </div>
@@ -488,7 +488,7 @@ function LiveMessageBubble({ message, index, onApprove, onReject, onCorrect }: L
     <div className={`flex ${isAgent ? 'justify-start' : 'justify-end'}`}>
       <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-xs shadow-xs ${isAgent ? 'rounded-tl-xs' : 'rounded-tr-xs'} border ${statusColors[message.status]}`}>
         <div className="flex items-center justify-between mb-1">
-          <span className="font-bold text-[10px] uppercase tracking-wider">
+          <span className="font-bold text-xs uppercase tracking-wider">
             {isAgent ? (
               <>
                 <Bot className="w-3 h-3 inline mr-1" /> {message.sender === 'agent' ? 'Agente' : 'Sistema'}
@@ -499,10 +499,10 @@ function LiveMessageBubble({ message, index, onApprove, onReject, onCorrect }: L
               </>
             )}
           </span>
-          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded">{statusLabels[message.status]}</span>
+          <span className="text-xs font-bold px-1.5 py-0.5 rounded">{statusLabels[message.status]}</span>
         </div>
         <p className="whitespace-pre-wrap leading-relaxed">{message.text}</p>
-        <div className="flex items-center justify-end gap-1 mt-1 text-[9px]">
+        <div className="flex items-center justify-end gap-1 mt-1 text-xs">
           <span>{message.time}</span>
           {isAgent && message.status === 'pending' && (
             <div className="flex items-center gap-1">
@@ -534,12 +534,12 @@ function CorrectionModal({ draft, onChange, onSave, onCancel }: any) {
 
         <div className="space-y-3">
           <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/70 space-y-1">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Consulta del Cliente</span>
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Consulta del Cliente</span>
             <p className="font-bold text-slate-800 text-xs sm:text-sm">"{draft.userQuery}"</p>
           </div>
 
           <div className="bg-rose-50/50 p-3 rounded-xl border border-rose-200/70 space-y-1">
-            <span className="text-[10px] font-bold text-rose-800 uppercase tracking-wider">Respuesta Incorrecta del Agente</span>
+            <span className="text-xs font-bold text-rose-800 uppercase tracking-wider">Respuesta Incorrecta del Agente</span>
             <p className="text-slate-800 leading-relaxed whitespace-pre-wrap text-xs">{draft.badReply}</p>
           </div>
 

@@ -236,14 +236,14 @@ export const CatalogoViewContent: React.FC<Props> = ({
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-sm border border-indigo-100">
+                      <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-sm border border-indigo-100">
                         {item.category}
                       </span>
                       <h4 className="text-xs font-black text-slate-800">{item.title}</h4>
                     </div>
                     <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
                     {item.referencePrice && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-sm mt-1">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-sm mt-1">
                         <DollarSign className="w-3 h-3" /> {item.referencePrice}
                       </span>
                     )}
@@ -402,7 +402,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
               ))}
             </div>
 
-            <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 text-[11px] text-amber-900 flex items-start gap-2 mt-4">
+            <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 text-xs text-amber-900 flex items-start gap-2 mt-4">
               <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <span>
                 El Reglamento D.S. 066-2024-PCM sanciona el encierro del consumidor en bucles automatizados sin opción a atención con personas.

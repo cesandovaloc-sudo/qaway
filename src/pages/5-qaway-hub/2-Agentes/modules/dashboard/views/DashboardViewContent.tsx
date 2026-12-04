@@ -178,7 +178,7 @@ export const DashboardViewContent: React.FC<Props> = ({
                   <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
                     Capa 0: Core Ético & Legal Inviolable
                   </h4>
-                  <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-sm">
+                  <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-sm">
                     Inmutable
                   </span>
                 </div>
@@ -197,7 +197,7 @@ export const DashboardViewContent: React.FC<Props> = ({
                   <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
                     Capa 1: Personalidad & Voz de Marca
                   </h4>
-                  <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-sm">
+                  <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-sm">
                     {workspace.tone.replace(/_/g, ' ')}
                   </span>
                 </div>
@@ -216,7 +216,7 @@ export const DashboardViewContent: React.FC<Props> = ({
                   <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
                     Capa 2: Conocimiento & Políticas de Negocio
                   </h4>
-                  <span className="text-[10px] font-bold text-slate-600 bg-slate-200 px-2 py-0.5 rounded-sm">
+                  <span className="text-xs font-bold text-slate-600 bg-slate-200 px-2 py-0.5 rounded-sm">
                     {workspace.knowledgeBase.length} servicios • {workspace.faqs.length} FAQs
                   </span>
                 </div>
