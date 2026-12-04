@@ -57,11 +57,9 @@ const BlogEditorPage = lazy(() => import('@/pages/5-qaway-hub/blog-editor/BlogEd
 const CRMPage = lazy(() => import('@/pages/5-qaway-hub/1-qawayLab-CRM/CRMPage'))
 const ModuloModeloShellPage = lazy(() => import('@/pages/5-qaway-hub/1-qawayLab-CRM/src/modules/modulo/ModuloModeloView'))
 const WabaCrmConsolePage = lazy(() => import('@/pages/5-qaway-hub/waba-crm/WabaCrmConsolePage'))
-const GestorProyectosHubPage = lazy(() => import('@/pages/5-qaway-hub/5-gestor-de-proyectos/GestorProyectosHubPage'))
-const ProjectTimelineViewerPage = lazy(() => import('@/pages/5-qaway-hub/5-gestor-de-proyectos/ProjectTimelineViewerPage'))
 const AnalyticsStudioPage = lazy(() => import('@/pages/5-qaway-hub/analytics/AnalyticsStudioPage'))
-const OptimizadorWebpHubPage = lazy(() => import('@/pages/5-qaway-hub/optimizador-webp/OptimizadorWebpHubPage'))
-const InstagramExtractorPage = lazy(() => import('@/pages/5-qaway-hub/4-descargadores/1-IG/InstagramExtractorPage'))
+const OptimizadorWebpHubPage = lazy(() => import('@/pages/5-qaway-hub/4-herramientas-publicas/2-optimizador-webp/OptimizadorWebpHubPage'))
+const InstagramExtractorPage = lazy(() => import('@/pages/5-qaway-hub/4-herramientas-publicas/1-descargador-ig/InstagramExtractorPage'))
 const MarketingStudioPage = lazy(() => import('@/pages/5-qaway-hub/8-Creador de Contenido/3-marketing-studio/MarketingStudioPage'))
 const CreadorContenidoPage = lazy(() => import('@/pages/5-qaway-hub/8-Creador de Contenido/2-creador-modular/CreadorContenidoPage'))
 const AgentesHubPage = lazy(() => import('@/pages/5-qaway-hub/2-Agentes/AgentesHubPage'))
@@ -729,14 +727,6 @@ export default function AppRouter() {
             element={<Navigate to="/hub/gestor_proyectos" replace />}
           />
           <Route
-            path="hub/gestor-proyectos/:serviceType/:projectSlug"
-            element={renderRoute('hub', <ProtectedRoute><ProjectTimelineViewerPage /></ProtectedRoute>)}
-          />
-          <Route
-            path="hub/gestor-proyectos-preview"
-            element={renderRoute('hub', <HubAccessGuard><GestorProyectosHubPage /></HubAccessGuard>)}
-          />
-          <Route
             path="hub/analytics"
             element={renderRoute('hub', <HubAccessGuard><AnalyticsStudioPage /></HubAccessGuard>)}
           />
@@ -751,14 +741,6 @@ export default function AppRouter() {
           <Route
             path="hub/dashboards"
             element={renderRoute('hub', <HubAccessGuard><AnalyticsStudioPage /></HubAccessGuard>)}
-          />
-          <Route
-            path="portal/:slug"
-            element={<ProjectTimelineViewerPage isPortalMode={true} />}
-          />
-          <Route
-            path="proyectos/recorrido/:slug"
-            element={<ProjectTimelineViewerPage isPortalMode={false} />}
           />
 
           <Route path="estudio" element={renderRoute('estudio', <EstudioLayout />)}>

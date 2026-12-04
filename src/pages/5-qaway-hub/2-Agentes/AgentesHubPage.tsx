@@ -80,6 +80,7 @@ export default function AgentesHubPage() {
     canRedo,
     isDirty,
     markSaved,
+    resetHistory,
   } = useWorkspaceHistory<TenantAgentWorkspace[]>(DEFAULT_AGENTS_DATA)
 
   const { mode: syncMode, setMode: setSyncMode } = useModoSync()
@@ -132,23 +133,64 @@ export default function AgentesHubPage() {
     }
   }, [])
 
-  // Intentar sincronizar con Supabase Cloud
+  const tenantSlugToUuidRef = useRef<Map<string, string>>(new Map())
+
+  // Sincronizar con Supabase Cloud (tenants + ag_agentes en paralelo)
   useEffect(() => {
     async function syncWithRemoteTenants() {
       try {
-        const { data: remoteTenants, error } = await supabase
-          .from('tenants')
-          .select('id, name, slug, ai_settings')
-        
-        if (!error && remoteTenants && remoteTenants.length > 0) {
-          console.log('[AgentesHub] Tenants remotos cargados de Supabase:', remoteTenants.length)
+        const [tenantsRes, agentesRes] = await Promise.all([
+          supabase.from('tenants').select('id, name, slug, ai_settings'),
+          supabase
+            .from('ag_agentes')
+            .select('empresa_id, slug, nombre_agente, rol_codigo, tono_codigo, estado, config')
+            .eq('is_deleted', false),
+        ])
+
+        const remoteTenants = !tenantsRes.error && tenantsRes.data ? tenantsRes.data : []
+        const remoteAgentes = !agentesRes.error && agentesRes.data ? agentesRes.data : []
+
+        if (remoteTenants.length === 0) return
+
+        const slugMap = new Map<string, string>()
+        const tenantBySlug = new Map<string, typeof remoteTenants[number]>()
+        for (const t of remoteTenants) {
+          if (t.slug && t.id) {
+            slugMap.set(t.slug, t.id)
+            tenantBySlug.set(t.slug, t)
+          }
         }
+        tenantSlugToUuidRef.current = slugMap
+
+        const agenteByEmpresaSlug = new Map<string, typeof remoteAgentes[number]>()
+        for (const a of remoteAgentes) {
+          if (a.empresa_id && a.slug) {
+            agenteByEmpresaSlug.set(`${a.empresa_id}:${a.slug}`, a)
+          }
+        }
+
+        const hydrated = DEFAULT_AGENTS_DATA.map(ws => {
+          const t = tenantBySlug.get(ws.slug)
+          if (!t) return ws
+          const ag = agenteByEmpresaSlug.get(`${t.id}:${ws.slug}`)
+          const remoteSettings = (ag?.config || t.ai_settings || {}) as Partial<TenantAgentWorkspace['aiSettings']>
+          return {
+            ...ws,
+            name: t.name || ws.name,
+            agentName: ag?.nombre_agente || ws.agentName,
+            role: (ag?.rol_codigo as TenantAgentWorkspace['role']) || ws.role,
+            tone: (ag?.tono_codigo as TenantAgentWorkspace['tone']) || ws.tone,
+            aiSettings: { ...ws.aiSettings, ...remoteSettings },
+          }
+        })
+
+        resetHistory(hydrated)
       } catch (err) {
         console.warn('[AgentesHub] Modo local / fallback para tenants:', err)
       }
     }
-    syncWithRemoteTenants()
-  }, [])
+    void syncWithRemoteTenants()
+  }, [resetHistory])
 
   // Modificador inmutable del Workspace Activo (registra en historial Undo/Redo)
   const updateActiveWorkspace = useCallback(
@@ -187,19 +229,57 @@ export default function AgentesHubPage() {
     setWorkspaces(nextWorkspaces)
 
     try {
-      const { error } = await supabase
-        .from('tenants')
-        .update({
-          ai_settings: updatedPayload,
-        })
-        .eq('slug', activeWorkspace.slug)
+      const empresaUuid =
+        tenantSlugToUuidRef.current.get(activeWorkspace.slug) ||
+        (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(activeWorkspace.id)
+          ? activeWorkspace.id
+          : null)
 
-      if (error) {
+      const requests: Array<PromiseLike<{ error: unknown }>> = [
+        supabase
+          .from('tenants')
+          .update({ ai_settings: updatedPayload })
+          .eq('slug', activeWorkspace.slug),
+      ]
+
+      if (empresaUuid) {
+        requests.push(
+          (async () => {
+            const { data: existing } = await supabase
+              .from('ag_agentes')
+              .select('id')
+              .eq('empresa_id', empresaUuid)
+              .eq('slug', activeWorkspace.slug)
+              .eq('is_deleted', false)
+              .maybeSingle()
+
+            const rowPayload = {
+              empresa_id: empresaUuid,
+              slug: activeWorkspace.slug,
+              nombre_agente: activeWorkspace.agentName,
+              rol_codigo: activeWorkspace.role,
+              tono_codigo: activeWorkspace.tone,
+              estado: 'publicado',
+              config: updatedPayload,
+            }
+
+            if (existing?.id) {
+              return supabase.from('ag_agentes').update(rowPayload).eq('id', existing.id)
+            }
+            return supabase.from('ag_agentes').insert(rowPayload)
+          })(),
+        )
+      }
+
+      const results = await Promise.all(requests)
+      const hasError = results.some(r => !!r.error)
+
+      if (hasError) {
         setSaveToast('Cambios aplicados en el workspace. No se pudo sincronizar con Supabase.')
       } else {
         lastAutoAttemptRef.current = null
         markSaved(nextWorkspaces)
-        setSaveToast('¡Sincronizado con éxito con Supabase Cloud y WABA Webhook!')
+        setSaveToast('¡Sincronizado con éxito con Supabase Cloud (tenants + ag_agentes)!')
       }
     } catch {
       setSaveToast('Cambios aplicados en el workspace, pero falló la sincronización.')

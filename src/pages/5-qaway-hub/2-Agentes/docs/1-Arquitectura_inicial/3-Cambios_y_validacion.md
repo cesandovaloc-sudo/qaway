@@ -175,7 +175,7 @@ Se releyó completo `docs/13-Estandar_creacion_apps_hub/` (solo lectura) y se co
 | E | ✅ Hecha (04-dic-2026): `modules/`, `views/`, `validations/` y candado de cobertura (estructura module-local). |
 | F | ✅ Hecha (04-dic-2026): `WorkspaceShell`, `ModuleHeader`, footer con contador y `Ver Detalle`; tokens CSS scoped. |
 | G | ✅ Hecha (04-dic-2026): `useModoSync`, `useWorkspaceHistory` (Undo/Redo), `SaveHistoryToolbar` y retiro de `localStorage` de negocio. |
-| H | Tablas con prefijo propio y columnas estándar (`empresa_id`, `created_by`, `is_deleted`, catálogos `_c`). |
+| H | **[EJECUTADO Y VALIDADO] 2026-12-04:** `ag_roles_c`, `ag_tonos_c`, `ag_agentes` creadas en Supabase (`supabase/migrations/20261204124200_agentes_fase_h.sql`) con `empresa_id`, RLS `TO authenticated`, cero acceso `anon`, y `AgentesHubPage.tsx` conectado para leer/guardar en `ag_agentes` + `tenants.ai_settings` en paralelo. |
 
 ### 7.4 Validación de fases B y D (03-dic-2026)
 

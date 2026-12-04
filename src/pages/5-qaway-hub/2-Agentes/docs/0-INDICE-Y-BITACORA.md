@@ -58,6 +58,6 @@ En la raíz de la app solo quedan `AgentesHubPage.tsx` (el archivo de la página
 | 04-dic-2026 | Fase E: 10 módulos migrados a `modules/<slug>/<Modulo>View.tsx` + `views/`; `validations/` con `MODULE_VALIDATORS`, validación en guardado y candado `tests/moduleCoverage.test.ts`. | ✅ 34/34 tests, 10 deep links sin overflow. `evidencias/6-validacion-fase-e.txt`. |
 | 04-dic-2026 | Fase F: `WorkspaceShell`, `ModuleHeader`, footer con contador y drawer `Ver Detalle`; CSS scoped `.agentes-v1` con tokens. | ✅ 39/39 tests, 10 deep links y móvil 375×812 sin overflow. `evidencias/7-validacion-fase-f.txt`. |
 | 04-dic-2026 | Fase G: `useModoSync`, `useWorkspaceHistory` (Undo/Redo + `Ctrl+Z`/`Ctrl+Y`), `SaveHistoryToolbar` en `ModuleHeader` y retiro de `localStorage` de negocio (`STORAGE_KEY_AGENTS`). | ✅ `typecheck` 0 errores, 42/42 tests (`evidencias/8-validacion-fase-g.txt`). |
-| — | Fase H del plan de cumplimiento (tablas propias con prefijo y columnas estándar). | ⏳ Pendiente. |
+| 04-dic-2026 | Fase H: tablas `ag_roles_c`, `ag_tonos_c` y `ag_agentes` con `empresa_id`, RLS `TO authenticated` y cero `anon`. | **[EJECUTADO Y VALIDADO] 2026-12-04** — registrada migración `supabase/migrations/20261204124200_agentes_fase_h.sql`. |
 | — | Paso 7: renombrado/numeración final. | ⏳ Reorden final del Hub. |
 
