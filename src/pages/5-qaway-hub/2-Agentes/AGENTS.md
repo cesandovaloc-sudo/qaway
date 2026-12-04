@@ -40,6 +40,9 @@ Ley Nº 29733 y Google Responsible AI / PAIR.
 | `modules/dashboard/DashboardView.tsx` + `views/` | Dashboard Ejecutivo |
 | `validations/index.ts` + `<modulo>.schema.ts` | Esquemas por módulo y `MODULE_VALIDATORS` (candado 100%) |
 | `tests/moduleCoverage.test.ts` | Candado de cobertura módulo ↔ carpeta ↔ validador |
+| `shared/shell/WorkspaceShell.tsx` + `ModuleHeader.tsx` + `ModuleFooter.tsx` | Shell único, cabecera uniforme y footer con contador/`Ver Detalle` |
+| `shared/shell/ModuleDetailDrawer.tsx` + `moduleMetrics.ts` | Ficha de detalle del módulo y contadores desde el workspace activo |
+| `shared/styles/agentes-workspace.css` | Tokens y estilos scoped bajo `.agentes-v1` |
 | `services/contextEngine.ts` | BuildTenantContext + buildContextForTurn (retrieval por tenant) |
 | `services/promptEngine.ts` | Compilación prompt 3 capas + negativas contextuales |
 | `types/agent.types.ts` | Tipos del módulo (ai_settings, LiveMessage, ContextPackage, etc.) |
@@ -83,6 +86,7 @@ bitácoras/credenciales locales que no deben versionarse.
   el Verify Token **no se versiona**. El valor real vive en Supabase Edge Function secrets
   (`WHATSAPP_VERIFY_TOKEN`) y la UI de Despliegue lo lee de `aiSettings.waba_verify_token`
   (vacío si no existe) para copiarlo al panel de Meta.
-- Tests del módulo actualmente 34/34 verdes (`src/tests/agents/` + `tests/moduleCoverage.test.ts`).
+- Tests del módulo actualmente 39/39 verdes (`src/tests/agents/` + `tests/moduleCoverage.test.ts` + `tests/moduleMetrics.test.ts`).
 - Rutas: cada módulo tiene slug propio en `/hub/agentes/<slug>` vía `config/routes.ts` y `config/navigation.ts`.
 - **Fase E (04-dic-2026):** los 10 módulos viven en `modules/<slug>/<Modulo>View.tsx` con `views/`; cada módulo tiene esquema en `validations/` y el candado `tests/moduleCoverage.test.ts`.
+- **Fase F (04-dic-2026):** los 10 módulos se renderizan dentro de `shared/shell/WorkspaceShell` con `ModuleHeader` uniforme y footer funcional (`Mostrando X–Y de Z` + `Ver Detalle`). CSS propio scoped bajo `.agentes-v1`.

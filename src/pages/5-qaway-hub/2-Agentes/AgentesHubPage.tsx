@@ -21,11 +21,17 @@ import {
   type AgentesModuleKey
 } from './config/routes'
 import {
+  AGENTES_MODULE_DESCRIPTIONS,
   AGENTES_MODULE_LABELS,
   AGENTES_NAV_ORDER,
   AGENTES_NAV_SECTION
 } from './config/navigation'
 import { validateWorkspace } from './validations'
+import { WorkspaceShell } from './shared/shell/WorkspaceShell'
+import { ModuleHeader } from './shared/shell/ModuleHeader'
+import { ModuleFooter } from './shared/shell/ModuleFooter'
+import { ModuleDetailDrawer } from './shared/shell/ModuleDetailDrawer'
+import { getModuleRecordCount, formatRecordUnit } from './shared/shell/moduleMetrics'
 import { supabase } from '@/config/supabase'
 import type { LucideIcon } from 'lucide-react'
 import {
@@ -42,7 +48,8 @@ import {
   Save,
   CheckCircle2,
   BarChart2,
-  User
+  User,
+  PanelRightOpen
 } from 'lucide-react'
 
 const STORAGE_KEY_AGENTS = 'qaway_responsible_agents_v2'
@@ -94,6 +101,7 @@ export default function AgentesHubPage() {
   // 3. Estados de Guardado y Feedback
   const [isSaving, setIsSaving] = useState(false)
   const [saveToast, setSaveToast] = useState<string | null>(null)
+  const [showModuleDetail, setShowModuleDetail] = useState(false)
 
   // 4. Modal para registrar una nueva marca/empresa
   const [showNewBrandModal, setShowNewBrandModal] = useState(false)
@@ -101,6 +109,13 @@ export default function AgentesHubPage() {
   const [newBrandIndustry, setNewBrandIndustry] = useState('')
 
   const activeWorkspace = workspaces.find(w => w.id === activeWorkspaceId) || workspaces[0]
+
+  // La ficha de detalle pertenece al módulo activo: se cierra al cambiar de módulo.
+  useEffect(() => {
+    setShowModuleDetail(false)
+  }, [activeTab])
+
+  const moduleRecordCount = getModuleRecordCount(activeTab, activeWorkspace)
 
   // Persistir en LocalStorage
   useEffect(() => {
@@ -457,8 +472,39 @@ export default function AgentesHubPage() {
             </div>
           )}
 
-          {/* VISTAS MODULARES SEGÚN PESTAÑA */}
-          <div className="p-4 sm:p-8 flex-1 max-w-7xl w-full">
+          {/* VISTAS MODULARES DENTRO DEL SHELL ÚNICO */}
+          <div className="p-4 sm:p-8 flex-1 w-full">
+            <WorkspaceShell
+              header={
+                <ModuleHeader
+                  eyebrow={`Hub / Agentes / ${AGENTES_MODULE_LABELS[activeTab]}`}
+                  title={AGENTES_MODULE_LABELS[activeTab]}
+                  description={AGENTES_MODULE_DESCRIPTIONS[activeTab]}
+                  icon={NAV_ICONS[activeTab]}
+                  badge={moduleRecordCount.total}
+                  actions={
+                    <button
+                      type="button"
+                      className="agentes-btn agentes-btn-primary"
+                      onClick={() => setShowModuleDetail(true)}
+                    >
+                      <PanelRightOpen size={14} />
+                      <span>Ver ficha</span>
+                    </button>
+                  }
+                />
+              }
+              footer={
+                <ModuleFooter
+                  start={moduleRecordCount.total > 0 ? 1 : 0}
+                  end={moduleRecordCount.total}
+                  total={moduleRecordCount.total}
+                  unit={formatRecordUnit(moduleRecordCount)}
+                  onDetail={() => setShowModuleDetail(prev => !prev)}
+                  detailOpen={showModuleDetail}
+                />
+              }
+            >
             {activeTab === 'training' && (
               <EntrenamientoView
                 workspace={activeWorkspace}
@@ -530,6 +576,14 @@ export default function AgentesHubPage() {
                 onUpdateWorkspace={updateActiveWorkspace}
               />
             )}
+
+              <ModuleDetailDrawer
+                module={activeTab}
+                workspace={activeWorkspace}
+                open={showModuleDetail}
+                onClose={() => setShowModuleDetail(false)}
+              />
+            </WorkspaceShell>
           </div>
 
         </main>

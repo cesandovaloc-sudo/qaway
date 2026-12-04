@@ -165,7 +165,7 @@ Se releyó completo `docs/13-Estandar_creacion_apps_hub/` (solo lectura) y se co
 
 **No** se reestructuró la app a `src/modules/`, **no** se tocó la BD y **no** se editó `docs/13-Estandar_creacion_apps_hub/`.
 
-### 7.3 Fases pendientes de aprobación
+### 7.3 Estado de fases B-H
 
 | Fase | Acción |
 |---|---|
@@ -173,7 +173,7 @@ Se releyó completo `docs/13-Estandar_creacion_apps_hub/` (solo lectura) y se co
 | C | ✅ Hecha (03-dic-2026): grants `anon` revocados y políticas `TO authenticated` en 3 tablas sensibles. |
 | D | ✅ Hecha (03-dic-2026): URL propia por módulo con `config/routes.ts` y `navigation.ts`. |
 | E | ✅ Hecha (04-dic-2026): `modules/`, `views/`, `validations/` y candado de cobertura (estructura module-local). |
-| F | `WorkspaceShell`, `ModuleHeader`, footer con contador y tokens de `13-Gestor_Proyectos`. |
+| F | ✅ Hecha (04-dic-2026): `WorkspaceShell`, `ModuleHeader`, footer con contador y `Ver Detalle`; tokens CSS scoped. |
 | G | `useModoSync` + Undo/Redo y sacar el negocio de `localStorage`. |
 | H | Tablas con prefijo propio y columnas estándar (`empresa_id`, `created_by`, `is_deleted`, catálogos `_c`). |
 
@@ -215,10 +215,28 @@ Evidencia: `docs/1-Arquitectura_inicial/evidencias/5-validacion-fase-c.txt`.
 | Componentes planos en `components/` | ✅ Eliminados (carpeta retirada) |
 | `validations/<modulo>.schema.ts` + `MODULE_VALIDATORS` | ✅ 10/10 registrados |
 | Validación conectada al guardado | ✅ `handleSaveAll` bloquea si `validateWorkspace()` falla |
-| Candado `tests/moduleCoverage.test.ts` | ✅ 4 tests: validador, menú, carpeta/views y ausencia de componentes planos |
+| Candado `tests/moduleCoverage.test.ts` | ✅ 5 tests: validador, menú, carpeta/views, ausencia de componentes planos y shell compartido |
 | Suite Agentes + cobertura | ✅ 5 archivos, 34/34 tests |
 | 10 deep links autenticados | ✅ URL conservada, 0 overflow, consola 0 errores |
 
 **Desviación documentada:** la app mantiene su estructura *module-local* (`2-Agentes/modules`, `validations`, `tests`) en lugar de crear un `src/` propio, para no duplicar `src/` ni tocar la configuración global del repo. El entry point sigue siendo `AgentesHubPage.tsx`.
 
 Evidencia: `docs/1-Arquitectura_inicial/evidencias/6-validacion-fase-e.txt`.
+
+### 7.7 Fase F — Shell único, ModuleHeader y footer funcional (04-dic-2026)
+
+| Comprobación | Resultado |
+|---|---|
+| `shared/shell/WorkspaceShell.tsx` envolviendo los 10 módulos | ✅ Misma cápsula, padding y ancho útil |
+| `ModuleHeader` uniforme en el 100% de módulos | ✅ Título, descripción, icono, badge y acción por módulo |
+| Footer funcional con contador `Mostrando X–Y de Z` | ✅ Dinámico desde el workspace activo, singular/plural correcto |
+| Acción `Ver Detalle` | ✅ Abre/cierra drawer con ficha del módulo; cierra con Escape y clic fuera |
+| Tokens y CSS scoped | ✅ `shared/styles/agentes-workspace.css` bajo `.agentes-v1`, sin selectores globales |
+| Suite Agentes + cobertura + métricas | ✅ 6 archivos, 39/39 tests |
+| 10 deep links autenticados (1280×900) | ✅ Header/footer correctos, 0 overflow, consola 0 errores |
+| Móvil 375×812 | ✅ 10/10 sin overflow; footer y drawer usables |
+
+**Pendiente dentro de F (declarado, no oculto):** la tipografía interna de las vistas de negocio sigue usando utilidades Tailwind con tamaños puntuales; la capa de tokens ya existe para el shell y la normalización tipográfica completa corresponde al barrido visual fino.
+
+Evidencia: `docs/1-Arquitectura_inicial/evidencias/7-validacion-fase-f.txt`.
+

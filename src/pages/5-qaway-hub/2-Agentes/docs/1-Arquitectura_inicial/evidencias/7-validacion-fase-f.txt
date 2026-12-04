@@ -1,0 +1,52 @@
+Fase F - Shell unico, ModuleHeader y footer funcional (2026-12-04)
+Ruta revisada: http://localhost:4100/hub/agentes/<slug>
+
+ARCHIVOS NUEVOS:
+- shared/shell/WorkspaceShell.tsx        Capsula unica de los 10 modulos
+- shared/shell/ModuleHeader.tsx          Cabecera uniforme (titulo, descripcion, icono, badge, acciones)
+- shared/shell/ModuleFooter.tsx          Footer con contador + accion Ver Detalle
+- shared/shell/ModuleDetailDrawer.tsx    Drawer/ficha del modulo (Escape y clic fuera cierran)
+- shared/shell/moduleMetrics.ts          Contador y hechos de detalle desde el workspace activo
+- shared/styles/agentes-workspace.css    Tokens y estilos scoped bajo .agentes-v1
+- tests/moduleMetrics.test.ts            4 tests del contador y la ficha
+
+INTEGRACION:
+- AgentesHubPage envuelve el 100% de los modulos en WorkspaceShell.
+- ModuleHeader usa AGENTES_MODULE_LABELS + AGENTES_MODULE_DESCRIPTIONS y el icono del menu.
+- ModuleFooter calcula Mostrando X-Y de Z con singular/plural correcto.
+- Ver Detalle abre la ficha del modulo; Ver ficha (header) abre la misma ficha.
+- La ficha se cierra al cambiar de modulo.
+
+VALIDACION AUTENTICADA 1280x900 (Playwright, storage state):
+entrenamiento       | Mostrando 1-3 de 3 ejemplos de oro               | overflow=false
+simulador           | Mostrando 1-52 de 52 simulaciones                | overflow=false
+estres              | Mostrando 1-4 de 4 rondas de estres              | overflow=false
+correcciones        | Mostrando 1-1 de 1 correccion                    | overflow=false
+catalogo            | Mostrando 1-5 de 5 registros de catalogo         | overflow=false
+identidad           | Mostrando 1-1 de 1 perfil de identidad           | overflow=false
+voz                 | Mostrando 1-1 de 1 perfil de voz                 | overflow=false
+despliegue          | Mostrando 1-1 de 1 canal configurado             | overflow=false
+entrenamiento-vivo  | Mostrando 0-0 de 0 sesiones activas              | overflow=false
+dashboard           | Mostrando 1-1240 de 1240 conversaciones analizadas | overflow=false
+
+VALIDACION MOVIL 375x812 (Playwright):
+- 10/10 modulos con overflowPx=0.
+- Footer visible y boton Ver Detalle visible en los 10.
+- Drawer ocupa 375px de ancho, 0 overflow, 8 hechos visibles en catalogo.
+
+TESTS:
+- npx vitest run src/tests/agents "src/pages/5-qaway-hub/2-Agentes/tests"
+  Resultado: 6 archivos, 39/39 tests passed.
+
+TYPECHECK FOCALIZADO:
+- Solo persisten los 3 errores preexistentes de tipado del modulo JS @/config/supabase
+  (AgentesHubPage, 1-agente-supabase/tools.ts, services/contextEngine.ts).
+- Sin errores nuevos en shared/shell ni en el CSS.
+
+CONSOLA:
+- 0 errores. Persisten 2 warnings preexistentes de multiple GoTrueClient.
+
+PENDIENTE DECLARADO:
+- Normalizacion tipografica interna de las vistas de negocio (hoy Tailwind con tamanos
+  puntuales). La capa de tokens del shell ya existe; el barrido fino queda para la fase visual.
+

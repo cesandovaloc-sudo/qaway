@@ -18,7 +18,8 @@ docs/
 │       ├── 3-auditoria-estandar.txt
 │       ├── 4-validacion-fase-b-d.txt
 │       ├── 5-validacion-fase-c.txt
-│       └── 6-validacion-fase-e.txt
+│       ├── 6-validacion-fase-e.txt
+│       └── 7-validacion-fase-f.txt
 └── 2-Historicos/
     ├── .gitignore
     ├── creacion_app_implementacion.md
@@ -55,5 +56,7 @@ En la raíz de la app solo quedan `AgentesHubPage.tsx` (el archivo de la página
 | 03-dic-2026 | Validación autenticada en 4100: 10 deep links, recarga, Atrás, canonización, token vacío, consola 0 errores y móvil 375×812 sin overflow. | ✅ `evidencias/4-validacion-fase-b-d.txt`. |
 | 03-dic-2026 | Fase C: revocados grants `anon` y endurecidas 6 políticas a `TO authenticated` en `ai_suggestions`, `tenant_app_subscriptions`, `tenant_memberships` (migración aplicada). | ✅ `evidencias/5-validacion-fase-c.txt`. |
 | 04-dic-2026 | Fase E: 10 módulos migrados a `modules/<slug>/<Modulo>View.tsx` + `views/`; `validations/` con `MODULE_VALIDATORS`, validación en guardado y candado `tests/moduleCoverage.test.ts`. | ✅ 34/34 tests, 10 deep links sin overflow. `evidencias/6-validacion-fase-e.txt`. |
-| — | Fases F-H del plan de cumplimiento (shell, sync, tablas). | ⏳ En ejecución por fases. |
+| 04-dic-2026 | Fase F: `WorkspaceShell`, `ModuleHeader`, footer con contador y drawer `Ver Detalle`; CSS scoped `.agentes-v1` con tokens. | ✅ 39/39 tests, 10 deep links y móvil 375×812 sin overflow. `evidencias/7-validacion-fase-f.txt`. |
+| — | Fases G-H del plan de cumplimiento (sync/Undo-Redo y tablas). | ⏳ En ejecución por fases. |
 | — | Paso 7: renombrado/numeración final. | ⏳ Reorden final del Hub. |
+

@@ -21,11 +21,11 @@
 
 | # | Requisito | Estado | Evidencia / brecha |
 |---|---|---|---|
-| A1 | `src/App.tsx` con shell único (Sidebar + Topbar + Keep-Alive + ErrorBoundary) | ❌ | No existe `src/` dentro de la app. El entry point sigue siendo `AgentesHubPage.tsx`, que hace de shell único. |
+| A1 | `src/App.tsx` con shell único (Sidebar + Topbar + Keep-Alive + ErrorBoundary) | ⚠️ | El entry point sigue siendo `AgentesHubPage.tsx` y actúa como shell único. **Fase F:** el área de módulos se renderiza dentro de `shared/shell/WorkspaceShell`; el shell raíz no se movió a un `src/App.tsx` paralelo (estructura module-local documentada). |
 | A2 | `src/modules/<modulo>/<Modulo>View.tsx` + subcarpeta `views/` obligatoria + `viewMode` | ✅ | **Fase E:** 10 módulos en `modules/<slug>/<Modulo>View.tsx` + `views/`, cada orquestador con `viewMode` preparado. Estructura module-local documentada. |
 | A3 | `src/config/routes.ts` y `navigation.ts`; cero rutas hardcodeadas | ⚠️ | `config/routes.ts` y `config/navigation.ts` existen (module-local) y la UI navega por helpers. Persisten URLs `/hub/agenda` en prompts/enlaces de sub-agentes y seeds `data/defaultAgents.ts` (contenido de negocio, no rutas de esta app). |
 | A4 | `src/validations/*` + `MODULE_VALIDATORS` conectados a `upsert*`/`save*` | ✅ | **Fase E:** 10 esquemas en `validations/` y `MODULE_VALIDATORS`; `handleSaveAll` ejecuta `validateWorkspace()` antes de persistir. |
-| A5 | `src/tests/moduleCoverage.test.ts` en verde (candado 100%) | ✅ | **Fase E:** `tests/moduleCoverage.test.ts` (4 tests) + suite `src/tests/agents`: 34/34 en verde. |
+| A5 | `src/tests/moduleCoverage.test.ts` en verde (candado 100%) | ✅ | **Fase E/F:** `tests/moduleCoverage.test.ts` (5 tests, incluye shell compartido) + suite `src/tests/agents`: 39/39 en verde. |
 | A6 | Cero shims temporales (`from './*'` a duplicados de `shared/`) | ✅ | No se encontraron re-exportaciones shim. |
 | A7 | Cero archivos sin consumidores | ⚠️ | `agentConfig.ts` y `tools.ts` de los 5 sub-agentes no tienen consumidor de runtime. **Decisión del usuario:** se quedan como deuda. |
 | A8 | Vistas compartidas viven una sola vez en `src/shared/`; prohibido importar entre módulos hermanos | ✅ | Los 10 studios son exclusivos y no se importan entre sí. No existe `src/shared/`, pero tampoco hay vistas duplicadas que extraer. |
@@ -44,12 +44,12 @@
 
 | # | Requisito | Estado | Evidencia / brecha |
 |---|---|---|---|
-| C1 | `WorkspaceShell` único con sangría/padding/ancho idénticos en el 100% de módulos | ❌ | La app usa su propio shell índigo tipo Content Studio (`aside` + `main`). No hay `WorkspaceShell` ni contenedor padre compartido. |
-| C2 | `ModuleHeader` uniforme + `<footer className="footer">` en el 100% de módulos (incluido Mensajes) | ❌ | No existen `ModuleHeader` ni `<footer className="footer">`. Cada studio dibuja su propia cabecera; no hay footer de módulo. |
-| C3 | Footer funcional: contador `Mostrando X–Y de Z registros` + acción `Ver Detalle`/cierre | ❌ | No hay footer ni contador dinámico de registros. La barra superior solo tiene «Guardar Cambios». |
+| C1 | `WorkspaceShell` único con sangría/padding/ancho idénticos en el 100% de módulos | ✅ | **Fase F (04-dic-2026):** `shared/shell/WorkspaceShell.tsx` envuelve los 10 módulos con la misma cápsula, padding y ancho útil. |
+| C2 | `ModuleHeader` uniforme + `<footer className="footer">` en el 100% de módulos (incluido Mensajes) | ✅ | **Fase F:** `ModuleHeader` uniforme y footer dentro de la cápsula (`agentes-footer`) en los 10 módulos. Las tarjetas introductorias internas de cada studio siguen como contenido del módulo. |
+| C3 | Footer funcional: contador `Mostrando X–Y de Z registros` + acción `Ver Detalle`/cierre | ✅ | **Fase F:** contador dinámico desde el workspace activo y `Ver Detalle` abre/cierra un drawer con la ficha del módulo (Escape y clic fuera lo cierran). |
 | C4 | Leyenda `Sistema creado por Qaway Lab · Derechos reservados` **debajo del acceso fijo a Configuración** en el sidebar | ⚠️ | La leyenda **sí existe** al pie del sidebar (`AgentesHubPage.tsx` L387-389, añadida el 03-dic-2026). Pero esta app **no tiene un acceso fijo a Configuración** en su sidebar, así que no puede ubicarse “debajo” de él. |
-| C5 | Tipografía única, escala y tokens en `src/shared/styles/`; cero fuentes ad-hoc o tamaños huérfanos | ⚠️ | No hay CSS ni tokens compartidos. Raíz con `font-sans` y `font-mono` puntual para IDs/código; paleta y tamaños se repiten inline en Tailwind. No hay familia ad-hoc tipo `Oswald`, pero tampoco una fuente única centralizada. |
-| C6 | CSS 100% encapsulado bajo prefijo raíz único (`.agentes-v1`) | ⚠️ | No hay archivos `.css` (0), por lo que no hay selectores globales sueltos. Pero tampoco existe prefijo raíz ni capa de estilos propia: 1006 `className` Tailwind y 0 `style={{}}`. |
+| C5 | Tipografía única, escala y tokens en `src/shared/styles/`; cero fuentes ad-hoc o tamaños huérfanos | ⚠️ | **Fase F:** el shell ya usa tokens CSS (`--ag-font-sans`, escala de header/footer) en `shared/styles/agentes-workspace.css`. Las vistas de negocio todavía usan utilidades Tailwind con tamaños puntuales; falta normalizar el 100% de la tipografía interna. |
+| C6 | CSS 100% encapsulado bajo prefijo raíz único (`.agentes-v1`) | ✅ | **Fase F:** capa CSS propia bajo `.agentes-v1`, sin selectores globales sueltos ni imports de otras apps. Las clases Tailwind de las vistas siguen encapsuladas por componente. |
 | C7 | `lazy()` en `src/router/AppRouter.jsx` | ✅ | `AppRouter.jsx` L67: `lazy(() => import('@/pages/5-qaway-hub/2-Agentes/AgentesHubPage'))`. |
 | C8 | Sin dependencias visuales cruzadas (CSS de la web pública u otra app) | ✅ | 0 imports de CSS de otras apps o de la web pública. |
 | C9 | Alertar desviaciones en vez de decir “todo bien” | ✅ | Este documento es la alerta formal. |
@@ -128,7 +128,7 @@ Migrar esto **no es un cambio cosmético**: toca imports, ruteo, guardado, tests
 | C | Revocar grants de `anon` en `ai_suggestions`, `tenant_app_subscriptions`, `tenant_memberships` y endurecer políticas a `TO authenticated` mediante migración. | Medio (BD) | ✅ Hecho (03-dic-2026) |
 | D | Dar URL propia a cada módulo (`/hub/agentes/<modulo>`) con `config/routes.ts` y `config/navigation.ts`, manteniendo el tab activo como respaldo. | Medio | ✅ Hecho (03-dic-2026). |
 | E | Migrar los 10 componentes a `src/modules/<modulo>/<Modulo>View.tsx` + `views/`, crear `shared/`, `validations/` y `moduleCoverage.test.ts`. | Alto | ✅ Hecho (04-dic-2026), estructura module-local |
-| F | Unificar shell (`WorkspaceShell`), `ModuleHeader`, footer con contador/`Ver Detalle`, tipografía y tokens con `13-Gestor_Proyectos`. | Alto (visual) | ⏳ Requiere aprobación |
+| F | Unificar shell (`WorkspaceShell`), `ModuleHeader`, footer con contador/`Ver Detalle`, tipografía y tokens con `13-Gestor_Proyectos`. | Alto (visual) | ✅ Hecho (04-dic-2026) a nivel de shell; pendiente normalizar tipografía interna |
 | G | Introducir `useModoSync` + `SaveHistoryToolbar` + Undo/Redo y sacar el estado de negocio de `localStorage`. | Alto (datos) | ⏳ Requiere aprobación |
 | H | Renombrar tablas a prefijo propio y columnas estándar (`empresa_id`, `created_by`, `is_deleted`, catálogos `_c`, `UNIQUE` parciales). | Muy alto (BD) | ⏳ Requiere aprobación y ventana de migración |
 
@@ -142,8 +142,9 @@ Migrar esto **no es un cambio cosmético**: toca imports, ruteo, guardado, tests
 - **Fase D:** slugs canónicos por módulo, helpers en `config/routes.ts`/`config/navigation.ts`, deep links y rutas `/hub/agentes/:module` en `AppRouter.jsx`.
 - **Fase C:** migración aplicada para revocar grants de `anon` y limitar 6 políticas a `authenticated`.
 - **Fase E:** 10 módulos migrados a `modules/<slug>/<Modulo>View.tsx` + `views/`, con `validations/` y candado de cobertura.
+- **Fase F:** `WorkspaceShell`, `ModuleHeader`, footer con contador dinámico y drawer `Ver Detalle`; CSS scoped `.agentes-v1` con tokens propios.
 - **No** se creó un `src/` paralelo (estructura module-local), **no** se editó `docs/13-Estandar_creacion_apps_hub/`.
 
 ## 7. Conclusión honesta
 
-`2-Agentes` está **operativa, asegurada a nivel de sesión, con URL propia por módulo, estructura modular, validaciones y candado de cobertura**. Todavía **no está lista para declararse “estandarizada”**: le faltan `WorkspaceShell`/`ModuleHeader`/footer, `useModoSync`/Undo-Redo con negocio fuera de `localStorage` y la unificación de tablas. Es un proyecto de migración por fases, no un ajuste de una tarde.
+`2-Agentes` está **operativa, asegurada a nivel de sesión, con URL propia por módulo, estructura modular, validaciones, candado de cobertura y shell único con header/footer funcional**. Todavía **no está lista para declararse “estandarizada”**: le faltan `useModoSync`/Undo-Redo con negocio fuera de `localStorage`, la normalización tipográfica interna de las vistas y la unificación de tablas. Es un proyecto de migración por fases, no un ajuste de una tarde.

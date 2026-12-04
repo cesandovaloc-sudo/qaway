@@ -1,0 +1,353 @@
+/* ==========================================================================
+   Agentes Studio — capa visual propia (Fase F)
+   Prefijo raíz único: .agentes-v1
+   Sin selectores globales sueltos (body, html, *, h1, button).
+   ========================================================================== */
+
+.agentes-v1 {
+  --ag-font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --ag-color-primary: #4f46e5;
+  --ag-color-primary-dark: #4338ca;
+  --ag-color-ink: #0f172a;
+  --ag-color-muted: #64748b;
+  --ag-color-border: #e2e8f0;
+  --ag-color-surface: #ffffff;
+  --ag-color-canvas: #f8fafc;
+  --ag-radius-lg: 16px;
+  --ag-radius-md: 10px;
+  --ag-shadow-workspace: 0 10px 30px rgba(15, 23, 42, 0.06);
+
+  width: 100%;
+  min-width: 0;
+  font-family: var(--ag-font-sans);
+  color: var(--ag-color-ink);
+}
+
+.agentes-v1 .agentes-workspace {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--ag-color-surface);
+  border: 1px solid var(--ag-color-border);
+  border-radius: var(--ag-radius-lg);
+  box-shadow: var(--ag-shadow-workspace);
+}
+
+/* ---------- ModuleHeader uniforme ---------- */
+
+.agentes-v1 .agentes-module-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 22px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-bottom: 1px solid var(--ag-color-border);
+}
+
+.agentes-v1 .agentes-module-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.agentes-v1 .agentes-module-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #eef2ff;
+  border: 1px solid #e0e7ff;
+  color: var(--ag-color-primary);
+}
+
+.agentes-v1 .agentes-module-copy {
+  min-width: 0;
+}
+
+.agentes-v1 .agentes-module-eyebrow {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ag-color-muted);
+}
+
+.agentes-v1 .agentes-module-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.agentes-v1 .agentes-module-title-row h1 {
+  margin: 0;
+  font-family: var(--ag-font-sans);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--ag-color-ink);
+}
+
+.agentes-v1 .agentes-module-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef2ff;
+  border: 1px solid #e0e7ff;
+  color: var(--ag-color-primary);
+  font-family: var(--ag-font-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.agentes-v1 .agentes-module-copy p {
+  margin: 5px 0 0;
+  max-width: 68ch;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ag-color-muted);
+}
+
+.agentes-v1 .agentes-module-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+/* ---------- Cuerpo del workspace ---------- */
+
+.agentes-v1 .agentes-workspace-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 18px 20px;
+  background: var(--ag-color-canvas);
+}
+
+/* ---------- Footer funcional ---------- */
+
+.agentes-v1 .agentes-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 20px;
+  background: var(--ag-color-surface);
+  border-top: 1px solid var(--ag-color-border);
+}
+
+.agentes-v1 .agentes-footer-counter {
+  font-family: var(--ag-font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ag-color-muted);
+}
+
+/* ---------- Botones del shell ---------- */
+
+.agentes-v1 .agentes-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-family: var(--ag-font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.agentes-v1 .agentes-btn:focus-visible {
+  outline: 2px solid var(--ag-color-primary);
+  outline-offset: 2px;
+}
+
+.agentes-v1 .agentes-btn-secondary {
+  background: var(--ag-color-surface);
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+.agentes-v1 .agentes-btn-secondary:hover {
+  background: #f1f5f9;
+  border-color: #b0bccd;
+}
+
+.agentes-v1 .agentes-btn-primary {
+  background: var(--ag-color-primary);
+  border-color: var(--ag-color-primary);
+  color: #ffffff;
+}
+
+.agentes-v1 .agentes-btn-primary:hover {
+  background: var(--ag-color-primary-dark);
+  border-color: var(--ag-color-primary-dark);
+}
+
+/* ---------- Drawer de detalle del módulo ---------- */
+
+.agentes-v1 .agentes-detail-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.agentes-v1 .agentes-detail-drawer {
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100%);
+  height: 100%;
+  background: var(--ag-color-surface);
+  border-left: 1px solid var(--ag-color-border);
+  box-shadow: -18px 0 40px rgba(15, 23, 42, 0.18);
+}
+
+.agentes-v1 .agentes-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--ag-color-border);
+}
+
+.agentes-v1 .agentes-detail-head h2 {
+  margin: 0;
+  font-family: var(--ag-font-sans);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ag-color-ink);
+}
+
+.agentes-v1 .agentes-detail-head p {
+  margin: 3px 0 0;
+  font-size: 11.5px;
+  color: var(--ag-color-muted);
+}
+
+.agentes-v1 .agentes-detail-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--ag-color-border);
+  border-radius: 8px;
+  background: var(--ag-color-surface);
+  color: var(--ag-color-muted);
+  cursor: pointer;
+}
+
+.agentes-v1 .agentes-detail-close:hover {
+  background: #f1f5f9;
+  color: var(--ag-color-ink);
+}
+
+.agentes-v1 .agentes-detail-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 16px 20px 24px;
+}
+
+.agentes-v1 .agentes-detail-group {
+  margin-bottom: 18px;
+}
+
+.agentes-v1 .agentes-detail-group h3 {
+  margin: 0 0 8px;
+  font-family: var(--ag-font-sans);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ag-color-muted);
+}
+
+.agentes-v1 .agentes-detail-fact {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px dashed #e2e8f0;
+}
+
+.agentes-v1 .agentes-detail-fact:last-child {
+  border-bottom: 0;
+}
+
+.agentes-v1 .agentes-detail-fact dt {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ag-color-muted);
+}
+
+.agentes-v1 .agentes-detail-fact dd {
+  margin: 0;
+  max-width: 62%;
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ag-color-ink);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Responsive (móvil < 640px) ---------- */
+
+@media (max-width: 640px) {
+  .agentes-v1 .agentes-module-header {
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .agentes-v1 .agentes-module-actions {
+    width: 100%;
+  }
+
+  .agentes-v1 .agentes-module-actions .agentes-btn {
+    flex: 1 1 auto;
+  }
+
+  .agentes-v1 .agentes-workspace-body {
+    padding: 14px 12px;
+  }
+
+  .agentes-v1 .agentes-footer {
+    flex-wrap: wrap;
+    padding: 10px 14px;
+  }
+
+  .agentes-v1 .agentes-footer-counter {
+    flex: 1 1 100%;
+  }
+
+  .agentes-v1 .agentes-footer .agentes-btn {
+    flex: 1 1 auto;
+  }
+
+  .agentes-v1 .agentes-detail-fact dd {
+    max-width: 58%;
+  }
+}

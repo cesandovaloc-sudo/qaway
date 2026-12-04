@@ -22,6 +22,30 @@ export const AGENTES_MODULE_LABELS: Record<AgentesModuleKey, string> = {
   dashboard: 'Dashboard Ejecutivo'
 }
 
+/** Descripción corta por módulo para el ModuleHeader uniforme. */
+export const AGENTES_MODULE_DESCRIPTIONS: Record<AgentesModuleKey, string> = {
+  training:
+    'Inyecta pares pregunta difícil ➔ respuesta ideal aprobada para que el agente aprenda el criterio comercial de la marca sin re-entrenamientos.',
+  playground:
+    'Simula conversaciones de WhatsApp y web con el prompt compilado y audita el contexto recuperado turno por turno.',
+  stresstest:
+    'Red teaming ético en cuatro rondas: happy path, fuera de catálogo, derivación humana e insultos o intentos de manipulación.',
+  corrections:
+    'Registra consultas reales, la respuesta incorrecta y la corrección humana para convertirla en Ejemplo de Oro.',
+  knowledge:
+    'Gestiona el catálogo, preguntas frecuentes y el traspaso humano que alimentan el contexto recuperado del agente.',
+  identity:
+    'Define el rol, tono, proveedor y temperatura del motor LLM bajo los guardrails inviolables de la Ley 31814.',
+  voice:
+    'Calibra el arquetipo de voz, las palabras de derivación y la consistencia PAIR de cada respuesta.',
+  deploy:
+    'Conecta WhatsApp Business (WABA) y el widget web, y verifica el webhook real del agente.',
+  livetraining:
+    'Supervisa conversaciones en vivo: aprueba, rechaza o corrige respuestas del agente antes de publicarlas.',
+  dashboard:
+    'Métricas ejecutivas de conversaciones, simulaciones, derivaciones y cumplimiento normativo del agente.'
+}
+
 /** Orden visible del menú lateral (dashboard se abre desde el acceso de métricas). */
 export const AGENTES_NAV_ORDER: AgentesModuleKey[] = [
   'training',

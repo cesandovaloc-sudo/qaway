@@ -7,6 +7,7 @@ import { MODULE_VALIDATORS } from '../validations'
 const moduleViews = import.meta.glob('../modules/*/*View.tsx')
 const moduleViewContents = import.meta.glob('../modules/*/views/*.tsx')
 const legacyComponents = import.meta.glob('../components/*')
+const sharedShell = import.meta.glob('../shared/shell/*.tsx')
 
 const PASCAL: Record<AgentesModuleKey, string> = {
   training: 'Entrenamiento',
@@ -53,6 +54,18 @@ describe('cobertura de modulos de Agentes', () => {
       Object.keys(moduleViews).map((file) => file.split('/')[2])
     )
     expect([...folders].sort()).toEqual([...Object.values(AGENTES_MODULE_SLUGS)].sort())
+  })
+
+  it('el shell compartido existe para los 10 módulos', () => {
+    const shell = Object.keys(sharedShell)
+    expect(shell).toEqual(
+      expect.arrayContaining([
+        '../shared/shell/WorkspaceShell.tsx',
+        '../shared/shell/ModuleHeader.tsx',
+        '../shared/shell/ModuleFooter.tsx',
+        '../shared/shell/ModuleDetailDrawer.tsx'
+      ])
+    )
   })
 
   it('los validadores aceptan un workspace base sin romper', () => {
