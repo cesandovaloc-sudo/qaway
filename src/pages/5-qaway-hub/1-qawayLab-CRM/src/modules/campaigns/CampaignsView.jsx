@@ -74,9 +74,6 @@ export default function CampaignsView() {
           return (
             <motion.div 
               key={camp.id}
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1 }}
               className="bg-white rounded-xl border border-zinc-200/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] transition-all duration-200 ease-out overflow-hidden min-w-0"
             >
               <div className="p-5 border-b border-zinc-100 flex justify-between items-start">

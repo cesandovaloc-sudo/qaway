@@ -365,9 +365,6 @@ export default function TareasView({ onNavigateToChat }) {
             return (
               <motion.div
                 key={task.id}
-                layout
-                initial={{ opacity: 0, y: 5 }}
-                animate={{ opacity: 1, y: 0 }}
                 className={`flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 rounded-2xl border transition-all gap-4 ${
                   task.completed 
                     ? 'bg-zinc-50/60 border-zinc-200/60 opacity-60' 

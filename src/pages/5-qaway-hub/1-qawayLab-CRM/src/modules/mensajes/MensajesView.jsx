@@ -131,7 +131,7 @@ export default function MensajesView() {
 
   const notifySendResult = (result) => {
     if (result && result.success === false) {
-      alert(result.detail?.error || result.detail || result.error?.message || 'Meta no aceptó el mensaje. No se registró en el historial.')
+      console.warn(result.detail?.error || result.detail || result.error?.message || 'Meta no aceptó el mensaje. No se registró en el historial.')
       return false
     }
     return true
@@ -352,7 +352,7 @@ export default function MensajesView() {
                       <p className="text-xs text-white/80 leading-relaxed whitespace-pre-line">{msg.text}</p>
                       <button
                         type="button"
-                        onClick={() => alert(`Simulación WABA: El cliente abre el formulario interactivo "${msg.payload?.title || 'Formulario'}" directamente dentro de WhatsApp sin redirección externa.`)}
+                        onClick={() => console.info(`Simulación WABA: El cliente abre el formulario interactivo "${msg.payload?.title || 'Formulario'}" directamente dentro de WhatsApp sin redirección externa.`)}
                         className="w-full mt-2 py-2 px-3 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all active:scale-95 shadow-xs cursor-pointer"
                       >
                         <ExternalLink className="w-3.5 h-3.5 text-zinc-950" /> {msg.payload?.cta || 'Completar Formulario'}
@@ -370,7 +370,7 @@ export default function MensajesView() {
                           <span className="text-sm font-extrabold text-white">${Number(msg.payload?.price || 0).toFixed(2)} USD</span>
                           <button
                             type="button"
-                            onClick={() => alert(`Simulación WABA: Se dispara el checkout nativo de WhatsApp Pay para "${msg.payload?.title}".`)}
+                            onClick={() => console.info(`Simulación WABA: Se dispara el checkout nativo de WhatsApp Pay para "${msg.payload?.title}".`)}
                             className="py-1 px-3 bg-white hover:bg-zinc-100 text-zinc-950 font-extrabold text-xs rounded-lg flex items-center gap-1.5 transition-all active:scale-95 shadow-xs cursor-pointer"
                           >
                             <CreditCard className="w-3.5 h-3.5 text-zinc-950" /> {msg.payload?.cta || 'Pagar en Chat'}

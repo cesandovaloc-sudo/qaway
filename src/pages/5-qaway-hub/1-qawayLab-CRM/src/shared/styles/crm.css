@@ -47,6 +47,13 @@
   cursor: pointer;
 }
 
+/* Lienzo del workspace: reserva siempre el espacio de la barra de scroll para
+   que, al pasar de un módulo largo a uno corto, el contenido no se desplace en
+   horizontal (el "salto" lateral al aparecer/desaparecer la barra). */
+.crm-v1 .crm-canvas {
+  scrollbar-gutter: stable;
+}
+
 /* Footer funcional compartido (ModuleFooter) en modo oscuro y contraste */
 .crm-v1[data-mode='oscuro'] .footer {
   border-color: rgba(255, 255, 255, 0.1);

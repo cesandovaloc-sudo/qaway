@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { BarChart3, MessageSquare, RefreshCw, Layers, ShieldCheck, Target, Briefcase, Search, Bell, Plus, Zap, ChevronRight, Users, Settings2, Settings, Sparkles, ChevronDown, AlertCircle, X, Menu, Home, LayoutGrid, Sun, Moon, Contrast } from 'lucide-react'
@@ -112,6 +112,23 @@ function CRMContent() {
   const [activeTab, setActiveTab] = useState(() => (
     resolveModuleFromPath(window.location.pathname + window.location.search + window.location.hash) || 'resumen'
   ))
+  const canvasRef = useRef(null)
+  const canvasScrollRef = useRef(new Map())
+  const prevModuleRef = useRef(activeTab)
+
+  // Cada módulo conserva su propia posición de scroll: al cambiar de módulo el
+  // lienzo pasa de una vista a otra sin quedarse a media altura de la anterior.
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    if (prevModuleRef.current !== activeTab) {
+      canvasScrollRef.current.set(prevModuleRef.current, canvas.scrollTop)
+      prevModuleRef.current = activeTab
+    }
+    const saved = canvasScrollRef.current.get(activeTab) || 0
+    const maxScroll = Math.max(0, canvas.scrollHeight - canvas.clientHeight)
+    canvas.scrollTop = Math.min(saved, maxScroll)
+  }, [activeTab, currentRole])
   const [simulating, setSimulating] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
   const [isWaffleOpen, setIsWaffleOpen] = useState(false)
@@ -364,10 +381,10 @@ function CRMContent() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 title={isSidebarCollapsed ? tab.label : ''}
-                className={`flex items-center ${isSidebarCollapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'} rounded-xl text-[13.5px] font-medium transition-all w-full text-left cursor-pointer ${
+                className={`flex items-center ${isSidebarCollapsed ? 'justify-center p-2.5' : 'gap-3 px-3 py-2.5'} rounded-xl border text-[13.5px] font-medium transition-colors w-full text-left cursor-pointer ${
                   isActive 
-                    ? (isDark ? 'bg-white/10 text-white font-semibold' : 'bg-[#fff2ec] text-[#d93800] border border-[#ffd5c2] font-semibold') 
-                    : (isDark ? 'text-white/60 hover:text-white hover:bg-white/5' : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100')
+                    ? (isDark ? 'bg-white/10 border-transparent text-white font-semibold' : 'bg-[#fff2ec] text-[#d93800] border-[#ffd5c2] font-semibold') 
+                    : (isDark ? 'border-transparent text-white/60 hover:text-white hover:bg-white/5' : 'border-transparent text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100')
                 }`}
               >
                 <tab.icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#ff4b0b]' : (isDark ? 'text-white/40 group-hover:text-white/70' : 'text-zinc-400 group-hover:text-zinc-600')}`} />
@@ -399,10 +416,10 @@ function CRMContent() {
           {/* Módulo de Configuración */}
           <button 
             onClick={() => setActiveTab('configuracion')}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group text-[13px] font-medium cursor-pointer ${
+            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-colors duration-200 group text-[13px] font-medium cursor-pointer ${
               activeTab === 'configuracion'
-                ? (isDark ? 'bg-white/10 text-white font-semibold' : 'bg-[#fff2ec] text-[#d93800] border border-[#ffd5c2] font-semibold')
-                : (isDark ? 'text-white/60 hover:text-white hover:bg-white/5' : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100')
+                ? (isDark ? 'bg-white/10 border-transparent text-white font-semibold' : 'bg-[#fff2ec] text-[#d93800] border-[#ffd5c2] font-semibold')
+                : (isDark ? 'border-transparent text-white/60 hover:text-white hover:bg-white/5' : 'border-transparent text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100')
             } ${isSidebarCollapsed ? "justify-center" : ""}`}
             title={isSidebarCollapsed ? "Configuración" : undefined}
           >
@@ -676,7 +693,7 @@ function CRMContent() {
 
             {/* 2. Botón Primario de Creación (Equilibrado 40px) */}
             <button 
-              onClick={() => alert("Registro Manual de Leads: Próximamente se abrirá aquí el panel lateral para ingresar nuevos clientes a mano.")}
+              onClick={() => console.info('Registro Manual de Leads: Próximamente se abrirá aquí el panel lateral para ingresar nuevos clientes a mano.')}
               className="flex items-center gap-2 bg-[#ff4b0b] hover:bg-[#e03f06] text-white px-3.5 h-10 rounded-xl text-[13px] font-bold transition-all shadow-[0_2px_8px_rgba(255,75,11,0.25)] active:scale-[0.98] whitespace-nowrap cursor-pointer"
             >
               <Plus className="w-4 h-4 shrink-0" />
@@ -685,7 +702,7 @@ function CRMContent() {
             
             {/* 3. Campana / Notificaciones */}
             <button 
-              onClick={() => alert("Centro de Notificaciones:\nAquí recibirás alertas cuando un nuevo Lead entre por Webhook, o cuando tu equipo te asigne una Tarea.")}
+              onClick={() => console.info('Centro de Notificaciones: Aquí recibirás alertas cuando un nuevo Lead entre por Webhook, o cuando tu equipo te asigne una Tarea.')}
               className={`relative p-2 rounded-xl transition-colors ml-1 cursor-pointer ${isDark ? 'text-white/60 hover:text-white hover:bg-white/10' : 'text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100'}`}
               title="Notificaciones (0)"
             >
@@ -822,17 +839,11 @@ function CRMContent() {
         </header>
 
         {/* ── MAIN CONTENT (Lienzo Maestro: 100% Fluido como Inventario) ─────────── */}
-        <main className={`flex-1 overflow-y-auto relative transition-colors duration-200 ${isCanvasDark ? 'bg-[#09090b] text-white' : 'bg-[#fafafa] text-zinc-900'}`}>
+        <main ref={canvasRef} className={`crm-canvas flex-1 overflow-y-auto relative transition-colors duration-200 ${isCanvasDark ? 'bg-[#09090b] text-white' : 'bg-[#fafafa] text-zinc-900'}`}>
           <WorkspaceShell>
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`${currentRole}-${activeTab}`}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.15 }}
-                style={{ transform: 'none' }}
-              >
+            {/* El módulo se sustituye en sitio: sin animar la opacidad ni desmontar
+                el lienzo, para que la vista no parpadee ni el scroll salte. */}
+            <div key={`${currentRole}-${activeTab}`}>
                 {activeTab === 'resumen' && <ResumenView />}
                 {activeTab === 'campaigns' && <CampaignsView />}
                 {activeTab === 'pipeline'  && <PipelineView />}
@@ -864,8 +875,7 @@ function CRMContent() {
                 )}
                 {activeTab === 'configuracion' && <ConfiguracionView />}
                 {activeTab === 'modulo' && <ModuloModeloView />}
-              </motion.div>
-            </AnimatePresence>
+            </div>
           </WorkspaceShell>
         </main>
 
@@ -874,7 +884,7 @@ function CRMContent() {
           
           {/* Botón de Asistente IA (Insights Flotante) */}
           <button
-            onClick={() => alert("Próximamente: Panel de Insights y Asistente Predictivo con Inteligencia Artificial.")}
+            onClick={() => console.info('Próximamente: Panel de Insights y Asistente Predictivo con Inteligencia Artificial.')}
             className="group relative flex items-center justify-center w-[52px] h-[52px] rounded-full bg-gradient-to-tr from-indigo-600 to-purple-500 text-white shadow-[0_8px_30px_rgba(79,70,229,0.4)] hover:shadow-[0_8px_40px_rgba(79,70,229,0.6)] hover:-translate-y-1 transition-all duration-300 ease-out border border-white/10"
             title="Qaway IA Insights"
           >
@@ -886,7 +896,7 @@ function CRMContent() {
 
           {/* Botón de Chatbot de Soporte */}
           <button
-            onClick={() => alert("Próximamente: Chatbot de Soporte y Ayuda Integrado.")}
+            onClick={() => console.info('Próximamente: Chatbot de Soporte y Ayuda Integrado.')}
             className="group relative flex items-center justify-center w-[52px] h-[52px] rounded-full bg-[#ff4b0b] text-white shadow-[0_8px_30px_rgba(255,75,11,0.4)] hover:shadow-[0_8px_40px_rgba(255,75,11,0.6)] hover:-translate-y-1 transition-all duration-300 ease-out border border-white/20"
             title="Chatbot de Ayuda"
           >

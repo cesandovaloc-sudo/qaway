@@ -46,6 +46,13 @@ import {
   type GanttItemData
 } from '../../services/gestorCronogramaService';
 import {
+  CRONOGRAMA_EXCEL_HEADERS,
+  cronogramaItemToPreviewCells,
+  exportCronogramaToExcel,
+  importCronogramaFromExcel,
+} from '../../services/cronogramaExcelService';
+import { ExcelImportModal } from '../../../../14-Librerías/2-Excel/ExcelImportModal';
+import {
   type EdtNodeType,
   type Fase,
   PROJECT_PHASES_CATALOG,
@@ -3168,7 +3175,6 @@ export default function CronogramaView({
   };
   const [importOpen, setImportOpen] = useState(false);
   const [attachment, setAttachment] = useState('');
-  const [pickedFile, setPickedFile] = useState('');
   const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
   const [edit, setEdit] = useState<{ id: string; field: EditField } | null>(null);
   
@@ -3674,8 +3680,6 @@ export default function CronogramaView({
     setActiveMenu(null);
     setCalOpen(null);
   };
-
-  const fileRef = useRef<HTMLInputElement>(null);
 
   // --- Estado y Navegación para Vista Calendario Institucional ---
   const [calYear, setCalYear] = useState(() => new Date().getFullYear());
@@ -5454,55 +5458,28 @@ export default function CronogramaView({
     );
   };
 
-  /* Exportación de Plantilla Oficial de Cronograma para completar en Excel */
-  const exportExcelTemplate = () => {
-    const headers = [
-      'Código',
-      'Nombre de Componente o Subcomponente',
-      'Tipo (COMPONENTE/PRODUCTO)',
-      'Componente Padre (Código)',
-      'Fecha Inicio (YYYY-MM-DD)',
-      'Fecha Fin (YYYY-MM-DD)',
-      'Avance (%)',
-      'Estado',
-      'Responsable(s)',
-      'Región',
-      'Entidad Referencial',
-      'Observaciones',
-      'Descripción'
-    ];
-
-    const sampleRows = items.map((x) => {
-      const parent = items.find((p) => p.id === x.parentId);
-      const gestoresList = getItemGestores(x);
-      return [
-        x.code,
-        `"${x.name.replace(/"/g, '""')}"`,
-        resolveEdtNodeType(x, items),
-        parent ? parent.code : '',
-        x.start,
-        x.end,
-        x.progress,
-        x.status,
-        `"${gestoresList.join(', ')}"`,
-        `"${x.region || 'Nacional'}"`,
-        `"${(x.entidadResponsable || '').replace(/"/g, '""')}"`,
-        `"${(((x as any).observaciones as string) || '').replace(/"/g, '""')}"`,
-        `"${(x.description || '').replace(/"/g, '""')}"`
-      ];
-    });
-
-    const csvContent = '\uFEFF' + [headers.join(','), ...sampleRows.map((r) => r.join(','))].join('\r\n');
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Plantilla_Cronograma_QawayLab_${new Date().toISOString().split('T')[0]}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    notify('Plantilla oficial de cronograma descargada. Completa en Excel y vuelve a subir.');
+  /* Exportación de Plantilla Oficial o Cronograma actual en .xlsx real (diseño modelo) */
+  const exportExcelTemplate = async (includeData = true) => {
+    try {
+      await exportCronogramaToExcel({
+        items,
+        projectName: activeProject?.name || 'Proyecto',
+        empresaName: 'Qaway Lab',
+        includeData,
+        resolveNodeType: (x) => resolveEdtNodeType(x, items),
+        resolveGestores: (x) => getItemGestores(x),
+      });
+      notify(
+        includeData && items.length > 0
+          ? 'Cronograma exportado a Excel (.xlsx) con el formato oficial.'
+          : 'Plantilla oficial de cronograma (.xlsx) descargada.'
+      );
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : 'No se pudo generar el archivo Excel (.xlsx).',
+        'warn'
+      );
+    }
   };
 
   const exportPdfCronograma = () => {
@@ -7791,7 +7768,7 @@ export default function CronogramaView({
                       type="button"
                       onClick={() => {
                         setExportMenuOpen(false);
-                        exportExcelTemplate();
+                        void exportExcelTemplate(true);
                       }}
                     >
                       <FileSpreadsheet size={15} />
@@ -7822,10 +7799,7 @@ export default function CronogramaView({
               </div>
               <button
                 className="btn secondary"
-                onClick={() => {
-                  setImportOpen(true);
-                  setPickedFile('');
-                }}
+                onClick={() => setImportOpen(true)}
               >
                 <Upload size={15} />
                 <span>Importar Cronograma</span>
@@ -11374,10 +11348,7 @@ export default function CronogramaView({
                   <button
                     type="button"
                     className="btn secondary"
-                    onClick={() => {
-                      setImportOpen(true);
-                      setPickedFile('');
-                    }}
+                    onClick={() => setImportOpen(true)}
                     style={{ height: '38px', padding: '0 16px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                   >
                     <Upload size={14} />
@@ -12771,106 +12742,38 @@ export default function CronogramaView({
           </div>
         )}
 
-        {/* Modal para Importar Cronograma Oficial */}
-        {importOpen && (
-          <div
-            className="overlay"
-            onMouseDown={(e) => {
-              if (e.target === e.currentTarget) setImportOpen(false);
-            }}
-          >
-            <div className="import-modal">
-              <button className="modal-x" onClick={() => setImportOpen(false)}>
-                <X size={16} />
-              </button>
-              <div
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 10,
-                  background: '#e0f2fe',
-                  color: '#0284c7',
-                  display: 'grid',
-                  placeItems: 'center',
-                  marginBottom: 14,
-                }}
-              >
-                <FileUp size={22} />
-              </div>
-              <h2 style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                Importar Cronograma desde Cero
-              </h2>
-              <p style={{ fontSize: '13px', color: '#64748b', margin: '8px 0 16px', lineHeight: 1.5 }}>
-                Sube el archivo de cronograma o plan de trabajo (PDF, Excel o CSV) para vincularlo como base de los hitos del proyecto.
-              </p>
-              <button className="drop" onClick={() => fileRef.current?.click()}>
-                <Upload size={24} />
-                <b style={{ fontSize: '13px' }}>{pickedFile || 'Arrastra un archivo o haz clic aquí'}</b>
-                <small style={{ fontSize: '11px', color: '#64748b' }}>PDF, Excel, Word o CSV</small>
-              </button>
-              <div
-                style={{
-                  marginTop: 14,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '10px 14px',
-                  background: '#f8fafc',
-                  borderRadius: 8,
-                  border: '1px solid #e2e8f0',
-                }}
-              >
-                <div>
-                  <b style={{ fontSize: '12px', color: '#1e293b', display: 'block' }}>¿No tienes la plantilla de cronograma?</b>
-                  <small style={{ fontSize: '11px', color: '#64748b' }}>Descarga la plantilla estructurada para completar en Excel</small>
-                </div>
-                <button
-                  type="button"
-                  className="btn secondary"
-                  style={{ height: 28, fontSize: '11px', padding: '0 10px', gap: 6 }}
-                  onClick={exportExcelTemplate}
-                >
-                  <FileSpreadsheet size={13} />
-                  <span>Descargar Plantilla</span>
-                </button>
-              </div>
-
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: '12px',
-                  color: '#64748b',
-                  marginTop: 14,
-                }}
-              >
-                <HelpCircle size={15} />
-                <span>El archivo se vinculará como sustento rector visible para los gestores.</span>
-              </div>
-              <div className="modal-actions">
-                <button className="btn secondary" onClick={() => setImportOpen(false)}>
-                  Cancelar
-                </button>
-                <button
-                  className="btn primary"
-                  onClick={() => {
-                    if (pickedFile) setAttachment(pickedFile);
-                    setImportOpen(false);
-                    notify(
-                      pickedFile
-                        ? 'Cronograma oficial importado y vinculado con éxito'
-                        : 'Selecciona un archivo para continuar'
-                    );
-                  }}
-                >
-                  <Check size={15} />
-                  <span>Confirmar Referencia</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {/* Modal unificado de Importación Excel con Guía de Cabeceras y Vista Previa */}
+        <ExcelImportModal<Item>
+          open={importOpen}
+          onClose={() => setImportOpen(false)}
+          title="Importar Cronograma desde Excel"
+          subtitle="Sube la plantilla oficial (.xlsx), verifica los registros en la vista previa e importa al cronograma."
+          templateLabel="Descargar plantilla oficial (.xlsx)"
+          onDownloadTemplate={() => exportExcelTemplate(false)}
+          columns={CRONOGRAMA_EXCEL_HEADERS}
+          notes={[
+            'Utiliza el Código jerárquico (1, 1.1, 1.1.1) para agrupar componentes, productos y paquetes de trabajo.',
+            'La columna Duración (días) se calcula automáticamente en Excel al ingresar Inicio y Fin.',
+            'Podrás revisar todos los registros en una vista previa antes de confirmar la importación.',
+          ]}
+          onParseFile={async (file) => {
+            const res = await importCronogramaFromExcel(file);
+            return {
+              rows: res.items,
+              sheetName: res.sheetName,
+              warnings:
+                res.skippedRows > 0
+                  ? [`Se omitieron ${res.skippedRows} fila(s) sin nombre en la hoja "${res.sheetName}".`]
+                  : [],
+            };
+          }}
+          getRowCells={cronogramaItemToPreviewCells}
+          onConfirmImport={async (rows, file) => {
+            commitChange((prev) => [...prev, ...rows]);
+            setAttachment(file.name);
+            notify(`Se importaron ${rows.length} registro(s) al cronograma desde "${file.name}".`);
+          }}
+        />
 
         {/* Modal Centrado Ergonómico: Crear Campo Personalizado (Fiel a HubPro) */}
         {newColModalOpen && (

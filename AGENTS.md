@@ -8,12 +8,6 @@
 * No crees artefactos; toda la comunicación y planes los veremos directamente aquí en el chat.
 * Adviérteme si doy una instrucción que no corresponda a tu rama o repositorio activo.
 
-## 🎯 Alcance Activo de esta Etapa
-
-* **Solo CRM.** En esta etapa el trabajo se concentra en `src/pages/5-qaway-hub/1-qawayLab-CRM/` y en las tablas/Edge Functions que ese CRM consume.
-* **GP fuera de alcance:** `11-gestor-de-proyectos` y `13-Gestor_Proyectos` no se modifican; solo se consultan como referencia. Ya se envió la alerta a GP: no proponer cambios, rutas ni diseños de GP en esta etapa.
-* Si una tarea de CRM obliga a tocar GP o la web principal, detenerse y consultar antes de editar.
-
 ## 🛠️ Filosofía de Desarrollo y Calidad
 
 * Todo análisis se hace a profundidad en código, no se asumen errores.

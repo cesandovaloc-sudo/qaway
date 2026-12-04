@@ -195,7 +195,6 @@ export default function PipelineView() {
                   colLeads.map(lead => (
                     <motion.div
                       key={lead.id}
-                      layoutId={lead.id}
                       whileHover={{ y: -2, boxShadow: '0 6px 20px rgba(0,0,0,0.05)' }}
                       onClick={() => {
                         setSelectedLeadId(lead.id)
