@@ -12743,37 +12743,39 @@ export default function CronogramaView({
         )}
 
         {/* Modal unificado de Importación Excel con Guía de Cabeceras y Vista Previa */}
-        <ExcelImportModal<Item>
-          open={importOpen}
-          onClose={() => setImportOpen(false)}
-          title="Importar Cronograma desde Excel"
-          subtitle="Sube la plantilla oficial (.xlsx), verifica los registros en la vista previa e importa al cronograma."
-          templateLabel="Descargar plantilla oficial (.xlsx)"
-          onDownloadTemplate={() => exportExcelTemplate(false)}
-          columns={CRONOGRAMA_EXCEL_HEADERS}
-          notes={[
-            'Utiliza el Código jerárquico (1, 1.1, 1.1.1) para agrupar componentes, productos y paquetes de trabajo.',
-            'La columna Duración (días) se calcula automáticamente en Excel al ingresar Inicio y Fin.',
-            'Podrás revisar todos los registros en una vista previa antes de confirmar la importación.',
-          ]}
-          onParseFile={async (file) => {
-            const res = await importCronogramaFromExcel(file);
-            return {
-              rows: res.items,
-              sheetName: res.sheetName,
-              warnings:
-                res.skippedRows > 0
-                  ? [`Se omitieron ${res.skippedRows} fila(s) sin nombre en la hoja "${res.sheetName}".`]
-                  : [],
-            };
-          }}
-          getRowCells={cronogramaItemToPreviewCells}
-          onConfirmImport={async (rows, file) => {
-            commitChange((prev) => [...prev, ...rows]);
-            setAttachment(file.name);
-            notify(`Se importaron ${rows.length} registro(s) al cronograma desde "${file.name}".`);
-          }}
-        />
+        {importOpen && (
+          <ExcelImportModal<Item>
+            open={importOpen}
+            onClose={() => setImportOpen(false)}
+            title="Importar Cronograma desde Excel"
+            subtitle="Sube la plantilla oficial (.xlsx), verifica los registros en la vista previa e importa al cronograma."
+            templateLabel="Descargar plantilla oficial (.xlsx)"
+            onDownloadTemplate={() => exportExcelTemplate(false)}
+            columns={CRONOGRAMA_EXCEL_HEADERS}
+            notes={[
+              'Utiliza el Código jerárquico (1, 1.1, 1.1.1) para agrupar componentes, productos y paquetes de trabajo.',
+              'La columna Duración (días) se calcula automáticamente en Excel al ingresar Inicio y Fin.',
+              'Podrás revisar todos los registros en una vista previa antes de confirmar la importación.',
+            ]}
+            onParseFile={async (file) => {
+              const res = await importCronogramaFromExcel(file);
+              return {
+                rows: res.items,
+                sheetName: res.sheetName,
+                warnings:
+                  res.skippedRows > 0
+                    ? [`Se omitieron ${res.skippedRows} fila(s) sin nombre en la hoja "${res.sheetName}".`]
+                    : [],
+              };
+            }}
+            getRowCells={cronogramaItemToPreviewCells}
+            onConfirmImport={async (rows, file) => {
+              commitChange((prev) => [...prev, ...rows]);
+              setAttachment(file.name);
+              notify(`Se importaron ${rows.length} registro(s) al cronograma desde "${file.name}".`);
+            }}
+          />
+        )}
 
         {/* Modal Centrado Ergonómico: Crear Campo Personalizado (Fiel a HubPro) */}
         {newColModalOpen && (

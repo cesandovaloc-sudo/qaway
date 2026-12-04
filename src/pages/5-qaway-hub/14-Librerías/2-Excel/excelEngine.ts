@@ -147,11 +147,13 @@ function unwrapCellValue(raw: ExcelJS.CellValue): unknown {
   if (raw === null || raw === undefined) return null;
   if (raw instanceof Date) return raw;
   if (typeof raw === 'object') {
-    if ('result' in raw && raw.result !== undefined) return raw.result;
+    if ('result' in raw) return raw.result ?? null;
+    if ('formula' in raw || 'sharedFormula' in raw) return null;
     if ('text' in raw && typeof raw.text === 'string') return raw.text;
     if ('richText' in raw && Array.isArray(raw.richText)) {
       return raw.richText.map((part) => part.text).join('');
     }
+    return null;
   }
   return raw;
 }

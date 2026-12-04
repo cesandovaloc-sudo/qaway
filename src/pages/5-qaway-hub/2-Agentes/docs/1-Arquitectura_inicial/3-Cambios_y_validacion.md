@@ -174,7 +174,7 @@ Se releyó completo `docs/13-Estandar_creacion_apps_hub/` (solo lectura) y se co
 | D | ✅ Hecha (03-dic-2026): URL propia por módulo con `config/routes.ts` y `navigation.ts`. |
 | E | ✅ Hecha (04-dic-2026): `modules/`, `views/`, `validations/` y candado de cobertura (estructura module-local). |
 | F | ✅ Hecha (04-dic-2026): `WorkspaceShell`, `ModuleHeader`, footer con contador y `Ver Detalle`; tokens CSS scoped. |
-| G | `useModoSync` + Undo/Redo y sacar el negocio de `localStorage`. |
+| G | ✅ Hecha (04-dic-2026): `useModoSync`, `useWorkspaceHistory` (Undo/Redo), `SaveHistoryToolbar` y retiro de `localStorage` de negocio. |
 | H | Tablas con prefijo propio y columnas estándar (`empresa_id`, `created_by`, `is_deleted`, catálogos `_c`). |
 
 ### 7.4 Validación de fases B y D (03-dic-2026)
@@ -239,4 +239,18 @@ Evidencia: `docs/1-Arquitectura_inicial/evidencias/6-validacion-fase-e.txt`.
 **Pendiente dentro de F (declarado, no oculto):** la tipografía interna de las vistas de negocio sigue usando utilidades Tailwind con tamaños puntuales; la capa de tokens ya existe para el shell y la normalización tipográfica completa corresponde al barrido visual fino.
 
 Evidencia: `docs/1-Arquitectura_inicial/evidencias/7-validacion-fase-f.txt`.
+
+### 7.8 Fase G — `useModoSync`, Undo/Redo y retiro de `localStorage` de negocio (04-dic-2026)
+
+| Comprobación | Resultado |
+|---|---|
+| `shared/shell/useModoSync.ts` (`manual` / `auto`, preferencia UI en `qaway_agentes_sync_mode_v1`) | ✅ Implementado |
+| `shared/shell/useWorkspaceHistory.ts` (límite 100, `isDirty` por snapshot, `markSaved`) | ✅ Implementado |
+| `shared/shell/SaveHistoryToolbar.tsx` en `ModuleHeader` (`Undo`, `Redo`, `Manual/Auto`, `Guardar` con badge) | ✅ Implementado; botón duplicado de topbar retirado |
+| Retiro de `localStorage` de negocio (`STORAGE_KEY_AGENTS`) | ✅ Eliminada lectura/escritura de workspaces; limpieza legacy en montaje |
+| Atajos `Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z` (fuera de inputs) | ✅ Implementado en `AgentesHubPage.tsx` |
+| `npm run typecheck` (`tsconfig.json` + `tsconfig.crm.json`) | ✅ 0 errores |
+| `npx vitest run src/pages/5-qaway-hub/2-Agentes/tests src/tests/agents` | ✅ 7 archivos, 42/42 tests |
+
+Evidencia: `docs/1-Arquitectura_inicial/evidencias/8-validacion-fase-g.txt`.
 

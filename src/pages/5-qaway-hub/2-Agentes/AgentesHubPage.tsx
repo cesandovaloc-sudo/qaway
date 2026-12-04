@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { DEFAULT_AGENTS_DATA } from './data/defaultAgents'
 import { TenantAgentWorkspace } from './types/agent.types'
@@ -31,6 +31,9 @@ import { WorkspaceShell } from './shared/shell/WorkspaceShell'
 import { ModuleHeader } from './shared/shell/ModuleHeader'
 import { ModuleFooter } from './shared/shell/ModuleFooter'
 import { ModuleDetailDrawer } from './shared/shell/ModuleDetailDrawer'
+import { SaveHistoryToolbar } from './shared/shell/SaveHistoryToolbar'
+import { useModoSync } from './shared/shell/useModoSync'
+import { useWorkspaceHistory } from './shared/shell/useWorkspaceHistory'
 import { getModuleRecordCount, formatRecordUnit } from './shared/shell/moduleMetrics'
 import { supabase } from '@/config/supabase'
 import type { LucideIcon } from 'lucide-react'
@@ -45,7 +48,6 @@ import {
   Share2,
   Plus,
   ShieldCheck,
-  Save,
   CheckCircle2,
   BarChart2,
   User,
@@ -68,18 +70,22 @@ const NAV_ICONS: Record<AgentesModuleKey, LucideIcon> = {
 }
 
 export default function AgentesHubPage() {
-  // 1. Estados de Agentes y Tenants
-  const [workspaces, setWorkspaces] = useState<TenantAgentWorkspace[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY_AGENTS)
-      return saved ? JSON.parse(saved) : DEFAULT_AGENTS_DATA
-    } catch {
-      return DEFAULT_AGENTS_DATA
-    }
-  })
+  // 1. Estados de Agentes y Tenants (sin localStorage como fuente de verdad de negocio)
+  const {
+    present: workspaces,
+    setPresent: setWorkspaces,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    isDirty,
+    markSaved,
+  } = useWorkspaceHistory<TenantAgentWorkspace[]>(DEFAULT_AGENTS_DATA)
+
+  const { mode: syncMode, setMode: setSyncMode } = useModoSync()
 
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>(
-    workspaces[0]?.id || 'tenant-qaway-master'
+    DEFAULT_AGENTS_DATA[0]?.id || 'tenant-qaway-master'
   )
 
   // 2. Navegación por módulos con URL propia (deep link, recarga y botón Atrás)
@@ -117,14 +123,14 @@ export default function AgentesHubPage() {
 
   const moduleRecordCount = getModuleRecordCount(activeTab, activeWorkspace)
 
-  // Persistir en LocalStorage
+  // Retirar caché legacy de negocio en localStorage (Sección 5.2 del estándar)
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY_AGENTS, JSON.stringify(workspaces))
-    } catch (e) {
-      console.error('Error saving local agent workspaces', e)
+      localStorage.removeItem(STORAGE_KEY_AGENTS)
+    } catch {
+      // ignorar
     }
-  }, [workspaces])
+  }, [])
 
   // Intentar sincronizar con Supabase Cloud
   useEffect(() => {
@@ -144,15 +150,20 @@ export default function AgentesHubPage() {
     syncWithRemoteTenants()
   }, [])
 
-  // Modificador inmutable del Workspace Activo
-  const updateActiveWorkspace = (updater: (prev: TenantAgentWorkspace) => TenantAgentWorkspace) => {
-    setWorkspaces(prev =>
-      prev.map(w => (w.id === activeWorkspace.id ? updater(w) : w))
-    )
-  }
+  // Modificador inmutable del Workspace Activo (registra en historial Undo/Redo)
+  const updateActiveWorkspace = useCallback(
+    (updater: (prev: TenantAgentWorkspace) => TenantAgentWorkspace) => {
+      setWorkspaces(prev =>
+        prev.map(w => (w.id === activeWorkspace.id ? updater(w) : w))
+      )
+    },
+    [activeWorkspace.id, setWorkspaces],
+  )
+
+  const lastAutoAttemptRef = useRef<string | null>(null)
 
   // Guardar y sincronizar con la nube (Supabase `tenants.ai_settings`)
-  const handleSaveAll = async () => {
+  const handleSaveAll = useCallback(async () => {
     // Candado de validacion: ningun modulo persiste si su esquema falla.
     const validation = validateWorkspace(activeWorkspace)
     if (!validation.ok) {
@@ -163,40 +174,83 @@ export default function AgentesHubPage() {
 
     setIsSaving(true)
     const compiledPrompt = assembleCompleteSystemPrompt(activeWorkspace)
-    
-    // 1. Actualizar objeto local
+
     const updatedPayload = {
       ...activeWorkspace.aiSettings,
       system_prompt: compiledPrompt,
-      enabled: true
+      enabled: true,
     }
 
-    updateActiveWorkspace(prev => ({
-      ...prev,
-      aiSettings: updatedPayload
-    }))
+    const nextWorkspaces = workspaces.map(w =>
+      w.id === activeWorkspace.id ? { ...w, aiSettings: updatedPayload } : w
+    )
+    setWorkspaces(nextWorkspaces)
 
-    // 2. Persistir en Supabase Cloud si existe la tabla
     try {
       const { error } = await supabase
         .from('tenants')
         .update({
-          ai_settings: updatedPayload
+          ai_settings: updatedPayload,
         })
         .eq('slug', activeWorkspace.slug)
 
       if (error) {
-        setSaveToast('Configuración y Ejemplos de Oro guardados en local.')
+        setSaveToast('Cambios aplicados en el workspace. No se pudo sincronizar con Supabase.')
       } else {
+        lastAutoAttemptRef.current = null
+        markSaved(nextWorkspaces)
         setSaveToast('¡Sincronizado con éxito con Supabase Cloud y WABA Webhook!')
       }
-    } catch (err) {
-      setSaveToast('¡Configuración guardada exitosamente!')
+    } catch {
+      setSaveToast('Cambios aplicados en el workspace, pero falló la sincronización.')
     } finally {
       setIsSaving(false)
       setTimeout(() => setSaveToast(null), 3500)
     }
-  }
+  }, [activeWorkspace, workspaces, setWorkspaces, markSaved])
+
+  // Sincronización automática con debounce seguro cuando useModoSync === 'auto'
+  const saveRef = useRef(handleSaveAll)
+  saveRef.current = handleSaveAll
+
+  useEffect(() => {
+    if (syncMode !== 'auto' || !isDirty || isSaving) return
+    const snapshot = JSON.stringify(workspaces)
+    if (lastAutoAttemptRef.current === snapshot) return
+    const timer = setTimeout(() => {
+      lastAutoAttemptRef.current = snapshot
+      void saveRef.current()
+    }, 1500)
+    return () => clearTimeout(timer)
+  }, [syncMode, isDirty, workspaces, isSaving])
+
+  // Atajos de teclado estándar: Ctrl+Z (Undo), Ctrl+Y / Ctrl+Shift+Z (Redo)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      const mod = e.ctrlKey || e.metaKey
+      if (!mod) return
+      const key = e.key.toLowerCase()
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault()
+        undo()
+      } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+        e.preventDefault()
+        redo()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [undo, redo])
 
   // Crear nueva marca
   const handleCreateNewBrand = (e: React.FormEvent) => {
@@ -446,21 +500,6 @@ export default function AgentesHubPage() {
                 <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
                 <span className="hidden sm:inline">Simular</span>
               </button>
-
-              {/* Botón Guardar Sincronizado */}
-              <button
-                type="button"
-                onClick={handleSaveAll}
-                disabled={isSaving}
-                className="bg-[#4f46e5] hover:bg-[#4338ca] text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm transition-all cursor-pointer active:scale-95 disabled:opacity-50"
-              >
-                {isSaving ? (
-                  <span className="animate-spin w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full" />
-                ) : (
-                  <Save className="w-3.5 h-3.5" />
-                )}
-                <span>Guardar Cambios</span>
-              </button>
             </div>
           </header>
 
@@ -483,14 +522,27 @@ export default function AgentesHubPage() {
                   icon={NAV_ICONS[activeTab]}
                   badge={moduleRecordCount.total}
                   actions={
-                    <button
-                      type="button"
-                      className="agentes-btn agentes-btn-primary"
-                      onClick={() => setShowModuleDetail(true)}
-                    >
-                      <PanelRightOpen size={14} />
-                      <span>Ver ficha</span>
-                    </button>
+                    <>
+                      <SaveHistoryToolbar
+                        canUndo={canUndo}
+                        canRedo={canRedo}
+                        onUndo={undo}
+                        onRedo={redo}
+                        mode={syncMode}
+                        onModeChange={setSyncMode}
+                        onSave={() => void handleSaveAll()}
+                        pendingCount={isDirty ? 1 : 0}
+                        isSaving={isSaving}
+                      />
+                      <button
+                        type="button"
+                        className="agentes-btn agentes-btn-primary"
+                        onClick={() => setShowModuleDetail(true)}
+                      >
+                        <PanelRightOpen size={14} />
+                        <span>Ver ficha</span>
+                      </button>
+                    </>
                   }
                 />
               }

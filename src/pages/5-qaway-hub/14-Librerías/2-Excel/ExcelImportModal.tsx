@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
+  ArrowLeft,
   Check,
   Download,
   FileSpreadsheet,
@@ -95,14 +97,15 @@ export function ExcelImportModal<T>({
     setParsing(true);
     try {
       const result = await onParseFile(file);
-      if (!result.rows || result.rows.length === 0) {
-        setErrorMsg('No se encontraron registros válidos en el archivo seleccionado.');
-        setParsing(false);
-        return;
-      }
-      setParsedRows(result.rows);
+      setParsedRows(result.rows || []);
       setSheetName(result.sheetName || '');
-      setWarnings(result.warnings || []);
+      const nextWarnings = [...(result.warnings || [])];
+      if (!result.rows || result.rows.length === 0) {
+        nextWarnings.push(
+          'El archivo no contiene filas con datos (posiblemente es la plantilla vacía sin registros llenados).'
+        );
+      }
+      setWarnings(nextWarnings);
       setStep('preview');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'No se pudo leer el archivo Excel.');
@@ -128,54 +131,74 @@ export function ExcelImportModal<T>({
   const previewLimit = 50;
   const visibleRows = parsedRows.slice(0, previewLimit);
 
-  return (
-    <>
+  const modalContent = (
+    <div
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !confirming) handleClose();
+      }}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 1200,
+        background: 'rgba(15, 23, 42, 0.52)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 16,
+      }}
+    >
       <div
-        onMouseDown={(e) => {
-          if (e.target === e.currentTarget && !confirming) handleClose();
-        }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={headersModalOpen ? 'Cabeceras de archivo Excel' : title}
         style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 1200,
-          background: 'rgba(15, 23, 42, 0.48)',
-          backdropFilter: 'blur(3px)',
+          width: '100%',
+          maxWidth: headersModalOpen ? 620 : step === 'preview' ? 920 : 620,
+          maxHeight: '88vh',
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 16,
+          flexDirection: 'column',
+          background: '#ffffff',
+          borderRadius: 14,
+          border: '1px solid #e2e8f0',
+          boxShadow: '0 20px 40px rgba(15, 23, 42, 0.18)',
+          overflow: 'hidden',
+          contain: 'layout style paint',
         }}
       >
+        {/* Cabecera */}
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={title}
           style={{
-            width: '100%',
-            maxWidth: step === 'preview' ? 920 : 620,
-            maxHeight: '90vh',
             display: 'flex',
-            flexDirection: 'column',
-            background: '#ffffff',
-            borderRadius: 14,
-            border: '1px solid #e2e8f0',
-            boxShadow: '0 24px 48px rgba(15, 23, 42, 0.18)',
-            overflow: 'hidden',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            padding: '16px 20px',
+            borderBottom: '1px solid #e2e8f0',
+            background: '#f8fafc',
           }}
         >
-          {/* Cabecera */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 12,
-              padding: '16px 20px',
-              borderBottom: '1px solid #e2e8f0',
-              background: '#f8fafc',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            {headersModalOpen ? (
+              <button
+                type="button"
+                onClick={() => setHeadersModalOpen(false)}
+                aria-label="Volver a importación"
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: 8,
+                  border: '1px solid #cbd5e1',
+                  background: '#ffffff',
+                  color: '#334155',
+                  display: 'grid',
+                  placeItems: 'center',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                <ArrowLeft size={16} />
+              </button>
+            ) : (
               <div
                 style={{
                   width: 38,
@@ -190,32 +213,105 @@ export function ExcelImportModal<T>({
               >
                 <FileSpreadsheet size={20} />
               </div>
-              <div>
-                <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#0f172a' }}>{title}</h2>
-                <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#64748b' }}>{subtitle}</p>
-              </div>
+            )}
+            <div>
+              <h2 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#0f172a' }}>
+                {headersModalOpen ? 'Cabeceras de archivo Excel' : title}
+              </h2>
+              <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#64748b' }}>
+                {headersModalOpen
+                  ? 'Columnas oficiales de la plantilla y formato esperado para cada campo.'
+                  : subtitle}
+              </p>
             </div>
-            <button
-              type="button"
-              onClick={handleClose}
-              aria-label="Cerrar"
+          </div>
+          <button
+            type="button"
+            onClick={headersModalOpen ? () => setHeadersModalOpen(false) : handleClose}
+            aria-label="Cerrar"
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 8,
+              border: '1px solid #e2e8f0',
+              background: '#ffffff',
+              color: '#64748b',
+              display: 'grid',
+              placeItems: 'center',
+              cursor: 'pointer',
+            }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {/* Cuerpo */}
+        {headersModalOpen ? (
+          <>
+            <div style={{ padding: 20, overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {columns.map((col) => (
+                <div
+                  key={col.key}
+                  style={{
+                    paddingBottom: 10,
+                    borderBottom: '1px solid #f1f5f9',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>{col.label}</span>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 600,
+                        padding: '1px 7px',
+                        borderRadius: 999,
+                        background: col.required ? '#fee2e2' : '#f1f5f9',
+                        color: col.required ? '#b91c1c' : '#475569',
+                      }}
+                    >
+                      {col.required ? 'Requerido' : 'Opcional'}
+                    </span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: 12.5, color: '#475569', lineHeight: 1.5 }}>
+                    {col.description}
+                  </p>
+                  {col.example && (
+                    <p style={{ margin: '4px 0 0', fontSize: 11.5, color: '#64748b' }}>
+                      Ejemplo: <b>{col.example}</b>
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div
               style={{
-                width: 32,
-                height: 32,
-                borderRadius: 8,
-                border: '1px solid #e2e8f0',
-                background: '#ffffff',
-                color: '#64748b',
-                display: 'grid',
-                placeItems: 'center',
-                cursor: 'pointer',
+                padding: '12px 20px',
+                borderTop: '1px solid #e2e8f0',
+                display: 'flex',
+                justifyContent: 'flex-end',
+                background: '#f8fafc',
               }}
             >
-              <X size={16} />
-            </button>
-          </div>
-
-          {/* Cuerpo */}
+              <button
+                type="button"
+                onClick={() => setHeadersModalOpen(false)}
+                style={{
+                  height: 34,
+                  padding: '0 16px',
+                  borderRadius: 8,
+                  border: '1px solid #cbd5e1',
+                  background: '#ffffff',
+                  color: '#0f172a',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Volver
+              </button>
+            </div>
+          </>
+        ) : (
           <div style={{ padding: 20, overflowY: 'auto', flex: 1 }}>
             {/* Barra superior: enlace de descarga */}
             <div
@@ -600,7 +696,7 @@ export function ExcelImportModal<T>({
 
                   <button
                     type="button"
-                    disabled={confirming}
+                    disabled={confirming || parsedRows.length === 0}
                     onClick={() => void handleConfirm()}
                     style={{
                       display: 'inline-flex',
@@ -610,11 +706,11 @@ export function ExcelImportModal<T>({
                       padding: '0 16px',
                       borderRadius: 8,
                       border: 'none',
-                      background: '#2563eb',
+                      background: parsedRows.length === 0 ? '#94a3b8' : '#2563eb',
                       color: '#ffffff',
                       fontSize: 12.5,
                       fontWeight: 600,
-                      cursor: confirming ? 'wait' : 'pointer',
+                      cursor: parsedRows.length === 0 ? 'not-allowed' : confirming ? 'wait' : 'pointer',
                     }}
                   >
                     {confirming ? (
@@ -633,137 +729,10 @@ export function ExcelImportModal<T>({
               </>
             )}
           </div>
-        </div>
+        )}
       </div>
-
-      {/* Submodal: Cabeceras de archivo Excel */}
-      {headersModalOpen && (
-        <div
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setHeadersModalOpen(false);
-          }}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1300,
-            background: 'rgba(15, 23, 42, 0.56)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Cabeceras de archivo Excel"
-            style={{
-              width: '100%',
-              maxWidth: 600,
-              maxHeight: '84vh',
-              display: 'flex',
-              flexDirection: 'column',
-              background: '#ffffff',
-              borderRadius: 14,
-              border: '1px solid #e2e8f0',
-              boxShadow: '0 24px 48px rgba(15, 23, 42, 0.22)',
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '16px 20px',
-                borderBottom: '1px solid #e2e8f0',
-              }}
-            >
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#0f172a' }}>
-                Cabeceras de archivo Excel
-              </h3>
-              <button
-                type="button"
-                onClick={() => setHeadersModalOpen(false)}
-                aria-label="Cerrar cabeceras"
-                style={{
-                  border: 'none',
-                  background: 'transparent',
-                  color: '#64748b',
-                  cursor: 'pointer',
-                  padding: 4,
-                }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div style={{ padding: 20, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {columns.map((col) => (
-                <div
-                  key={col.key}
-                  style={{
-                    paddingBottom: 12,
-                    borderBottom: '1px solid #f1f5f9',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>{col.label}</span>
-                    <span
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 600,
-                        padding: '1px 7px',
-                        borderRadius: 999,
-                        background: col.required ? '#fee2e2' : '#f1f5f9',
-                        color: col.required ? '#b91c1c' : '#475569',
-                      }}
-                    >
-                      {col.required ? 'Requerido' : 'Opcional'}
-                    </span>
-                  </div>
-                  <p style={{ margin: 0, fontSize: 12.5, color: '#475569', lineHeight: 1.5 }}>
-                    {col.description}
-                  </p>
-                  {col.example && (
-                    <p style={{ margin: '4px 0 0', fontSize: 11.5, color: '#64748b' }}>
-                      Ejemplo: <b>{col.example}</b>
-                    </p>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            <div
-              style={{
-                padding: '12px 20px',
-                borderTop: '1px solid #e2e8f0',
-                display: 'flex',
-                justifyContent: 'flex-end',
-                background: '#f8fafc',
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => setHeadersModalOpen(false)}
-                style={{
-                  height: 34,
-                  padding: '0 16px',
-                  borderRadius: 8,
-                  border: '1px solid #cbd5e1',
-                  background: '#ffffff',
-                  color: '#0f172a',
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                Cerrar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+    </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

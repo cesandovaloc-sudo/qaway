@@ -313,6 +313,70 @@
   overflow-wrap: anywhere;
 }
 
+/* ---------- SaveHistoryToolbar (Sección 5.1) ---------- */
+
+.agentes-v1 .agentes-history-toolbar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.agentes-v1 .agentes-btn-icon {
+  padding: 7px 9px;
+  background: var(--ag-color-surface);
+  color: var(--ag-color-ink);
+  border: 1px solid var(--ag-color-border);
+}
+
+.agentes-v1 .agentes-btn-icon:hover:not(:disabled) {
+  background: var(--ag-color-surface-soft);
+}
+
+.agentes-v1 .agentes-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.agentes-v1 .agentes-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--ag-radius-sm);
+  border: 1px solid var(--ag-color-border);
+  background: var(--ag-color-surface-soft);
+}
+
+.agentes-v1 .agentes-mode-toggle button {
+  border: 0;
+  background: transparent;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ag-color-muted);
+  cursor: pointer;
+}
+
+.agentes-v1 .agentes-mode-toggle button.is-active {
+  background: var(--ag-color-surface);
+  color: var(--ag-color-ink);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.agentes-v1 .agentes-save-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  font-size: 11px;
+  font-weight: 700;
+}
+
 /* ---------- Responsive (móvil < 640px) ---------- */
 
 @media (max-width: 640px) {

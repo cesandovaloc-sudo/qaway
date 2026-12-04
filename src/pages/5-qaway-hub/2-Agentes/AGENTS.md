@@ -40,7 +40,9 @@ Ley Nº 29733 y Google Responsible AI / PAIR.
 | `modules/dashboard/DashboardView.tsx` + `views/` | Dashboard Ejecutivo |
 | `validations/index.ts` + `<modulo>.schema.ts` | Esquemas por módulo y `MODULE_VALIDATORS` (candado 100%) |
 | `tests/moduleCoverage.test.ts` | Candado de cobertura módulo ↔ carpeta ↔ validador |
+| `tests/moduleSync.test.ts` | Pruebas unitarias de `useModoSync` y `useWorkspaceHistory` (Undo/Redo) |
 | `shared/shell/WorkspaceShell.tsx` + `ModuleHeader.tsx` + `ModuleFooter.tsx` | Shell único, cabecera uniforme y footer con contador/`Ver Detalle` |
+| `shared/shell/SaveHistoryToolbar.tsx` + `useModoSync.ts` + `useWorkspaceHistory.ts` | Barra estándar Undo/Redo + modo `manual`/`auto` y snapshot de guardado |
 | `shared/shell/ModuleDetailDrawer.tsx` + `moduleMetrics.ts` | Ficha de detalle del módulo y contadores desde el workspace activo |
 | `shared/styles/agentes-workspace.css` | Tokens y estilos scoped bajo `.agentes-v1` |
 | `services/contextEngine.ts` | BuildTenantContext + buildContextForTurn (retrieval por tenant) |
