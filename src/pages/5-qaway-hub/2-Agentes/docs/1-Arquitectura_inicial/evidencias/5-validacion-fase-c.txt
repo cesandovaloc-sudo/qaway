@@ -1,0 +1,23 @@
+﻿Fase C - Seguridad / grants / RLS (2026-12-03)
+Proyecto Supabase: qrusdsqgygfolxfrafyd
+
+ANTES (evidencia SQL):
+- Grants anon/authenticated: ai_suggestions, tenant_app_subscriptions, tenant_memberships tenian SELECT/INSERT/UPDATE/DELETE/TRIGGER/TRUNCATE/REFERENCES para anon y authenticated.
+- Politicas: 6 politicas con roles {public} (incluia anon):
+  ai_suggestions_tenant_all (ALL)
+  tas_admin_all (ALL), tas_tenant_admin_manage (ALL), tas_tenant_read (SELECT)
+  tenant_memberships_admin_manage (ALL), tenant_memberships_select_own (SELECT)
+
+ACCION:
+- Migracion aplicada: supabase/migrations/20261203120000_revoke_anon_core_tenant_tables.sql
+- REVOKE ALL on table ... FROM anon (3 tablas)
+- GRANT SELECT,INSERT,UPDATE,DELETE a authenticated y ALL a service_role (reafirmado)
+- ALTER POLICY ... TO authenticated (6 politicas)
+
+DESPUES (validacion SQL):
+- anon_select/anon_insert = false en las 3 tablas; authenticated_select = true.
+- Las 6 politicas quedaron con roles {authenticated}.
+
+Advisors security (post): no aparecen hallazgos nuevos sobre estas 3 tablas; persisten hallazgos globales preexistentes del proyecto (views security definer, funciones security definer ejecutables por anon/auth, search_path mutable, extension vector en public, RLS sin policy en reminders/user_login_attempts).
+
+Impacto: sin cambio de esquema/datos. Rutas de login/guard/onboarding que leen tenant_app_subscriptions/tenant_memberships usan sesion autenticada.

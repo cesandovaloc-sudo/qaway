@@ -150,7 +150,7 @@ Se releyó completo `docs/13-Estandar_creacion_apps_hub/` (solo lectura) y se co
 | Rutas | **Fase D aplicada:** los 10 módulos tienen slug propio en `/hub/agentes/<slug>` (`config/routes.ts` + `config/navigation.ts`), con deep link, recarga y botón Atrás. Pendiente `ViewSwitcher`/`viewMode`. |
 | Visual | Shell propio índigo (no `WorkspaceShell`), sin `ModuleHeader` ni `<footer className="footer">` con contador `Mostrando X–Y de Z` ni acción `Ver Detalle`. Leyenda institucional ya presente al pie del sidebar. |
 | Guardado | No hay `useModoSync`, `SaveHistoryToolbar` ni Undo/Redo. `localStorage` guarda el objeto completo `workspaces` (negocio), no solo preferencias visuales. |
-| BD | `tenant_id` en vez de `empresa_id`; sin prefijo `ag_`, sin catálogos `_c`, sin `created_by`/`is_deleted`. Índices parciales existen, pero falta la malla completa de `UNIQUE` parciales. `anon` conserva grants en 3 tablas. |
+| BD | `tenant_id` en vez de `empresa_id`; sin prefijo `ag_`, sin catálogos `_c`, sin `created_by`/`is_deleted`. Índices parciales existen, pero falta la malla completa de `UNIQUE` parciales. **Fase C:** grants `anon` revocados y políticas limitadas a `authenticated` en `ai_suggestions`, `tenant_app_subscriptions`, `tenant_memberships`. |
 | Seguridad | **Fase B aplicada:** 0 secretos en código y 0 tokens en docs. El valor real vive en Supabase Edge Function secrets (`WHATSAPP_VERIFY_TOKEN`); la UI lo guarda por workspace y arranca vacío si no existe. Pendiente externo: rotar el valor en Meta/Supabase. |
 | Limpieza | Raíz solo con `AgentesHubPage.tsx` y `AGENTS.md`; históricos en `docs/2-Historicos/`; 0 imágenes importadas; 0 skills en el repo; `dist` sin `.md` ni rutas absolutas. |
 
@@ -170,7 +170,7 @@ Se releyó completo `docs/13-Estandar_creacion_apps_hub/` (solo lectura) y se co
 | Fase | Acción |
 |---|---|
 | B | ✅ Hecha (03-dic-2026): token fuera del repo. Pendiente externo: rotarlo en Meta/Supabase Secrets. |
-| C | Revocar grants de `anon` y endurecer políticas a `TO authenticated`. |
+| C | ✅ Hecha (03-dic-2026): grants `anon` revocados y políticas `TO authenticated` en 3 tablas sensibles. |
 | D | ✅ Hecha (03-dic-2026): URL propia por módulo con `config/routes.ts` y `navigation.ts`. |
 | E | Migrar a `src/modules/<modulo>/<Modulo>View.tsx` + `views/`, `shared/`, `validations/`, `moduleCoverage.test.ts`. |
 | F | `WorkspaceShell`, `ModuleHeader`, footer con contador y tokens de `13-Gestor_Proyectos`. |
@@ -193,3 +193,15 @@ Se releyó completo `docs/13-Estandar_creacion_apps_hub/` (solo lectura) y se co
 | Móvil 375×812 | ✅ Sin overflow horizontal |
 
 Evidencia completa: `docs/1-Arquitectura_inicial/evidencias/4-validacion-fase-b-d.txt`.
+
+### 7.5 Fase C — Seguridad grants/RLS (03-dic-2026)
+
+| Comprobación | Resultado |
+|---|---|
+| Grants `anon` en `ai_suggestions`, `tenant_app_subscriptions`, `tenant_memberships` | ✅ Revocados (`anon_select/anon_insert=false`) |
+| Grants `authenticated` | ✅ `SELECT/INSERT/UPDATE/DELETE` conservados |
+| Políticas RLS (6) | ✅ Todas con `roles={authenticated}` (antes `{public}`) |
+| Migración aplicada | ✅ `20261203120000_revoke_anon_core_tenant_tables.sql` |
+| Advisors security | ✅ Sin hallazgos nuevos sobre estas tablas; persisten hallazgos globales preexistentes |
+
+Evidencia: `docs/1-Arquitectura_inicial/evidencias/5-validacion-fase-c.txt`.

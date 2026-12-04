@@ -16,7 +16,8 @@ docs/
 │       ├── 1-diagnostico-inicial.txt
 │       ├── 2-rutas-1-3.txt
 │       ├── 3-auditoria-estandar.txt
-│       └── 4-validacion-fase-b-d.txt
+│       ├── 4-validacion-fase-b-d.txt
+│       └── 5-validacion-fase-c.txt
 └── 2-Historicos/
     ├── .gitignore
     ├── creacion_app_implementacion.md
@@ -51,5 +52,6 @@ En la raíz de la app solo quedan `AgentesHubPage.tsx` (el archivo de la página
 | 03-dic-2026 | Fase D: `config/routes.ts` + `config/navigation.ts`, deep links `/hub/agentes/<slug>`, rutas `/hub/agentes/:module` y canonización de base/slug inválido. | ✅ Validado con `tsc` y tests. |
 | 03-dic-2026 | Test `src/tests/agents/navigation.test.ts` (slug único, roundtrip, resolución por pathname). | ✅ 4 archivos, 29/29 tests. |
 | 03-dic-2026 | Validación autenticada en 4100: 10 deep links, recarga, Atrás, canonización, token vacío, consola 0 errores y móvil 375×812 sin overflow. | ✅ `evidencias/4-validacion-fase-b-d.txt`. |
-| — | Fases C y E-H del plan de cumplimiento (`anon`, `modules/`, shell, sync, tablas). | ⏳ **Requieren aprobación del usuario.** |
+| 03-dic-2026 | Fase C: revocados grants `anon` y endurecidas 6 políticas a `TO authenticated` en `ai_suggestions`, `tenant_app_subscriptions`, `tenant_memberships` (migración aplicada). | ✅ `evidencias/5-validacion-fase-c.txt`. |
+| — | Fases E-H del plan de cumplimiento (`modules/`, shell, sync, tablas). | ⏳ En ejecución por fases. |
 | — | Paso 7: renombrado/numeración final. | ⏳ Reorden final del Hub. |

@@ -66,8 +66,8 @@
 | D6 | `created_at`/`updated_at` con trigger `BEFORE UPDATE` + `created_by`/`updated_by` + `is_deleted` | ❌ | Parcial: `knowledge_base` y `golden_examples` tienen `created_at`/`updated_at`; `ai_suggestions`, `correction_logs`, `messages`, `message_embeddings` solo `created_at`; `training_sessions`/`conversations` usan fechas de dominio. No hay `created_by`/`updated_by` ni `is_deleted` (solo `tenants.deleted_at`). |
 | D7 | Catálogos `_c` con `activo`, `codigo`, `orden`; escritura solo plataforma/`service_role` | ❌ | No existen tablas catálogo con sufijo `_c` para esta app. |
 | D8 | Índices sobre `empresa_id`/FKs y `UNIQUE` parciales con soft-delete/nulos | ⚠️ | Sí hay índices por `tenant_id` y parciales (`idx_tenant_app_active` por `status='active'`; `idx_tenants_status` por `deleted_at IS NULL`). Faltan los `UNIQUE` parciales que exige el estándar para el resto de entidades. |
-| D9 | RLS obligatorio con políticas separadas `TO authenticated` | ⚠️ | RLS activo en las 11 tablas. Las políticas usan roles `{public}` (no `TO authenticated` explícito); `tenants_public_read_active` incluye `anon` para tenants activos. |
-| D10 | `anon` con CERO `GRANT` y CERO políticas | ⚠️ | `anon` conserva grants en `ai_suggestions`, `tenant_app_subscriptions` y `tenant_memberships` (y DML en `tenants`, sin `SELECT`). RLS lo mitiga, pero no cumple “cero acceso”. |
+| D9 | RLS obligatorio con políticas separadas `TO authenticated` | ⚠️ | RLS activo en las 11 tablas. **Fase C (03-dic-2026):** las 6 políticas de `ai_suggestions`, `tenant_app_subscriptions` y `tenant_memberships` pasaron de `{public}` a `TO authenticated`. Aún quedan políticas `{public}`/`anon` en otras tablas del proyecto (p. ej. `tenants_public_read_active`) fuera del alcance de esta fase. |
+| D10 | `anon` con CERO `GRANT` y CERO políticas | ⚠️ | **Fase C (03-dic-2026):** revocados grants de `anon` en `ai_suggestions`, `tenant_app_subscriptions` y `tenant_memberships` (migración `20261203120000_revoke_anon_core_tenant_tables.sql`). Sigue habiendo grants DML de `anon` en `tenants` (sin `SELECT`) y otras tablas fuera de alcance; no es “cero acceso” global. |
 | D11 | Prohibido `USING (true)` / `WITH CHECK (true)` en tablas operativas | ✅ | Las políticas revisadas usan `is_admin()`, `is_tenant_admin()` o `tenant_id = get_auth_tenant_id()`; no hay `true` abierto. |
 
 ### E. Validaciones, documentación y saneamiento
@@ -125,7 +125,7 @@ Migrar esto **no es un cambio cosmético**: toca imports, ruteo, guardado, tests
 |---|---|---|---|
 | A | Documentación y checklist (este documento), leyenda del sidebar y rutas de `AGENTS.md` corregidas. | Bajo | ✅ Hecho |
 | B | Rotar/mover el Verify Token de `AGENTS.md` a variable de entorno; revisar si el repositorio debe conservarlo. | Bajo | ✅ Hecho (03-dic-2026); falta rotación externa en Meta/Supabase. |
-| C | Revocar grants de `anon` en `ai_suggestions`, `tenant_app_subscriptions`, `tenant_memberships` y endurecer políticas a `TO authenticated` mediante migración. | Medio (BD) | ⏳ Requiere aprobación explícita |
+| C | Revocar grants de `anon` en `ai_suggestions`, `tenant_app_subscriptions`, `tenant_memberships` y endurecer políticas a `TO authenticated` mediante migración. | Medio (BD) | ✅ Hecho (03-dic-2026) |
 | D | Dar URL propia a cada módulo (`/hub/agentes/<modulo>`) con `config/routes.ts` y `config/navigation.ts`, manteniendo el tab activo como respaldo. | Medio | ✅ Hecho (03-dic-2026). |
 | E | Migrar los 10 componentes a `src/modules/<modulo>/<Modulo>View.tsx` + `views/`, crear `shared/`, `validations/` y `moduleCoverage.test.ts`. | Alto | ⏳ Requiere aprobación |
 | F | Unificar shell (`WorkspaceShell`), `ModuleHeader`, footer con contador/`Ver Detalle`, tipografía y tokens con `13-Gestor_Proyectos`. | Alto (visual) | ⏳ Requiere aprobación |
