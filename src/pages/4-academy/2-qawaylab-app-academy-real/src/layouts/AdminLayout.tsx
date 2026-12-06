@@ -29,7 +29,7 @@ export default function AdminLayout() {
     )
   }
 
-  if (!user) return <Navigate to="/academy/app/acceder" replace />
+  if (!user) return <Navigate to="/login?redirect=/academy/app/admin" replace />
 
   const isSuper = Boolean(user.email && isSuperAdmin(user.email))
 
@@ -41,7 +41,7 @@ export default function AdminLayout() {
         </div>
       )
     }
-    if (!ALLOWED_ROLES.includes(profile.role || '')) return <Navigate to="/academy/app/acceder" replace />
+    if (!ALLOWED_ROLES.includes(profile.role || '')) return <Navigate to="/academy/app/panel" replace />
   }
 
   const effectiveProfile = profile || {

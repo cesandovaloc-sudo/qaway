@@ -27,7 +27,7 @@ export default function StudentLayout() {
     )
   }
 
-  if (!user) return <Navigate to="/academy/app/acceder" replace />
+  if (!user) return <Navigate to="/login?redirect=/academy/app/panel" replace />
 
   return (
     <CourseSidebarProvider>

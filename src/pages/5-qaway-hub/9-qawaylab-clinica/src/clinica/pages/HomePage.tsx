@@ -84,13 +84,13 @@ function VerticalSelector() {
               <span className="w-12 h-12 rounded-xl bg-accent-soft border border-accent-line flex items-center justify-center mb-5">
                 <Stethoscope className="w-6 h-6 text-accent" />
               </span>
-              <h2 className="text-xl font-display font-bold mb-2">Clínica Médica</h2>
+              <h2 className="text-xl font-display font-bold mb-2">Clínica de Salud</h2>
               <p className="text-sm text-muted-bright leading-relaxed mb-6">
-                Para consultorios médicos, policlínicos y especialistas de salud humana. Historial SOAP, DNI, controles y recetas.
+                Para consultorios médicos, policlínicos y centros de salud. Historial SOAP, DNI, controles y recetas.
               </p>
             </div>
             <span className="inline-flex items-center gap-2 text-sm font-bold text-accent">
-              Ver versión Salud Humana <ArrowRight className="w-4 h-4" />
+              Ver Clínica de Salud <ArrowRight className="w-4 h-4" />
             </span>
           </Link>
 
@@ -108,7 +108,7 @@ function VerticalSelector() {
               </p>
             </div>
             <span className="inline-flex items-center gap-2 text-sm font-bold text-accent">
-              Ver versión Veterinaria <ArrowRight className="w-4 h-4" />
+              Ver Clínica Veterinaria <ArrowRight className="w-4 h-4" />
             </span>
           </Link>
         </div>
@@ -124,8 +124,6 @@ export default function HomePage({ vertical }: { vertical?: ClinicaVertical }) {
 
   const profile = VERTICAL_PROFILES[vertical]
   const BadgeIcon = vertical === 'human' ? Stethoscope : PawPrint
-  const otherSlug = vertical === 'human' ? 'veterinaria' : 'medica'
-  const otherLabel = vertical === 'human' ? 'Ver Veterinaria' : 'Ver Salud Humana'
   const panelEntryUrl = isHubRuntime() ? buildPanelUrl() : buildLoginUrl(undefined, profile.slug)
 
   return (
@@ -139,12 +137,6 @@ export default function HomePage({ vertical }: { vertical?: ClinicaVertical }) {
             <span className="font-display font-bold tracking-tight">{profile.appTitle}</span>
           </Link>
           <div className="flex items-center gap-2">
-            <Link
-              to={buildVerticalHomeUrl(otherSlug)}
-              className="text-xs text-muted hover:text-slate-900 px-3 py-2 font-semibold transition-colors"
-            >
-              {otherLabel}
-            </Link>
             <Link
               to={panelEntryUrl}
               className="text-xs bg-ink-2 hover:bg-ink-3 border border-line rounded-xl px-4 py-2 font-bold transition-colors"
@@ -163,7 +155,7 @@ export default function HomePage({ vertical }: { vertical?: ClinicaVertical }) {
                 <BadgeIcon className="w-3.5 h-3.5" />
                 {profile.badge}
               </span>
-              <h1 className="text-4xl sm:text-5xl lg:text-[4.15rem] font-display font-bold tracking-tight leading-[1.02] mb-6">
+              <h1 className="text-4xl sm:text-5xl lg:text-[4.15rem] font-display font-black tracking-tight leading-[1.02] mb-6">
                 {profile.heroTitleLine1}
                 <br />
                 <span className="text-accent">{profile.heroTitleLine2}</span>

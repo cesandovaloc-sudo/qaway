@@ -857,7 +857,6 @@ export default function AppRouter() {
           />
 
           <Route path="academy" element={renderRoute('academy', <AcademyPage />)} />
-          <Route path="academy-legacy" element={renderRoute('academy', <AcademyPage />)} />
           <Route path="cursos" element={<Navigate to="/academy/app/cursos" replace />} />
           <Route path="cursos/:slug" element={<CoursesCanonicalRedirect />} />
           <Route path="admin" element={<Navigate to="/academy/app/admin" replace />} />

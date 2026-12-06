@@ -27,17 +27,6 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-.qw-clinica-root h1:not([class*="text-"]),
-.qw-clinica-root h2:not([class*="text-"]),
-.qw-clinica-root h3:not([class*="text-"]),
-.qw-clinica-root h4:not([class*="text-"]),
-.qw-clinica-root p:not([class*="text-"]),
-.qw-clinica-root span:not([class*="text-"]),
-.qw-clinica-root a:not([class*="text-"]),
-.qw-clinica-root div:not([class*="text-"]) {
-  color: #0f172a;
-}
-
 .qw-clinica-root h1,
 .qw-clinica-root h2,
 .qw-clinica-root h3,

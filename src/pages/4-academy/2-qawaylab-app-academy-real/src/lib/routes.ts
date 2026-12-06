@@ -12,9 +12,9 @@ export const academyRoutes = {
   courses: () => `${ACADEMY_BASE}/cursos`,
   courseDetail: (slug: string) => `${ACADEMY_BASE}/cursos/${slug}`,
   courseLesson: (slug: string, lessonId: string | number) => `${ACADEMY_BASE}/cursos/${slug}/leccion/${lessonId}`,
-  login: (redirect?: string) => redirect ? `${ACADEMY_BASE}/acceder?redirect=${encodeURIComponent(redirect)}` : `${ACADEMY_BASE}/acceder`,
-  register: () => `${ACADEMY_BASE}/registro`,
-  recover: () => `${ACADEMY_BASE}/recuperar`,
+  login: (redirect?: string) => `/login?redirect=${encodeURIComponent(redirect || `${ACADEMY_BASE}/panel`)}`,
+  register: () => `/registrarse?redirect=${encodeURIComponent(`${ACADEMY_BASE}/panel`)}`,
+  recover: () => `/login?redirect=${encodeURIComponent(`${ACADEMY_BASE}/panel`)}`,
   checkout: (slug: string) => `${ACADEMY_BASE}/checkout?curso=${slug}`,
 
   // Alumno / Panel

@@ -100,7 +100,7 @@ function LessonLayoutContent() {
               <UserMenu user={user} profile={profile} signOut={signOut} />
             ) : (
               <Link
-                to="/academy/app/acceder"
+                to="/login?redirect=/academy/app/panel"
                 className="flex h-9 items-center justify-center border border-surface-200 bg-white px-3 text-xs font-semibold text-surface-700 transition hover:bg-surface-50 hover:text-surface-900"
               >
                 Iniciar sesión

@@ -189,7 +189,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function resetPassword(email: string) {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/academy/app/acceder`,
+      redirectTo: `${window.location.origin}/login?redirect=/academy/app/panel`,
     })
     if (error) throw error
   }

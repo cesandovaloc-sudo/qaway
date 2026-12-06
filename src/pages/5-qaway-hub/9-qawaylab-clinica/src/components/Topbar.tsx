@@ -39,7 +39,7 @@ export default function Topbar({ onOpenMobileMenu }: TopbarProps) {
       <div className="flex items-center gap-2 shrink-0">
         <Link
           to={buildVerticalHomeUrl(profile.slug, pathname)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-ink-2 hover:bg-ink-3 px-3 py-1.5 text-xs font-semibold text-slate-900 transition-colors"
+          className="qw-btn inline-flex items-center gap-1.5 rounded-xl border border-line bg-ink-2 hover:bg-ink-3 px-3 py-1.5 text-slate-900 transition-colors"
         >
           <ExternalLink className="w-3.5 h-3.5 text-muted" />
           <span className="hidden sm:inline">Ver web</span>
@@ -48,7 +48,7 @@ export default function Topbar({ onOpenMobileMenu }: TopbarProps) {
           <button
             type="button"
             onClick={signOut}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-ink-2 hover:bg-ink-3 px-3 py-1.5 text-xs font-semibold text-muted-bright hover:text-slate-900 transition-colors"
+            className="qw-btn inline-flex items-center gap-1.5 rounded-xl border border-line bg-ink-2 hover:bg-ink-3 px-3 py-1.5 text-muted-bright hover:text-slate-900 transition-colors"
             title="Cerrar sesión"
           >
             <LogOut className="w-3.5 h-3.5" />

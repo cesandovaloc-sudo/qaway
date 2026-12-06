@@ -30,7 +30,7 @@ export default function TeacherLayout() {
     )
   }
 
-  if (!user) return <Navigate to="/academy/app/acceder" replace />
+  if (!user) return <Navigate to="/login?redirect=/academy/app/docente" replace />
   if (!profile) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -38,7 +38,7 @@ export default function TeacherLayout() {
       </div>
     )
   }
-  if (!ALLOWED_ROLES.includes(profile?.role || '')) return <Navigate to="/academy/app/acceder" replace />
+  if (!ALLOWED_ROLES.includes(profile?.role || '')) return <Navigate to="/academy/app/panel" replace />
 
   return (
     <TeacherPreviewProvider>

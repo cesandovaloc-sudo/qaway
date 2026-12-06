@@ -125,7 +125,7 @@ export default function Navbar({ variant: explicitVariant }) {
     if (logged && (vLink.key === 'hub' || vLink.key === 'academy')) {
       const panelPath = vLink.key === 'hub' ? '/hub/panel' : '/academy/app/panel'
       items = [
-        { label: 'Mi panel', path: panelPath },
+        { label: 'Mi panel', path: panelPath, newTab: vLink.key === 'academy' },
         ...items.filter(i => !/^(acceder|registrarse)$/i.test(i.label)),
       ]
     }
@@ -291,6 +291,8 @@ export default function Navbar({ variant: explicitVariant }) {
                             <Link
                               key={subItem.label}
                               to={subItem.path}
+                              target={subItem.newTab ? '_blank' : undefined}
+                              rel={subItem.newTab ? 'noopener noreferrer' : undefined}
                               className={`block px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider rounded-[6px] transition-colors ${isActive(subItem.path) ? styles.linkActive : styles.link}`}
                             >
                               {subItem.label}
@@ -384,6 +386,8 @@ export default function Navbar({ variant: explicitVariant }) {
                               <Link
                                 key={subItem.label}
                                 to={subItem.path}
+                                target={subItem.newTab ? '_blank' : undefined}
+                                rel={subItem.newTab ? 'noopener noreferrer' : undefined}
                                 onClick={() => setMenuOpen(false)}
                                 className={`block py-2 text-[10px] font-bold uppercase tracking-wider ${isActive(subItem.path) ? styles.linkActive : `opacity-60 hover:opacity-100 ${styles.mobileLink}`}`}
                               >

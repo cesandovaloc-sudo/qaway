@@ -43,7 +43,7 @@ export default function SaveHistoryToolbar<T extends string = string>({
         <button
           type="button"
           onClick={onToggleFullscreen}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-ink px-2.5 py-1.5 text-xs font-semibold text-muted-bright hover:text-slate-900 transition-colors"
+          className="qw-btn inline-flex items-center gap-1.5 rounded-lg border border-line bg-ink px-2.5 py-1.5 text-muted-bright hover:text-slate-900 transition-colors"
           title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
         >
           {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
@@ -55,7 +55,7 @@ export default function SaveHistoryToolbar<T extends string = string>({
           type="button"
           onClick={onUndo}
           disabled={!canUndo || !onUndo}
-          className="inline-flex items-center gap-1 rounded-lg border border-line bg-ink px-2.5 py-1.5 text-xs font-semibold text-muted-bright hover:text-slate-900 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+          className="qw-btn inline-flex items-center gap-1 rounded-lg border border-line bg-ink px-2.5 py-1.5 text-muted-bright hover:text-slate-900 disabled:opacity-40 disabled:pointer-events-none transition-colors"
           title="Deshacer"
         >
           <Undo2 className="w-3.5 h-3.5" />
@@ -64,7 +64,7 @@ export default function SaveHistoryToolbar<T extends string = string>({
           type="button"
           onClick={onRedo}
           disabled={!canRedo || !onRedo}
-          className="inline-flex items-center gap-1 rounded-lg border border-line bg-ink px-2.5 py-1.5 text-xs font-semibold text-muted-bright hover:text-slate-900 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+          className="qw-btn inline-flex items-center gap-1 rounded-lg border border-line bg-ink px-2.5 py-1.5 text-muted-bright hover:text-slate-900 disabled:opacity-40 disabled:pointer-events-none transition-colors"
           title="Rehacer"
         >
           <Redo2 className="w-3.5 h-3.5" />
@@ -75,7 +75,7 @@ export default function SaveHistoryToolbar<T extends string = string>({
         <button
           type="button"
           onClick={onToggleModo}
-          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+          className={`qw-btn inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 transition-colors ${
             modo === 'auto'
               ? 'border-success/30 bg-success/10 text-success'
               : 'border-line bg-ink text-muted-bright hover:text-slate-900'
@@ -89,7 +89,7 @@ export default function SaveHistoryToolbar<T extends string = string>({
           <button
             type="button"
             onClick={onSave}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent hover:bg-accent-hover px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+            className="qw-btn inline-flex items-center gap-1.5 rounded-lg bg-accent hover:bg-accent-hover px-3 py-1.5 text-white transition-colors"
           >
             <Save className="w-3.5 h-3.5" />
             Guardar

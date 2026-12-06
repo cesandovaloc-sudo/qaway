@@ -33,7 +33,7 @@ export default function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
         key={item.slug}
         to={buildModuleUrl(item.slug, pathname)}
         onClick={onCloseMobile}
-        className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-colors ${
+        className={`qw-btn flex items-center gap-3 rounded-xl px-3.5 py-2.5 transition-colors ${
           active
             ? 'bg-accent text-white shadow-xs'
             : 'text-muted-bright hover:bg-ink-3 hover:text-slate-900'

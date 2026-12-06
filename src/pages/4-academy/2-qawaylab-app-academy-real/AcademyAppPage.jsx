@@ -1,8 +1,7 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { Suspense, lazy, Component } from 'react'
 import { AuthProvider, useAuth } from './src/contexts/AuthContext'
 import RouteFallback from './src/components/common/RouteFallback'
-import SimpleLayout from './src/layouts/SimpleLayout'
 import LessonLayout from './src/layouts/LessonLayout'
 import StudentLayout from './src/layouts/StudentLayout'
 import TeacherLayout from './src/layouts/TeacherLayout'
@@ -11,9 +10,6 @@ import AdminLayout from './src/layouts/AdminLayout'
 // Lazy-loaded public pages
 const Courses = lazy(() => import('./src/pages/public/Courses'))
 const CourseDetail = lazy(() => import('./src/pages/public/CourseDetail'))
-const Login = lazy(() => import('./src/pages/public/Login'))
-const Register = lazy(() => import('./src/pages/public/Register'))
-const Recover = lazy(() => import('./src/pages/public/Recover'))
 
 // Lazy-loaded student pages
 const StudentPanel = lazy(() => import('./src/pages/student/Panel'))
@@ -97,13 +93,24 @@ function PageFallback() {
   )
 }
 
+function RedirectToHubAuth({ base = '/login' }) {
+  const [searchParams] = useSearchParams()
+  const raw = searchParams.get('redirect')
+  const safe = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/academy/app/panel'
+  return <Navigate to={`${base}?redirect=${encodeURIComponent(safe)}`} replace />
+}
+
 // Puerta de acceso para la lección de estudiante: mismo layout que la pública,
 // con la protección de roles que antes daba StudentLayout
 function StudentLessonGate() {
   const { user, loading } = useAuth()
+  const location = useLocation()
 
   if (loading) return <PageFallback />
-  if (!user) return <Navigate to="/academy/app/acceder" replace />
+  if (!user) {
+    const target = `${location.pathname}${location.search}`
+    return <Navigate to={`/login?redirect=${encodeURIComponent(target)}`} replace />
+  }
 
   return <Lesson />
 }
@@ -127,12 +134,10 @@ export default function AcademyAppPage() {
             <Route path="panel/cursos/:slug/leccion/:lessonId" element={<StudentLessonGate />} />
           </Route>
 
-          {/* Auth routes */}
-          <Route element={<SimpleLayout />}>
-            <Route path="acceder" element={<Suspense fallback={<RouteFallback />}><Login /></Suspense>} />
-            <Route path="registro" element={<Suspense fallback={<RouteFallback />}><Register /></Suspense>} />
-            <Route path="recuperar" element={<Suspense fallback={<RouteFallback />}><Recover /></Suspense>} />
-          </Route>
+          {/* Auth routes — unificadas con el login central del Hub */}
+          <Route path="acceder" element={<RedirectToHubAuth base="/login" />} />
+          <Route path="registro" element={<RedirectToHubAuth base="/registrarse" />} />
+          <Route path="recuperar" element={<RedirectToHubAuth base="/login" />} />
 
           {/* Checkout route (no layout wrapper) */}
           <Route path="checkout" element={<Suspense fallback={<RouteFallback />}><Checkout /></Suspense>} />

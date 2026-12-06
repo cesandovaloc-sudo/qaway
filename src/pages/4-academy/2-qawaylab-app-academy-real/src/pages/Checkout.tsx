@@ -211,7 +211,7 @@ export default function Checkout() {
       <div className="mx-auto max-w-2xl py-12">
         <div className="card p-12 text-center">
           <p className="text-surface-500 mb-4">Inicia sesión para continuar con la compra de {course.title}</p>
-          <Link to={`/academy/app/acceder?redirect=${encodeURIComponent(`/academy/app/checkout?curso=${course.slug}`)}`} className="btn-primary">Iniciar sesión</Link>
+          <Link to={`/login?redirect=${encodeURIComponent(`/academy/app/checkout?curso=${course.slug}`)}`} className="btn-primary">Iniciar sesión</Link>
         </div>
       </div>
     )

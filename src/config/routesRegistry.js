@@ -587,12 +587,6 @@ const baseHierarchicalRoutes = [
         ],
       },
       {
-        title: 'Landing Legacy (Archivo)',
-        path: '/academy-legacy',
-        description: 'Versión estática previa con testimonios y presentación corporativa.',
-        tag: 'Legacy',
-      },
-      {
         title: 'Bootcamp "Cero a Despliegue"',
         path: '/academy/bootcamp',
         description: 'Suite de 7 herramientas del bootcamp: landing, calculadora de costos, ficha de negocio, prompts, links, checklist y dashboard.',
