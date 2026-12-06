@@ -1,4 +1,12 @@
 import { Link } from 'react-router-dom'
+import {
+  BookOpen,
+  DollarSign,
+  GraduationCap,
+  Plus,
+  ShieldCheck,
+  Users,
+} from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { supabase } from '@/lib/supabase'
 import { getRecentActivity } from '@/lib/services/activity'
@@ -27,10 +35,10 @@ async function loadStats() {
 }
 
 const statConfig = [
-  { key: 'students', label: 'Alumnos', icon: '👥', color: 'bg-surface-100 text-surface-600' },
-  { key: 'teachers', label: 'Docentes', icon: '👨‍🏫', color: 'bg-surface-100 text-surface-600' },
-  { key: 'courses', label: 'Cursos', icon: '📚', color: 'bg-surface-100 text-surface-600' },
-  { key: 'revenue', label: 'Ingresos', icon: '💰', color: 'bg-surface-100 text-surface-600' },
+  { key: 'students', label: 'Alumnos', Icon: Users, color: 'bg-primary-50 text-primary-600' },
+  { key: 'teachers', label: 'Docentes', Icon: GraduationCap, color: 'bg-primary-50 text-primary-600' },
+  { key: 'courses', label: 'Cursos', Icon: BookOpen, color: 'bg-primary-50 text-primary-600' },
+  { key: 'revenue', label: 'Ingresos', Icon: DollarSign, color: 'bg-emerald-50 text-emerald-600' },
 ]
 
 function formatCurrency(amount: string | number) {
@@ -73,11 +81,12 @@ export default function AdminDashboard() {
               ? formatCurrency(stats.revenue)
               : String((stats as Record<string, number | string>)[stat.key])
           }
+          const StatIcon = stat.Icon
           return (
             <div key={stat.key} className="card p-5">
               <div className="flex items-center justify-between mb-4">
-                <div className={`flex h-12 w-12 items-center justify-center rounded-none ${stat.color} text-xl`}>
-                  {stat.icon}
+                <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${stat.color}`}>
+                  <StatIcon className="h-5 w-5" />
                 </div>
               </div>
               <p className="text-2xl font-bold text-surface-900">{value}</p>
@@ -90,18 +99,21 @@ export default function AdminDashboard() {
       {/* Quick Links */}
       <div className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { to: '/academy/app/admin/cursos/nuevo', label: 'Nuevo Curso', icon: '➕', color: 'bg-primary-50 text-primary-700' },
-          { to: '/academy/app/admin/alumnos', label: 'Gestionar Alumnos', icon: '👥', color: 'bg-surface-100 text-surface-600' },
-          { to: '/academy/app/admin/docentes', label: 'Gestionar Docentes', icon: '👨‍🏫', color: 'bg-surface-100 text-surface-600' },
-          { to: '/academy/app/admin/permisos', label: 'Roles y Permisos', icon: '🔐', color: 'bg-surface-100 text-surface-600' },
-        ].map((link) => (
-          <Link key={link.to} to={link.to} className="card-hover p-5 flex items-center gap-4">
-            <div className={`flex h-12 w-12 items-center justify-center rounded-none ${link.color} text-xl`}>
-              {link.icon}
-            </div>
-            <span className="font-medium text-surface-900 text-sm">{link.label}</span>
-          </Link>
-        ))}
+          { to: '/academy/app/admin/cursos/nuevo', label: 'Nuevo Curso', Icon: Plus, color: 'bg-primary-50 text-primary-700' },
+          { to: '/academy/app/admin/alumnos', label: 'Gestionar Alumnos', Icon: Users, color: 'bg-surface-100 text-surface-600' },
+          { to: '/academy/app/admin/docentes', label: 'Gestionar Docentes', Icon: GraduationCap, color: 'bg-surface-100 text-surface-600' },
+          { to: '/academy/app/admin/permisos', label: 'Roles y Permisos', Icon: ShieldCheck, color: 'bg-surface-100 text-surface-600' },
+        ].map((link) => {
+          const LinkIcon = link.Icon
+          return (
+            <Link key={link.to} to={link.to} className="card-hover p-5 flex items-center gap-4">
+              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${link.color}`}>
+                <LinkIcon className="h-5 w-5" />
+              </div>
+              <span className="font-medium text-surface-900 text-sm">{link.label}</span>
+            </Link>
+          )
+        })}
       </div>
 
       {/* Recent Activity */}

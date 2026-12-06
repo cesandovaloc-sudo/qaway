@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { BookOpen, CheckCircle2, FileText, Users } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
@@ -195,10 +196,10 @@ export default function TeacherDashboard() {
   const recentSubmissions = data?.recentSubmissions || []
 
   const statCards = [
-    { label: 'Cursos Activos', value: stats?.activeCourses ?? '—', icon: '📚', color: 'bg-surface-100 text-surface-600' },
-    { label: 'Alumnos Totales', value: stats?.totalStudents ?? '—', icon: '👥', color: 'bg-surface-100 text-surface-600' },
-    { label: 'Tareas Pendientes', value: stats?.pendingSubmissions ?? '—', icon: '📝', color: 'bg-surface-100 text-surface-600' },
-    { label: 'Tareas Revisadas', value: stats?.reviewedSubmissions ?? '—', icon: '✅', color: 'bg-surface-100 text-surface-600' },
+    { label: 'Cursos Activos', value: stats?.activeCourses ?? '—', Icon: BookOpen, color: 'bg-primary-50 text-primary-600' },
+    { label: 'Alumnos Totales', value: stats?.totalStudents ?? '—', Icon: Users, color: 'bg-primary-50 text-primary-600' },
+    { label: 'Tareas Pendientes', value: stats?.pendingSubmissions ?? '—', Icon: FileText, color: 'bg-amber-50 text-amber-600' },
+    { label: 'Tareas Revisadas', value: stats?.reviewedSubmissions ?? '—', Icon: CheckCircle2, color: 'bg-emerald-50 text-emerald-600' },
   ]
 
   function formatShortName(name: string): string {
@@ -214,33 +215,36 @@ export default function TeacherDashboard() {
   return (
     <div>
       <div className="mb-8">
-        <h1 className="section-title">{getGreeting()}, {teacherName} 👋</h1>
+        <h1 className="section-title">{getGreeting()}, {teacherName}</h1>
         <p className="section-subtitle mt-1">Gestiona tus cursos y revisa tareas</p>
       </div>
 
       {/* Stats */}
       <div className="mb-10 grid gap-4 sm:grid-cols-4">
-        {statCards.map((stat, idx) => (
-          <div
-            key={stat.label}
-            className="card p-5 transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 cursor-default group"
-            style={{ animation: `fadeInUp 0.4s ease-out ${idx * 0.08}s both` }}
-          >
-            <div className="flex items-center gap-3">
-              <div className={`flex h-12 w-12 items-center justify-center rounded-none ${stat.color} text-xl transition-transform duration-300 group-hover:scale-110 group-hover:rotate-[-4deg]`}>
-                {stat.icon}
-              </div>
-              <div>
-                <p className="text-2xl font-bold text-surface-900 transition-all duration-300 group-hover:text-primary-700 tabular-nums">
-                  {stat.value}
-                </p>
-                <p className="text-sm text-surface-500 transition-colors duration-300 group-hover:text-surface-700">
-                  {stat.label}
-                </p>
+        {statCards.map((stat, idx) => {
+          const StatIcon = stat.Icon
+          return (
+            <div
+              key={stat.label}
+              className="card p-5 transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 cursor-default group"
+              style={{ animation: `fadeInUp 0.4s ease-out ${idx * 0.08}s both` }}
+            >
+              <div className="flex items-center gap-3">
+                <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${stat.color} transition-transform duration-300 group-hover:scale-105`}>
+                  <StatIcon className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-surface-900 transition-all duration-300 group-hover:text-primary-700 tabular-nums">
+                    {stat.value}
+                  </p>
+                  <p className="text-sm text-surface-500 transition-colors duration-300 group-hover:text-surface-700">
+                    {stat.label}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
 
       {/* Assigned Courses */}
@@ -270,7 +274,7 @@ export default function TeacherDashboard() {
                   </span>
                 </div>
                 <div className="flex items-center gap-4 text-sm text-surface-500 transition-colors duration-300 group-hover:text-surface-600">
-                  <span>👥 {course.students} alumno{course.students !== 1 ? 's' : ''}</span>
+                  <span className="inline-flex items-center gap-1.5"><Users className="h-4 w-4 text-surface-400" /> {course.students} alumno{course.students !== 1 ? 's' : ''}</span>
                 </div>
               </Link>
             ))}

@@ -107,6 +107,7 @@ const InventarioLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/in
 const DesarrolloWebV2Page = lazy(() => import('@/pages/14-web-v2/landings/desarrollo-web/DesarrolloWebV2Page.jsx'))
 const HubV2Page = lazy(() => import('@/pages/14-web-v2/hub/HubV2Page.jsx'))
 const ProyectosV2Page = lazy(() => import('@/pages/14-web-v2/proyectos/ProyectosV2Page.jsx'))
+const GestorProyectosLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/gestor-proyectos/GestorProyectosLandingV2Page.jsx'))
 const BriefBrandingPage = lazy(() => import('@/pages/10-briefs/BriefBrandingPage.jsx'))
 // RutasPage se usa directo en <Route> (sin RouteSuspense): se deja estático.
 import RutasPage from '@/pages/12-rutas/RutasPage.jsx'
@@ -350,8 +351,16 @@ export default function AppRouter() {
           element={<RouteSuspense><HubV2Page /></RouteSuspense>}
         />
         <Route
+          path="/v2/hub-gp"
+          element={<RouteSuspense><HubV2Page themeClass="qw-v2--gp" /></RouteSuspense>}
+        />
+        <Route
           path="/v2/proyectos"
           element={<RouteSuspense><ProyectosV2Page /></RouteSuspense>}
+        />
+        <Route
+          path="/v2/landings/gestor-proyectos"
+          element={<RouteSuspense><GestorProyectosLandingV2Page /></RouteSuspense>}
         />
         <Route
           path="/inicio-v3"

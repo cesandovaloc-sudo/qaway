@@ -11,7 +11,7 @@ export default function StudentPreviewPanel() {
     return (
       <div className="flex items-center justify-center h-full py-16 px-6 text-center">
         <div>
-          <span className="text-4xl block mb-3">👁</span>
+          <span className="text-4xl block mb-3"></span>
           <p className="text-sm font-medium text-surface-700">Vista del estudiante</p>
           <p className="text-xs text-surface-400 mt-1 max-w-[200px] mx-auto leading-relaxed">
             Selecciona una lección para ver cómo la ve el estudiante.
@@ -22,9 +22,9 @@ export default function StudentPreviewPanel() {
   }
 
   const tabs = [
-    { id: 'content', label: 'Contenido', icon: '📄' },
-    { id: 'resources', label: 'Recursos', icon: '📎' },
-    { id: 'transcript', label: 'Transcripción', icon: '🎤' },
+    { id: 'content', label: 'Contenido', icon: '' },
+    { id: 'resources', label: 'Recursos', icon: '' },
+    { id: 'transcript', label: 'Transcripción', icon: '' },
   ]
 
   return (
@@ -40,31 +40,31 @@ export default function StudentPreviewPanel() {
                 </svg>
               </div>
             </div>
-            <div className="absolute bottom-2 right-2 rounded bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white/80">
+            <div className="absolute bottom-2 right-2 rounded bg-black/60 px-2 py-0.5 text-xs font-medium text-white/80">
               {previewLesson.duration || '—'}
             </div>
           </>
         ) : (
           <div className="text-center px-4">
-            <span className="text-2xl block mb-2">🎬</span>
-            <p className="text-[11px] text-white/50">Sin video</p>
+            <span className="text-2xl block mb-2"></span>
+            <p className="text-xs text-white/50">Sin video</p>
           </div>
         )}
-        <div className="absolute top-2 left-2 rounded bg-black/50 px-2 py-0.5 text-[10px] font-medium text-white/70">
+        <div className="absolute top-2 left-2 rounded bg-black/50 px-2 py-0.5 text-xs font-medium text-white/70">
           Vista previa
         </div>
       </div>
 
       {/* Lesson info */}
       <div className="px-4 py-3 border-b border-surface-100">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-primary-600 mb-1">
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary-600 mb-1">
           {courseTitle || 'Curso'}
         </p>
         <h3 className="text-sm font-semibold text-surface-900 leading-snug">
           {previewLesson.title}
         </h3>
         <div className="flex items-center gap-2 mt-1.5">
-          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${
+          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
             previewLesson.status === 'published'
               ? 'badge-success'
               : previewLesson.status === 'review'
@@ -75,7 +75,7 @@ export default function StudentPreviewPanel() {
              previewLesson.status === 'review' ? '⚠ Revisión' : 'Borrador'}
           </span>
           {previewLesson.transcript_status && previewLesson.transcript_status !== 'none' && (
-            <span className="text-[10px] text-surface-400">🎤 Transcripción</span>
+            <span className="text-xs text-surface-400">Transcripción</span>
           )}
         </div>
       </div>
@@ -86,7 +86,7 @@ export default function StudentPreviewPanel() {
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
-            className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 text-[11px] font-medium transition-colors ${
+            className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium transition-colors ${
               activeTab === tab.id
                 ? 'text-primary-600 border-b-2 border-primary-600'
                 : 'text-surface-400 hover:text-surface-600'
@@ -114,7 +114,7 @@ export default function StudentPreviewPanel() {
               </div>
             ) : (
               <div className="text-center py-8">
-                <span className="text-2xl block mb-2">📝</span>
+                <span className="text-2xl block mb-2"></span>
                 <p className="text-xs text-surface-400">Sin contenido escrito</p>
               </div>
             )}
@@ -126,18 +126,18 @@ export default function StudentPreviewPanel() {
             {(previewLesson.resources && previewLesson.resources.length > 0) ? (
               <div className="space-y-2">
                 {previewLesson.resources.map(r => (
-                  <div key={r.id} className="flex items-center gap-2.5 rounded-none bg-surface-50 px-3 py-2.5">
+                  <div key={r.id} className="flex items-center gap-2.5 rounded-lg bg-surface-50 px-3 py-2.5">
                     <span className="text-base">{getResourceIcon(r.type)}</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium text-surface-700 truncate">{r.title}</p>
-                      <p className="text-[10px] text-surface-400">{r.type}{r.file_size ? ` · ${r.file_size}` : ''}</p>
+                      <p className="text-xs text-surface-400">{r.type}{r.file_size ? ` · ${r.file_size}` : ''}</p>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
               <div className="text-center py-8">
-                <span className="text-2xl block mb-2">📎</span>
+                <span className="text-2xl block mb-2"></span>
                 <p className="text-xs text-surface-400">Sin recursos</p>
               </div>
             )}
@@ -147,12 +147,12 @@ export default function StudentPreviewPanel() {
         {activeTab === 'transcript' && (
           <div className="p-4">
             {previewLesson.transcript ? (
-              <div className="rounded-none bg-surface-50 p-4 max-h-[300px] overflow-y-auto">
+              <div className="rounded-lg bg-surface-50 p-4 max-h-[300px] overflow-y-auto">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-[10px] font-medium text-surface-400">
+                  <span className="text-xs font-medium text-surface-400">
                     {previewLesson.transcript_status === 'auto' ? 'Automática (YouTube)' : 'Manual'}
                   </span>
-                  <span className="text-[10px] text-surface-400">
+                  <span className="text-xs text-surface-400">
                     {previewLesson.transcript.split('\n').filter(Boolean).length} líneas
                   </span>
                 </div>
@@ -160,10 +160,10 @@ export default function StudentPreviewPanel() {
                   {previewLesson.transcript.split('\n').filter(Boolean).slice(0, 20).map((line, i) => {
                     const isTimeLine = line.match(/^\[\d+:\d+\]/)
                     return (
-                      <p key={i} className={`text-[11px] leading-relaxed ${isTimeLine ? 'text-surface-500' : 'text-surface-600'}`}>
+                      <p key={i} className={`text-xs leading-relaxed ${isTimeLine ? 'text-surface-500' : 'text-surface-600'}`}>
                         {isTimeLine ? (
                           <>
-                            <span className="font-mono text-[10px] text-primary-500 mr-1">{line.match(/^\[\d+:\d+\]/)?.[0]}</span>
+                            <span className="text-xs font-semibold text-primary-500 mr-1 tabular-nums">{line.match(/^\[\d+:\d+\]/)?.[0]}</span>
                             {line.replace(/^\[\d+:\d+\]\s*/, '')}
                           </>
                         ) : line}
@@ -171,7 +171,7 @@ export default function StudentPreviewPanel() {
                     )
                   })}
                   {previewLesson.transcript.split('\n').filter(Boolean).length > 20 && (
-                    <p className="text-[10px] text-surface-400 text-center pt-2 border-t border-surface-200">
+                    <p className="text-xs text-surface-400 text-center pt-2 border-t border-surface-200">
                       ... {previewLesson.transcript.split('\n').filter(Boolean).length - 20} líneas más
                     </p>
                   )}
@@ -179,7 +179,7 @@ export default function StudentPreviewPanel() {
               </div>
             ) : (
               <div className="text-center py-8">
-                <span className="text-2xl block mb-2">🎤</span>
+                <span className="text-2xl block mb-2"></span>
                 <p className="text-xs text-surface-400">Sin transcripción</p>
               </div>
             )}

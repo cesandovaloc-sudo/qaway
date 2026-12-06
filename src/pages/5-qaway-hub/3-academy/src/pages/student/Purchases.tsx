@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { BookOpen, CheckCircle2, ClipboardList, ShoppingBag, XCircle } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
 import { getPayments } from '@/lib/services'
@@ -38,7 +39,9 @@ export default function Purchases() {
   if (error) {
     return (
       <div className="card p-12 text-center">
-        <span className="text-5xl block mb-4">❌</span>
+        <span className="inline-flex h-14 w-14 items-center justify-center rounded-xl bg-red-50 text-red-600 mb-4">
+          <XCircle className="h-7 w-7" />
+        </span>
         <h3 className="text-lg font-semibold text-surface-900 mb-2">Error al cargar</h3>
         <p className="text-sm text-surface-500 mb-6">No pudimos cargar tu historial de compras</p>
         <Link to="/academy/app/panel" className="btn-primary">Volver al Panel</Link>
@@ -64,8 +67,8 @@ export default function Purchases() {
             const amount = p.amount ? `$${Number(p.amount).toFixed(2)}` : '—'
             return (
               <div key={p.id} className="card flex items-center gap-4 p-5">
-                <div className="h-16 w-24 flex-shrink-0 overflow-hidden rounded-none bg-surface-100 flex items-center justify-center text-2xl">
-                  📚
+                <div className="h-14 w-20 flex-shrink-0 overflow-hidden rounded-lg bg-primary-50 flex items-center justify-center text-primary-600">
+                  <BookOpen className="h-6 w-6" />
                 </div>
                 <div className="flex-1 min-w-0">
                   {course?.title ? (
@@ -99,7 +102,9 @@ export default function Purchases() {
         </div>
       ) : (
         <div className="card p-12 text-center">
-          <span className="text-5xl block mb-4">🛒</span>
+          <span className="inline-flex h-14 w-14 items-center justify-center rounded-xl bg-primary-50 text-primary-600 mb-4">
+            <ShoppingBag className="h-7 w-7" />
+          </span>
           <h3 className="text-lg font-semibold text-surface-900 mb-2">No tienes compras aún</h3>
           <p className="text-sm text-surface-500 mb-6">
             Explora el catálogo y encuentra el curso perfecto para ti

@@ -165,7 +165,7 @@ export default function TaskReview() {
               <button
                 key={f}
                 onClick={() => setFilter(f)}
-                className={`rounded-none px-4 py-2 text-sm font-medium transition-colors ${
+                className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
                   filter === f
                     ? 'bg-primary-600 text-white'
                     : 'bg-white text-surface-600 hover:bg-surface-100 border border-surface-200'
@@ -203,7 +203,7 @@ export default function TaskReview() {
                 </div>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-xs text-surface-400">
-                    {s.file_url && <span>📎 Adjunto</span>}
+                    {s.file_url && <span>Adjunto</span>}
                     {s.file_url && s.submitted_at && <span>·</span>}
                     <span>{timeAgo(s.submitted_at)}</span>
                   </div>
@@ -221,7 +221,7 @@ export default function TaskReview() {
                   </div>
                 </div>
                 {s.grade && (
-                  <div className={`mt-3 rounded-none px-3 py-2 text-xs font-medium ${GRADE_COLORS[s.grade] || 'bg-surface-50 text-surface-700'}`}>
+                  <div className={`mt-3 rounded-lg px-3 py-2 text-xs font-medium ${GRADE_COLORS[s.grade] || 'bg-surface-50 text-surface-700'}`}>
                     {s.grade}
                   </div>
                 )}
@@ -237,7 +237,7 @@ export default function TaskReview() {
       ) : (
         <div className="card p-12 text-center">
           <span className="text-5xl block mb-4">
-            {filter === 'Todas' || filter === 'Pendiente' ? '✅' : '📋'}
+            {filter === 'Todas' || filter === 'Pendiente' ? '' : ''}
           </span>
           <h3 className="text-lg font-semibold text-surface-900 mb-2">
             {filter === 'Todas'
@@ -254,13 +254,13 @@ export default function TaskReview() {
       {/* Review Modal */}
       {reviewingSubmission && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => !reviewing && setReviewingSubmission(null)}>
-          <div className="w-full max-w-lg rounded-none bg-white" onClick={e => e.stopPropagation()}>
+          <div className="w-full max-w-lg rounded-lg bg-white" onClick={e => e.stopPropagation()}>
             {/* Header */}
             <div className="flex items-center justify-between border-b border-surface-200 px-6 py-4">
               <h2 className="text-lg font-semibold text-surface-900">Revisar entrega</h2>
               <button
                 onClick={() => setReviewingSubmission(null)}
-                className="flex h-8 w-8 items-center justify-center rounded-none text-surface-400 hover:bg-surface-100 hover:text-surface-600 transition-colors"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-surface-400 hover:bg-surface-100 hover:text-surface-600 transition-colors"
                 disabled={reviewing}
               >
                 ✕
@@ -270,7 +270,7 @@ export default function TaskReview() {
             {/* Body */}
             <div className="space-y-5 px-6 py-5">
               {/* Student info */}
-              <div className="flex items-center gap-3 rounded-none bg-surface-50 p-4">
+              <div className="flex items-center gap-3 rounded-lg bg-surface-50 p-4">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-100 text-base font-bold text-primary-700">
                   {(reviewingSubmission.student?.full_name || '?').charAt(0)}
                 </div>
@@ -289,7 +289,7 @@ export default function TaskReview() {
                     href={reviewingSubmission.file_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2 rounded-none border border-surface-200 bg-white px-4 py-3 text-sm font-medium text-primary-600 hover:bg-primary-50 transition-colors"
+                    className="flex items-center gap-2 rounded-lg border border-surface-200 bg-white px-4 py-3 text-sm font-medium text-primary-600 hover:bg-primary-50 transition-colors"
                   >
                     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -304,7 +304,7 @@ export default function TaskReview() {
               {reviewingSubmission.notes && (
                 <div>
                   <label className="label-field text-xs mb-1.5">Notas del estudiante</label>
-                  <div className="rounded-none border border-surface-200 bg-surface-50 px-4 py-3 text-sm text-surface-700 italic">
+                  <div className="rounded-lg border border-surface-200 bg-surface-50 px-4 py-3 text-sm text-surface-700 italic">
                     "{reviewingSubmission.notes}"
                   </div>
                 </div>
@@ -319,7 +319,7 @@ export default function TaskReview() {
                       key={g}
                       type="button"
                       onClick={() => setReviewForm(f => ({ ...f, grade: g }))}
-                      className={`rounded-none border-2 px-4 py-3 text-sm font-medium transition-all ${
+                      className={`rounded-lg border-2 px-4 py-3 text-sm font-medium transition-all ${
                         reviewForm.grade === g
                           ? g === 'Aprobado'
                             ? 'border-primary-500 bg-primary-50'
@@ -329,7 +329,7 @@ export default function TaskReview() {
                           : 'border-surface-200 bg-white text-surface-600 hover:border-surface-300 hover:bg-surface-50'
                       }`}
                     >
-                      {g === 'Aprobado' ? '✅ Aprobado' : g === 'Corregir' ? '🔄 Corregir' : '↩️ Devuelta'}
+                      {g === 'Aprobado' ? 'Aprobado' : g === 'Corregir' ? 'Corregir' : 'Devuelta'}
                     </button>
                   ))}
                 </div>

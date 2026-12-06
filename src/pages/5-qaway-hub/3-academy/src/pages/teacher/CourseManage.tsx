@@ -65,7 +65,7 @@ function UploadForm({ courseId, lessonId, onUploaded, onCancel }: UploadFormProp
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-3 rounded-none border border-primary-200 bg-primary-50/50 p-4 space-y-3">
+    <form onSubmit={handleSubmit} className="mt-3 rounded-lg border border-primary-200 bg-primary-50/50 p-4 space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label className="label-field text-xs">Título del recurso</label>
@@ -80,14 +80,14 @@ function UploadForm({ courseId, lessonId, onUploaded, onCancel }: UploadFormProp
         <div>
           <label className="label-field text-xs">Tipo</label>
           <select value={type} onChange={(e) => setType(e.target.value)} className="input-field text-sm">
-            <option value="PDF">📄 PDF</option>
-            <option value="Excel">📊 Excel</option>
-            <option value="Word">📝 Word</option>
-            <option value="Video">🎬 Video</option>
+            <option value="PDF">PDF</option>
+            <option value="Excel">Excel</option>
+            <option value="Word">Word</option>
+            <option value="Video">Video</option>
             <option value="Enlace">🔗 Enlace</option>
-            <option value="Ejercicio">📝 Ejercicio</option>
-            <option value="Plantilla">📋 Plantilla</option>
-            <option value="Archivo">📎 Archivo</option>
+            <option value="Ejercicio">Ejercicio</option>
+            <option value="Plantilla">Plantilla</option>
+            <option value="Archivo">Archivo</option>
           </select>
         </div>
         <div>
@@ -95,7 +95,7 @@ function UploadForm({ courseId, lessonId, onUploaded, onCancel }: UploadFormProp
           <input
             type="file"
             onChange={handleFileChange}
-            className="block w-full text-sm text-surface-500 file:mr-3 file:rounded-none file:border-0 file:bg-primary-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-700 hover:file:bg-primary-200"
+            className="block w-full text-sm text-surface-500 file:mr-3 file:rounded-lg file:border-0 file:bg-primary-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-700 hover:file:bg-primary-200"
           />
         </div>
       </div>
@@ -347,9 +347,9 @@ export default function CourseManage() {
           </span>
         </div>
         <div className="flex items-center gap-4 mt-3 text-sm text-surface-500">
-          <span>📚 {course.modules?.length || 0} módulos</span>
-          <span>📖 {totalLessons} lecciones</span>
-          <span>📎 {totalResources} recurso{totalResources !== 1 ? 's' : ''}</span>
+          <span>{course.modules?.length || 0} módulos</span>
+          <span>{totalLessons} lecciones</span>
+          <span>{totalResources} recurso{totalResources !== 1 ? 's' : ''}</span>
         </div>
       </div>
 
@@ -369,7 +369,7 @@ export default function CourseManage() {
                 </div>
                 <button
                   onClick={() => handleDeleteModule(mod.id)}
-                  className="rounded-none px-2 py-1 text-xs text-surface-400 hover:text-red-600 hover:bg-red-50 transition-all"
+                  className="rounded-lg px-2 py-1 text-xs text-surface-400 hover:text-red-600 hover:bg-red-50 transition-all"
                   title="Eliminar módulo"
                 >
                   🗑
@@ -435,7 +435,7 @@ export default function CourseManage() {
                               {lesson.title}
                             </span>
                             {lesson.video_url && (
-                              <span className="text-xs text-surface-400 shrink-0" title="Tiene video">🎬</span>
+                              <span className="text-xs text-surface-400 shrink-0" title="Tiene video"></span>
                             )}
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -443,7 +443,7 @@ export default function CourseManage() {
                             <select
                               value={lesson.status || 'draft'}
                               onChange={(e) => handleUpdateLessonStatus(lesson.id, e.target.value)}
-                              className={`text-xs rounded-none border-0 px-2 py-1 font-medium cursor-pointer ${
+                              className={`text-xs rounded-lg border-0 px-2 py-1 font-medium cursor-pointer ${
                                 lesson.status === 'published' ? 'badge-success' :
                                 lesson.status === 'review' ? 'badge-warning' :
                                 'bg-surface-100 text-surface-500'
@@ -455,25 +455,24 @@ export default function CourseManage() {
                             </select>
                             <button
                               onClick={() => startEditingLesson(lesson)}
-                              className="rounded-none px-2 py-1 text-xs font-medium text-surface-400 hover:text-primary-600 hover:bg-primary-50 transition-all"
+                              className="rounded-lg px-2 py-1 text-xs font-medium text-surface-400 hover:text-primary-600 hover:bg-primary-50 transition-all"
                               title="Editar lección"
                             >
                               ✏️
                             </button>
                             <button
                               onClick={() => setPreviewLesson(lesson, course.title)}
-                              className={`rounded-none px-2 py-1 text-xs font-medium transition-all ${
+                              className={`rounded-lg px-2 py-1 text-xs font-medium transition-all ${
                                 previewLesson?.id === lesson.id
                                   ? 'bg-primary-100 text-primary-700 ring-1 ring-primary-200'
                                   : 'text-surface-400 hover:text-primary-600 hover:bg-primary-50'
                               }`}
                               title="Ver como estudiante"
                             >
-                              👁
-                            </button>
+                              </button>
                             <button
                               onClick={() => handleDeleteLesson(lesson.id)}
-                              className="rounded-none px-2 py-1 text-xs text-surface-400 hover:text-red-600 hover:bg-red-50 transition-all"
+                              className="rounded-lg px-2 py-1 text-xs text-surface-400 hover:text-red-600 hover:bg-red-50 transition-all"
                               title="Eliminar lección"
                             >
                               🗑
@@ -485,17 +484,17 @@ export default function CourseManage() {
                       {/* Transcript status indicator */}
                       <div className="mt-2 ml-10 flex items-center gap-2">
                         {lesson.transcript_status === 'auto' && (
-                          <span className="inline-flex items-center gap-1 rounded-none bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
                             ✓ Transcripción automática
                           </span>
                         )}
                         {lesson.transcript_status === 'manual' && (
-                          <span className="inline-flex items-center gap-1 rounded-none bg-surface-100 px-2.5 py-0.5 text-xs font-medium text-surface-600">
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-surface-100 px-2.5 py-0.5 text-xs font-medium text-surface-600">
                             ✓ Transcripción manual
                           </span>
                         )}
                         {lesson.transcript_status === 'none' && lesson.video_url && (
-                          <span className="inline-flex items-center gap-1 rounded-none bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">
                             ⚠ Video sin transcripción
                           </span>
                         )}
@@ -506,7 +505,7 @@ export default function CourseManage() {
                               if (text && text.trim()) {
                                 try {
                                   await saveLessonTranscript(lesson.id, text.trim(), 'manual')
-                                  alert('✅ Transcripción guardada correctamente')
+                                  alert('Transcripción guardada correctamente')
                                   // Recargar curso para reflejar cambios
                                   loadCourse()
                                 } catch (err) {
@@ -526,7 +525,7 @@ export default function CourseManage() {
                                 const result = await autoFetchTranscript(lesson.video_url || '')
                                 if (result.success && result.transcript) {
                                   await saveLessonTranscript(lesson.id, result.transcript, 'auto')
-                                  alert('✅ Transcripción obtenida automáticamente de YouTube')
+                                  alert('Transcripción obtenida automáticamente de YouTube')
                                   loadCourse()
                                 } else {
                                   alert('⚠ El video no tiene transcripción disponible. Puedes subirla manualmente.')
@@ -546,7 +545,7 @@ export default function CourseManage() {
                       {lessonResources.length > 0 && (
                         <div className="mt-3 ml-10 space-y-1.5">
                           {lessonResources.map((r) => (
-                            <div key={r.id} className="flex items-center justify-between rounded-none bg-surface-50 px-3 py-2 group">
+                            <div key={r.id} className="flex items-center justify-between rounded-lg bg-surface-50 px-3 py-2 group">
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <span className="text-sm">{getResourceIcon(r.type || 'Archivo')}</span>
                                 <span className="text-xs text-surface-700 truncate">{r.title}</span>

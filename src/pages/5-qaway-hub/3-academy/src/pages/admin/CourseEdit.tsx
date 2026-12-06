@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Paperclip } from 'lucide-react'
 import { getCourseBySlug, updateCourse, getCategories } from '@/lib/services'
 import { getLessonResources, type StudentResource } from '@/lib/services/resources'
 import type { Course, Category, Resource } from '@/lib/types'
@@ -343,7 +344,7 @@ export default function CourseEdit() {
 
           {totalResources === 0 ? (
             <div className="text-center py-8">
-              <span className="text-4xl block mb-3">📎</span>
+              <Paperclip className="h-8 w-8 mx-auto mb-3 text-surface-400" />
               <p className="text-sm text-surface-500 mb-4">Este curso aún no tiene recursos</p>
               <Link to={`/docente/cursos/${slug}`} className="btn-primary text-sm">
                 Subir recursos
@@ -366,14 +367,14 @@ export default function CourseEdit() {
                           .filter(l => (resources[l.id]?.length || 0) > 0)
                           .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
                           .map((lesson) => (
-                            <div key={lesson.id} className="rounded-none bg-surface-50 p-3">
+                            <div key={lesson.id} className="rounded-lg bg-surface-50 p-3">
                               <p className="text-xs font-medium text-surface-700 mb-2">
-                                📖 {lesson.title}
+                                {lesson.title}
                               </p>
                               <div className="space-y-1">
                                 {(resources[lesson.id] || []).map((r) => (
                                   <div key={r.id} className="flex items-center gap-2 text-xs text-surface-500">
-                                    <span>{r.type === 'PDF' ? '📄' : r.type === 'Excel' ? '📊' : r.type === 'Word' ? '📝' : '📎'}</span>
+                                    <span>{r.type === 'PDF' ? '' : r.type === 'Excel' ? '' : r.type === 'Word' ? '' : ''}</span>
                                     <span>{r.title}</span>
                                     {r.file_size && <span>· {r.file_size}</span>}
                                   </div>

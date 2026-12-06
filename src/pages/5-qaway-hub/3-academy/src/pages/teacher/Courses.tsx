@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { BookOpen, Search } from 'lucide-react'
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
@@ -25,9 +26,9 @@ interface StatusInfo {
 const SORT_OPTIONS = [
   { id: 'alpha', label: 'A-Z', icon: '🔤' },
   { id: 'alphaDesc', label: 'Z-A', icon: '🔤' },
-  { id: 'newest', label: 'Más recientes', icon: '📅' },
-  { id: 'oldest', label: 'Más antiguos', icon: '📅' },
-  { id: 'students', label: 'Más alumnos', icon: '👥' },
+  { id: 'newest', label: 'Más recientes', icon: '' },
+  { id: 'oldest', label: 'Más antiguos', icon: '' },
+  { id: 'students', label: 'Más alumnos', icon: '' },
 ]
 
 export default function TeacherCourses() {
@@ -146,7 +147,7 @@ export default function TeacherCourses() {
           <button
             key={f.id}
             onClick={() => setFilter(f.id)}
-            className={`inline-flex items-center gap-1.5 rounded-none px-3 py-1.5 text-sm font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
               filter === f.id
                 ? 'bg-primary-50 text-primary-700 ring-1 ring-primary-200'
                 : 'text-surface-500 hover:text-surface-700 hover:bg-surface-100'
@@ -193,7 +194,7 @@ export default function TeacherCourses() {
               <button
                 key={opt.id}
                 onClick={() => setSortBy(opt.id)}
-                className={`text-xs font-medium px-2.5 py-1.5 rounded-none transition-colors ${
+                className={`text-xs font-medium px-2.5 py-1.5 rounded-lg transition-colors ${
                   sortBy === opt.id
                     ? 'bg-primary-100 text-primary-700'
                     : 'text-surface-400 hover:text-surface-700 hover:bg-surface-100'
@@ -226,20 +227,20 @@ export default function TeacherCourses() {
                 className="card p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg group flex flex-col"
               >
                 {/* Image / placeholder */}
-                <div className="mb-4 rounded-none bg-gradient-to-br from-primary-500 to-primary-700 aspect-video flex items-center justify-center overflow-hidden">
+                <div className="mb-4 rounded-lg bg-gradient-to-br from-primary-500 to-primary-700 aspect-video flex items-center justify-center overflow-hidden">
                   {course.image_url ? (
                     <img src={course.image_url} alt={course.title} className="w-full h-full object-cover" />
                   ) : (
-                    <span className="text-3xl">📚</span>
+                    <BookOpen className="h-8 w-8 text-white/90" />
                   )}
                 </div>
 
                 {/* Content */}
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
-                    <span className={`badge text-[10px] ${statusInfo.badge}`}>{statusInfo.label}</span>
+                    <span className={`badge text-xs ${statusInfo.badge}`}>{statusInfo.label}</span>
                     {course.category && (
-                      <span className="text-[10px] font-medium text-surface-400 uppercase tracking-wider">{course.category}</span>
+                      <span className="text-xs font-medium text-surface-400 uppercase tracking-wider">{course.category}</span>
                     )}
                   </div>
 
@@ -257,7 +258,7 @@ export default function TeacherCourses() {
 
                 {/* Footer stats */}
                 <div className="flex items-center gap-4 pt-3 border-t border-surface-100 mt-3">
-                  <span className="text-xs text-surface-400">👥 {course.students} alumno{course.students !== 1 ? 's' : ''}</span>
+                  <span className="text-xs text-surface-400">{course.students} alumno{course.students !== 1 ? 's' : ''}</span>
                   {course.level && (
                     <span className="text-xs text-surface-400">{course.level}</span>
                   )}
@@ -273,7 +274,9 @@ export default function TeacherCourses() {
         </div>
       ) : (
         <div className="card p-12 text-center">
-          <span className="text-4xl block mb-4">{searchQuery ? '🔍' : '📚'}</span>
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+            {searchQuery ? <Search className="h-6 w-6" /> : <BookOpen className="h-6 w-6" />}
+          </div>
           <h3 className="text-lg font-semibold text-surface-900 mb-2">
             {searchQuery
               ? 'No se encontraron cursos'

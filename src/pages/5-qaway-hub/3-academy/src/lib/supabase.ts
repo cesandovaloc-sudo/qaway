@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { getSupabaseClient } from '../../../../5-qaway-hub/blog-editor/services/supabaseClient'
+import { getSupabaseClient } from '../../../14-blog/services/supabaseClient'
 
 /**
  * Cliente único unificado sobre Supabase Central (qrusdsqgygfolxfrafyd).

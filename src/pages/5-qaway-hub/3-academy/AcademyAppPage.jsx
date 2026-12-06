@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { Suspense, lazy, Component } from 'react'
 import { AuthProvider, useAuth } from './src/contexts/AuthContext'
+import './src/shared/styles/academy.css'
 import RouteFallback from './src/components/common/RouteFallback'
 import LessonLayout from './src/layouts/LessonLayout'
 import StudentLayout from './src/layouts/StudentLayout'
@@ -71,7 +72,7 @@ class ErrorBoundary extends Component {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="rounded-none bg-[#ff4b0b] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#e0430a]"
+            className="btn-primary"
           >
             Recargar página
           </button>

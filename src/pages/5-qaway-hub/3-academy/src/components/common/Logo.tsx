@@ -26,7 +26,7 @@ export default function Logo({ size = 'md', className = '', href = '/', target, 
       aria-label="QawayLab"
     >
       <span className={onDark ? 'text-white' : 'text-[#20201f]'}>Qaway</span>
-      <span className="text-[#ff4b0b]">Lab</span>
+      <span className="text-[#0066ff]">Lab</span>
     </a>
   )
 }

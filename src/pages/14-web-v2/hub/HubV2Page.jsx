@@ -93,7 +93,7 @@ const routes = [
     badge: 'SaaS ERP',
     category: 'Logistica & Almacenes',
     pillar: 'Automatizacion',
-    tone: 'bg-[#0057ff]/10 text-[#0057ff]',
+    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
     preview: '/assets/hub-previews/preview-inventario.png',
     published: true,
   },
@@ -106,7 +106,7 @@ const routes = [
     badge: 'LMS Real',
     category: 'Educacion & Cursos',
     pillar: 'Creacion',
-    tone: 'bg-[#0057ff]/10 text-[#0057ff]',
+    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
     preview: '/assets/hub-previews/preview-academy.png',
     published: false,
   },
@@ -119,7 +119,7 @@ const routes = [
     badge: 'Nuevo',
     category: 'Marketing & Creacion',
     pillar: 'Creacion',
-    tone: 'bg-[#0057ff]/10 text-[#0057ff]',
+    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
     preview: '/assets/hub-previews/preview-creador.png',
     published: false,
   },
@@ -132,7 +132,7 @@ const routes = [
     badge: 'Motor MP4',
     category: 'Marketing & Creacion',
     pillar: 'Creacion',
-    tone: 'bg-[#0057ff]/10 text-[#0057ff]',
+    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
     preview: '/assets/hub-previews/preview-creador.png',
     published: true,
   },
@@ -145,7 +145,7 @@ const routes = [
     badge: 'Gratis',
     category: 'Herramientas',
     pillar: 'Automatizacion',
-    tone: 'bg-[#0057ff]/10 text-[#0057ff]',
+    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
     preview: '/assets/hub-previews/preview-inventario.png',
     published: false,
   },
@@ -158,7 +158,7 @@ const routes = [
     badge: 'Borrador',
     category: 'Herramientas',
     pillar: 'Marketing',
-    tone: 'bg-[#0057ff]/10 text-[#0057ff]',
+    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
     preview: '/assets/hub-previews/preview-creador.png',
     published: false,
   },
@@ -171,7 +171,7 @@ const routes = [
     badge: 'Pro',
     category: 'Product Management',
     pillar: 'Automatizacion',
-    tone: 'bg-[#0057ff]/10 text-[#0057ff]',
+    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
     preview: '/assets/hub-previews/preview-agenda.png',
     published: true,
   },
@@ -184,7 +184,7 @@ const routes = [
     badge: 'Nuevo',
     category: 'Product Management',
     pillar: 'Automatizacion',
-    tone: 'bg-[#0057ff]/10 text-[#0057ff]',
+    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
     preview: '/assets/hub-previews/preview-agenda.png',
     published: true,
   },
@@ -210,7 +210,7 @@ const routes = [
     badge: 'Listo',
     category: 'Herramientas',
     pillar: 'Creacion',
-    tone: 'bg-[#0057ff]/10 text-[#0057ff]',
+    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
     preview: '/assets/hub-previews/hub-portada.webp',
     published: true,
   },
@@ -236,7 +236,7 @@ const routes = [
     badge: 'Nuevo',
     category: 'Panel de control',
     pillar: 'Marketing',
-    tone: 'bg-[#0057ff]/10 text-[#0057ff]',
+    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
     preview: '/assets/hub-previews/preview-crm.jpg',
     published: true,
   },
@@ -413,7 +413,7 @@ function HubV2Content() {
                   />
                 </div>
               ) : (
-                <div className="flex aspect-[16/10] w-full items-center justify-center rounded-xl border border-black/[0.04] bg-white/60 text-[#0057ff]/35">
+                <div className="flex aspect-[16/10] w-full items-center justify-center rounded-xl border border-black/[0.04] bg-white/60 text-[var(--qw2-primary)]/35">
                   <Icon className="h-14 w-14" strokeWidth={1.4} />
                 </div>
               )}
@@ -520,7 +520,7 @@ function HubV2Content() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f9fc] selection:bg-[#0057ff] selection:text-white">
+    <div className="min-h-screen bg-[var(--qw2-surface-ice)] selection:bg-[var(--qw2-primary)] selection:text-white">
       {/* HERO */}
       <section className="projects-hero border-b border-black/10">
         <div className="projects-shell">
@@ -560,7 +560,7 @@ function HubV2Content() {
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="text-xs font-bold text-black/40 hover:text-[#0057ff]"
+                    className="text-xs font-bold text-black/40 hover:text-[var(--qw2-primary)]"
                   >
                     x
                   </button>
@@ -578,7 +578,7 @@ function HubV2Content() {
       </section>
 
       {/* ENCABEZADO STICKY EN SCROLL: Filtro de 5 Pilares anclado al tope con backdrop-blur limpio */}
-      <div className="sticky top-0 z-30 border-b border-black/[0.06] bg-[#f8f9fc]/95 py-3 backdrop-blur-md transition-all">
+      <div className="sticky top-0 z-30 border-b border-black/[0.06] bg-[var(--qw2-surface-ice)]/95 py-3 backdrop-blur-md transition-all">
         <div className="mx-auto flex max-w-[94rem] items-center justify-between px-6 sm:px-10 lg:px-14">
           <div className="flex flex-wrap items-center gap-2 overflow-x-auto py-0.5 scrollbar-none">
             {PILLARS.map((pillar) => {
@@ -615,7 +615,7 @@ function HubV2Content() {
               <button
                 type="button"
                 onClick={() => { setPillarFilter('Todas'); setSearchQuery('') }}
-                className="mt-4 rounded-full bg-[#0057ff] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#0046d5] transition-colors"
+                className="mt-4 rounded-full bg-[var(--qw2-primary)] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[var(--qw2-primary-hover)] transition-colors"
               >
                 Restablecer filtros
               </button>
@@ -631,7 +631,7 @@ function HubV2Content() {
                   <div key={pillar.label} className="space-y-4">
                     {/* Encabezado del Eje Temático */}
                     <div className="flex items-center gap-3 border-b border-black/[0.06] pb-3">
-                      <div className="h-2 w-2 rounded-full bg-[#0057ff]" />
+                      <div className="h-2 w-2 rounded-full bg-[var(--qw2-primary)]" />
                       <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#191918]" style={displayFont}>
                         {pillar.label.toUpperCase()}
                       </h2>
@@ -665,7 +665,7 @@ function HubV2Content() {
               </div>
 
               <div>
-                <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-[#0057ff]">
+                <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-[var(--qw2-primary)]">
                   Fila 2 · Opción A (2 por fila, horizontal con captura completa)
                 </p>
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -676,7 +676,7 @@ function HubV2Content() {
               </div>
 
               <div>
-                <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-[#0057ff]">
+                <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-[var(--qw2-primary)]">
                   Fila 3 · Opción B (3 por fila, vertical imagen arriba + texto abajo)
                 </p>
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
@@ -703,25 +703,25 @@ function HubV2Content() {
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-10 rounded-md border border-[#0057ff]/20 bg-[#0057ff]/5 px-10 py-12">
+          <div className="flex flex-wrap items-center gap-10 rounded-md border border-[var(--qw2-primary)]/20 bg-[var(--qw2-primary)]/5 px-10 py-12">
             <div className="min-w-[300px] flex-1">
-              <h2 className="qw-section-title--sm mb-3 uppercase text-[#0057ff]" style={displayFont}>
+              <h2 className="qw-section-title--sm mb-3 uppercase text-[var(--qw2-primary)]" style={displayFont}>
                 Domina el ecosistema Qaway Hub
               </h2>
               <p className="mb-6 text-sm leading-relaxed text-[#191918]/70">
                 Aprende a usar cada herramienta, ruta y dashboard con tutoriales guiados. De basico a avanzado, paso a paso.
               </p>
               {isPublicSiteMode ? (
-                <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-md bg-[#0057ff] px-6 py-3 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-[#0046d5]">
+                <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-md bg-[var(--qw2-primary)] px-6 py-3 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-[var(--qw2-primary-hover)]">
                   Consultar Academy <ArrowRight size={16} />
                 </a>
               ) : (
-                <Link to="/academy" className="inline-flex items-center gap-2 rounded-md bg-[#0057ff] px-6 py-3 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-[#0046d5]">
+                <Link to="/academy" className="inline-flex items-center gap-2 rounded-md bg-[var(--qw2-primary)] px-6 py-3 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-[var(--qw2-primary-hover)]">
                   Ir a Academy <ArrowRight size={16} />
                 </Link>
               )}
             </div>
-            <div className="flex h-36 w-36 shrink-0 items-center justify-center rounded-md border border-[#0057ff]/20 bg-white/70 text-[#0057ff]">
+            <div className="flex h-36 w-36 shrink-0 items-center justify-center rounded-md border border-[var(--qw2-primary)]/20 bg-white/70 text-[var(--qw2-primary)]">
               <Sparkles className="h-16 w-16" strokeWidth={1.5} />
             </div>
           </div>
@@ -731,9 +731,9 @@ function HubV2Content() {
   )
 }
 
-export default function HubV2Page() {
+export default function HubV2Page({ themeClass = '' }) {
   return (
-    <WebV2Layout>
+    <WebV2Layout className={themeClass}>
       <HubV2Content />
     </WebV2Layout>
   )

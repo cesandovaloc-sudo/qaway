@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { BookOpen, Clock, User } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/hooks/useData'
 import { addCourseToCart, enrollStudent, getCourseBySlug, getEnrollment, resolveUserCourseAccess } from '@/lib/services'
@@ -81,8 +82,8 @@ export default function CourseDetail() {
   if (error || !courseData) {
     return (
       <div className="page-container py-20 text-center">
-        <span className="text-5xl mb-4 inline-block">📚</span>
-        <h1 className="text-2xl font-bold text-surface-900">Curso no disponible</h1>
+        <BookOpen className="h-12 w-12 text-primary-600 mx-auto mb-4" />
+        <h1 className="section-title">Curso no disponible</h1>
         <p className="mt-3 text-sm text-surface-500">No fue posible cargar este curso desde la base de datos.</p>
         <Link to="/academy/app/cursos" className="btn-primary inline-flex mt-6">Volver al catálogo</Link>
       </div>
@@ -123,9 +124,9 @@ export default function CourseDetail() {
               <h1 className="text-3xl font-bold text-white sm:text-4xl">{courseData.title}</h1>
               <p className="mt-4 text-lg text-surface-300">{courseData.description || courseData.short_description}</p>
               <div className="mt-6 flex flex-wrap items-center gap-4 text-sm text-surface-400">
-                <span>👨‍🏫 {courseData.instructor?.full_name || 'Instructor por definir'}</span>
-                <span>⏱ {courseData.duration || 'Duración por definir'}</span>
-                <span>📚 {totalLessons} lecciones</span>
+                <span className="inline-flex items-center gap-1.5"><User className="h-4 w-4" /> {courseData.instructor?.full_name || 'Instructor por definir'}</span>
+                <span className="inline-flex items-center gap-1.5"><Clock className="h-4 w-4" /> {courseData.duration || 'Duración por definir'}</span>
+                <span className="inline-flex items-center gap-1.5"><BookOpen className="h-4 w-4" /> {totalLessons} lecciones</span>
               </div>
             </div>
             <div className="lg:col-span-1">
@@ -133,8 +134,8 @@ export default function CourseDetail() {
                 {courseData.image_url ? (
                   <img src={courseData.image_url} alt={courseData.title} className="aspect-video w-full object-cover" />
                 ) : (
-                  <div className="aspect-video bg-gradient-to-br from-primary-400 to-primary-600 flex items-center justify-center">
-                    <span className="text-6xl">📚</span>
+                  <div className="aspect-video bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center">
+                    <BookOpen className="h-14 w-14 text-white/90" />
                   </div>
                 )}
                 <div className="p-6">
@@ -186,7 +187,7 @@ export default function CourseDetail() {
                           className={`flex w-full items-center justify-between p-5 transition-colors text-left ${isExpanded ? 'bg-primary-50' : 'hover:bg-surface-50'}`}
                         >
                           <div className="flex items-center gap-3">
-                            <span className={`flex h-8 w-8 items-center justify-center rounded-none text-sm font-semibold ${isExpanded ? 'bg-primary-100 text-primary-700' : 'bg-primary-50 text-primary-700'}`}>{moduleIndex + 1}</span>
+                            <span className={`flex h-8 w-8 items-center justify-center rounded-lg text-sm font-semibold ${isExpanded ? 'bg-primary-100 text-primary-700' : 'bg-primary-50 text-primary-700'}`}>{moduleIndex + 1}</span>
                             <div>
                               <h3 className="font-medium text-surface-900">{module.title}</h3>
                               <p className="content-meta">{module.lessons?.length || 0} lecciones</p>
@@ -217,7 +218,7 @@ export default function CourseDetail() {
                                     <p className="content-meta">{lesson.duration || 'Duración por definir'}</p>
                                   </div>
                                   {isPreview && (
-                                    <span className="inline-flex items-center rounded-none bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">Vista previa gratis</span>
+                                    <span className="inline-flex items-center rounded-lg bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">Vista previa gratis</span>
                                   )}
                                 </div>
                               )
@@ -226,14 +227,14 @@ export default function CourseDetail() {
                                   <Link
                                     key={lesson.id || `${moduleIndex}-${lessonIndex}`}
                                     to={`/academy/app/cursos/${slug}/leccion/${globalLessonIdx}`}
-                                    className="flex items-center justify-between rounded-none bg-surface-50 px-4 py-3 hover:bg-primary-50 transition-colors"
+                                    className="flex items-center justify-between rounded-lg bg-surface-50 px-4 py-3 hover:bg-primary-50 transition-colors"
                                   >
                                     {lessonContent}
                                   </Link>
                                 )
                               }
                               return (
-                                <div key={lesson.id || `${moduleIndex}-${lessonIndex}`} className="flex items-center justify-between rounded-none bg-surface-50 px-4 py-3 opacity-60">
+                                <div key={lesson.id || `${moduleIndex}-${lessonIndex}`} className="flex items-center justify-between rounded-lg bg-surface-50 px-4 py-3 opacity-60">
                                   {lessonContent}
                                 </div>
                               )

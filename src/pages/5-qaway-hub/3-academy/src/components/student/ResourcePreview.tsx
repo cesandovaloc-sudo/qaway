@@ -1,4 +1,6 @@
-import { getResourceIcon, type StudentResource } from '@/lib/services/resources'
+import { FileText } from 'lucide-react'
+import { type StudentResource } from '@/lib/services/resources'
+import { ResourceTypeIcon } from '@/shared/icons/ResourceTypeIcon'
 
 export default function ResourcePreview({ resource, onClose }: { resource: StudentResource; onClose: () => void }) {
   const isPdf = resource.type === 'PDF'
@@ -7,8 +9,8 @@ export default function ResourcePreview({ resource, onClose }: { resource: Stude
     return (
       <div className="space-y-4">
         <ResourcePreviewHeader resource={resource} onClose={onClose} />
-        <div className="rounded-none border border-surface-200 bg-surface-50 p-8 text-center">
-          <span className="text-3xl block mb-3">📄</span>
+        <div className="rounded-lg border border-surface-200 bg-surface-50 p-8 text-center">
+          <FileText className="h-8 w-8 mx-auto mb-3 text-surface-400" />
           <p className="text-sm text-surface-500">Archivo no disponible para vista previa.</p>
         </div>
         <BackButton onClick={onClose} />
@@ -20,7 +22,7 @@ export default function ResourcePreview({ resource, onClose }: { resource: Stude
     <div className="space-y-4">
       <ResourcePreviewHeader resource={resource} onClose={onClose} />
 
-      <div className="overflow-hidden rounded-none border border-surface-200 bg-surface-50">
+      <div className="overflow-hidden rounded-lg border border-surface-200 bg-surface-50">
         <object
           data={resource.file_url ?? undefined}
           type={isPdf ? 'application/pdf' : undefined}
@@ -44,7 +46,7 @@ function ResourcePreviewHeader({ resource, onClose }: { resource: StudentResourc
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2 min-w-0">
-        <span className="text-xl shrink-0">{getResourceIcon(resource.type)}</span>
+        <span className="shrink-0 text-primary-600"><ResourceTypeIcon type={resource.type} className="h-5 w-5" /></span>
         <div className="min-w-0">
           <p className="text-sm font-medium text-surface-900 truncate">{resource.title}</p>
           <p className="text-xs text-surface-400">{resource.type}{resource.file_size ? ` · ${resource.file_size}` : ''}</p>
@@ -63,7 +65,7 @@ function ResourcePreviewHeader({ resource, onClose }: { resource: StudentResourc
         <button
           type="button"
           onClick={onClose}
-          className="flex h-8 w-8 items-center justify-center rounded-none text-surface-400 hover:bg-surface-100 hover:text-surface-700 transition-colors"
+          className="flex h-8 w-8 items-center justify-center rounded-lg text-surface-400 hover:bg-surface-100 hover:text-surface-700 transition-colors"
           title="Cerrar vista previa"
         >
           <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

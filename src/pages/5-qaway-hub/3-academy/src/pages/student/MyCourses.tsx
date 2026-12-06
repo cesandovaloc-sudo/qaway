@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { BookOpen } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
 import { getEnrollments } from '@/lib/services'
@@ -50,7 +51,9 @@ export default function MyCourses() {
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-3xl">📚</div>
+                    <div className="flex h-full items-center justify-center text-primary-300">
+                      <BookOpen className="h-10 w-10" />
+                    </div>
                   )}
                 </div>
 
@@ -58,10 +61,10 @@ export default function MyCourses() {
                   <h3 className="font-semibold text-surface-900 mb-1">{course.title}</h3>
                   <div className="flex items-center gap-2 text-xs text-surface-400 mb-3">
                     {course.category && (
-                      <span className="rounded-none bg-surface-100 px-2 py-0.5">{course.category}</span>
+                      <span className="rounded-lg bg-surface-100 px-2 py-0.5">{course.category}</span>
                     )}
                     {course.level && (
-                      <span className="rounded-none bg-surface-100 px-2 py-0.5">{course.level}</span>
+                      <span className="rounded-lg bg-surface-100 px-2 py-0.5">{course.level}</span>
                     )}
                   </div>
                   <div className="flex items-center justify-between">
@@ -79,7 +82,9 @@ export default function MyCourses() {
         </div>
       ) : (
         <div className="card p-12 text-center">
-          <span className="text-5xl block mb-4">📚</span>
+          <span className="inline-flex h-14 w-14 items-center justify-center rounded-xl bg-primary-50 text-primary-600 mb-4">
+            <BookOpen className="h-7 w-7" />
+          </span>
           <h3 className="text-lg font-semibold text-surface-900 mb-2">No tienes cursos inscritos</h3>
           <p className="text-sm text-surface-500 mb-6">
             Explora el catálogo y encuentra el curso perfecto para ti

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { BookOpen, CheckCircle2, ClipboardList } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { getCourseBySlug, getCourseProgress } from '@/lib/services'
 import { useAuth } from '@/contexts/AuthContext'
@@ -34,8 +35,10 @@ export default function CourseHub() {
   if (error || !courseData) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
-        <span className="text-5xl mb-4">📚</span>
-        <h1 className="text-2xl font-bold text-surface-900">Curso no disponible</h1>
+        <span className="inline-flex h-14 w-14 items-center justify-center rounded-xl bg-primary-50 text-primary-600 mb-4">
+          <BookOpen className="h-7 w-7" />
+        </span>
+        <h1 className="section-title">Curso no disponible</h1>
         <p className="mt-3 text-sm text-surface-500">No fue posible cargar este curso.</p>
         <Link to="/academy/app/panel" className="btn-primary inline-flex mt-6">Volver al panel</Link>
       </div>
@@ -130,20 +133,23 @@ export default function CourseHub() {
       {hasProgress && (
         <div className="mb-8 grid grid-cols-3 gap-4">
           {[
-            { label: 'Completado', value: `${progressPct}%`, icon: '✅', color: 'bg-surface-100 text-surface-600' },
-            { label: 'Lecciones hechas', value: `${completedCount}/${totalLessons}`, icon: '📖', color: 'bg-surface-100 text-surface-600' },
-            { label: 'Por hacer', value: totalLessons - completedCount, icon: '📋', color: 'bg-surface-100 text-surface-600' },
-          ].map(stat => (
-            <div key={stat.label} className="card p-4 flex items-center gap-3">
-              <div className={`flex h-10 w-10 items-center justify-center rounded-none ${stat.color} text-lg`}>
-                {stat.icon}
+            { label: 'Completado', value: `${progressPct}%`, Icon: CheckCircle2, color: 'bg-emerald-50 text-emerald-600' },
+            { label: 'Lecciones hechas', value: `${completedCount}/${totalLessons}`, Icon: BookOpen, color: 'bg-primary-50 text-primary-600' },
+            { label: 'Por hacer', value: totalLessons - completedCount, Icon: ClipboardList, color: 'bg-surface-100 text-surface-600' },
+          ].map(stat => {
+            const Icon = stat.Icon
+            return (
+              <div key={stat.label} className="card p-4 flex items-center gap-3">
+                <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${stat.color}`}>
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-lg font-bold text-surface-900">{stat.value}</p>
+                  <p className="text-xs text-surface-500">{stat.label}</p>
+                </div>
               </div>
-              <div>
-                <p className="text-lg font-bold text-surface-900">{stat.value}</p>
-                <p className="text-xs text-surface-500">{stat.label}</p>
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
 
@@ -211,7 +217,7 @@ export default function CourseHub() {
 
                         {/* Completed badge */}
                         {isCompleted && (
-                          <span className="shrink-0 ml-3 rounded-none bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                          <span className="shrink-0 ml-3 rounded-lg bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
                             Completado
                           </span>
                         )}

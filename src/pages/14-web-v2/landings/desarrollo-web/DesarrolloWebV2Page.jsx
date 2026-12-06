@@ -13,7 +13,7 @@ import { QawayLeadContactForm } from "./components/QawayLeadContactForm.jsx";
 import { QawayFooter } from "./components/QawayFooter.jsx";
 import { ExitIntentModal } from "./components/ExitIntentModal.jsx";
 import { FloatingWhatsAppButton } from "./components/FloatingWhatsAppButton.jsx";
-import "./styles/qaway-landing.css";
+import "../../shared/qaway-landing.css";
 
 const schemaJsonLd = {
   "@context": "https://schema.org",

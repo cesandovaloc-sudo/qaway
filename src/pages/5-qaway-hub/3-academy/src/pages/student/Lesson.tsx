@@ -327,11 +327,11 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
               key={tab.id}
               type="button"
               onClick={() => handleTabClick(tab.id)}
-              className={`flex flex-col items-center gap-2 transition-colors ${activeTab === tab.id ? 'text-[#ff4b0b]' : 'text-surface-400 hover:text-surface-700'}`}
+              className={`flex flex-col items-center gap-2 transition-colors ${activeTab === tab.id ? 'text-[#0066ff]' : 'text-surface-400 hover:text-surface-700'}`}
               title={tab.label}
             >
               {tab.icon}
-              <span className="text-[10px] font-medium">{tab.label}</span>
+              <span className="text-xs font-medium">{tab.label}</span>
             </button>
           ))}
         </div>
@@ -344,7 +344,7 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                   key={tab.id} 
                   type="button" 
                   onClick={() => handleTabClick(tab.id)} 
-                  className={activeTab === tab.id ? 'border-[#ff4b0b] text-[#ff4b0b] -mb-px border-b-2 pb-3 text-sm font-bold transition-colors' : 'border-transparent text-surface-500 hover:text-surface-700 -mb-px border-b-2 pb-3 text-sm font-medium transition-colors'}
+                  className={activeTab === tab.id ? 'border-[#0066ff] text-[#0066ff] -mb-px border-b-2 pb-3 text-sm font-bold transition-colors' : 'border-transparent text-surface-500 hover:text-surface-700 -mb-px border-b-2 pb-3 text-sm font-medium transition-colors'}
                 >
                   <div className="flex items-center gap-2 whitespace-nowrap">
                     <span>{tab.label}</span>
@@ -394,7 +394,7 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                         <div key={r.id} className="flex items-center justify-between rounded-sm border border-surface-200 bg-surface-50 p-2.5">
                           <div className="min-w-0 pr-2">
                             <p className="text-xs font-bold text-surface-900 truncate">{r.title}</p>
-                            <p className="text-[10px] text-surface-500">{r.type} {r.file_size ? `· ${r.file_size}` : ''}</p>
+                            <p className="text-xs text-surface-500">{r.type} {r.file_size ? `· ${r.file_size}` : ''}</p>
                           </div>
                           {r.file_url && (
                             <a href={r.file_url} download target="_blank" rel="noopener noreferrer" className="border border-surface-200 bg-white p-1.5 text-surface-600 hover:text-surface-900">
@@ -437,9 +437,9 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
 
                 {/* Banner de actualización / planes */}
                 <div className="rounded-sm border border-blue-100 bg-[#edf5ff] p-4 text-center">
-                  <span className="text-2xl block mb-1">🎓</span>
+                  <span className="text-2xl block mb-1"></span>
                   <h4 className="text-xs font-bold text-surface-900 mb-1">¿Listo para más?</h4>
-                  <p className="text-[11px] text-surface-600 mb-3">Accede al curso completo y avanza a tu propio ritmo.</p>
+                  <p className="text-xs text-surface-600 mb-3">Accede al curso completo y avanza a tu propio ritmo.</p>
                   <Link to="/academy/app/cursos" className="inline-block border border-surface-200 bg-white px-3 py-1.5 text-xs font-bold text-surface-800 hover:bg-surface-50 transition">
                     Ver planes y precios
                   </Link>
@@ -454,7 +454,7 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                     <div key={r.id} className="flex items-center justify-between rounded-sm border border-surface-200 bg-surface-50 p-3">
                       <div className="min-w-0 pr-2">
                         <p className="text-xs font-bold text-surface-900 truncate">{r.title}</p>
-                        <p className="text-[11px] text-surface-500">{r.type} {r.file_size ? `· ${r.file_size}` : ''}</p>
+                        <p className="text-xs text-surface-500">{r.type} {r.file_size ? `· ${r.file_size}` : ''}</p>
                       </div>
                       {r.file_url && (
                         <a href={r.file_url} download target="_blank" rel="noopener noreferrer" className="btn-secondary text-xs px-2.5 py-1">
@@ -500,7 +500,7 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
         
         {/* Lesson H1 Title and Actions */}
         <div className="flex justify-between items-start gap-4">
-          <h1 className="text-2xl font-bold tracking-tight text-surface-900 mb-1">{lesson.title}</h1>
+          <h1 className="section-title mb-1">{lesson.title}</h1>
           <div className="flex shrink-0 items-center gap-2">
             <button 
               type="button" 
@@ -571,11 +571,11 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                   </div>
                 </div>
 
-                <div className="w-full border-t border-surface-200 bg-[#0c1a30] p-4 text-white">
+                <div className="w-full border-t border-surface-200 bg-[#0f172a] p-4 text-white">
                   <div className="mb-3">
                     <div className="relative h-2 overflow-hidden bg-white/10 cursor-pointer" onClick={handleSeek}>
                       <div className="absolute inset-y-0 left-0 bg-white/15" style={{ width: `${bufferedPct}%` }} />
-                      <div className="absolute inset-y-0 left-0 bg-[#ff4b0b]" style={{ width: `${progressPct}%` }} />
+                      <div className="absolute inset-y-0 left-0 bg-[#0066ff]" style={{ width: `${progressPct}%` }} />
                     </div>
                   </div>
 
@@ -599,7 +599,7 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15.536 8.464a5 5 0 010 7.072M12 6v12m-3.536-9.536A5 5 0 018 12a5 5 0 00.464 2.121M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /></svg>
                           )}
                         </button>
-                        <input type="range" min="0" max="100" value={isMuted ? 0 : volume} onChange={(event) => setVolume(Number(event.target.value))} className="h-1.5 w-full cursor-pointer appearance-none bg-white/15 accent-[#ff4b0b]" style={{ background: `linear-gradient(to right, rgb(255 75 11) ${isMuted ? 0 : volume}%, rgba(255 255 255 / 0.15) ${isMuted ? 0 : volume}%)` }} />
+                        <input type="range" min="0" max="100" value={isMuted ? 0 : volume} onChange={(event) => setVolume(Number(event.target.value))} className="h-1.5 w-full cursor-pointer appearance-none bg-white/15 accent-[#0066ff]" style={{ background: `linear-gradient(to right, rgb(0 102 255) ${isMuted ? 0 : volume}%, rgba(255 255 255 / 0.15) ${isMuted ? 0 : volume}%)` }} />
                         <span className="min-w-[30px] text-right text-xs font-medium text-white/75">{isMuted ? 0 : volume}</span>
                       </div>
                     </div>
@@ -615,7 +615,7 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                           setIsMiniPlayer(!isMiniPlayer);
                           if (isFullscreen && !isMiniPlayer) toggleFullscreen();
                         }}
-                        className={isMiniPlayer ? 'flex h-8 w-8 items-center justify-center bg-[#ff4b0b] text-white transition' : 'flex h-8 w-8 items-center justify-center border border-white/10 bg-white/5 text-white/75 transition hover:bg-white/10'}
+                        className={isMiniPlayer ? 'flex h-8 w-8 items-center justify-center bg-[#0066ff] text-white transition' : 'flex h-8 w-8 items-center justify-center border border-white/10 bg-white/5 text-white/75 transition hover:bg-white/10'}
                       >
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
@@ -628,7 +628,7 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                             type="button"
                             title="Panel dividido"
                             onClick={() => setViewMode('split')}
-                            className={viewMode === 'split' ? 'flex h-8 w-8 items-center justify-center bg-[#ff4b0b] text-white transition' : 'flex h-8 w-8 items-center justify-center border border-white/10 bg-white/5 text-white/75 transition hover:bg-white/10'}
+                            className={viewMode === 'split' ? 'flex h-8 w-8 items-center justify-center bg-[#0066ff] text-white transition' : 'flex h-8 w-8 items-center justify-center border border-white/10 bg-white/5 text-white/75 transition hover:bg-white/10'}
                           >
                             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                               <rect x="3" y="3" width="7" height="18" rx="1" />
@@ -639,7 +639,7 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                             type="button"
                             title="Modo enfoque"
                             onClick={() => setViewMode('focus')}
-                            className={viewMode === 'focus' ? 'flex h-8 w-8 items-center justify-center bg-[#ff4b0b] text-white transition' : 'flex h-8 w-8 items-center justify-center border border-white/10 bg-white/5 text-white/75 transition hover:bg-white/10'}
+                            className={viewMode === 'focus' ? 'flex h-8 w-8 items-center justify-center bg-[#0066ff] text-white transition' : 'flex h-8 w-8 items-center justify-center border border-white/10 bg-white/5 text-white/75 transition hover:bg-white/10'}
                           >
                             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                               <rect x="3" y="3" width="18" height="18" rx="1" />
@@ -666,7 +666,7 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                 </div>
               </div>
             {!hasVideo && (isVideoLocked ? (
-              <div className="w-full aspect-video flex flex-col items-center justify-center gap-4 bg-[#0c1a30] px-6 text-center text-white">
+              <div className="w-full aspect-video flex flex-col items-center justify-center gap-4 bg-[#0f172a] px-6 text-center text-white">
                 <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10">
                   <Lock className="h-6 w-6 text-white/80" />
                 </div>
@@ -676,13 +676,13 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                 </div>
                 <Link
                   to={coursePath}
-                  className="inline-flex items-center gap-2 rounded-sm bg-[#ff4b0b] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#e0430a]"
+                  className="inline-flex items-center gap-2 rounded-sm bg-[#0066ff] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#0052cc]"
                 >
                   Ver plan y precios
                 </Link>
               </div>
             ) : (
-              <div className="w-full aspect-video flex items-center justify-center bg-[#0c1a30] text-white">
+              <div className="w-full aspect-video flex items-center justify-center bg-[#0f172a] text-white">
                 <p className="text-sm text-white/60">Video próximamente</p>
               </div>
             ))}
@@ -696,13 +696,13 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
               <Link to={lessonPath(previousLesson.number)} className="flex items-center gap-3 border border-surface-200 bg-white p-3 hover:bg-surface-50 transition">
                 <span className="text-surface-400 font-bold">←</span>
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-surface-400">Lección anterior</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-surface-400">Lección anterior</p>
                   <p className="text-xs font-bold text-surface-900 truncate">{previousLesson.title}</p>
                 </div>
               </Link>
             ) : (
               <div className="border border-surface-200 bg-surface-50 p-3 opacity-50">
-                <p className="text-[10px] font-bold uppercase text-surface-400">Lección anterior</p>
+                <p className="text-xs font-bold uppercase text-surface-400">Lección anterior</p>
                 <p className="text-xs font-medium text-surface-500">Sin lección anterior</p>
               </div>
             )}
@@ -716,14 +716,14 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
             {nextLesson && canOpenLesson(nextLesson) ? (
               <Link to={lessonPath(nextLesson.number)} className="flex items-center justify-between border border-surface-200 bg-white p-3 hover:bg-surface-50 transition text-right">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-surface-400">Siguiente lección</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-surface-400">Siguiente lección</p>
                   <p className="text-xs font-bold text-surface-900 truncate">{nextLesson.title}</p>
                 </div>
                 <span className="text-surface-400 font-bold ml-3">→</span>
               </Link>
             ) : (
               <div className="border border-surface-200 bg-surface-50 p-3 opacity-50 text-right">
-                <p className="text-[10px] font-bold uppercase text-surface-400">Siguiente lección</p>
+                <p className="text-xs font-bold uppercase text-surface-400">Siguiente lección</p>
                 <p className="text-xs font-medium text-surface-500">Fin del curso</p>
               </div>
             )}

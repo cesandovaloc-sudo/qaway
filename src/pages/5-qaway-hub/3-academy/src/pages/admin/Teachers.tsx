@@ -228,7 +228,7 @@ export default function Teachers() {
       {/* Create Teacher Modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="mx-4 w-full max-w-md rounded-none bg-white p-6">
+          <div className="mx-4 w-full max-w-md rounded-lg bg-white p-6">
             <div className="mb-6">
               <h2 className="text-lg font-semibold text-surface-900">Nuevo Docente</h2>
               <p className="text-sm text-surface-500 mt-1">Crea una cuenta de docente en la plataforma</p>

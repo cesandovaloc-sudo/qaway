@@ -100,8 +100,8 @@ export default function QuizPlayer({ lessonId }: { lessonId: string }) {
 
   if (!quiz || !quiz.questions || quiz.questions.length === 0) {
     return (
-      <div className="rounded-none border border-surface-200 bg-surface-50 p-8 text-center">
-        <span className="text-3xl block mb-3">❓</span>
+      <div className="rounded-lg border border-surface-200 bg-surface-50 p-8 text-center">
+        <span className="text-3xl block mb-3"></span>
         <h3 className="text-sm font-semibold text-surface-700 mb-1">Sin quiz disponible</h3>
         <p className="text-xs text-surface-500">Esta lección no tiene preguntas de práctica.</p>
       </div>
@@ -125,7 +125,7 @@ export default function QuizPlayer({ lessonId }: { lessonId: string }) {
 
     return (
       <div className="space-y-6">
-        <div className="rounded-none border border-surface-200 bg-surface-50 p-6 text-center">
+        <div className="rounded-lg border border-surface-200 bg-surface-50 p-6 text-center">
           <div className={`inline-flex items-center justify-center w-16 h-16 rounded-full mb-3 ${
             result.score >= (quiz.passing_score ?? 0)
               ? 'bg-emerald-100 text-emerald-700'
@@ -134,7 +134,7 @@ export default function QuizPlayer({ lessonId }: { lessonId: string }) {
             <span className="text-2xl font-bold">{result.score}%</span>
           </div>
           <h3 className="text-lg font-semibold text-surface-900 mb-1">
-            {result.score >= (quiz.passing_score ?? 0) ? '✅ ¡Aprobado!' : '🔄 Sigue practicando'}
+            {result.score >= (quiz.passing_score ?? 0) ? '¡Aprobado!' : 'Sigue practicando'}
           </h3>
           <p className="text-sm text-surface-500">
             {result.correctCount} de {result.total} respuestas correctas
@@ -142,7 +142,7 @@ export default function QuizPlayer({ lessonId }: { lessonId: string }) {
           </p>
           {bestAttempt && !submitted && (
             <div className="mt-3">
-              <span className="inline-flex items-center gap-1 bg-surface-100 px-3 py-1 text-xs font-medium text-surface-600 rounded-none">
+              <span className="inline-flex items-center gap-1 bg-surface-100 px-3 py-1 text-xs font-medium text-surface-600 rounded-lg">
                 Mejor intento
               </span>
             </div>
@@ -164,14 +164,14 @@ export default function QuizPlayer({ lessonId }: { lessonId: string }) {
             const answer = result.answers?.find(a => a.question_id === q.id)
             const isCorrect = answer?.correct
             return (
-              <div key={q.id} className={`rounded-none border p-4 ${
+              <div key={q.id} className={`rounded-lg border p-4 ${
                 isCorrect ? 'border-emerald-200 bg-emerald-50/50' : 'border-red-200 bg-red-50/50'
               }`}>
                 <div className="flex items-start justify-between gap-3">
                   <p className="text-sm font-medium text-surface-900 flex-1">
                     {idx + 1}. {q.question}
                   </p>
-                  <span className={`shrink-0 text-xs font-semibold px-2 py-0.5 rounded-none ${
+                  <span className={`shrink-0 text-xs font-semibold px-2 py-0.5 rounded-lg ${
                     isCorrect ? 'badge-success' : 'badge-danger'
                   }`}>
                     {isCorrect ? 'Correcto' : 'Incorrecto'}
@@ -181,7 +181,7 @@ export default function QuizPlayer({ lessonId }: { lessonId: string }) {
                   {(q.options || []).map((opt, optIdx) => (
                     <div
                       key={optIdx}
-                      className={`flex items-center gap-2 rounded-none px-3 py-1.5 text-xs ${
+                      className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs ${
                         optIdx === q.correct_index
                           ? 'bg-emerald-100 text-emerald-800 font-medium'
                           : optIdx === answer?.selected_index && !isCorrect
@@ -189,7 +189,7 @@ export default function QuizPlayer({ lessonId }: { lessonId: string }) {
                           : 'bg-white text-surface-500'
                       }`}
                     >
-                      <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                      <span className={`w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold ${
                         optIdx === q.correct_index
                           ? 'bg-emerald-500 text-white'
                           : optIdx === answer?.selected_index && !isCorrect
@@ -206,8 +206,8 @@ export default function QuizPlayer({ lessonId }: { lessonId: string }) {
                   ))}
                 </div>
                 {q.explanation && (
-                  <p className="mt-2 text-xs text-surface-500 italic bg-white/50 rounded-none px-3 py-2">
-                    💡 {q.explanation}
+                  <p className="mt-2 text-xs text-surface-500 italic bg-white/50 rounded-lg px-3 py-2">
+                    {q.explanation}
                   </p>
                 )}
               </div>
@@ -238,7 +238,7 @@ export default function QuizPlayer({ lessonId }: { lessonId: string }) {
       </div>
 
       {/* Question */}
-      <div className="rounded-none border border-surface-200 p-5">
+      <div className="rounded-lg border border-surface-200 p-5">
         <p className="text-sm font-medium text-surface-900 mb-4">
           {currentQuestion.question}
         </p>
@@ -249,7 +249,7 @@ export default function QuizPlayer({ lessonId }: { lessonId: string }) {
               <button
                 key={idx}
                 onClick={() => handleSelect(currentQuestion.id, idx)}
-                className={`w-full flex items-center gap-3 rounded-none border px-4 py-3 text-left text-sm transition-all ${
+                className={`w-full flex items-center gap-3 rounded-lg border px-4 py-3 text-left text-sm transition-all ${
                   isSelected
                     ? 'border-primary-300 bg-primary-50 text-primary-700 ring-1 ring-primary-200'
                     : 'border-surface-200 bg-white text-surface-700 hover:border-surface-300 hover:bg-surface-50'
@@ -300,7 +300,7 @@ export default function QuizPlayer({ lessonId }: { lessonId: string }) {
             disabled={submitting}
             className="btn-primary text-sm bg-emerald-600 hover:bg-emerald-700"
           >
-            {submitting ? 'Enviando...' : '✅ Enviar respuestas'}
+            {submitting ? 'Enviando...' : 'Enviar respuestas'}
           </button>
         )}
       </div>

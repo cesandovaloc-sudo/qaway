@@ -189,7 +189,7 @@ export default function AdminCategories() {
                     className="card-hover flex items-center justify-between p-4"
                   >
                     <div className="flex items-center gap-4 min-w-0">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-none bg-surface-100 text-xs font-bold text-surface-500 shrink-0">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-100 text-xs font-bold text-surface-500 shrink-0">
                         {cat.sort_order || '-'}
                       </span>
                       <div className="min-w-0">
@@ -203,13 +203,13 @@ export default function AdminCategories() {
                     <div className="flex items-center gap-2 shrink-0">
                       <button
                         onClick={() => handleEdit(cat)}
-                        className="rounded-none px-3 py-1.5 text-xs font-medium text-surface-600 hover:bg-surface-100 transition-colors"
+                        className="rounded-lg px-3 py-1.5 text-xs font-medium text-surface-600 hover:bg-surface-100 transition-colors"
                       >
                         Editar
                       </button>
                       <button
                         onClick={() => handleDelete(cat.id)}
-                        className="rounded-none px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 transition-colors"
+                        className="rounded-lg px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 transition-colors"
                       >
                         Eliminar
                       </button>

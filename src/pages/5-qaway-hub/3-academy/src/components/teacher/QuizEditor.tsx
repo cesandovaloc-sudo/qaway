@@ -116,7 +116,7 @@ export default function QuizEditor({ lessonId }: { lessonId: string }) {
   if (!quiz && !loading) {
     return (
       <div className="mt-3 ml-10">
-        <div className="rounded-none border border-dashed border-surface-300 bg-surface-50/50 p-4 text-center">
+        <div className="rounded-lg border border-dashed border-surface-300 bg-surface-50/50 p-4 text-center">
           <p className="text-xs text-surface-500 mb-2">Sin quiz configurado</p>
           <button
             onClick={handleCreateQuiz}
@@ -134,15 +134,15 @@ export default function QuizEditor({ lessonId }: { lessonId: string }) {
 
   return (
     <div className="mt-3 ml-10">
-      <div className="rounded-none border border-primary-200 bg-primary-50/30 p-4">
+      <div className="rounded-lg border border-primary-200 bg-primary-50/30 p-4">
         {/* Header */}
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
-            <span className="text-sm">❓</span>
+            <span className="text-sm"></span>
             <span className="text-sm font-medium text-surface-800">
               Quiz: {quiz.title}
             </span>
-            <span className="badge text-[10px]">
+            <span className="badge text-xs">
               {quiz.questions?.length || 0} preguntas
             </span>
           </div>
@@ -166,7 +166,7 @@ export default function QuizEditor({ lessonId }: { lessonId: string }) {
         {editing && (
           <div className="mb-3 flex items-center gap-4">
             <div>
-              <label className="text-[10px] font-medium text-surface-500 block mb-0.5">Nota mínima (%)</label>
+              <label className="text-xs font-medium text-surface-500 block mb-0.5">Nota mínima (%)</label>
               <input
                 type="number"
                 defaultValue={quiz.passing_score ?? 70}
@@ -177,7 +177,7 @@ export default function QuizEditor({ lessonId }: { lessonId: string }) {
               />
             </div>
             <div>
-              <label className="text-[10px] font-medium text-surface-500 block mb-0.5">Intentos máx.</label>
+              <label className="text-xs font-medium text-surface-500 block mb-0.5">Intentos máx.</label>
               <input
                 type="number"
                 defaultValue={quiz.max_attempts ?? 0}
@@ -185,7 +185,7 @@ export default function QuizEditor({ lessonId }: { lessonId: string }) {
                 className="input-field text-xs w-20 py-1"
                 onBlur={e => handleUpdateSettings(quiz.passing_score ?? 70, Number(e.target.value))}
               />
-              <p className="text-[9px] text-surface-400 mt-0.5">0 = ilimitado</p>
+              <p className="text-xs text-surface-400 mt-0.5">0 = ilimitado</p>
             </div>
           </div>
         )}
@@ -194,7 +194,7 @@ export default function QuizEditor({ lessonId }: { lessonId: string }) {
         {quiz.questions && quiz.questions.length > 0 && (
           <div className="space-y-2 mb-3">
             {quiz.questions.map((q, idx) => (
-              <div key={q.id} className="rounded-none bg-white border border-surface-200 p-3">
+              <div key={q.id} className="rounded-lg bg-white border border-surface-200 p-3">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-xs font-medium text-surface-800 flex-1">
                     {idx + 1}. {q.question}
@@ -212,10 +212,10 @@ export default function QuizEditor({ lessonId }: { lessonId: string }) {
                 </div>
                 <div className="mt-1.5 space-y-0.5">
                   {(q.options || []).map((opt, optIdx) => (
-                    <div key={optIdx} className={`flex items-center gap-1.5 text-[11px] ${
+                    <div key={optIdx} className={`flex items-center gap-1.5 text-xs ${
                       optIdx === q.correct_index ? 'text-emerald-700 font-medium' : 'text-surface-500'
                     }`}>
-                      <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[8px] font-bold ${
+                      <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-xs font-bold ${
                         optIdx === q.correct_index ? 'bg-emerald-100 text-emerald-700' : 'bg-surface-100 text-surface-400'
                       }`}>
                         {String.fromCharCode(65 + optIdx)}
@@ -226,7 +226,7 @@ export default function QuizEditor({ lessonId }: { lessonId: string }) {
                   ))}
                 </div>
                 {q.explanation && (
-                  <p className="mt-1 text-[10px] text-surface-400 italic">💡 {q.explanation}</p>
+                  <p className="mt-1 text-xs text-surface-400 italic">{q.explanation}</p>
                 )}
               </div>
             ))}
@@ -303,9 +303,9 @@ function NewQuestionForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mt-3 space-y-3 rounded-none bg-white border border-primary-200 p-3">
+    <form onSubmit={handleSubmit} className="mt-3 space-y-3 rounded-lg bg-white border border-primary-200 p-3">
       <div>
-        <label className="label-field text-[10px]">Pregunta</label>
+        <label className="label-field text-xs">Pregunta</label>
         <textarea
           value={question}
           onChange={e => setQuestion(e.target.value)}
@@ -316,14 +316,14 @@ function NewQuestionForm({
       </div>
 
       <div>
-        <label className="label-field text-[10px] mb-1">Opciones</label>
+        <label className="label-field text-xs mb-1">Opciones</label>
         <div className="space-y-1.5">
           {options.map((opt, idx) => (
             <div key={idx} className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setCorrectIndex(idx)}
-                className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${
+                className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                   correctIndex === idx
                     ? 'bg-emerald-500 text-white ring-2 ring-emerald-200'
                     : 'bg-surface-100 text-surface-400'
@@ -340,7 +340,7 @@ function NewQuestionForm({
                 placeholder={`Opción ${String.fromCharCode(65 + idx)}`}
               />
               {correctIndex === idx && (
-                <span className="text-[10px] text-emerald-600 font-medium shrink-0">Correcta</span>
+                <span className="text-xs text-emerald-600 font-medium shrink-0">Correcta</span>
               )}
             </div>
           ))}
@@ -348,7 +348,7 @@ function NewQuestionForm({
       </div>
 
       <div>
-        <label className="label-field text-[10px]">Explicación (opcional)</label>
+        <label className="label-field text-xs">Explicación (opcional)</label>
         <input
           type="text"
           value={explanation}

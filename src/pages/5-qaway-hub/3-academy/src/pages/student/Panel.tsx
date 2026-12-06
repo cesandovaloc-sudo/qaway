@@ -1,5 +1,18 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import {
+  Award,
+  BarChart3,
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  ClipboardList,
+  GraduationCap,
+  Rocket,
+  Target,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
 import { getEnrollments, getCoursesProgressBatch, getCertificates } from '@/lib/services'
@@ -8,27 +21,27 @@ import type { Enrollment, CourseProgress, Certificate } from '@/lib/types'
 interface TabButtonProps {
   active: boolean
   onClick: () => void
-  icon: string
+  icon: LucideIcon
   label: string
   count?: number
 }
 
-function TabButton({ active, onClick, icon, label, count }: TabButtonProps) {
+function TabButton({ active, onClick, icon: Icon, label, count }: TabButtonProps) {
   return (
     <button
       onClick={onClick}
       role="tab"
       aria-selected={active}
-      className={`relative flex items-center gap-2 rounded-none px-4 py-2.5 text-sm font-medium transition-all cursor-pointer ${
+      className={`relative flex items-center gap-2 rounded-lg px-3.5 py-2 transition-all cursor-pointer ${
         active
-          ? 'bg-primary-50 text-primary-700'
-          : 'text-surface-500 hover:bg-surface-100 hover:text-surface-700'
+          ? 'view-tab-active bg-primary-50 text-primary-700'
+          : 'view-tab text-surface-500 hover:bg-surface-100 hover:text-surface-700'
       }`}
     >
-      <span className="text-base">{icon}</span>
+      <Icon className="h-4 w-4 shrink-0" />
       <span>{label}</span>
       {count !== undefined && count >= 0 && (
-        <span className={`ml-1 inline-flex items-center justify-center rounded-none px-2 py-0.5 text-xs font-semibold tabular-nums ${
+        <span className={`ml-1 inline-flex items-center justify-center rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${
           active
             ? 'bg-primary-200 text-primary-800'
             : 'bg-surface-200 text-surface-600'
@@ -62,18 +75,18 @@ function _ProgressBar({ percentage }: { percentage: number }) {
 }
 
 interface EmptyStateProps {
-  icon: string
+  icon: LucideIcon
   title: string
   description: string
   actionLabel?: string
   actionTo?: string
 }
 
-function EmptyState({ icon, title, description, actionLabel, actionTo }: EmptyStateProps) {
+function EmptyState({ icon: Icon, title, description, actionLabel, actionTo }: EmptyStateProps) {
   return (
     <div className="card col-span-full p-12 text-center">
-      <span className="inline-flex h-16 w-16 items-center justify-center rounded-none bg-surface-100 text-4xl mb-4">
-        {icon}
+      <span className="inline-flex h-14 w-14 items-center justify-center rounded-xl bg-primary-50 text-primary-600 mb-4">
+        <Icon className="h-7 w-7" />
       </span>
       <h3 className="text-lg font-semibold text-surface-900 mb-2">{title}</h3>
       <p className="text-sm text-surface-500 mb-6 max-w-md mx-auto">{description}</p>
@@ -218,7 +231,7 @@ export default function StudentPanel() {
       <div>
         <div className="flex items-start justify-between flex-wrap gap-4">
           <div>
-            <h1 className="section-title">{getGreeting()}, {firstName} 👋</h1>
+            <h1 className="section-title">{getGreeting()}, {firstName}</h1>
             <p className="section-subtitle mt-1">
               {hasEnrollments
                 ? 'Este es tu centro de aprendizaje. Retoma donde lo dejaste.'
@@ -240,10 +253,9 @@ export default function StudentPanel() {
                 <button
                   onClick={() => setSearchQuery('')}
                   className="absolute inset-y-0 right-0 flex items-center pr-3 text-surface-400 hover:text-surface-600 cursor-pointer"
+                  aria-label="Limpiar búsqueda"
                 >
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  <X className="h-4 w-4" />
                 </button>
               )}
             </div>
@@ -253,25 +265,25 @@ export default function StudentPanel() {
         {/* Quick stats pills */}
         {hasEnrollments && (
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 bg-surface-100 px-3 py-1.5 text-sm font-medium text-surface-600">
-              <span className="text-base">📚</span>
+            <span className="inline-flex items-center gap-1.5 rounded-lg bg-surface-100 px-3 py-1.5 text-[13px] font-medium text-surface-700">
+              <BookOpen className="h-4 w-4 text-primary-600" />
               {totalActiveAll} en curso
             </span>
             {totalCompletedAll > 0 && (
-              <span className="inline-flex items-center gap-1.5 badge-success text-sm font-medium">
-                <span className="text-base">🎓</span>
+              <span className="inline-flex items-center gap-1.5 badge-success">
+                <CheckCircle2 className="h-3.5 w-3.5" />
                 {totalCompletedAll} completados
               </span>
             )}
             {totalCerts > 0 && (
-              <span className="inline-flex items-center gap-1.5 badge-warning text-sm font-medium">
-                <span className="text-base">🏆</span>
+              <span className="inline-flex items-center gap-1.5 badge-warning">
+                <Award className="h-3.5 w-3.5" />
                 {totalCerts} certificado{totalCerts !== 1 ? 's' : ''}
               </span>
             )}
             {daysLearning > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-none bg-surface-100 px-3 py-1.5 text-sm font-medium text-surface-600">
-                <span className="text-base">📅</span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-surface-100 px-3 py-1.5 text-[13px] font-medium text-surface-700">
+                <Calendar className="h-4 w-4 text-surface-500" />
                 {daysLearning} día{daysLearning !== 1 ? 's' : ''} aprendiendo
               </span>
             )}
@@ -281,7 +293,7 @@ export default function StudentPanel() {
 
       {/* ===== NEXT STEP BANNER ===== */}
       {nextStepCourse && (
-        <div className="relative overflow-hidden rounded-none bg-gradient-to-br from-primary-600 to-primary-800 p-6">
+        <div className="relative overflow-hidden rounded-[10px] bg-gradient-to-br from-primary-600 to-primary-800 p-6">
           <div className="absolute right-0 top-0 h-full w-1/3 opacity-10">
             <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white" />
             <div className="absolute -bottom-4 -right-4 h-24 w-24 rounded-full bg-white" />
@@ -289,8 +301,8 @@ export default function StudentPanel() {
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="text-white">
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-lg">🎯</span>
-                <span className="text-sm font-medium text-primary-200 uppercase tracking-wider">Tu próximo paso</span>
+                <Target className="h-4 w-4 text-primary-200" />
+                <span className="text-xs font-semibold text-primary-200 uppercase tracking-wider">Tu próximo paso</span>
               </div>
               <h3 className="text-lg font-bold text-white">{nextStepCourse.enrollment.course?.title}</h3>
               <p className="mt-1 text-sm text-primary-100">
@@ -312,7 +324,7 @@ export default function StudentPanel() {
             </div>
             <Link
               to={`/academy/app/panel/cursos/${nextStepCourse.enrollment.course?.slug}`}
-              className="btn-primary shrink-0 bg-white text-primary-700 hover:bg-primary-50"
+              className="btn-secondary shrink-0 text-primary-700"
             >
               Continuar →
             </Link>
@@ -326,28 +338,28 @@ export default function StudentPanel() {
           <TabButton
             active={activeTab === 'todos'}
             onClick={() => setActiveTab('todos')}
-            icon="📋"
+            icon={ClipboardList}
             label="Todos"
             count={totalActive + totalCompleted}
           />
           <TabButton
             active={activeTab === 'en-curso'}
             onClick={() => setActiveTab('en-curso')}
-            icon="📚"
+            icon={BookOpen}
             label="En curso"
             count={totalActive}
           />
           <TabButton
             active={activeTab === 'completados'}
             onClick={() => setActiveTab('completados')}
-            icon="🎓"
+            icon={CheckCircle2}
             label="Completados"
             count={totalCompleted}
           />
           <TabButton
             active={activeTab === 'certificados'}
             onClick={() => setActiveTab('certificados')}
-            icon="🏆"
+            icon={Award}
             label="Certificados"
             count={totalCerts}
           />
@@ -374,10 +386,10 @@ export default function StudentPanel() {
                     className="card p-5 flex items-center justify-between gap-4 hover:shadow-md transition-all group"
                   >
                     <div className="flex items-center gap-4 min-w-0">
-                      <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-none text-2xl ${
-                        isCompleted ? 'bg-emerald-50' : 'bg-primary-50'
+                      <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${
+                        isCompleted ? 'bg-emerald-50 text-emerald-600' : 'bg-primary-50 text-primary-600'
                       }`}>
-                        {isCompleted ? '🎓' : '📚'}
+                        {isCompleted ? <GraduationCap className="h-6 w-6" /> : <BookOpen className="h-6 w-6" />}
                       </span>
                       <div className="min-w-0">
                         <h3 className="font-semibold text-surface-900 truncate">{course.title}</h3>
@@ -426,7 +438,7 @@ export default function StudentPanel() {
             </div>
           ) : (
             <EmptyState
-              icon="📋"
+              icon={ClipboardList}
               title="No tienes cursos"
               description={searchQuery ? 'No se encontraron cursos con ese nombre.' : 'Aún no tienes cursos inscritos. Explora nuestro catálogo.'}
               actionLabel="Explorar Cursos"
@@ -453,8 +465,8 @@ export default function StudentPanel() {
                     className="card p-5 flex items-center justify-between gap-4 hover:shadow-md transition-all group"
                   >
                     <div className="flex items-center gap-4 min-w-0">
-                      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-none bg-primary-50 text-2xl">
-                        📚
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+                        <BookOpen className="h-6 w-6" />
                       </span>
                       <div className="min-w-0">
                         <h3 className="font-semibold text-surface-900 truncate">{course.title}</h3>
@@ -490,7 +502,7 @@ export default function StudentPanel() {
             </div>
           ) : (
             <EmptyState
-              icon="📚"
+              icon={BookOpen}
               title="No tienes cursos en progreso"
               description={
                 totalCompleted > 0
@@ -508,7 +520,7 @@ export default function StudentPanel() {
               {/* Activity summary */}
               <div className="card p-5">
                 <h3 className="text-sm font-semibold text-surface-900 mb-3 flex items-center gap-2">
-                  <span className="text-lg">📊</span>
+                  <BarChart3 className="h-4 w-4 text-primary-600" />
                   Resumen de actividad
                 </h3>
                 <div className="space-y-3">
@@ -544,7 +556,7 @@ export default function StudentPanel() {
               {/* Certificates reminder */}
               <div className="card p-5">
                 <h3 className="text-sm font-semibold text-surface-900 mb-3 flex items-center gap-2">
-                  <span className="text-lg">🎯</span>
+                  <Target className="h-4 w-4 text-primary-600" />
                   {totalCompleted > 0 ? 'Certificados disponibles' : 'Próximos pasos'}
                 </h3>
                 {totalCompleted > 0 ? (
@@ -599,8 +611,8 @@ export default function StudentPanel() {
                     className="card p-5 flex items-center justify-between gap-4 hover:shadow-md transition-all group"
                   >
                     <div className="flex items-center gap-4 min-w-0">
-                      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-none bg-surface-100 text-2xl">
-                        🎓
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                        <GraduationCap className="h-6 w-6" />
                       </span>
                       <div className="min-w-0">
                         <h3 className="font-semibold text-surface-900 truncate">{course.title}</h3>
@@ -625,7 +637,7 @@ export default function StudentPanel() {
             </div>
           ) : (
             <EmptyState
-              icon="🎓"
+              icon={GraduationCap}
               title="Aún no has completado ningún curso"
               description="Sigue aprendiendo con tus cursos activos. Al completar un curso, recibirás un certificado."
               actionLabel={totalActive > 0 ? 'Ir a mis cursos' : 'Explorar Cursos'}
@@ -646,8 +658,8 @@ export default function StudentPanel() {
                   className="card p-5 flex items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-4 min-w-0">
-                    <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-none bg-surface-100 text-2xl">
-                      🏆
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+                      <Award className="h-6 w-6" />
                     </span>
                     <div className="min-w-0">
                       <h3 className="font-semibold text-surface-900 truncate">
@@ -684,7 +696,7 @@ export default function StudentPanel() {
             </div>
           ) : totalCompleted > 0 ? (
             <EmptyState
-              icon="🏆"
+              icon={Award}
               title="Certificados en proceso"
               description="Completaste cursos pero los certificados aún no están disponibles. Vuelve pronto o contacta a soporte."
               actionLabel="Ir a completados"
@@ -692,7 +704,7 @@ export default function StudentPanel() {
             />
           ) : (
             <EmptyState
-              icon="🏆"
+              icon={Award}
               title="Sin certificados aún"
               description="Completa un curso para obtener tu primer certificado. ¡Te esperamos!"
               actionLabel="Explorar Cursos"
@@ -705,8 +717,8 @@ export default function StudentPanel() {
       {/* ===== GLOBAL EMPTY STATE (no enrollments at all) ===== */}
       {!hasEnrollments && !loading && (
         <div className="card p-12 text-center">
-          <span className="inline-flex h-20 w-20 items-center justify-center rounded-none bg-primary-50 text-5xl mb-5">
-            🚀
+          <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 mb-5">
+            <Rocket className="h-8 w-8" />
           </span>
           <h2 className="text-2xl font-bold text-surface-900 mb-3">
             {getGreeting()}, {firstName}!

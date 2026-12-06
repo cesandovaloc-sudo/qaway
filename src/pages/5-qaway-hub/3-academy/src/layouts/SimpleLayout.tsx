@@ -13,7 +13,7 @@ export default function SimpleLayout() {
           : 'min-h-[calc(100vh-80px)] pt-28 pb-16'
       }`}>
         {/* Destellos ambientales tornasolados institucionales de Academy */}
-        <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-gradient-to-br from-[#ff4b0b]/10 via-[#df3900]/5 to-transparent blur-3xl" />
+        <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-gradient-to-br from-[#0066ff]/10 via-[#0052cc]/5 to-transparent blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-gradient-to-tr from-[#ff9a70]/10 via-[#ffe6d6]/20 to-transparent blur-3xl" />
         <div className="w-full max-w-md relative z-10">
           <Outlet />

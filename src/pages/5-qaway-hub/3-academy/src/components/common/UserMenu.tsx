@@ -1,6 +1,17 @@
 import { Link } from 'react-router-dom'
 import { useState, useRef, useEffect } from 'react'
 import type { User } from '@supabase/supabase-js'
+import {
+  Award,
+  ChevronDown,
+  FolderOpen,
+  GraduationCap,
+  LayoutDashboard,
+  LogOut,
+  Settings,
+  ShieldCheck,
+  ShoppingBag,
+} from 'lucide-react'
 
 interface UserMenuProps {
   user: User | null
@@ -9,11 +20,11 @@ interface UserMenuProps {
 }
 
 const menuItems = [
-  { to: '/academy/app/panel', label: 'Mi Aprendizaje', icon: '📊' },
-  { to: '/academy/app/panel/certificados', label: 'Certificados', icon: '🎓' },
-  { to: '/academy/app/panel/recursos', label: 'Recursos', icon: '📎' },
-  { to: '/academy/app/panel/compras', label: 'Mis Compras', icon: '🛒' },
-  { to: '/academy/app/panel/configuracion', label: 'Configuración', icon: '⚙️' },
+  { to: '/academy/app/panel', label: 'Mi Aprendizaje', icon: LayoutDashboard },
+  { to: '/academy/app/panel/certificados', label: 'Certificados', icon: Award },
+  { to: '/academy/app/panel/recursos', label: 'Recursos', icon: FolderOpen },
+  { to: '/academy/app/panel/compras', label: 'Mis Compras', icon: ShoppingBag },
+  { to: '/academy/app/panel/configuracion', label: 'Configuración', icon: Settings },
 ]
 
 function formatShortName(name: string) {
@@ -70,7 +81,7 @@ export default function UserMenu({ user, profile, signOut }: UserMenuProps) {
     <div className="relative" ref={menuRef}>
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 rounded-none p-1.5 transition-colors hover:bg-surface-100"
+        className="flex items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-surface-100"
         aria-haspopup="true"
         aria-expanded={open}
       >
@@ -80,48 +91,46 @@ export default function UserMenu({ user, profile, signOut }: UserMenuProps) {
         <span className="hidden sm:inline text-sm font-medium text-surface-700">
           {displayName}
         </span>
-        <svg
+        <ChevronDown
           className={`h-4 w-4 text-surface-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
+        />
       </button>
 
       {open && (
         <div
-          className="absolute right-0 top-full mt-2 w-64 origin-top-right rounded-none border border-surface-200 bg-white p-2 ring-1 ring-black/5 animate-in fade-in slide-in-from-top-2 duration-150 z-50"
+          className="absolute right-0 top-full mt-2 w-64 origin-top-right rounded-[10px] border border-surface-200 bg-white p-2 shadow-lg ring-1 ring-black/5 z-50"
           role="menu"
         >
           <div className="border-b border-surface-100 px-3 pb-3 mb-1">
             <p className="text-sm font-semibold text-surface-900 truncate">{displayName}</p>
             <p className="text-xs text-surface-400 truncate">{user?.email}</p>
             {isTeacher && (
-              <span className="mt-1 inline-block rounded-none bg-primary-100 px-2 py-0.5 text-xs font-medium text-primary-700">
+              <span className="mt-1 inline-block badge-primary">
                 Docente
               </span>
             )}
             {isAdmin && (
-              <span className="mt-1 inline-block rounded-none bg-surface-100 px-2 py-0.5 text-xs font-medium text-surface-600">
+              <span className="mt-1 inline-block badge bg-surface-100 text-surface-600">
                 Administrador
               </span>
             )}
           </div>
 
-          {menuItems.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 rounded-none px-3 py-2.5 text-sm font-medium text-surface-700 transition-colors hover:bg-surface-100"
-              role="menuitem"
-            >
-              <span className="text-lg">{item.icon}</span>
-              {item.label}
-            </Link>
-          ))}
+          {menuItems.map((item) => {
+            const Icon = item.icon
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-surface-700 transition-colors hover:bg-surface-100"
+                role="menuitem"
+              >
+                <Icon className="h-4 w-4 text-surface-500 shrink-0" />
+                {item.label}
+              </Link>
+            )
+          })}
 
           {(isTeacher || isAdmin) && (
             <div className="border-t border-surface-100 mt-1 pt-1">
@@ -129,10 +138,10 @@ export default function UserMenu({ user, profile, signOut }: UserMenuProps) {
                 <Link
                   to="/academy/app/admin"
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-3 rounded-none px-3 py-2.5 text-sm font-medium text-primary-600 transition-colors hover:bg-primary-50"
+                  className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-primary-600 transition-colors hover:bg-primary-50"
                   role="menuitem"
                 >
-                  <span className="text-lg">🔐</span>
+                  <ShieldCheck className="h-4 w-4 shrink-0" />
                   Panel Admin
                 </Link>
               )}
@@ -140,10 +149,10 @@ export default function UserMenu({ user, profile, signOut }: UserMenuProps) {
                 <Link
                   to="/academy/app/docente"
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-3 rounded-none px-3 py-2.5 text-sm font-medium text-primary-600 transition-colors hover:bg-primary-50"
+                  className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-primary-600 transition-colors hover:bg-primary-50"
                   role="menuitem"
                 >
-                  <span className="text-lg">📝</span>
+                  <GraduationCap className="h-4 w-4 shrink-0" />
                   Panel Docente
                 </Link>
               )}
@@ -156,12 +165,10 @@ export default function UserMenu({ user, profile, signOut }: UserMenuProps) {
                 setOpen(false)
                 try { await signOut() } catch {}
               }}
-              className="flex w-full items-center gap-3 rounded-none px-3 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-red-600 transition-colors hover:bg-red-50"
               role="menuitem"
             >
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-              </svg>
+              <LogOut className="h-4 w-4 shrink-0" />
               Cerrar sesión
             </button>
           </div>

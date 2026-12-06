@@ -68,18 +68,18 @@ export async function getLessonResources(lessonId: string): Promise<StudentResou
  * Get the display icon for a resource type
  */
 export const RESOURCE_ICONS: Record<string, string> = {
-  PDF: '📄',
-  Video: '🎬',
-  Enlace: '🔗',
-  Ejercicio: '📝',
-  Plantilla: '📋',
-  Archivo: '📎',
-  Excel: '📊',
-  Word: '📝',
+  PDF: 'PDF',
+  Video: 'Video',
+  Enlace: 'Enlace',
+  Ejercicio: 'Ejercicio',
+  Plantilla: 'Plantilla',
+  Archivo: 'Archivo',
+  Excel: 'Excel',
+  Word: 'Word',
 }
 
 export function getResourceIcon(type: string | null | undefined): string {
-  return (type && RESOURCE_ICONS[type]) || '📎'
+  return (type && RESOURCE_ICONS[type]) || 'Archivo'
 }
 
 export function formatFileSize(bytes: number | null | undefined): string {

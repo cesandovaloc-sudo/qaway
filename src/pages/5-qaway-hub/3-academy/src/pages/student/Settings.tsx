@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, type FormEvent } from 'react'
+import { AlertTriangle } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
 
@@ -64,7 +65,7 @@ export default function Settings() {
       <div className="max-w-2xl space-y-6">
 
         {/* Datos Personales */}
-        <form onSubmit={handleSave} className="rounded-none border border-surface-200 bg-white p-6">
+        <form onSubmit={handleSave} className="rounded-lg border border-surface-200 bg-white p-6">
           <div className="mb-4 flex items-start gap-3">
             <span className="mt-0.5 text-2xl">👤</span>
             <div>
@@ -133,7 +134,7 @@ export default function Settings() {
         </form>
 
         {/* Preferencias */}
-        <div className="rounded-none border border-surface-200 bg-white p-6">
+        <div className="rounded-lg border border-surface-200 bg-white p-6">
           <div className="mb-4 flex items-start gap-3">
             <span className="mt-0.5 text-2xl">🎨</span>
             <div>
@@ -142,23 +143,23 @@ export default function Settings() {
             </div>
           </div>
           <div className="space-y-3">
-            <div className="flex items-center justify-between rounded-none bg-surface-50 px-4 py-3">
+            <div className="flex items-center justify-between rounded-lg bg-surface-50 px-4 py-3">
               <span className="text-sm font-medium text-surface-700">Idioma</span>
-              <span className="rounded-none bg-primary-100 px-3 py-1 text-xs font-medium text-primary-700">Español (Latinoamérica)</span>
+              <span className="rounded-lg bg-primary-100 px-3 py-1 text-xs font-medium text-primary-700">Español (Latinoamérica)</span>
             </div>
-            <div className="flex items-center justify-between rounded-none bg-surface-50 px-4 py-3">
+            <div className="flex items-center justify-between rounded-lg bg-surface-50 px-4 py-3">
               <span className="text-sm font-medium text-surface-700">Zona Horaria</span>
-              <span className="rounded-none bg-primary-100 px-3 py-1 text-xs font-medium text-primary-700">America/Lima (UTC-5)</span>
+              <span className="rounded-lg bg-primary-100 px-3 py-1 text-xs font-medium text-primary-700">America/Lima (UTC-5)</span>
             </div>
-            <div className="flex items-center justify-between rounded-none bg-surface-50 px-4 py-3">
+            <div className="flex items-center justify-between rounded-lg bg-surface-50 px-4 py-3">
               <span className="text-sm font-medium text-surface-700">Apariencia</span>
-              <span className="rounded-none bg-primary-100 px-3 py-1 text-xs font-medium text-primary-700">Claro / Oscuro / Sistema</span>
+              <span className="rounded-lg bg-primary-100 px-3 py-1 text-xs font-medium text-primary-700">Claro / Oscuro / Sistema</span>
             </div>
           </div>
         </div>
 
         {/* Foto de Perfil */}
-        <div className="rounded-none border border-surface-200 bg-white p-6">
+        <div className="rounded-lg border border-surface-200 bg-white p-6">
           <div className="mb-4 flex items-start gap-3">
             <span className="mt-0.5 text-2xl">📷</span>
             <div>
@@ -166,21 +167,21 @@ export default function Settings() {
               <p className="text-sm text-surface-500">Sube o cambia tu foto de perfil</p>
             </div>
           </div>
-          <div className="flex items-center gap-4 rounded-none bg-surface-50 px-4 py-3">
+          <div className="flex items-center gap-4 rounded-lg bg-surface-50 px-4 py-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-100 text-xl font-bold text-primary-600">
               {(profile?.full_name || user?.email || '?').charAt(0).toUpperCase()}
             </div>
-            <button className="rounded-none bg-primary-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-primary-700">
+            <button className="rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-primary-700">
               Subir foto
             </button>
-            <button className="rounded-none bg-surface-200 px-3 py-1.5 text-xs font-medium text-surface-600 transition-colors hover:bg-surface-300">
+            <button className="rounded-lg bg-surface-200 px-3 py-1.5 text-xs font-medium text-surface-600 transition-colors hover:bg-surface-300">
               Eliminar
             </button>
           </div>
         </div>
 
         {/* Cuentas Vinculadas */}
-        <div className="rounded-none border border-surface-200 bg-white p-6">
+        <div className="rounded-lg border border-surface-200 bg-white p-6">
           <div className="mb-4 flex items-start gap-3">
             <span className="mt-0.5 text-2xl">🔗</span>
             <div>
@@ -190,11 +191,11 @@ export default function Settings() {
           </div>
           <div className="space-y-3">
             {['Google', 'Facebook', 'GitHub'].map((provider) => (
-              <div key={provider} className="flex items-center justify-between rounded-none bg-surface-50 px-4 py-3">
+              <div key={provider} className="flex items-center justify-between rounded-lg bg-surface-50 px-4 py-3">
                 <span className="text-sm font-medium text-surface-700">{provider}</span>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-surface-400">No conectado</span>
-                  <button className="rounded-none bg-surface-200 px-3 py-1 text-xs font-medium text-surface-600 transition-colors hover:bg-surface-300">
+                  <button className="rounded-lg bg-surface-200 px-3 py-1 text-xs font-medium text-surface-600 transition-colors hover:bg-surface-300">
                     Conectar
                   </button>
                 </div>
@@ -204,15 +205,15 @@ export default function Settings() {
         </div>
 
         {/* Eliminar Cuenta */}
-        <div className="rounded-none border border-red-200 bg-red-50/50 p-6">
+        <div className="rounded-lg border border-red-200 bg-red-50/50 p-6">
           <div className="mb-4 flex items-start gap-3">
-            <span className="mt-0.5 text-2xl">⚠️</span>
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
             <div>
               <h2 className="text-lg font-semibold text-surface-900">Eliminar Cuenta</h2>
               <p className="text-sm text-red-600">Elimina permanentemente tu cuenta y todos tus datos</p>
             </div>
           </div>
-          <button className="rounded-none border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50">
+          <button className="rounded-lg border border-red-300 bg-white px-4 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50">
             Eliminar mi cuenta
           </button>
           <p className="mt-2 text-xs text-red-500">

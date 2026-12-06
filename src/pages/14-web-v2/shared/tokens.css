@@ -2,35 +2,90 @@
 
 /*
  * Sistema de Tokens Qaway Lab v2 (CSS Scoped bajo .qw-v2)
- * Fuente única de verdad para paleta azul corporativa, superficies y tipografía.
+ * Primario comercial: #0057ff (mayor contraste en CTAs y hero).
+ * Superficies blancas/frías y paleta de gráficos/estados heredadas de 4-gestor_proyectos.
  * Cero selectores globales sueltos (body, html, *, h1) para no contaminar la web actual ni el Hub.
  */
 .qw-v2 {
+  /* Marca principal (CTAs, hero, links activos) */
   --qw2-primary: #0057ff;
   --qw2-primary-hover: #0046d5;
   --qw2-primary-dark: #0038a8;
   --qw2-primary-soft: #eef4ff;
   --qw2-primary-ring: rgba(0, 87, 255, 0.16);
-  --qw2-surface-ice: #f5f9ff;
 
+  /* Blancos y variaciones frías de 4-gestor_proyectos (sin tonos cálidos/amarillos) */
+  --qw2-surface-white: #ffffff;
+  --qw2-bg-light: #f8fafc;
+  --qw2-surface-ice: #f4f7fb;
+  --qw2-surface-canvas: #f0f4f9;
+
+  /* Navy / oscuros de contraste */
   --qw2-bg-dark: #0f172a;
   --qw2-card-dark: #1e293b;
 
+  /* Texto y bordes fríos */
   --qw2-text-primary: #0f172a;
-  --qw2-text-secondary: #475569;
+  --qw2-text-secondary: #334155;
   --qw2-text-muted: #64748b;
-
-  --qw2-success: #00b090;
   --qw2-border-light: #e2e8f0;
+  --qw2-border-card: #e9eef5;
   --qw2-border-subtle: #f1f5f9;
-  --qw2-bg-light: #f8fafc;
 
+  /* Paleta de referencia de 4-gestor_proyectos para gráficos, badges y estados */
+  --qw2-gp-blue: #0066ff;
+  --qw2-chart-blue: #3b82f6;
+  --qw2-chart-blue-bg: #eff6ff;
+  --qw2-chart-blue-text: #1d4ed8;
+
+  --qw2-chart-violet: #6254ec;
+  --qw2-chart-violet-bg: #f0edff;
+  --qw2-chart-violet-text: #4a40c9;
+
+  --qw2-success: #10b981;
+  --qw2-success-bg: #ecfdf5;
+  --qw2-success-text: #065f46;
+
+  --qw2-warning: #f59e0b;
+  --qw2-warning-bg: #fef3c7;
+  --qw2-warning-text: #92400e;
+
+  --qw2-danger: #ef4444;
+  --qw2-danger-bg: #fee2e2;
+  --qw2-danger-text: #991b1b;
+
+  --qw2-neutral: #94a3b8;
+  --qw2-neutral-bg: #f1f5f9;
+  --qw2-neutral-text: #475569;
+
+  /* Tipografía */
   --qw2-font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --qw2-font-display: 'Inter', system-ui, -apple-system, sans-serif;
   --qw2-font-mono: 'JetBrains Mono', monospace;
 
   font-family: var(--qw2-font-sans);
   color: var(--qw2-text-primary);
-  background-color: #ffffff;
+  background-color: var(--qw2-surface-white);
   -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Variante de tokens alineada 1:1 a 4-gestor_proyectos (.gantt-v2)
+ */
+.qw-v2.qw-v2--gp {
+  --qw2-primary: #0066ff;
+  --qw2-primary-hover: #0052cc;
+  --qw2-primary-dark: #003d99;
+  --qw2-primary-soft: #e8f1ff;
+  --qw2-primary-ring: rgba(0, 102, 255, 0.18);
+  --qw2-surface-ice: #f0f4f9;
+
+  --qw2-bg-dark: #132344;
+  --qw2-card-dark: #1b2f58;
+
+  --qw2-text-primary: #132344;
+  --qw2-text-secondary: #435575;
+  --qw2-border-light: #dfe8f4;
+  --qw2-border-subtle: #edf2f8;
+  --qw2-bg-light: #f0f4f9;
 }

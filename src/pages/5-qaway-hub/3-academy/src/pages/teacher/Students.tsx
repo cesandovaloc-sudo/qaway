@@ -304,7 +304,7 @@ function StudentDetail({ studentData }: { studentData: StudentEntry }) {
         {/* Lessons progress */}
         <div className="card bg-white p-4 border border-surface-100">
           <h4 className="text-xs font-semibold uppercase tracking-wider text-surface-500 mb-3">
-            📖 Lecciones
+            Lecciones
           </h4>
           <div className="space-y-2">
             <div className="flex items-center justify-between text-sm">
@@ -321,7 +321,7 @@ function StudentDetail({ studentData }: { studentData: StudentEntry }) {
         {/* Quiz results */}
         <div className="card bg-white p-4 border border-surface-100">
           <h4 className="text-xs font-semibold uppercase tracking-wider text-surface-500 mb-3">
-            ❓ Quizzes
+            Quizzes
           </h4>
           <div className="space-y-2">
             {quiz.totalQuizzes > 0 ? (
@@ -348,7 +348,7 @@ function StudentDetail({ studentData }: { studentData: StudentEntry }) {
         {/* Activity & enrollment */}
         <div className="card bg-white p-4 border border-surface-100">
           <h4 className="text-xs font-semibold uppercase tracking-wider text-surface-500 mb-3">
-            📅 Actividad
+            Actividad
           </h4>
           <div className="space-y-2">
             <div className="flex items-center justify-between text-sm">
@@ -447,7 +447,7 @@ export default function TeacherStudents() {
       <div className="mb-8 grid gap-4 sm:grid-cols-4">
         <div className="card p-5">
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-none bg-surface-100 text-xl">👥</span>
+            <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-surface-100 text-xl"></span>
             <div>
               <p className="text-2xl font-bold text-surface-900">{uniqueStudents.size}</p>
               <p className="text-sm text-surface-500">Alumnos únicos</p>
@@ -456,7 +456,7 @@ export default function TeacherStudents() {
         </div>
         <div className="card p-5">
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-none bg-surface-100 text-xl">📚</span>
+            <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-surface-100 text-xl"></span>
             <div>
               <p className="text-2xl font-bold text-surface-900">{courses.length}</p>
               <p className="text-sm text-surface-500">Cursos activos</p>
@@ -465,7 +465,7 @@ export default function TeacherStudents() {
         </div>
         <div className="card p-5">
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-none bg-surface-100 text-xl">📝</span>
+            <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-surface-100 text-xl"></span>
             <div>
               <p className="text-2xl font-bold text-surface-900">{totalEnrollments}</p>
               <p className="text-sm text-surface-500">Inscripciones totales</p>
@@ -474,7 +474,7 @@ export default function TeacherStudents() {
         </div>
         <div className="card p-5">
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-none bg-surface-100 text-xl">📊</span>
+            <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-surface-100 text-xl"></span>
             <div>
               <p className="text-2xl font-bold text-surface-900">{avgProgress}%</p>
               <p className="text-sm text-surface-500">Progreso promedio</p>
@@ -496,7 +496,7 @@ export default function TeacherStudents() {
           <button
             key={f.id}
             onClick={() => { setSelectedCourse(f.id); setExpandedStudent(null) }}
-            className={`inline-flex items-center gap-1.5 rounded-none px-3 py-1.5 text-sm font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
               selectedCourse === f.id
                 ? 'bg-primary-50 text-primary-700 ring-1 ring-primary-200'
                 : 'text-surface-500 hover:text-surface-700 hover:bg-surface-100'
@@ -581,7 +581,7 @@ export default function TeacherStudents() {
                           {name}
                         </span>
                         {entry.status === 'completed' && (
-                          <span className="shrink-0 badge-success text-[10px] font-medium">
+                          <span className="shrink-0 badge-success text-xs font-medium">
                             Completado
                           </span>
                         )}
@@ -641,7 +641,7 @@ export default function TeacherStudents() {
         </div>
       ) : (
         <div className="card p-12 text-center">
-          <span className="text-5xl block mb-4">👥</span>
+          <span className="text-5xl block mb-4"></span>
           <h3 className="text-lg font-semibold text-surface-900 mb-2">
             {selectedCourse === 'all' ? 'No hay alumnos inscritos' : 'No hay alumnos en este curso'}
           </h3>
@@ -681,8 +681,8 @@ export default function TeacherStudents() {
                     <span className="shrink-0 text-surface-400 group-hover:text-primary-600 transition-colors ml-2">→</span>
                   </div>
                   <div className="flex items-center gap-4 text-xs text-surface-500">
-                    <span>👥 {count} alumno{count !== 1 ? 's' : ''}</span>
-                    {count > 0 && <span>📊 {avg}% promedio</span>}
+                    <span>{count} alumno{count !== 1 ? 's' : ''}</span>
+                    {count > 0 && <span>{avg}% promedio</span>}
                   </div>
                   {count > 0 && (
                     <div className="mt-2">

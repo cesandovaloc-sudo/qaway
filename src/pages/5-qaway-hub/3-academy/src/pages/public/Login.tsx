@@ -88,10 +88,10 @@ export default function Login() {
     <div>
       {/* Encabezado con Icono Badge de Academy */}
       <div className="text-center mb-8">
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#ff4b0b] to-[#df3900] inline-flex items-center justify-center text-white font-bold text-2xl shadow-lg shadow-[#ff4b0b]/25 mb-4">
+        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#0066ff] to-[#0052cc] inline-flex items-center justify-center text-white font-bold text-2xl shadow-lg shadow-[#0066ff]/25 mb-4">
           <GraduationCap className="w-7 h-7 text-white" />
         </div>
-        <h1 className="text-2xl font-bold text-surface-900 tracking-tight">Inicia sesión</h1>
+        <h1 className="section-title">Inicia sesión</h1>
         <p className="mt-1 text-sm text-surface-500">
           Accede a tus cursos, lecciones y certificaciones
         </p>
@@ -103,7 +103,7 @@ export default function Login() {
         <div className="flex bg-surface-100 p-1 rounded-2xl border border-surface-200">
           <button
             type="button"
-            className="flex-1 py-2.5 text-xs font-bold rounded-xl bg-white text-[#ff4b0b] shadow-sm transition-all"
+            className="flex-1 py-2.5 text-xs font-bold rounded-xl bg-white text-[#0066ff] shadow-sm transition-all"
           >
             Iniciar Sesión
           </button>
@@ -123,7 +123,7 @@ export default function Login() {
           className="w-full flex items-center justify-center gap-2.5 bg-surface-50 hover:bg-surface-100/80 border border-surface-200 text-surface-800 font-semibold py-3 rounded-xl transition-all text-xs active:scale-[0.99] disabled:opacity-60"
         >
           {oauthLoading ? (
-            <span className="w-4 h-4 border-2 border-[#ff4b0b] border-t-transparent rounded-full animate-spin" />
+            <span className="w-4 h-4 border-2 border-[#0066ff] border-t-transparent rounded-full animate-spin" />
           ) : (
             <svg className="w-4 h-4" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -137,7 +137,7 @@ export default function Login() {
 
         <div className="relative flex py-0.5 items-center">
           <div className="flex-grow border-t border-surface-200"></div>
-          <span className="flex-shrink mx-3 text-[10px] font-semibold text-surface-400 uppercase tracking-wider">o con correo</span>
+          <span className="flex-shrink mx-3 text-xs font-semibold text-surface-400 uppercase tracking-wider">o con correo</span>
           <div className="flex-grow border-t border-surface-200"></div>
         </div>
 
@@ -158,7 +158,7 @@ export default function Login() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-surface-50 border border-surface-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#ff4b0b] focus:bg-white transition-all text-surface-900"
+                className="w-full bg-surface-50 border border-surface-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-[#0066ff] focus:bg-white transition-all text-surface-900"
                 placeholder="tu@correo.com"
                 required
               />
@@ -175,7 +175,7 @@ export default function Login() {
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-surface-50 border border-surface-200 rounded-xl px-4 py-3 pr-11 text-sm focus:outline-none focus:border-[#ff4b0b] focus:bg-white transition-all text-surface-900"
+                className="w-full bg-surface-50 border border-surface-200 rounded-xl px-4 py-3 pr-11 text-sm focus:outline-none focus:border-[#0066ff] focus:bg-white transition-all text-surface-900"
                 placeholder="••••••••"
                 required
               />
@@ -197,13 +197,13 @@ export default function Login() {
                 type="checkbox"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="rounded border-surface-300 text-[#ff4b0b] focus:ring-[#ff4b0b]/20 w-3.5 h-3.5 cursor-pointer"
+                className="rounded border-surface-300 text-[#0066ff] focus:ring-[#0066ff]/20 w-3.5 h-3.5 cursor-pointer"
               />
               <span>Recordarme</span>
             </label>
             <Link
               to="/academy/app/recuperar"
-              className="text-[#ff4b0b] hover:underline font-semibold"
+              className="text-[#0066ff] hover:underline font-semibold"
             >
               ¿Olvidaste tu contraseña?
             </Link>
@@ -212,7 +212,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-gradient-to-r from-[#ff4b0b] to-[#df3900] hover:from-[#e0430a] hover:to-[#c63300] disabled:opacity-50 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-[#ff4b0b]/20 transition-all flex items-center justify-center gap-2 active:scale-[0.99] text-sm"
+            className="w-full bg-gradient-to-r from-[#0066ff] to-[#0052cc] hover:from-[#0052cc] hover:to-[#0041a3] disabled:opacity-50 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-[#0066ff]/20 transition-all flex items-center justify-center gap-2 active:scale-[0.99] text-sm"
           >
             <LogIn className="w-4 h-4" /> {loading ? 'Iniciando sesión...' : 'Acceder al aula'}
           </button>
@@ -220,7 +220,7 @@ export default function Login() {
 
         {/* Sello de Seguridad */}
         <div className="pt-2 text-center">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-surface-400">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-surface-400">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
             Acceso Seguro · Encriptación SSL/TLS
           </span>

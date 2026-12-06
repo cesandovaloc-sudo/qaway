@@ -526,7 +526,7 @@ function ProyectosV2Content() {
       {/* BLOQUE 3: PROYECTOS EN MOVIMIENTO (OCULTO TEMPORALMENTE HASTA TENER VIDEOS) */}
       {/* ========================================================================= */}
       {false && (
-        <section className="bg-[#fafaf9] py-18 sm:py-24 border-b border-black/6">
+        <section className="bg-[var(--qw2-surface-ice)] py-18 sm:py-24 border-b border-black/6">
           <div className="projects-shell">
             
             {/* Encabezado divisor de sección (Estilo Desarrollo Web, 100% Centrado) */}
@@ -586,7 +586,7 @@ function ProyectosV2Content() {
                 desc: 'Checkout fluido y navegación de producto ágil en dispositivos móviles.',
                 image: mockupAureaSkincare,
                 tag: 'Mobile Store',
-                statusBg: '#FAF7F2',
+                statusBg: '#f4f7fb',
                 statusColor: '#111111'
               },
               {
@@ -602,7 +602,7 @@ function ProyectosV2Content() {
                 desc: 'Tours inmersivos y contacto directo a WhatsApp en un solo toque.',
                 image: mockupVallet,
                 tag: 'Lead Directo',
-                statusBg: '#fffdf9',
+                statusBg: '#f8fafc',
                 statusColor: '#111111'
               }
             ].map((mockup, i) => (

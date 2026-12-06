@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Award, GraduationCap } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
 import { getCertificates } from '@/lib/services'
@@ -45,8 +46,8 @@ export default function Certificates() {
             return (
               <div key={cert.id} className="card p-6 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4 min-w-0">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-none bg-surface-100 text-2xl">
-                    🎓
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+                    <GraduationCap className="h-6 w-6" />
                   </div>
                   <div className="min-w-0">
                     <h3 className="font-semibold text-surface-900 truncate">
@@ -90,7 +91,9 @@ export default function Certificates() {
         </div>
       ) : (
         <div className="card p-12 text-center">
-          <span className="text-5xl block mb-4">🎓</span>
+          <span className="inline-flex h-14 w-14 items-center justify-center rounded-xl bg-primary-50 text-primary-600 mb-4">
+            <Award className="h-7 w-7" />
+          </span>
           <h3 className="text-lg font-semibold text-surface-900 mb-2">Sin certificados aún</h3>
           <p className="text-sm text-surface-500 mb-6">
             Completa un curso para obtener tu primer certificado

@@ -285,7 +285,7 @@
 }
 
 .qw-v2 .qaway-landing-root .h-mockup-canvas-real {
-  background: #fafafa;
+  background: var(--qw2-bg-light);
   padding: 24px 32px;
   min-height: 380px;
   position: relative;
@@ -395,7 +395,7 @@
 }
 
 .qw-v2 .qaway-landing-root .h-ai-feature-card {
-  background: #fafafa;
+  background: var(--qw2-bg-light);
   border: 1px solid #e4e4e7;
   border-radius: 12px;
   overflow: hidden;

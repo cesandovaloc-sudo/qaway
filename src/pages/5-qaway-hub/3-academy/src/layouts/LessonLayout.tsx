@@ -1,5 +1,6 @@
 import React, { useState, useEffect, Suspense } from 'react'
 import { Link, Outlet } from 'react-router-dom'
+import { MessageCircle } from 'lucide-react'
 import RouteFallback from '@/components/common/RouteFallback'
 import { CourseSidebarProvider, useCourseSidebar } from '@/contexts/CourseSidebarContext'
 import { useAuth } from '@/contexts/AuthContext'
@@ -127,34 +128,34 @@ function LessonLayoutContent() {
               </Link>
 
               {/* Tarjeta superior oscura del curso */}
-              <div className="relative mb-4 overflow-hidden rounded-sm bg-[#0c1a30] p-4 text-white">
-                <div className="absolute -right-3 -bottom-3 text-white/5 font-mono text-6xl select-none font-bold">
+              <div className="relative mb-4 overflow-hidden rounded-sm bg-[#0f172a] p-4 text-white">
+                <div className="absolute -right-3 -bottom-3 text-white/5 text-6xl select-none font-bold">
                   &lt;/&gt;
                 </div>
-                <p className="text-[10px] font-bold tracking-[0.18em] text-white/50 uppercase mb-1">CURSO</p>
+                <p className="text-xs font-bold tracking-[0.18em] text-white/50 uppercase mb-1">CURSO</p>
                 <h2 className="text-sm font-bold leading-snug line-clamp-2 text-white mb-3" title={cs!.title}>
                   {cs!.title}
                 </h2>
                 <div className="space-y-1">
-                  <div className="flex justify-between text-[11px] text-white/70 font-medium">
+                  <div className="flex justify-between text-xs text-white/70 font-medium">
                     <span>{cs!.progressPct || 0}% completado</span>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-sm bg-white/10 mb-2">
-                    <div className="h-full bg-[#ff4b0b] transition-all duration-300" style={{ width: `${cs!.progressPct || 0}%` }} />
+                    <div className="h-full bg-[#0066ff] transition-all duration-300" style={{ width: `${cs!.progressPct || 0}%` }} />
                   </div>
                   {/* Badges de lección */}
                   {cs!.currentLessonNumber && (
                     <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
-                      <span className="text-[10px] font-bold text-white bg-white/10 px-1.5 py-0.5 rounded-[2px]">
+                      <span className="text-xs font-bold text-white bg-white/10 px-1.5 py-0.5 rounded-[2px]">
                         Lección {cs!.currentLessonNumber} de {cs!.totalLessons}
                       </span>
                       {cs!.currentLessonDuration != null && cs!.currentLessonDuration > 0 && (
-                        <span className="text-[10px] font-semibold text-white/80">
+                        <span className="text-xs font-semibold text-white/80">
                           ⏱ {Math.floor((cs!.currentLessonDuration ?? 0) / 60)}:{String(Math.floor((cs!.currentLessonDuration ?? 0) % 60)).padStart(2, '0')} min
                         </span>
                       )}
                       {cs!.completed && (
-                        <span className="text-[10px] font-bold text-emerald-400 ml-auto">✓</span>
+                        <span className="text-xs font-bold text-emerald-400 ml-auto">✓</span>
                       )}
                     </div>
                   )}
@@ -192,20 +193,20 @@ function LessonLayoutContent() {
                                 <Link
                                   to={lessonUrl}
                                   className={isCurrent
-                                    ? 'flex items-center gap-2 border-l-2 border-[#ff4b0b] bg-white px-2.5 py-2 text-xs font-bold text-[#ff4b0b] transition-colors shadow-sm'
+                                    ? 'flex items-center gap-2 border-l-2 border-[#0066ff] bg-white px-2.5 py-2 text-xs font-bold text-[#0066ff] transition-colors shadow-sm'
                                     : 'flex items-center gap-2 border-l-2 border-transparent px-2.5 py-2 text-xs font-medium text-surface-600 transition-colors hover:bg-surface-200/60 hover:text-surface-900'
                                   }
                                 >
                                   {isCurrent ? (
-                                    <svg className="h-3.5 w-3.5 shrink-0 text-[#ff4b0b]" fill="currentColor" viewBox="0 0 24 24">
+                                    <svg className="h-3.5 w-3.5 shrink-0 text-[#0066ff]" fill="currentColor" viewBox="0 0 24 24">
                                       <path d="M8 5v14l11-7z" />
                                     </svg>
                                   ) : (
-                                    <span className="shrink-0 text-surface-400 font-mono text-[11px]">{lesson.number}.</span>
+                                    <span className="shrink-0 text-surface-400 text-xs tabular-nums">{lesson.number}.</span>
                                   )}
                                   <span className="truncate">{lesson.title}</span>
                                   {lesson.isFreePreview && (
-                                    <span className="ml-auto shrink-0 bg-blue-50 px-1.5 py-0.5 text-[9px] font-semibold text-blue-700">Gratis</span>
+                                    <span className="ml-auto shrink-0 bg-blue-50 px-1.5 py-0.5 text-xs font-semibold text-blue-700">Gratis</span>
                                   )}
                                 </Link>
                               </React.Fragment>
@@ -222,17 +223,17 @@ function LessonLayoutContent() {
             {/* Banner inferior de ayuda/soporte */}
             <div className="mt-6 rounded-sm border border-blue-100 bg-[#edf5ff] p-3.5">
               <div className="flex items-start gap-2.5">
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center bg-blue-600 text-white text-xs font-bold">
-                  💬
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-blue-600 text-white">
+                  <MessageCircle className="h-4 w-4" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold text-surface-900">¿Dudas o necesitas ayuda?</p>
-                  <p className="mt-0.5 text-[11px] text-surface-600 leading-tight">Nuestro equipo está aquí para acompañarte en tu aprendizaje.</p>
+                  <p className="mt-0.5 text-xs text-surface-600 leading-tight">Nuestro equipo está aquí para acompañarte en tu aprendizaje.</p>
                   <a
                     href="https://www.qawaylab.com"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:underline"
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:underline"
                   >
                     Contactar soporte ↗
                   </a>

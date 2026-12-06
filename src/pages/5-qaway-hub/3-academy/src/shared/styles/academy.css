@@ -1,0 +1,620 @@
+/* ==========================================================================
+   Qaway Academy · CSS Scoped (.academy-app-root)
+   Tokens y escala tipográfica oficiales adoptados de 4-gestor_proyectos
+   (Estándar Qaway Lab v4.0 · Cero selectores globales sueltos · Cero reglas forzadas)
+   ========================================================================== */
+
+.academy-app-root {
+  /* Fondo general del Canvas y Superficies (GP) */
+  --bg-canvas: #f4f7fb;
+  --bg-surface: #ffffff;
+  --bg-surface-subtle: #f8fafc;
+
+  /* Escala de grises Slate moderno (GP) */
+  --text-main: #0f172a;
+  --text-body: #334155;
+  --text-muted: #64748b;
+  --border-light: #e2e8f0;
+  --border-card: #e9eef5;
+
+  /* Acento corporativo (GP) */
+  --blue: #0066ff;
+  --blue-hover: #0052cc;
+
+  /* Semáforo de estados (GP) */
+  --status-green-bar: #10b981;
+  --status-green-bg: #ecfdf5;
+  --status-green-text: #065f46;
+  --status-yellow-bar: #f59e0b;
+  --status-yellow-bg: #fef3c7;
+  --status-yellow-text: #92400e;
+  --status-red-bar: #ef4444;
+  --status-red-bg: #fee2e2;
+  --status-red-text: #991b1b;
+  --status-gray-bar: #94a3b8;
+  --status-gray-bg: #f1f5f9;
+  --status-gray-text: #475569;
+
+  /* Sombras y radios (GP) */
+  --shadow-card: 0 2px 4px -1px rgba(15, 23, 42, 0.04), 2px 6px 16px -2px rgba(15, 23, 42, 0.07);
+  --shadow-card-hover: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 3px 10px 22px -3px rgba(15, 23, 42, 0.10);
+  --radius-card: 10px;
+
+  /* Tipografía única (GP) */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Mapeo de variables Tailwind v4 dentro del scope de Academy */
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-200: #bfdbfe;
+  --color-primary-300: #93c5fd;
+  --color-primary-400: #3b82f6;
+  --color-primary-500: #0066ff;
+  --color-primary-600: #0066ff;
+  --color-primary-700: #0052cc;
+  --color-primary-800: #0041a3;
+  --color-primary-900: #1e3a8a;
+  --color-primary-950: #172554;
+
+  --color-surface-50: #ffffff;
+  --color-surface-100: #f8fafc;
+  --color-surface-200: #e2e8f0;
+  --color-surface-300: #cbd5e1;
+  --color-surface-400: #94a3b8;
+  --color-surface-500: #64748b;
+  --color-surface-600: #475569;
+  --color-surface-700: #334155;
+  --color-surface-800: #1e293b;
+  --color-surface-900: #0f172a;
+  --color-surface-950: #020617;
+
+  font-family: var(--font-sans);
+  color: var(--text-main);
+  background-color: var(--bg-canvas);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.academy-app-root *,
+.academy-app-root *::before,
+.academy-app-root *::after {
+  box-sizing: border-box;
+  border-color: var(--border-light);
+}
+
+.academy-app-root button,
+.academy-app-root input,
+.academy-app-root select,
+.academy-app-root textarea {
+  font-family: inherit;
+}
+
+.academy-app-root button {
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   Escala tipográfica oficial (referencia GP)
+   ========================================================================== */
+.academy-app-root h1,
+.academy-app-root .section-title {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  line-height: 1.25;
+  color: var(--text-main);
+}
+
+.academy-app-root .section-subtitle {
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.academy-app-root h2,
+.academy-app-root .card-title {
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text-main);
+}
+
+.academy-app-root .card-subtitle {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.academy-app-root .content-list-item {
+  font-size: 13.5px;
+  color: var(--text-body);
+}
+
+.academy-app-root .content-item-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.academy-app-root .content-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Tablas y controles de vista (escala GP)
+   ========================================================================== */
+.academy-app-root table th {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.academy-app-root table td {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--text-body);
+}
+
+.academy-app-root .view-tab {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.academy-app-root .view-tab-active {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   Botones (13px / 600 — escala GP)
+   ========================================================================== */
+.academy-app-root .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 38px;
+  border-radius: 8px;
+  background-color: var(--blue);
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  border: 1px solid var(--blue);
+  box-shadow: 0 2px 6px rgba(0, 102, 255, 0.25);
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.academy-app-root .btn-primary:hover {
+  background-color: var(--blue-hover);
+  border-color: var(--blue-hover);
+  transform: translateY(-1px);
+}
+
+.academy-app-root .btn-primary:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--blue);
+}
+
+.academy-app-root .btn-primary:active {
+  transform: scale(0.98);
+}
+
+.academy-app-root .btn-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.academy-app-root .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 38px;
+  border-radius: 8px;
+  border: 1px solid var(--color-surface-300);
+  background-color: var(--bg-surface);
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-surface-800);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.academy-app-root .btn-secondary:hover {
+  background-color: var(--bg-surface-subtle);
+  color: var(--text-main);
+}
+
+.academy-app-root .btn-secondary:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--blue);
+}
+
+.academy-app-root .btn-secondary:active {
+  transform: scale(0.98);
+}
+
+.academy-app-root .btn-secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.academy-app-root .btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 36px;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+  cursor: pointer;
+  background: none;
+  border: 1px solid transparent;
+}
+
+.academy-app-root .btn-ghost:hover {
+  background-color: var(--bg-surface-subtle);
+  color: var(--text-main);
+}
+
+.academy-app-root .btn-ghost:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--blue);
+}
+
+.academy-app-root .btn-ghost:active {
+  transform: scale(0.98);
+}
+
+.academy-app-root .btn-ghost:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.academy-app-root .btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 38px;
+  border-radius: 8px;
+  background-color: var(--status-red-bar);
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+  transition: all 0.15s ease;
+  cursor: pointer;
+  border: 1px solid var(--status-red-bar);
+}
+
+.academy-app-root .btn-danger:hover {
+  background-color: #dc2626;
+}
+
+.academy-app-root .btn-danger:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--status-red-bar);
+}
+
+.academy-app-root .btn-danger:active {
+  transform: scale(0.98);
+}
+
+/* ==========================================================================
+   Formularios, Tarjetas y Badges (tokens GP)
+   ========================================================================== */
+.academy-app-root .input-field {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--color-surface-300);
+  background-color: var(--bg-surface);
+  padding: 0.5rem 0.875rem;
+  font-size: 13px;
+  color: var(--text-main);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.academy-app-root .input-field::placeholder {
+  color: var(--color-surface-400);
+}
+
+.academy-app-root .input-field:focus {
+  border-color: var(--blue);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.15);
+}
+
+.academy-app-root .label-field {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-body);
+  margin-bottom: 0.375rem;
+}
+
+.academy-app-root .card {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-card);
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.academy-app-root .card-soft {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-light);
+  background-color: var(--bg-surface-subtle);
+  transition: border-color 200ms ease;
+}
+
+.academy-app-root .card-open {
+  border-color: var(--color-primary-300);
+}
+
+.academy-app-root .card-hover {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-card);
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.academy-app-root .card-hover:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-surface-300);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.academy-app-root .badge,
+.academy-app-root .badge-primary,
+.academy-app-root .badge-success,
+.academy-app-root .badge-warning,
+.academy-app-root .badge-danger {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.academy-app-root .badge-primary {
+  background-color: var(--color-primary-50);
+  color: var(--color-primary-700);
+}
+
+.academy-app-root .badge-success {
+  background-color: var(--status-green-bg);
+  color: var(--status-green-text);
+}
+
+.academy-app-root .badge-warning {
+  background-color: var(--status-yellow-bg);
+  color: var(--status-yellow-text);
+}
+
+.academy-app-root .badge-danger {
+  background-color: var(--status-red-bg);
+  color: var(--status-red-text);
+}
+
+/* ==========================================================================
+   Utilidades de layout y scrollbar
+   ========================================================================== */
+.academy-app-root .page-container {
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 96rem;
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .academy-app-root .page-container {
+    padding-left: 2.5rem;
+    padding-right: 2.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .academy-app-root .page-container {
+    padding-left: 3.5rem;
+    padding-right: 3.5rem;
+  }
+}
+
+.academy-app-root .hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.academy-app-root .hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes academyFadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   Shell único de paneles internos (referencia 4-gestor_proyectos)
+   ========================================================================== */
+.academy-app-root .acad-shell {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  color: var(--text-main);
+}
+
+.academy-app-root .acad-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background-color: #19283b;
+  color: #d1dbe6;
+  border-right: 1px solid #24364d;
+  transition: width 0.24s cubic-bezier(0.16, 1, 0.3, 1), transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.academy-app-root .acad-brand-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 16px 14px;
+  text-decoration: none;
+  color: #ffffff;
+  transition: opacity 0.15s ease;
+  flex-shrink: 0;
+}
+
+.academy-app-root .acad-brand-btn:hover {
+  opacity: 0.92;
+}
+
+.academy-app-root .acad-brand-mark {
+  height: 32px;
+  width: 32px;
+  border-radius: 7px;
+  background-color: #f3f5fa;
+  color: #19283b;
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.academy-app-root .acad-side-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #8f9fb2;
+  padding: 8px 12px 6px;
+}
+
+.academy-app-root .acad-side-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8.5px 11px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #d1dbe6;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.academy-app-root .acad-side-link:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.academy-app-root .acad-side-link.active {
+  background-color: var(--blue);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.academy-app-root .acad-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 24px;
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.academy-app-root .acad-workspace-wrap {
+  flex: 1;
+  padding: 16px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .academy-app-root .acad-workspace-wrap {
+    padding: 12px;
+  }
+  .academy-app-root .acad-topbar {
+    padding: 0 12px;
+  }
+}
+
+.academy-app-root .acad-workspace-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  min-width: 0;
+}
+
+.academy-app-root .acad-workspace-body {
+  flex: 1;
+  padding: 24px;
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .academy-app-root .acad-workspace-body {
+    padding: 14px;
+  }
+}
+
+.academy-app-root .footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px;
+  border-top: 1px solid var(--border-light);
+  background-color: var(--bg-surface-subtle);
+  border-bottom-left-radius: var(--radius-card);
+  border-bottom-right-radius: var(--radius-card);
+  font-size: 12px;
+  color: var(--text-muted);
+}

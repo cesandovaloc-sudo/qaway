@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { FileText, Search } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
@@ -205,11 +206,11 @@ function StatCard({ icon, label, value, sublabel, color = 'bg-primary-50 text-pr
   return (
     <div className="card p-4">
       <div className="flex items-center gap-3">
-        <div className={`flex h-10 w-10 items-center justify-center rounded-none ${color} text-lg shrink-0`}>{icon}</div>
+        <div className={`flex h-10 w-10 items-center justify-center rounded-lg ${color} text-lg shrink-0`}>{icon}</div>
         <div className="min-w-0">
           <p className="text-xl font-bold text-surface-900">{value}</p>
           <p className="text-xs text-surface-500">{label}</p>
-          {sublabel && <p className="text-[10px] text-surface-400 mt-0.5">{sublabel}</p>}
+          {sublabel && <p className="text-xs text-surface-400 mt-0.5">{sublabel}</p>}
         </div>
       </div>
     </div>
@@ -223,7 +224,7 @@ function StatusBadge({ status }: { status: string | null | undefined }) {
     review: { bg: 'bg-amber-50 text-amber-700', label: 'Revisión' },
   }
   const s = map[status || ''] || { bg: 'bg-surface-100 text-surface-500', label: status || '—' }
-  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${s.bg}`}>{s.label}</span>
+  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${s.bg}`}>{s.label}</span>
 }
 
 function LessonRow({ lesson, searchQuery }: { lesson: EnrichedLesson; searchQuery: string }) {
@@ -252,19 +253,19 @@ function LessonRow({ lesson, searchQuery }: { lesson: EnrichedLesson; searchQuer
         <svg className={`h-3 w-3 shrink-0 text-surface-300 transition-transform duration-200 ${expanded ? 'rotate-90' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
         </svg>
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-surface-200 text-[8px] font-medium text-surface-500">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-surface-200 text-xs font-medium text-surface-500">
           {lesson.sort_order || '·'}
         </span>
         <span className="text-xs font-medium text-surface-800 truncate flex-1">{lesson.title}</span>
         <StatusBadge status={lesson.status} />
         {issues.length > 0 && lesson.status === 'published' && (
-          <span className="shrink-0 rounded-none bg-red-50 px-1.5 py-0.5 text-[8px] font-medium text-red-600">{issues.length}</span>
+          <span className="shrink-0 rounded-lg bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-600">{issues.length}</span>
         )}
         <div className="hidden md:flex items-center gap-1.5 shrink-0">
-          <span className={`text-[10px] ${lesson.hasVideo ? 'text-emerald-500' : 'text-surface-300'}`}>🎬</span>
-          <span className={`text-[10px] ${lesson.resourceCount > 0 ? 'text-emerald-500' : 'text-surface-300'}`}>📎</span>
-          <span className={`text-[10px] ${lesson.hasQuiz && lesson.questionCount > 0 ? 'text-emerald-500' : 'text-surface-300'}`}>❓</span>
-          <span className={`text-[10px] ${lesson.hasTranscript ? 'text-emerald-500' : 'text-surface-300'}`}>🎤</span>
+          <span className={`text-xs ${lesson.hasVideo ? 'text-emerald-500' : 'text-surface-300'}`}></span>
+          <span className={`text-xs ${lesson.resourceCount > 0 ? 'text-emerald-500' : 'text-surface-300'}`}></span>
+          <span className={`text-xs ${lesson.hasQuiz && lesson.questionCount > 0 ? 'text-emerald-500' : 'text-surface-300'}`}></span>
+          <span className={`text-xs ${lesson.hasTranscript ? 'text-emerald-500' : 'text-surface-300'}`}></span>
         </div>
       </div>
 
@@ -272,22 +273,22 @@ function LessonRow({ lesson, searchQuery }: { lesson: EnrichedLesson; searchQuer
         <div className="border-t border-surface-100 bg-surface-50/70 px-4 py-3 sm:px-10">
           <div className="grid gap-2 sm:grid-cols-4">
             {[
-              { icon: '🎬', label: 'Video', ok: lesson.hasVideo, detail: lesson.duration || '—', ko: 'Sin video' },
-              { icon: '📎', label: 'Recursos', ok: lesson.resourceCount > 0, detail: `${lesson.resourceCount} recurso${lesson.resourceCount !== 1 ? 's' : ''}`, ko: 'Sin recursos' },
-              { icon: '❓', label: 'Quiz', ok: lesson.hasQuiz && lesson.questionCount > 0, detail: `${lesson.questionCount} preguntas`, ko: lesson.hasQuiz ? 'Sin preguntas' : 'Sin quiz' },
-              { icon: '🎤', label: 'Transcripción', ok: lesson.hasTranscript, detail: 'Disponible', ko: lesson.hasVideo ? 'Pendiente' : 'Sin video' },
+              { icon: '', label: 'Video', ok: lesson.hasVideo, detail: lesson.duration || '—', ko: 'Sin video' },
+              { icon: '', label: 'Recursos', ok: lesson.resourceCount > 0, detail: `${lesson.resourceCount} recurso${lesson.resourceCount !== 1 ? 's' : ''}`, ko: 'Sin recursos' },
+              { icon: '', label: 'Quiz', ok: lesson.hasQuiz && lesson.questionCount > 0, detail: `${lesson.questionCount} preguntas`, ko: lesson.hasQuiz ? 'Sin preguntas' : 'Sin quiz' },
+              { icon: '', label: 'Transcripción', ok: lesson.hasTranscript, detail: 'Disponible', ko: lesson.hasVideo ? 'Pendiente' : 'Sin video' },
             ].map(item => (
-              <div key={item.label} className="rounded-none bg-white border border-surface-100 p-2.5">
+              <div key={item.label} className="rounded-lg bg-white border border-surface-100 p-2.5">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] font-semibold text-surface-500">{item.icon} {item.label}</span>
-                  <span className={`text-[10px] font-medium ${item.ok ? 'text-emerald-600' : 'text-surface-400'}`}>{item.ok ? '✓' : '·'}</span>
+                  <span className="text-xs font-semibold text-surface-500">{item.icon} {item.label}</span>
+                  <span className={`text-xs font-medium ${item.ok ? 'text-emerald-600' : 'text-surface-400'}`}>{item.ok ? '✓' : '·'}</span>
                 </div>
-                <p className={`text-[11px] ${item.ok ? 'text-surface-800' : 'text-surface-400'}`}>{item.ok ? item.detail : item.ko}</p>
+                <p className={`text-xs ${item.ok ? 'text-surface-800' : 'text-surface-400'}`}>{item.ok ? item.detail : item.ko}</p>
               </div>
             ))}
           </div>
           <div className="mt-2.5">
-            <Link to={`/docente/cursos/${lesson.courseSlug}`} className="btn-primary text-[10px] px-2.5 py-1">
+            <Link to={`/docente/cursos/${lesson.courseSlug}`} className="btn-primary text-xs px-2.5 py-1">
               Gestionar → {lesson.courseTitle}
             </Link>
           </div>
@@ -308,13 +309,13 @@ function ModuleSection({ module, searchQuery, defaultExpanded }: { module: Enric
       <button
         type="button"
         onClick={() => setCollapsed(!collapsed)}
-        className="flex w-full items-center gap-2 rounded-none px-3 py-2 text-xs font-medium text-surface-700 transition-colors hover:bg-surface-100 cursor-pointer"
+        className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-surface-700 transition-colors hover:bg-surface-100 cursor-pointer"
       >
         <svg className={`h-3 w-3 shrink-0 text-surface-400 transition-transform duration-200 ${collapsed ? '-rotate-90' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
         <span className="truncate text-left flex-1">{module.title}</span>
-        <span className="shrink-0 text-[10px] text-surface-400">{pubCount}/{sortedLessons.length} pub</span>
+        <span className="shrink-0 text-xs text-surface-400">{pubCount}/{sortedLessons.length} pub</span>
       </button>
 
       {!collapsed && (
@@ -324,7 +325,7 @@ function ModuleSection({ module, searchQuery, defaultExpanded }: { module: Enric
               <LessonRow key={lesson.id} lesson={lesson} searchQuery={searchQuery} />
             ))
           ) : (
-            <p className="px-3 py-3 text-[11px] text-surface-400 italic">Sin lecciones</p>
+            <p className="px-3 py-3 text-xs text-surface-400 italic">Sin lecciones</p>
           )}
         </div>
       )}
@@ -352,19 +353,19 @@ function CourseSection({ course, flatLessons, searchQuery, defaultExpanded }: { 
         onClick={() => setCollapsed(!collapsed)}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <span className="flex h-8 w-8 items-center justify-center rounded-none bg-primary-100 text-sm shrink-0">📚</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-100 text-sm shrink-0"></span>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-surface-900 truncate">{course.title}</h2>
               <StatusBadge status={course.status} />
             </div>
-            <p className="text-[10px] text-surface-400 mt-0.5">
-              {courseLessons.length} lec · {pubCount} pub · 📎{rCount} · ❓{qCount} · 🎤{tCount}
+            <p className="text-xs text-surface-400 mt-0.5">
+              {courseLessons.length} lec · {pubCount} pub · {rCount} · {qCount} · {tCount}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-3 shrink-0">
-          <Link to={`/docente/cursos/${course.slug}`} onClick={e => e.stopPropagation()} className="btn-ghost text-[10px] px-2 py-1 shrink-0">
+          <Link to={`/docente/cursos/${course.slug}`} onClick={e => e.stopPropagation()} className="btn-ghost text-xs px-2 py-1 shrink-0">
             Gestionar
           </Link>
           <svg className={`h-4 w-4 text-surface-300 transition-transform duration-200 ${collapsed ? '-rotate-90' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -417,18 +418,18 @@ export default function TeacherContent() {
       {/* Stats row 1 */}
       {stats.totalLessons > 0 && (
         <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard icon="📚" label="Cursos" value={stats.totalCourses} sublabel={`${stats.totalLessons} lecciones`} color="bg-surface-100 text-surface-600" />
-          <StatCard icon="📖" label="Publicadas" value={`${stats.publishedLessons}/${stats.totalLessons}`} sublabel={stats.draftLessons > 0 ? `${stats.draftLessons} en borrador` : 'Todo publicado'} color="bg-surface-100 text-surface-600" />
-          <StatCard icon="📎" label="Con recursos" value={`${stats.withResources}/${stats.totalLessons}`} sublabel={stats.withoutResources > 0 ? `${stats.withoutResources} sin recursos` : 'Completo'} color="bg-surface-100 text-surface-600" />
-          <StatCard icon="❓" label="Quiz completo" value={`${stats.withQuizAndQuestions}/${stats.totalLessons}`} sublabel={stats.withoutQuiz > 0 ? `${stats.withoutQuiz} sin quiz` : `${stats.totalLessons - stats.withQuizAndQuestions} sin preguntas`} color="bg-surface-100 text-surface-600" />
+          <StatCard icon="" label="Cursos" value={stats.totalCourses} sublabel={`${stats.totalLessons} lecciones`} color="bg-surface-100 text-surface-600" />
+          <StatCard icon="" label="Publicadas" value={`${stats.publishedLessons}/${stats.totalLessons}`} sublabel={stats.draftLessons > 0 ? `${stats.draftLessons} en borrador` : 'Todo publicado'} color="bg-surface-100 text-surface-600" />
+          <StatCard icon="" label="Con recursos" value={`${stats.withResources}/${stats.totalLessons}`} sublabel={stats.withoutResources > 0 ? `${stats.withoutResources} sin recursos` : 'Completo'} color="bg-surface-100 text-surface-600" />
+          <StatCard icon="" label="Quiz completo" value={`${stats.withQuizAndQuestions}/${stats.totalLessons}`} sublabel={stats.withoutQuiz > 0 ? `${stats.withoutQuiz} sin quiz` : `${stats.totalLessons - stats.withQuizAndQuestions} sin preguntas`} color="bg-surface-100 text-surface-600" />
         </div>
       )}
 
       {/* Stats row 2 */}
       {stats.totalLessons > 0 && (
         <div className="mb-6 grid gap-3 sm:grid-cols-2">
-          <StatCard icon="🎬" label="Con video" value={`${stats.withVideo}/${stats.totalLessons}`} sublabel={stats.withoutVideo > 0 ? `${stats.withoutVideo} sin video` : 'Completo'} color="bg-cyan-50 text-cyan-700" />
-          <StatCard icon="🎤" label="Con transcripción" value={`${stats.withTranscript}/${stats.totalLessons}`} sublabel={stats.withoutTranscript > 0 ? `${stats.withoutTranscript} pendientes` : 'Completo'} color="bg-rose-50 text-rose-700" />
+          <StatCard icon="" label="Con video" value={`${stats.withVideo}/${stats.totalLessons}`} sublabel={stats.withoutVideo > 0 ? `${stats.withoutVideo} sin video` : 'Completo'} color="bg-cyan-50 text-cyan-700" />
+          <StatCard icon="" label="Con transcripción" value={`${stats.withTranscript}/${stats.totalLessons}`} sublabel={stats.withoutTranscript > 0 ? `${stats.withoutTranscript} pendientes` : 'Completo'} color="bg-rose-50 text-rose-700" />
         </div>
       )}
 
@@ -452,14 +453,14 @@ export default function TeacherContent() {
             l.title.toLowerCase().includes(searchQuery.toLowerCase())
           ).length === 0 && (
             <div className="card p-8 text-center">
-              <span className="text-3xl block mb-3">🔍</span>
+              <Search className="h-7 w-7 mx-auto mb-3 text-surface-400" />
               <p className="text-sm text-surface-500">No se encontraron lecciones con ese nombre</p>
             </div>
           )}
         </div>
       ) : (
         <div className="card p-12 text-center">
-          <span className="text-5xl block mb-4">📝</span>
+          <FileText className="h-10 w-10 mx-auto mb-4 text-surface-400" />
           <h3 className="text-lg font-semibold text-surface-900 mb-2">No tienes cursos asignados</h3>
           <p className="text-sm text-surface-500 mb-4">Los cursos que te asigne un administrador aparecerán aquí.</p>
           <Link to="/academy/app/docente" className="btn-primary text-sm inline-flex items-center gap-2">← Volver al panel</Link>

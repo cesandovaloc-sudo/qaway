@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { BookOpen, Folder, Paperclip } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
-import { getStudentResources, getResourceIcon, type StudentResource } from '@/lib/services/resources'
+import { getStudentResources, type StudentResource } from '@/lib/services/resources'
+import { ResourceTypeIcon } from '@/shared/icons/ResourceTypeIcon'
 import ResourcePreview from '@/components/student/ResourcePreview'
 import { academyRoutes } from '@/lib/routes'
 import type { Course, Module, Lesson } from '@/lib/types'
@@ -104,8 +106,8 @@ function ModuleSection({ moduleData, onPreview }: { moduleData: ModuleGroup; onP
         className="flex w-full items-center gap-3 px-6 py-3 hover:bg-surface-50 transition-colors text-left"
       >
         <ChevronDown open={open} />
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none bg-amber-50 text-sm">
-          📁
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+          <Folder className="h-4 w-4" />
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-surface-700 truncate">
@@ -114,7 +116,7 @@ function ModuleSection({ moduleData, onPreview }: { moduleData: ModuleGroup; onP
           <p className="text-xs text-surface-400">{count} recurso{count !== 1 ? 's' : ''}</p>
         </div>
         {count > 0 && (
-          <span className="inline-flex items-center justify-center rounded-none bg-surface-100 px-2 py-0.5 text-xs font-medium text-surface-500 tabular-nums">
+          <span className="inline-flex items-center justify-center rounded-lg bg-surface-100 px-2 py-0.5 text-xs font-medium text-surface-500 tabular-nums">
             {count}
           </span>
         )}
@@ -127,7 +129,7 @@ function ModuleSection({ moduleData, onPreview }: { moduleData: ModuleGroup; onP
             .map((lessonData) => (
               <div key={lessonData.lesson.id} className="ml-14 mr-6">
                 <p className="flex items-center gap-2 mb-2 text-sm font-medium text-surface-600">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-50 text-[10px] font-bold text-primary-600">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-50 text-xs font-bold text-primary-600">
                     {(lessonData.lesson.sort_order || 0) + 1}
                   </span>
                   <span className="truncate">{lessonData.lesson.title}</span>
@@ -151,7 +153,7 @@ function ResourceRow({ resource: r, onPreview }: { resource: StudentResource; on
   const canPreview = PREVIEWABLE_TYPES.includes(r.type || '') && Boolean(r.file_url)
 
   return (
-    <div className="group relative flex items-center justify-between rounded-none bg-white px-3.5 py-2.5 transition-all duration-200 hover:translate-y-[-1px] hover:bg-surface-50 border border-transparent hover:border-surface-200">
+    <div className="group relative flex items-center justify-between rounded-lg bg-white px-3.5 py-2.5 transition-all duration-200 hover:translate-y-[-1px] hover:bg-surface-50 border border-transparent hover:border-surface-200">
       {/* Left accent bar by type — uses inline style to avoid Tailwind JIT purge */}
       <div
         className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full transition-opacity duration-200 opacity-0 group-hover:opacity-100"
@@ -159,13 +161,13 @@ function ResourceRow({ resource: r, onPreview }: { resource: StudentResource; on
       />
 
       <div className="flex items-center gap-3 min-w-0 pl-1">
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-none ${style.iconBg} ${style.iconText} text-lg transition-transform duration-200 group-hover:scale-110`}>
-          {getResourceIcon(r.type || 'Archivo')}
+        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${style.iconBg} ${style.iconText} transition-transform duration-200 group-hover:scale-105`}>
+          <ResourceTypeIcon type={r.type || 'Archivo'} className="h-5 w-5" />
         </span>
         <div className="min-w-0">
           <p className="text-sm font-medium text-surface-800 truncate leading-snug">{r.title}</p>
           <div className="flex items-center gap-2 mt-0.5">
-            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium leading-none ${style.badge}`}>
+            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium leading-none ${style.badge}`}>
               {r.type}
             </span>
             {r.file_size && (
@@ -222,7 +224,9 @@ function LoadingState() {
 function EmptyState() {
   return (
     <div className="card p-12 text-center">
-      <span className="inline-flex h-16 w-16 items-center justify-center rounded-none bg-surface-100 text-4xl mb-4">📎</span>
+      <span className="inline-flex h-14 w-14 items-center justify-center rounded-xl bg-primary-50 text-primary-600 mb-4">
+        <Paperclip className="h-7 w-7" />
+      </span>
       <h3 className="text-lg font-semibold text-surface-900 mb-2">No tienes recursos</h3>
       <p className="text-sm text-surface-500 mb-6 max-w-md mx-auto">
         Los recursos aparecerán cuando te inscribas en un curso
@@ -291,8 +295,8 @@ export default function Resources() {
                   <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-xl transition-colors duration-300 ${isOpen ? 'bg-primary-500' : 'bg-transparent'}`} />
 
                   <div className="flex items-center gap-4 min-w-0 pl-2">
-                    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-none bg-primary-50 text-xl transition-all duration-300 ${isOpen ? 'scale-110' : ''}`}>
-                      📚
+                    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 transition-all duration-300 ${isOpen ? 'scale-105' : ''}`}>
+                      <BookOpen className="h-5 w-5" />
                     </span>
                     <div className="text-left min-w-0">
                       <h2 className="font-semibold text-surface-900 truncate leading-snug">
@@ -312,7 +316,7 @@ export default function Resources() {
                     >
                       Ir al curso →
                     </Link>
-                    <span className="inline-flex items-center justify-center rounded-none bg-surface-100 px-2.5 py-0.5 text-xs font-medium text-surface-500 tabular-nums transition-all duration-200">
+                    <span className="inline-flex items-center justify-center rounded-lg bg-surface-100 px-2.5 py-0.5 text-xs font-medium text-surface-500 tabular-nums transition-all duration-200">
                       {totalResources}
                     </span>
                     <span className={`text-surface-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}>

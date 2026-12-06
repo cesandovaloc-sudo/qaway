@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, type KeyboardEvent } from 'react'
+import { ChevronDown, ChevronUp, Search } from 'lucide-react'
 
 interface HighlightRecord {
   parent: HTMLElement
@@ -74,7 +75,7 @@ function highlightInContainer(container: HTMLElement, query: string) {
 
     const mark = document.createElement('mark')
     mark.setAttribute('data-search-highlight', 'true')
-    mark.className = 'bg-yellow-300/80 text-surface-900 rounded-none px-0.5'
+    mark.className = 'bg-yellow-300/80 text-surface-900 rounded-lg px-0.5'
     mark.textContent = match
     fragment.appendChild(mark)
 
@@ -225,9 +226,7 @@ export default function GlobalSearch() {
                 className="flex h-7 w-7 items-center justify-center rounded text-surface-500 hover:bg-surface-100 hover:text-surface-700 transition-colors"
                 title="Anterior (Ctrl+Shift+G)"
               >
-                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
-                </svg>
+                <ChevronUp className="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
@@ -235,9 +234,7 @@ export default function GlobalSearch() {
                 className="flex h-7 w-7 items-center justify-center rounded text-surface-500 hover:bg-surface-100 hover:text-surface-700 transition-colors"
                 title="Siguiente (Enter o F3)"
               >
-                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
+                <ChevronDown className="h-3.5 w-3.5" />
               </button>
             </div>
           )}
@@ -246,12 +243,10 @@ export default function GlobalSearch() {
       <button
         type="button"
         onClick={() => setOpen(prev => !prev)}
-        className={`flex h-10 w-10 items-center justify-center rounded-none transition-colors ${open ? 'bg-primary-50 text-primary-600' : 'text-surface-400 hover:bg-surface-50 hover:text-surface-700'}`}
+        className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${open ? 'bg-primary-50 text-primary-600' : 'text-surface-500 hover:bg-surface-100 hover:text-surface-800'}`}
         title={open ? 'Cerrar buscador (Escape)' : 'Buscar en página (Ctrl+F)'}
       >
-        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
+        <Search className="h-4 w-4" />
       </button>
     </div>
   )

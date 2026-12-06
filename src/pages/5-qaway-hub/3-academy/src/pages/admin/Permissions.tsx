@@ -73,7 +73,7 @@ export default function Permissions() {
         {ROLE_CONFIG.map((role) => (
           <div key={role.role} className="card p-5">
             <div className="flex items-center justify-between mb-3">
-              <span className={`rounded-none px-3 py-1 text-xs font-semibold ${role.color}`}>
+              <span className={`rounded-lg px-3 py-1 text-xs font-semibold ${role.color}`}>
                 {role.name}
               </span>
             </div>
@@ -118,7 +118,7 @@ export default function Permissions() {
                             type="button"
                             onClick={() => handleToggle(role.role, action.action, allowed)}
                             disabled={isSaving}
-                            className={`inline-flex h-8 w-8 items-center justify-center rounded-none transition-all duration-200 ${
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-200 ${
                               allowed
                                 ? 'bg-primary-100 text-primary-700 hover:bg-primary-200 hover:scale-110'
                                 : 'bg-surface-50 text-surface-300 hover:bg-surface-100 hover:text-surface-400 hover:scale-110'

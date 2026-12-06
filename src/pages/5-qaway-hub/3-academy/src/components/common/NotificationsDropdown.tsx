@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link } from 'react-router-dom'
+import { Bell, FileText, Gift, type LucideIcon } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import type { Notification } from '@/lib/types'
 import {
@@ -10,10 +11,10 @@ import {
   subscribeToNotifications,
 } from '@/lib/services/notifications'
 
-const TYPE_ICONS: Record<string, string> = {
-  task: '📝',
-  offer: '🎁',
-  system: '🔔',
+const TYPE_ICONS: Record<string, LucideIcon> = {
+  task: FileText,
+  offer: Gift,
+  system: Bell,
 }
 
 function timeAgo(dateStr: string | null | undefined) {
@@ -97,22 +98,20 @@ export default function NotificationsDropdown() {
       <button
         type="button"
         onClick={() => setOpen(prev => !prev)}
-        className="relative flex h-10 w-10 items-center justify-center rounded-none text-surface-400 transition-colors hover:bg-surface-50 hover:text-surface-700"
+        className="relative flex h-9 w-9 items-center justify-center rounded-lg text-surface-500 transition-colors hover:bg-surface-100 hover:text-surface-800"
         title="Notificaciones"
         aria-label="Notificaciones"
       >
-        <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-        </svg>
+        <Bell className="h-4 w-4" />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white ring-2 ring-white">
+          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-bold text-white ring-2 ring-white">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-none border border-surface-200 bg-white">
+        <div className="absolute right-0 top-full z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-surface-200 bg-white">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-surface-200 px-4 py-3">
             <h3 className="text-sm font-bold text-surface-900">Notificaciones</h3>
@@ -130,12 +129,12 @@ export default function NotificationsDropdown() {
           {/* Contenido: sin sesión mostrar invitación a iniciar sesión */}
           {!user ? (
             <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-              <span className="text-2xl">🔔</span>
+              <Bell className="h-6 w-6 text-surface-400" />
               <p className="text-sm font-semibold text-surface-800">Inicia sesión para ver tus notificaciones</p>
               <Link
                 to="/academy/app/acceder"
                 onClick={() => setOpen(false)}
-                className="mt-1 inline-flex items-center gap-1 rounded-none bg-primary-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-primary-700"
+                className="mt-1 inline-flex items-center gap-1 rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-primary-700"
               >
                 Iniciar sesión
               </Link>
@@ -148,7 +147,7 @@ export default function NotificationsDropdown() {
               </div>
             ) : notifications.length === 0 ? (
               <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-                <span className="text-2xl">🔔</span>
+                <Bell className="h-6 w-6 text-surface-400" />
                 <p className="text-sm font-semibold text-surface-800">No tienes notificaciones</p>
                 <p className="text-xs text-surface-500">Te avisaremos aquí cuando algo nuevo ocurra.</p>
               </div>
@@ -188,10 +187,11 @@ export default function NotificationsDropdown() {
 }
 
 function NotificationContent({ item }: { item: Notification }) {
+  const Icon = TYPE_ICONS[item.type || ''] || Bell
   return (
     <>
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-100 text-sm">
-        {TYPE_ICONS[item.type || ''] || '🔔'}
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-100 text-primary-600">
+        <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
@@ -203,7 +203,7 @@ function NotificationContent({ item }: { item: Notification }) {
         {item.message && (
           <p className="mt-0.5 text-xs leading-snug text-surface-500 line-clamp-2">{item.message}</p>
         )}
-        <p className="mt-1 text-[10px] font-medium text-surface-400">{timeAgo(item.created_at)}</p>
+        <p className="mt-1 text-xs font-medium text-surface-400">{timeAgo(item.created_at)}</p>
       </div>
     </>
   )

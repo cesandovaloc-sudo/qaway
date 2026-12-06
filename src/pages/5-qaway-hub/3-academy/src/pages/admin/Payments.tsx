@@ -19,8 +19,8 @@ const PAYMENT_STATUS_LABELS: Record<string, string> = {
 
 const PROVIDER_LABELS: Record<string, string> = {
   culqi: '💳 Culqi (automático)',
-  manual: '📋 Pago Directo (manual)',
-  woocommerce: '🛒 WooCommerce',
+  manual: 'Pago Directo (manual)',
+  woocommerce: 'WooCommerce',
 }
 
 function timeAgo(dateStr: string | null | undefined) {
@@ -104,7 +104,7 @@ export default function AdminPayments() {
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            className={`rounded-none px-4 py-2 text-sm font-medium transition-colors ${
+            className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
               tab === t.key
                 ? 'bg-primary-600 text-white'
                 : 'bg-white text-surface-600 hover:bg-surface-100 border border-surface-200'
@@ -156,7 +156,7 @@ export default function AdminPayments() {
                         disabled={processingId === p.id}
                         className="btn-primary text-xs px-4 py-2"
                       >
-                        {processingId === p.id ? '...' : '✅ Aprobar'}
+                        {processingId === p.id ? '...' : 'Aprobar'}
                       </button>
                       <button
                         onClick={() => handleReject(p.id)}
@@ -170,7 +170,7 @@ export default function AdminPayments() {
 
                   {/* Proof URL (comprobante) */}
                   {p.proof_url && (
-                    <div className="mt-4 rounded-none bg-surface-50 p-3">
+                    <div className="mt-4 rounded-lg bg-surface-50 p-3">
                       <p className="text-xs font-medium text-surface-600 mb-1">Comprobante:</p>
                       <a
                         href={p.proof_url}
@@ -178,7 +178,7 @@ export default function AdminPayments() {
                         rel="noopener noreferrer"
                         className="text-xs text-primary-600 hover:text-primary-700 underline break-all"
                       >
-                        📎 Ver comprobante
+                        Ver comprobante
                       </a>
                     </div>
                   )}
@@ -193,7 +193,7 @@ export default function AdminPayments() {
             </div>
           ) : (
             <div className="card p-12 text-center">
-              <span className="text-5xl block mb-4">✅</span>
+              <span className="text-5xl block mb-4"></span>
               <h3 className="text-lg font-semibold text-surface-900 mb-2">
                 No hay pagos pendientes
               </h3>
@@ -263,7 +263,7 @@ export default function AdminPayments() {
                             rel="noopener noreferrer"
                             className="text-xs text-primary-600 hover:text-primary-700 underline"
                           >
-                            📎 Ver
+                            Ver
                           </a>
                         ) : (
                           <span className="text-xs text-surface-300">—</span>
@@ -276,7 +276,7 @@ export default function AdminPayments() {
             </div>
           ) : (
             <div className="card p-12 text-center">
-              <span className="text-5xl block mb-4">🛒</span>
+              <span className="text-5xl block mb-4"></span>
               <h3 className="text-lg font-semibold text-surface-900 mb-2">
                 No hay pagos registrados
               </h3>

@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Suspense, lazy, useEffect, Component, type ReactNode, type ErrorInfo } from 'react'
+import { AlertTriangle } from 'lucide-react'
 import { AuthProvider, useAuth } from '@/contexts/AuthContext'
 import RouteFallback from '@/components/common/RouteFallback'
 
@@ -41,7 +42,9 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     if (this.state.hasError) {
       return (
         <div className="flex min-h-screen flex-col items-center justify-center bg-surface-50 p-6 text-center">
-          <span className="mb-4 text-5xl">⚠️</span>
+          <span className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+            <AlertTriangle className="h-6 w-6" />
+          </span>
           <h1 className="mb-2 text-lg font-bold text-surface-900">Algo salió mal</h1>
           <p className="mb-6 max-w-md text-sm text-surface-500">
             Ocurrió un error inesperado. Recarga la página para continuar.
@@ -49,7 +52,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="rounded-none bg-[#ff4b0b] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#e0430a]"
+            className="rounded-lg bg-[#0066ff] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#0052cc]"
           >
             Recargar página
           </button>

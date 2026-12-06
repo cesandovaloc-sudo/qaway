@@ -33,7 +33,7 @@ export default function NotFound() {
         </div>
 
         {/* Message */}
-        <h1 className="text-2xl font-bold text-surface-900 mb-3">
+        <h1 className="section-title mb-3">
           Página no encontrada
         </h1>
         <p className="text-surface-500 leading-relaxed mb-8">

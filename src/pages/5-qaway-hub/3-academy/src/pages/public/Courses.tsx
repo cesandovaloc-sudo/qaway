@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { BookOpen, Search } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { getCourses, getCategories, getCachedCoursesSync, getCachedCategoriesSync } from '@/lib/services'
 import { academyRoutes } from '@/lib/routes'
@@ -23,18 +24,18 @@ function WebStyleCourseCard({ course }: { course: Course }) {
           <img src={course.image_url} alt={course.title} className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.012]" loading="lazy" />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-[#ddd9d2]">
-            <span className="text-4xl text-primary-300">📚</span>
+            <BookOpen className="h-10 w-10 text-primary-500" />
           </div>
         )}
         {course.featured && (
-          <span className="absolute left-[0.65rem] top-[0.65rem] z-10 bg-[#ff4b0b] px-3 py-2 text-[0.65rem] font-bold uppercase tracking-[0.06em] text-white">
+          <span className="absolute left-[0.65rem] top-[0.65rem] z-10 bg-[#0066ff] px-3 py-2 text-[0.65rem] font-bold uppercase tracking-[0.06em] text-white">
             Destacado
           </span>
         )}
       </Link>
       <div className="flex flex-1 flex-col p-5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[0.69rem] font-bold uppercase tracking-[0.08em] text-[#ff4b0b]">
+          <span className="text-[0.69rem] font-bold uppercase tracking-[0.08em] text-[#0066ff]">
             {course.category}
           </span>
           {course.level && (
@@ -45,7 +46,7 @@ function WebStyleCourseCard({ course }: { course: Course }) {
         </div>
         
         <h3 className="mt-3.5 line-clamp-2 text-[1.26rem] font-bold leading-[1.08] tracking-[-0.03em] text-[#20201f]">
-          <Link to={academyRoutes.courseDetail(course.slug)} className="hover:text-[#ff4b0b] transition-colors">
+          <Link to={academyRoutes.courseDetail(course.slug)} className="hover:text-[#0066ff] transition-colors">
             {course.title}
           </Link>
         </h3>
@@ -70,7 +71,7 @@ function WebStyleCourseCard({ course }: { course: Course }) {
         </div>
         
         <div className="mt-auto flex items-center justify-between gap-4 pt-5">
-          <Link to={academyRoutes.courseDetail(course.slug)} className="inline-flex items-center gap-2 text-[0.84rem] font-bold text-[#ff4b0b] transition-colors group-hover:text-[#ff4b0b]">
+          <Link to={academyRoutes.courseDetail(course.slug)} className="inline-flex items-center gap-2 text-[0.84rem] font-bold text-[#0066ff] transition-colors group-hover:text-[#0066ff]">
             Ver contenido
             <svg className="h-4 w-4 transition-transform group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
           </Link>
@@ -143,9 +144,9 @@ export default function Courses() {
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
-                className={`rounded-none px-4 py-2 text-sm font-medium transition-colors ${
+                className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
                   activeCategory === cat
-                    ? 'bg-[#ff4b0b] text-white'
+                    ? 'bg-[#0066ff] text-white'
                     : 'bg-white text-surface-600 hover:bg-surface-100 border border-surface-200'
                 }`}
               >
@@ -190,7 +191,7 @@ export default function Courses() {
       ) : filtered.length === 0 ? (
         <div className="page-container">
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <span className="text-5xl mb-4">🔍</span>
+            <Search className="h-10 w-10 text-surface-400 mb-4" />
             <h3 className="text-lg font-semibold text-surface-900 mb-2">No encontramos cursos</h3>
             <p className="text-sm text-surface-500">Intenta con otros filtros o términos de búsqueda</p>
           </div>
@@ -209,7 +210,7 @@ export default function Courses() {
           {/* Tercera fila: galería de destacados a ancho completo con fondo carbón (estilo web academy) */}
           {featured.length > 0 && (
             <section className="relative my-12 w-full overflow-hidden bg-[#20201f] py-12 lg:py-16">
-              <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#ff4b0b]/10 blur-3xl" />
+              <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#0066ff]/10 blur-3xl" />
               <div className="page-container">
                 <div
                   ref={(node) => {

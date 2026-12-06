@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { QrCode } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/hooks/useData'
 import { getCourseBySlug } from '@/lib/services/courses'
@@ -36,7 +37,7 @@ const PAYMENT_METHODS = [
     id: 'directo',
     label: 'Pago Directo',
     description: 'Transferencia bancaria o Yape manual; envíanos el comprobante',
-    icon: '📋',
+    icon: '',
     color: 'badge-warning border-surface-200',
     available: true,
   },
@@ -165,7 +166,7 @@ export default function Checkout() {
     return (
       <div className="mx-auto max-w-2xl py-12">
         <div className="card p-12 text-center">
-          <h1 className="text-xl font-bold text-surface-900 mb-2">Falta seleccionar un curso</h1>
+          <h1 className="section-title mb-2">Falta seleccionar un curso</h1>
           <p className="text-surface-500 mb-6">El checkout necesita recibir un curso desde el catálogo.</p>
           <Link to="/academy/app/cursos" className="btn-primary">Volver al catálogo</Link>
         </div>
@@ -186,7 +187,7 @@ export default function Checkout() {
     return (
       <div className="mx-auto max-w-2xl py-12">
         <div className="card p-12 text-center">
-          <h1 className="text-xl font-bold text-surface-900 mb-2">Curso no disponible</h1>
+          <h1 className="section-title mb-2">Curso no disponible</h1>
           <p className="text-surface-500 mb-6">No pudimos cargar el curso para iniciar la compra.</p>
           <Link to="/academy/app/cursos" className="btn-primary">Volver al catálogo</Link>
         </div>
@@ -198,7 +199,7 @@ export default function Checkout() {
     return (
       <div className="mx-auto max-w-2xl py-12">
         <div className="card p-12 text-center">
-          <h1 className="text-xl font-bold text-surface-900 mb-2">Este curso es gratis</h1>
+          <h1 className="section-title mb-2">Este curso es gratis</h1>
           <p className="text-surface-500 mb-6">La inscripción se realiza desde la página del curso.</p>
           <Link to={`/academy/app/cursos/${course.slug}`} className="btn-primary">Volver al curso</Link>
         </div>
@@ -260,7 +261,7 @@ export default function Checkout() {
                   selectedMethod === method.id ? 'ring-2 ring-primary-500' : ''
                 } ${!method.available ? 'opacity-70' : ''}`}
               >
-                <div className={`flex h-14 w-14 items-center justify-center rounded-none text-2xl ${method.color}`}>
+                <div className={`flex h-14 w-14 items-center justify-center rounded-lg text-2xl ${method.color}`}>
                   {method.icon}
                 </div>
                 <div className="flex-1">
@@ -280,9 +281,9 @@ export default function Checkout() {
           <h2 className="text-xl font-bold text-surface-900 mb-2">Paga con Yape</h2>
           <p className="text-surface-500 mb-6">Este flujo está simulado para revisión funcional. En producción debe conectarse con Culqi.</p>
 
-          <div className="mx-auto mb-6 flex h-56 w-56 items-center justify-center rounded-none bg-white border-2 border-dashed border-surface-300">
+          <div className="mx-auto mb-6 flex h-56 w-56 items-center justify-center rounded-lg bg-white border-2 border-dashed border-surface-300">
             <div className="text-center">
-              <span className="text-4xl">⬛</span>
+              <QrCode className="h-12 w-12 mx-auto text-surface-700" />
               <p className="text-xs text-surface-400 mt-2">QR simulado</p>
               <p className="text-xs text-surface-300 mt-1">Curso: {course.title}</p>
             </div>
@@ -317,10 +318,10 @@ export default function Checkout() {
             <div className="space-y-2 text-sm">
               <div className="flex justify-between gap-4"><span className="text-surface-500">Banco:</span><span className="font-medium text-surface-900">{ACCOUNT_INFO.bank}</span></div>
               <div className="flex justify-between gap-4"><span className="text-surface-500">Tipo:</span><span className="font-medium text-surface-900">{ACCOUNT_INFO.accountType}</span></div>
-              <div className="flex justify-between gap-4"><span className="text-surface-500">N° Cuenta:</span><span className="font-medium text-surface-900 font-mono">{ACCOUNT_INFO.accountNumber}</span></div>
-              <div className="flex justify-between gap-4"><span className="text-surface-500">CCI:</span><span className="font-medium text-surface-900 font-mono">{ACCOUNT_INFO.cci}</span></div>
+              <div className="flex justify-between gap-4"><span className="text-surface-500">N° Cuenta:</span><span className="font-medium text-surface-900 tabular-nums">{ACCOUNT_INFO.accountNumber}</span></div>
+              <div className="flex justify-between gap-4"><span className="text-surface-500">CCI:</span><span className="font-medium text-surface-900 tabular-nums">{ACCOUNT_INFO.cci}</span></div>
               <div className="flex justify-between gap-4"><span className="text-surface-500">Titular:</span><span className="font-medium text-surface-900">{ACCOUNT_INFO.holder}</span></div>
-              <div className="flex justify-between gap-4"><span className="text-surface-500">Yape:</span><span className="font-medium text-surface-900 font-mono">{ACCOUNT_INFO.yape}</span></div>
+              <div className="flex justify-between gap-4"><span className="text-surface-500">Yape:</span><span className="font-medium text-surface-900 tabular-nums">{ACCOUNT_INFO.yape}</span></div>
               <div className="pt-2 text-center">
                 <p className="text-sm text-surface-500">Curso: {course.title}</p>
                 <p className="text-lg font-bold text-primary-700">Monto: S/{productPrice.toFixed(2)}</p>
@@ -336,7 +337,7 @@ export default function Checkout() {
                 name="proof"
                 accept="image/*,.pdf"
                 required
-                className="block w-full text-sm text-surface-500 mt-1 file:mr-3 file:rounded-none file:border-0 file:bg-primary-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-700 hover:file:bg-primary-200"
+                className="block w-full text-sm text-surface-500 mt-1 file:mr-3 file:rounded-lg file:border-0 file:bg-primary-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-700 hover:file:bg-primary-200"
               />
               <p className="text-xs text-surface-400 mt-1">Foto del voucher o captura de Yape (PDF o imagen)</p>
             </div>
@@ -368,7 +369,7 @@ export default function Checkout() {
 
       {step === 'done' && (
         <div className="card p-12 text-center">
-          <span className="text-6xl block mb-4">🎉</span>
+          <span className="text-6xl block mb-4"></span>
           <h2 className="text-xl font-bold text-surface-900 mb-2">
             {selectedMethod === 'directo' ? '¡Comprobante enviado!' : '¡Pago exitoso!'}
           </h2>
