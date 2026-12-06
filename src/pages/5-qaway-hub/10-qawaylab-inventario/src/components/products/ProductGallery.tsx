@@ -13,7 +13,7 @@ export function ProductGallery({ images, productName, onDelete, onSetPrimary }: 
   const [currentIndex, setCurrentIndex] = useState(0)
 
   const sortedImages = [...images].sort((a, b) => a.sort_order - b.sort_order)
-  const currentImage = sortedImages[currentIndex]
+  const currentImage = sortedImages[currentIndex] ?? sortedImages[0]
 
   const goToPrevious = () => {
     setCurrentIndex(prev => prev === 0 ? sortedImages.length - 1 : prev - 1)
@@ -23,7 +23,7 @@ export function ProductGallery({ images, productName, onDelete, onSetPrimary }: 
     setCurrentIndex(prev => prev === sortedImages.length - 1 ? 0 : prev + 1)
   }
 
-  if (sortedImages.length === 0) {
+  if (!currentImage) {
     return (
       <div className="aspect-square bg-gray-100 rounded-lg flex flex-col items-center justify-center">
         <ImageIcon className="w-16 h-16 text-gray-300 mb-2" />

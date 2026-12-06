@@ -192,15 +192,17 @@ export default function Header({
     if (!str || !str.trim()) return 'Usuario'
     let clean = str.trim()
     if (clean.includes('@')) {
-      const parts = clean.split('@')[0].replace(/[._-]+/g, ' ').split(/\s+/).filter(Boolean)
+      const [localPart = ''] = clean.split('@')
+      const parts = localPart.replace(/[._-]+/g, ' ').split(/\s+/).filter(Boolean)
       if (parts.length === 0) return 'Usuario'
       return parts.map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ')
     }
     const parts = clean.split(/\s+/).filter(Boolean)
-    if (parts.length === 0) return 'Usuario'
-    if (parts.length === 1) return parts[0].charAt(0).toUpperCase() + parts[0].slice(1)
-    const firstName = parts[0].charAt(0).toUpperCase() + parts[0].slice(1)
-    const lastNameInit = parts[1].charAt(0).toUpperCase()
+    const [firstPart, secondPart] = parts
+    if (!firstPart) return 'Usuario'
+    const firstName = firstPart.charAt(0).toUpperCase() + firstPart.slice(1)
+    if (!secondPart) return firstName
+    const lastNameInit = secondPart.charAt(0).toUpperCase()
     return `${firstName} ${lastNameInit}.`
   }
 

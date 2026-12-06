@@ -1,4 +1,5 @@
 import { supabase } from '@/config/supabase'
+import { assertValidModulePatch, assertValidModulePayload } from '@/validations'
 import type { 
   Quotation, 
   QuotationItem, 
@@ -105,18 +106,21 @@ export const quotationService = {
     const discount = input.discount || 0
     const total = subtotal - discount
 
+    const quotationPayload = {
+      customer_id: input.customer_id || null,
+      status: 'draft',
+      subtotal,
+      discount,
+      total,
+      valid_until: input.valid_until || null,
+      notes: input.notes || null,
+    }
+    assertValidModulePayload('cotizaciones', quotationPayload)
+
     // Create quotation
     const { data: quotation, error: quotationError } = await supabase
       .from('quotations')
-      .insert({
-        customer_id: input.customer_id || null,
-        status: 'draft',
-        subtotal,
-        discount,
-        total,
-        valid_until: input.valid_until || null,
-        notes: input.notes || null,
-      })
+      .insert(quotationPayload)
       .select()
       .single()
 
@@ -142,6 +146,7 @@ export const quotationService = {
 
   // Update quotation
   async updateQuotation(id: string, updates: Partial<Quotation>): Promise<Quotation> {
+    assertValidModulePatch('cotizaciones', updates)
     const { data, error } = await supabase
       .from('quotations')
       .update(updates)

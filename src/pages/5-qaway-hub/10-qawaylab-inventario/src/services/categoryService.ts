@@ -1,4 +1,5 @@
 import { supabase } from '@/config/supabase'
+import { assertValidModulePatch, assertValidModulePayload } from '@/validations'
 
 export interface CategoryRow {
   id: string
@@ -178,6 +179,7 @@ export const categoryService = {
     if (tenantId) {
       payload.tenant_id = tenantId
     }
+    assertValidModulePayload('categories', payload)
 
     const { data, error } = await supabase
       .from('categories')
@@ -196,6 +198,7 @@ export const categoryService = {
       patch.name = name
       patch.slug = slugify(name)
     }
+    assertValidModulePatch('categories', patch)
 
     const { data, error } = await supabase
       .from('categories')

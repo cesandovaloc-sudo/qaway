@@ -45,7 +45,7 @@ export const sunatLookupAdapter: SunatLookupAdapter = {
     return {
       fiscal_name: data.data.fiscal_name,
       address: data.data.address ?? null,
-      raw: data.data.raw,
+      ...(data.data.raw ? { raw: data.data.raw } : {}),
     }
   },
 }

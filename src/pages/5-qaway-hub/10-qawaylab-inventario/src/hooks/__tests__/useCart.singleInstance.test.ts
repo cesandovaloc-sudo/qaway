@@ -5,6 +5,12 @@ import type { CartItem } from '../../../contracts/commerce/v1.types'
 
 const STORAGE_KEY = 'qaway-cart-v1'
 
+function first<T>(items: readonly T[]): T {
+  const [item] = items
+  if (item === undefined) throw new Error('La colección de prueba está vacía')
+  return item
+}
+
 class LocalStorageMock {
   private store = new Map<string, string>()
 
@@ -77,7 +83,7 @@ describe('useCart — servicios y cursos cuentan una sola vez', () => {
     act(() => result.current.add(serviceItem()))
 
     expect(result.current.items).toHaveLength(1)
-    expect(result.current.items[0].quantity).toBe(1)
+    expect(first(result.current.items).quantity).toBe(1)
     expect(result.current.count).toBe(1)
     expect(result.current.subtotal).toBe(79.9)
   })
@@ -87,7 +93,7 @@ describe('useCart — servicios y cursos cuentan una sola vez', () => {
 
     const { result } = renderHook(() => useCart())
 
-    expect(result.current.items[0].quantity).toBe(1)
+    expect(first(result.current.items).quantity).toBe(1)
     expect(result.current.count).toBe(1)
     expect(result.current.subtotal).toBe(79.9)
   })
@@ -98,7 +104,7 @@ describe('useCart — servicios y cursos cuentan una sola vez', () => {
     act(() => result.current.add(serviceItem()))
     act(() => result.current.updateQuantity('prod-one-web', 5))
 
-    expect(result.current.items[0].quantity).toBe(1)
+    expect(first(result.current.items).quantity).toBe(1)
     expect(result.current.subtotal).toBe(79.9)
   })
 
@@ -108,7 +114,7 @@ describe('useCart — servicios y cursos cuentan una sola vez', () => {
     act(() => result.current.add(physicalItem()))
     act(() => result.current.add(physicalItem()))
 
-    expect(result.current.items[0].quantity).toBe(2)
+    expect(first(result.current.items).quantity).toBe(2)
     expect(result.current.subtotal).toBe(499.8)
   })
 

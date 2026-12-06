@@ -1,4 +1,5 @@
 import { supabase } from '@/config/supabase'
+import { assertValidModulePatch, assertValidModulePayload } from '@/validations'
 import type { 
   Catalog, 
   CatalogItem, 
@@ -148,16 +149,19 @@ export const catalogService = {
   async createCatalog(catalog: CatalogWithItems): Promise<Catalog> {
     const items = catalog.items || []
 
+    const catalogPayload = {
+      campaign_id: catalog.campaign_id || null,
+      name: catalog.name,
+      slug: generateSlug(catalog.name),
+      description: catalog.description || null,
+      is_public: catalog.is_public || false,
+      template: catalog.template || 'professional',
+    }
+    assertValidModulePayload('catalogos', catalogPayload)
+
     const { data, error } = await supabase
       .from('catalogs')
-      .insert({
-        campaign_id: catalog.campaign_id || null,
-        name: catalog.name,
-        slug: generateSlug(catalog.name),
-        description: catalog.description || null,
-        is_public: catalog.is_public || false,
-        template: catalog.template || 'professional',
-      })
+      .insert(catalogPayload)
       .select()
       .single()
 
@@ -182,6 +186,7 @@ export const catalogService = {
 
   // Update catalog
   async updateCatalog(id: string, updates: Partial<Catalog>): Promise<Catalog> {
+    assertValidModulePatch('catalogos', updates)
     const { data, error } = await supabase
       .from('catalogs')
       .update(updates)

@@ -110,12 +110,12 @@ export const userService = {
 export const sharedAccessService = {
   // Create a shared link
   async createLink(params: {
-    guestName?: string
-    guestEmail?: string
+    guestName?: string | undefined
+    guestEmail?: string | undefined
     permissions: Partial<UserPermissions>
-    expiresInHours?: number
-    maxUses?: number
-    productIds?: string[]
+    expiresInHours?: number | undefined
+    maxUses?: number | undefined
+    productIds?: string[] | undefined
   }): Promise<SharedAccessLink> {
     const token = generateToken()
     

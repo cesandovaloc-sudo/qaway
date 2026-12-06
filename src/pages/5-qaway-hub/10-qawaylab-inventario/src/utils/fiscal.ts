@@ -26,7 +26,10 @@ export function isValidRuc(value: string): boolean {
   if (!RUC_REGEX.test(value)) return false
   let total = 0
   for (let i = 0; i < 10; i++) {
-    total += Number(value[i]) * RUC_WEIGHTS[i]
+    const digit = value[i]
+    const weight = RUC_WEIGHTS[i]
+    if (digit === undefined || weight === undefined) return false
+    total += Number(digit) * weight
   }
   const remainder = total % 11
   const checkDigit = remainder === 0 ? 0 : 11 - remainder

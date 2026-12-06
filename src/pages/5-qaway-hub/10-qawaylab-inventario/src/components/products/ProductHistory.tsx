@@ -1,11 +1,11 @@
 import { ArrowDown, ArrowUp, ArrowLeftRight, RotateCcw, ShoppingCart, Bookmark } from 'lucide-react'
-import type { InventoryMovement } from '@/types'
+import type { InventoryMovement, MovementType } from '@/types'
 
 interface ProductHistoryProps {
   movements: InventoryMovement[]
 }
 
-const movementConfig: Record<string, { icon: typeof ArrowDown; label: string; color: string; bgColor: string }> = {
+const movementConfig: Record<MovementType, { icon: typeof ArrowDown; label: string; color: string; bgColor: string }> = {
   entry: { icon: ArrowDown, label: 'Entrada', color: 'text-green-600', bgColor: 'bg-green-100' },
   exit: { icon: ArrowUp, label: 'Salida', color: 'text-red-600', bgColor: 'bg-red-100' },
   transfer: { icon: ArrowLeftRight, label: 'Transferencia', color: 'text-blue-600', bgColor: 'bg-blue-100' },

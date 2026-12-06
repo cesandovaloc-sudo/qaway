@@ -374,7 +374,7 @@ export const dashboardService = {
       const date = new Date(now.getFullYear(), now.getMonth() - i, 1)
       const key = date.getFullYear() * 12 + date.getMonth()
       buckets.set(key, {
-        month: months[date.getMonth()],
+        month: months[date.getMonth()] ?? '',
         ventas: 0,
         cotizaciones: 0,
         ingresos: 0,
@@ -446,7 +446,7 @@ export const dashboardService = {
       const key = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
       buckets.set(key, {
         order: 6 - i,
-        day: days[date.getDay()],
+        day: days[date.getDay()] ?? '',
         productos: 0,
         stock: 0,
         valor: 0,

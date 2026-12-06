@@ -1,21 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import ProductsPage from '@/pages/inventory/ProductsPage'
-import { useProducts } from '@/hooks/useProducts'
+import { productService } from '@/services/productService'
 import type { Product } from '@/types'
 
-vi.mock('@/hooks/useProducts', () => ({
-  useProducts: vi.fn(),
-}))
-
-vi.mock('@/components/products/ProductTable', () => ({
-  default: () => <div data-testid="product-table">Tabla de productos</div>,
-}))
-
-vi.mock('@/components/products/ProductGrid', () => ({
-  default: () => <div data-testid="product-grid">Grid de productos</div>,
+vi.mock('@/services/productService', () => ({
+  productService: {
+    getProducts: vi.fn(),
+    createProduct: vi.fn(),
+    updateProduct: vi.fn(),
+    deleteProduct: vi.fn(),
+  },
 }))
 
 vi.mock('@/components/products/ProductImport', () => ({
@@ -53,25 +50,14 @@ function makeProduct(overrides: Partial<Product> = {}): Product {
   }
 }
 
-function makeProductsState(overrides: Record<string, unknown> = {}) {
-  return {
-    products: [makeProduct()],
-    total: 1,
+function mockProducts(products: Product[]) {
+  vi.mocked(productService.getProducts).mockResolvedValue({
+    data: products,
+    total: products.length,
     page: 1,
-    perPage: 20,
-    totalPages: 1,
-    loading: false,
-    error: null,
-    fetchProducts: vi.fn(),
-    createProduct: vi.fn(),
-    updateProduct: vi.fn(),
-    deleteProduct: vi.fn(),
-    searchProducts: vi.fn(),
-    setPage: vi.fn(),
-    setFilters: vi.fn(),
-    refresh: vi.fn(),
-    ...overrides,
-  }
+    per_page: 20,
+    total_pages: 1,
+  })
 }
 
 function renderPage() {
@@ -85,109 +71,129 @@ function renderPage() {
 describe('ProductsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockProducts([makeProduct()])
   })
 
-  it('renderiza el header con el conteo, la tabla por defecto y los links de acción', () => {
-    const state = makeProductsState()
-    vi.mocked(useProducts).mockReturnValue(state as never)
+  it('renderiza el header con el conteo, la tabla por defecto y las acciones', async () => {
+    const { container } = renderPage()
 
-    renderPage()
+    expect(screen.getByRole('heading', { name: 'Productos' })).toBeInTheDocument()
+    expect(await screen.findByText('1 productos en tu inventario.')).toBeInTheDocument()
 
-    expect(screen.getByText('Productos')).toBeInTheDocument()
-    expect(screen.getByText('1 producto en tu inventario.')).toBeInTheDocument()
-    expect(screen.getByTestId('product-table')).toBeInTheDocument()
-    expect(screen.queryByTestId('product-grid')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Capturar/ })).toHaveAttribute('href', '/captura')
-    expect(screen.getByRole('link', { name: /Nuevo/ })).toHaveAttribute('href', '/inventario/nuevo')
+    // Vista lista por defecto: tabla con el producto y sin grilla de tarjetas
+    const table = screen.getByRole('table')
+    expect(within(table).getByText('Zapatillas Running Pro')).toBeInTheDocument()
+    expect(within(table).getByText('ZAP-001')).toBeInTheDocument()
+    expect(container.querySelector('.pxp-grid')).not.toBeInTheDocument()
+
+    // Acciones del header
     expect(screen.getByRole('button', { name: 'Importar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Exportar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Capturar' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nuevo producto' })).toBeInTheDocument()
   })
 
   it('alterna entre vista tabla y grid', async () => {
     const user = userEvent.setup()
-    vi.mocked(useProducts).mockReturnValue(makeProductsState() as never)
-
     const { container } = renderPage()
 
-    // El contenedor de toggle usa ml-auto
-    const toggle = container.querySelector('.ml-auto') as HTMLElement
-    const [tableButton, gridButton] = within(toggle).getAllByRole('button')
+    await screen.findByText('1 productos en tu inventario.')
+    expect(screen.getByRole('table')).toBeInTheDocument()
 
-    await user.click(gridButton)
-    expect(screen.getByTestId('product-grid')).toBeInTheDocument()
-    expect(screen.queryByTestId('product-table')).not.toBeInTheDocument()
+    await user.click(screen.getByTitle('Vista de tarjetas'))
+    expect(container.querySelector('.pxp-grid')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
 
-    await user.click(tableButton)
-    expect(screen.getByTestId('product-table')).toBeInTheDocument()
+    await user.click(screen.getByTitle('Vista de lista'))
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(container.querySelector('.pxp-grid')).not.toBeInTheDocument()
   })
 
-  it('la búsqueda aplica el filtro de búsqueda', async () => {
+  it('la búsqueda filtra la tabla por nombre o SKU', async () => {
     const user = userEvent.setup()
-    const state = makeProductsState()
-    vi.mocked(useProducts).mockReturnValue(state as never)
+    mockProducts([
+      makeProduct(),
+      makeProduct({ id: 'prod-2', sku: 'MED-001', name: 'Medias Deportivas' }),
+    ])
 
     renderPage()
 
-    await user.type(screen.getByPlaceholderText('Buscar por nombre, SKU...'), 'zapatillas')
+    await screen.findByText('2 productos en tu inventario.')
+    expect(screen.getByText('Medias Deportivas')).toBeInTheDocument()
 
-    expect(state.setFilters).toHaveBeenCalledWith({ search: 'zapatillas' })
+    await user.type(screen.getByPlaceholderText('Buscar por nombre, SKU o código...'), 'zapatillas')
+
+    expect(screen.getByText('Zapatillas Running Pro')).toBeInTheDocument()
+    expect(screen.queryByText('Medias Deportivas')).not.toBeInTheDocument()
+    expect(screen.getByText('Mostrando 1 a 1 de 1 productos')).toBeInTheDocument()
   })
 
-  it('abre el panel de filtros, aplica el estado y limpia los filtros', async () => {
+  it('abre los filtros adicionales, aplica el estado comercial y los limpia', async () => {
     const user = userEvent.setup()
-    const state = makeProductsState()
-    vi.mocked(useProducts).mockReturnValue(state as never)
+    mockProducts([
+      makeProduct({ id: 'prod-1', sku: 'ZAP-001', name: 'Zapatillas Running Pro', stock: 0 }),
+      makeProduct({ id: 'prod-2', sku: 'MED-001', name: 'Medias Deportivas', stock: 25 }),
+    ])
 
     renderPage()
 
-    // Abrir panel
-    await user.click(screen.getByRole('button', { name: 'Filtros' }))
-    expect(screen.getByText('Estado comercial')).toBeInTheDocument()
+    await screen.findByText('2 productos en tu inventario.')
 
-    // Aplicar estado Activo (el primer combobox es Estado)
-    const statusSelect = screen.getAllByRole('combobox')[0]
-    await user.selectOptions(statusSelect, 'active')
-    await user.click(screen.getByRole('button', { name: 'Aplicar filtros' }))
+    await user.click(screen.getByRole('button', { name: 'Más filtros' }))
+    expect(screen.getByText('Estado Comercial')).toBeInTheDocument()
 
-    expect(state.setFilters).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'active' }),
+    // El primer selector del panel de filtros es Estado Comercial (por defecto "Todos")
+    await user.click(screen.getByRole('button', { name: 'Todos' }))
+    await user.click(screen.getByRole('button', { name: 'Sin stock' }))
+
+    expect(screen.getByText('Zapatillas Running Pro')).toBeInTheDocument()
+    expect(screen.queryByText('Medias Deportivas')).not.toBeInTheDocument()
+    expect(screen.getByText('Mostrando 1 a 1 de 1 productos')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar / Limpiar' }))
+
+    expect(screen.getByText('Medias Deportivas')).toBeInTheDocument()
+    expect(screen.getByText('Mostrando 1 a 2 de 2 productos')).toBeInTheDocument()
+  })
+
+  it('con paginación muestra el rango y navega entre páginas', async () => {
+    const user = userEvent.setup()
+    const many = Array.from({ length: 15 }, (_, i) =>
+      makeProduct({
+        id: `prod-${i + 1}`,
+        sku: `SKU-${i + 1}`,
+        name: `Producto ${i + 1}`,
+        stock: 5,
+      }),
     )
-
-    // Ahora hay filtros activos → chip + Limpiar
-    expect(screen.getByText('Estado: active')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /Limpiar/ }))
-    expect(state.setFilters).toHaveBeenCalledWith({})
-  })
-
-  it('con paginación muestra los controles y setPage navega', async () => {
-    const user = userEvent.setup()
-    const state = makeProductsState({
-      total: 45,
-      totalPages: 3,
-      page: 2,
-      products: [makeProduct(), makeProduct({ id: 'prod-2', sku: 'MED-001', name: 'Medias' })],
-    })
-    vi.mocked(useProducts).mockReturnValue(state as never)
+    mockProducts(many)
 
     renderPage()
 
-    expect(screen.getByText('Página 2 de 3')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Anterior' }))
-    expect(state.setPage).toHaveBeenCalledWith(1)
-    await user.click(screen.getByRole('button', { name: 'Siguiente' }))
-    expect(state.setPage).toHaveBeenCalledWith(3)
+    await screen.findByText('15 productos en tu inventario.')
+    expect(screen.getByText('Mostrando 1 a 10 de 15 productos')).toBeInTheDocument()
+    expect(screen.queryByText('Producto 11')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '›' }))
+    expect(screen.getByText('Mostrando 11 a 15 de 15 productos')).toBeInTheDocument()
+    expect(screen.getByText('Producto 15')).toBeInTheDocument()
+    expect(screen.queryByText('Producto 1')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '‹' }))
+    expect(screen.getByText('Mostrando 1 a 10 de 15 productos')).toBeInTheDocument()
   })
 
-  it('el botón Importar abre el modal y al importar refresca la lista', async () => {
+  it('el botón Importar abre el modal y al importar recarga los productos', async () => {
     const user = userEvent.setup()
-    const state = makeProductsState()
-    vi.mocked(useProducts).mockReturnValue(state as never)
-
     renderPage()
+
+    await screen.findByText('1 productos en tu inventario.')
+    expect(productService.getProducts).toHaveBeenCalledTimes(1)
 
     await user.click(screen.getByRole('button', { name: 'Importar' }))
     expect(screen.getByTestId('product-import')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Simular importación' }))
-    expect(state.refresh).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(productService.getProducts).toHaveBeenCalledTimes(2))
   })
 })

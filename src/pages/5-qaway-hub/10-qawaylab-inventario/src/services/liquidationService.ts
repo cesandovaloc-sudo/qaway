@@ -1,4 +1,5 @@
 import { supabase } from '@/config/supabase'
+import { assertValidModulePatch, assertValidModulePayload } from '@/validations'
 import type { 
   LiquidationCampaign, 
   LiquidationItem, 
@@ -103,16 +104,19 @@ export const liquidationService = {
   async createCampaign(campaign: CampaignWithItems): Promise<LiquidationCampaign> {
     const items = campaign.items || []
 
+    const campaignPayload = {
+      name: campaign.name,
+      description: campaign.description,
+      start_date: campaign.start_date,
+      end_date: campaign.end_date,
+      status: campaign.status || 'draft',
+      discount_type: campaign.discount_type,
+    }
+    assertValidModulePayload('liquidaciones', campaignPayload)
+
     const { data, error } = await supabase
       .from('liquidation_campaigns')
-      .insert({
-        name: campaign.name,
-        description: campaign.description,
-        start_date: campaign.start_date,
-        end_date: campaign.end_date,
-        status: campaign.status || 'draft',
-        discount_type: campaign.discount_type,
-      })
+      .insert(campaignPayload)
       .select()
       .single()
 
@@ -136,6 +140,7 @@ export const liquidationService = {
 
   // Update campaign
   async updateCampaign(id: string, updates: Partial<LiquidationCampaign>): Promise<LiquidationCampaign> {
+    assertValidModulePatch('liquidaciones', updates)
     const { data, error } = await supabase
       .from('liquidation_campaigns')
       .update(updates)
@@ -229,6 +234,7 @@ export const liquidationService = {
     productId: string, 
     prices: { liquidation_price?: number; package_price?: number }
   ): Promise<void> {
+    assertValidModulePatch('liquidaciones', prices)
     const { error } = await supabase
       .from('liquidation_items')
       .update(prices)

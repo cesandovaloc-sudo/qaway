@@ -1,4 +1,5 @@
 import { supabase } from '@/config/supabase'
+import { assertValidModulePatch, assertValidModulePayload } from '@/validations'
 import type {
   BusinessSettings,
   Tax,
@@ -38,6 +39,7 @@ export const fiscalService = {
   },
 
   async updateBusinessSettings(tenantId: string, updates: Partial<Omit<BusinessSettings, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>>): Promise<BusinessSettings> {
+    assertValidModulePatch('config', updates)
     const { data, error } = await supabase
       .from('business_settings')
       .update({ ...updates, updated_at: new Date().toISOString() })
@@ -62,6 +64,7 @@ export const fiscalService = {
   },
 
   async createTax(tenantId: string, input: Omit<Tax, 'id' | 'tenant_id' | 'created_at'>): Promise<Tax> {
+    assertValidModulePayload('config', { ...input, tenant_id: tenantId })
     const { data, error } = await supabase
       .from('taxes')
         .insert({ ...input, tenant_id: tenantId })
@@ -73,6 +76,7 @@ export const fiscalService = {
   },
 
   async updateTax(tenantId: string, id: string, updates: Partial<Omit<Tax, 'id' | 'tenant_id' | 'created_at'>>): Promise<Tax> {
+    assertValidModulePatch('config', updates)
     const { data, error } = await supabase
       .from('taxes')
         .update(updates)
@@ -103,6 +107,7 @@ export const fiscalService = {
   },
 
   async createUnit(tenantId: string, input: Omit<SunatUnit, 'id' | 'tenant_id' | 'created_at'>): Promise<SunatUnit> {
+    assertValidModulePayload('config', { ...input, tenant_id: tenantId })
     const { data, error } = await supabase
       .from('sunat_units')
         .insert({ ...input, tenant_id: tenantId })
@@ -114,6 +119,7 @@ export const fiscalService = {
   },
 
   async updateUnit(tenantId: string, id: string, updates: Partial<Omit<SunatUnit, 'id' | 'tenant_id' | 'created_at'>>): Promise<SunatUnit> {
+    assertValidModulePatch('config', updates)
     const { data, error } = await supabase
       .from('sunat_units')
         .update(updates)
@@ -145,6 +151,7 @@ export const fiscalService = {
   },
 
   async createSeries(tenantId: string, input: Omit<InvoiceSeries, 'id' | 'tenant_id' | 'correlativo_actual' | 'created_at'>): Promise<InvoiceSeries> {
+    assertValidModulePayload('config', { ...input, tenant_id: tenantId })
     const { data, error } = await supabase
       .from('series')
         .insert({ ...input, tenant_id: tenantId, correlativo_actual: 0 })
@@ -156,6 +163,7 @@ export const fiscalService = {
   },
 
   async updateSeries(tenantId: string, id: string, updates: Partial<Omit<InvoiceSeries, 'id' | 'tenant_id' | 'created_at'>>): Promise<InvoiceSeries> {
+    assertValidModulePatch('config', updates)
     const { data, error } = await supabase
       .from('series')
         .update(updates)

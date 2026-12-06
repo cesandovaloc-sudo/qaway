@@ -288,8 +288,8 @@ export async function fetchSalesReportData(filters: SalesReportFilters = {}, ten
   const rows = buildReportRows(list, items, { customerEmails, userNames, products, categories }, igvRate)
   return {
     rows,
-    from: list[0].created_at,
-    to: list[list.length - 1].created_at,
+    from: list[0]?.created_at ?? '',
+    to: list.at(-1)?.created_at ?? '',
     company: { name: companyName, address: companyAddress },
   }
 }

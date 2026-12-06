@@ -8,6 +8,12 @@ import type { CatalogFull } from '@/services/catalogService'
 import { useAuth } from '@/context/AuthContext'
 import { siteConfig } from '@/config/site'
 
+function first<T>(items: readonly T[]): T {
+  const [item] = items
+  if (item === undefined) throw new Error('La colección de prueba está vacía')
+  return item
+}
+
 // Los servicios reales de @qawaylab/pago tocan supabase: se mockean para el flujo
 const { createOrderMock, createPaymentMock } = vi.hoisted(() => ({
   createOrderMock: vi.fn(),
@@ -171,7 +177,7 @@ describe('Flujo de compra completo (catálogo → agregar → carrito → checko
     renderApp()
     await screen.findByText('Remate de Verano')
 
-    await user.click(screen.getAllByRole('button', { name: 'Agregar al carrito' })[0])
+    await user.click(first(screen.getAllByRole('button', { name: 'Agregar al carrito' })))
 
     expect(screen.getByRole('button', { name: 'Agregado' })).toBeInTheDocument()
     expect(screen.getByText('1 ítems')).toBeInTheDocument()
@@ -187,7 +193,7 @@ describe('Flujo de compra completo (catálogo → agregar → carrito → checko
     renderApp()
     await screen.findByText('Remate de Verano')
 
-    await user.click(screen.getAllByRole('button', { name: 'Agregar al carrito' })[0])
+    await user.click(first(screen.getAllByRole('button', { name: 'Agregar al carrito' })))
     await user.click(screen.getByRole('button', { name: 'Agregado' }))
 
     expect(screen.getByText('2 ítems')).toBeInTheDocument()
@@ -202,8 +208,8 @@ describe('Flujo de compra completo (catálogo → agregar → carrito → checko
     await screen.findByText('Remate de Verano')
 
     const buttons = screen.getAllByRole('button', { name: 'Agregar al carrito' })
-    await user.click(buttons[0])
-    await user.click(buttons[1])
+    await user.click(first(buttons))
+    await user.click(first(buttons.slice(1)))
 
     expect(screen.getByText('2 ítems')).toBeInTheDocument()
     // 249.9 + 29.9 = 279.8
@@ -216,7 +222,7 @@ describe('Flujo de compra completo (catálogo → agregar → carrito → checko
     await screen.findByText('Remate de Verano')
 
     // 1. Agregar desde el catálogo
-    await user.click(screen.getAllByRole('button', { name: 'Agregar al carrito' })[0])
+    await user.click(first(screen.getAllByRole('button', { name: 'Agregar al carrito' })))
 
     // 2. Ir al carrito desde el mini carrito (navegación real del router)
     await user.click(screen.getByRole('button', { name: 'Ver carrito' }))

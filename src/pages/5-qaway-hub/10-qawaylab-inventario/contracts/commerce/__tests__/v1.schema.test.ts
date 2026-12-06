@@ -30,6 +30,15 @@ function makeCheckout(overrides: Partial<CheckoutRequest> = {}): CheckoutRequest
   }
 }
 
+/** Fixtures deliberadamente inválidos: los validadores reciben `unknown`. */
+function makeInvalidItem(overrides: Record<string, unknown>): unknown {
+  return { ...makeItem(), ...overrides }
+}
+
+function makeInvalidCheckout(overrides: Record<string, unknown>): unknown {
+  return { ...makeCheckout(), ...overrides }
+}
+
 describe('commerce v1 · isRecord', () => {
   it('acepta objetos planos', () => {
     expect(isRecord({})).toBe(true)
@@ -70,25 +79,25 @@ describe('commerce v1 · isValidCartItem', () => {
   })
 
   it('rechaza product_id ausente o vacío', () => {
-    expect(isValidCartItem(makeItem({ product_id: undefined }))).toBe(false)
+    expect(isValidCartItem(makeInvalidItem({ product_id: undefined }))).toBe(false)
     expect(isValidCartItem(makeItem({ product_id: '' }))).toBe(false)
     expect(isValidCartItem(makeItem({ product_id: 42 as unknown as string }))).toBe(false)
   })
 
   it('rechaza title ausente o vacío', () => {
-    expect(isValidCartItem(makeItem({ title: undefined }))).toBe(false)
+    expect(isValidCartItem(makeInvalidItem({ title: undefined }))).toBe(false)
     expect(isValidCartItem(makeItem({ title: '' }))).toBe(false)
   })
 
   it('rechaza unit_price ausente, no numérico o no finito', () => {
-    expect(isValidCartItem(makeItem({ unit_price: undefined }))).toBe(false)
+    expect(isValidCartItem(makeInvalidItem({ unit_price: undefined }))).toBe(false)
     expect(isValidCartItem(makeItem({ unit_price: '99' as unknown as number }))).toBe(false)
     expect(isValidCartItem(makeItem({ unit_price: NaN }))).toBe(false)
     expect(isValidCartItem(makeItem({ unit_price: Infinity }))).toBe(false)
   })
 
   it('rechaza quantity ausente, no numérica o menor/igual a 0', () => {
-    expect(isValidCartItem(makeItem({ quantity: undefined }))).toBe(false)
+    expect(isValidCartItem(makeInvalidItem({ quantity: undefined }))).toBe(false)
     expect(isValidCartItem(makeItem({ quantity: 0 }))).toBe(false)
     expect(isValidCartItem(makeItem({ quantity: -1 }))).toBe(false)
     expect(isValidCartItem(makeItem({ quantity: NaN }))).toBe(false)
@@ -100,7 +109,7 @@ describe('commerce v1 · isValidCartItem', () => {
       expect(isValidCartItem(makeItem({ product_type: type as CartItem['product_type'] }))).toBe(true)
     }
     expect(isValidCartItem(makeItem({ product_type: 'fisico' as CartItem['product_type'] }))).toBe(false)
-    expect(isValidCartItem(makeItem({ product_type: undefined }))).toBe(false)
+    expect(isValidCartItem(makeInvalidItem({ product_type: undefined }))).toBe(false)
   })
 })
 
@@ -115,7 +124,7 @@ describe('commerce v1 · isValidCheckoutRequest', () => {
   })
 
   it('rechaza items ausente, no array o vacío', () => {
-    expect(isValidCheckoutRequest(makeCheckout({ items: undefined }))).toBe(false)
+    expect(isValidCheckoutRequest(makeInvalidCheckout({ items: undefined }))).toBe(false)
     expect(
       isValidCheckoutRequest(makeCheckout({ items: {} as unknown as CheckoutRequest['items'] })),
     ).toBe(false)
@@ -127,12 +136,12 @@ describe('commerce v1 · isValidCheckoutRequest', () => {
   })
 
   it('rechaza currency ausente o vacío', () => {
-    expect(isValidCheckoutRequest(makeCheckout({ currency: undefined }))).toBe(false)
+    expect(isValidCheckoutRequest(makeInvalidCheckout({ currency: undefined }))).toBe(false)
     expect(isValidCheckoutRequest(makeCheckout({ currency: '' }))).toBe(false)
   })
 
   it('rechaza bucketName ausente o vacío', () => {
-    expect(isValidCheckoutRequest(makeCheckout({ bucketName: undefined }))).toBe(false)
+    expect(isValidCheckoutRequest(makeInvalidCheckout({ bucketName: undefined }))).toBe(false)
     expect(isValidCheckoutRequest(makeCheckout({ bucketName: '' }))).toBe(false)
   })
 
@@ -140,11 +149,11 @@ describe('commerce v1 · isValidCheckoutRequest', () => {
     expect(isValidCheckoutRequest(makeCheckout({ userId: 'uuid-de-usuario' }))).toBe(true)
     expect(isValidCheckoutRequest(makeCheckout({ userId: null }))).toBe(true)
     expect(isValidCheckoutRequest(makeCheckout({ userId: 123 as unknown as CheckoutRequest['userId'] }))).toBe(false)
-    expect(isValidCheckoutRequest(makeCheckout({ userId: undefined }))).toBe(false)
+    expect(isValidCheckoutRequest(makeInvalidCheckout({ userId: undefined }))).toBe(false)
   })
 
   it('rechaza returnUrl ausente o vacío', () => {
-    expect(isValidCheckoutRequest(makeCheckout({ returnUrl: undefined }))).toBe(false)
+    expect(isValidCheckoutRequest(makeInvalidCheckout({ returnUrl: undefined }))).toBe(false)
     expect(isValidCheckoutRequest(makeCheckout({ returnUrl: '' }))).toBe(false)
   })
 })

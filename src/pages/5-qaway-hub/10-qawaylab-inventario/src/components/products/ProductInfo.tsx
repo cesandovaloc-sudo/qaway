@@ -1,6 +1,7 @@
 import { Package, Tag, MapPin, Calendar, Edit2, Trash2, ArrowLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import type { ProductDetail } from '@/services/productDetailService'
+import type { CommercialStatus } from '@/types'
 import { getConditionLabel, getConditionColor } from '@/types/product'
 
 interface ProductInfoProps {
@@ -9,7 +10,7 @@ interface ProductInfoProps {
   onDelete?: () => void
 }
 
-const commercialStatusConfig: Record<string, { label: string; color: string; bgColor: string }> = {
+const commercialStatusConfig: Record<CommercialStatus, { label: string; color: string; bgColor: string }> = {
   available: { label: 'Disponible', color: 'text-green-700', bgColor: 'bg-green-100' },
   reserved: { label: 'Reservado', color: 'text-yellow-700', bgColor: 'bg-yellow-100' },
   sold: { label: 'Vendido', color: 'text-blue-700', bgColor: 'bg-blue-100' },

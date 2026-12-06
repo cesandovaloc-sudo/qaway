@@ -210,7 +210,7 @@ export function createSuggestion(
 }
 
 // ── Confidence badge styles ──
-export const confidenceStyles: Record<string, { bg: string; text: string; label: string }> = {
+export const confidenceStyles: Record<AIAnalysisResult['confidence'], { bg: string; text: string; label: string }> = {
   high: { bg: 'bg-emerald-50', text: 'text-emerald-700', label: 'Alta' },
   medium: { bg: 'bg-amber-50', text: 'text-amber-700', label: 'Media' },
   low: { bg: 'bg-red-50', text: 'text-red-700', label: 'Baja' },
@@ -254,7 +254,7 @@ export async function uploadImageToStorage(
       .upload(filePath, archivo, {
         cacheControl: '3600',
         upsert: false,
-        contentType: optimizado ? 'image/webp' : file.type || undefined,
+        ...(optimizado ? { contentType: 'image/webp' } : file.type ? { contentType: file.type } : {}),
       })
 
     if (error) {

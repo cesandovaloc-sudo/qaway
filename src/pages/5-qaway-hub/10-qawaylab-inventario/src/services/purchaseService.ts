@@ -1,5 +1,6 @@
 import { supabase } from '@/config/supabase'
 import { ilikeOr } from '@/lib/postgrestFilters'
+import { assertValidModulePatch, assertValidModulePayload } from '@/validations'
 import type { PaginatedResponse, PaginationParams } from '@/types'
 
 export interface PurchaseOrderItemInput {
@@ -14,8 +15,8 @@ export interface PurchaseOrderInput {
   supplier_id?: string | null
   supplier_name?: string | null
   items: PurchaseOrderItemInput[]
-  currency?: string
-  notes?: string
+  currency?: string | undefined
+  notes?: string | undefined
 }
 
 export interface PurchaseOrderItem {
@@ -143,20 +144,23 @@ export const purchaseService = {
 
     const userId = (await supabase.auth.getUser()).data.user?.id || null
 
+    const orderPayload = {
+      order_number: orderNumber,
+      supplier_id: input.supplier_id || null,
+      supplier_name: input.supplier_name || null,
+      subtotal: totals.subtotal,
+      igv_total: totals.igv_total,
+      total: totals.total,
+      currency: input.currency || 'PEN',
+      status: 'draft',
+      notes: input.notes || null,
+      created_by: userId,
+    }
+    assertValidModulePayload('ordenes-compra', orderPayload)
+
     const { data: order, error: orderError } = await supabase
       .from('purchase_orders')
-      .insert({
-        order_number: orderNumber,
-        supplier_id: input.supplier_id || null,
-        supplier_name: input.supplier_name || null,
-        subtotal: totals.subtotal,
-        igv_total: totals.igv_total,
-        total: totals.total,
-        currency: input.currency || 'PEN',
-        status: 'draft',
-        notes: input.notes || null,
-        created_by: userId,
-      })
+      .insert(orderPayload)
       .select()
       .single()
 
@@ -183,6 +187,7 @@ export const purchaseService = {
     if (!validStatuses.includes(status)) {
       throw new Error(`Estado inválido: ${status}`)
     }
+    assertValidModulePatch('ordenes-compra', { status })
 
     const { data: order, error } = await supabase
       .from('purchase_orders')

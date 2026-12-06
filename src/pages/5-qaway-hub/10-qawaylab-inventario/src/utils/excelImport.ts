@@ -114,17 +114,20 @@ function firstCell(row: Record<string, unknown>, headerName?: string): unknown {
 export async function parseProductExcel(file: File): Promise<ExcelParseResult> {
   const buffer = await file.arrayBuffer()
   const workbook = XLSX.read(buffer, { type: 'array' })
-  const sheet = workbook.Sheets[workbook.SheetNames[0]]
+  const [firstSheetName] = workbook.SheetNames
+  const sheet = firstSheetName ? workbook.Sheets[firstSheetName] : undefined
   if (!sheet) return { products: [], errors: ['El archivo no tiene hojas de datos'], headers: [] }
 
   const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: null })
   if (!rawRows.length) return { products: [], errors: ['El archivo no tiene filas de datos'], headers: [] }
 
-  const headers = Object.keys(rawRows[0])
+  const [firstRow] = rawRows
+  if (!firstRow) return { products: [], errors: ['El archivo no tiene filas de datos'], headers: [] }
+  const headers = Object.keys(firstRow)
   const normalized = headers.map((h) => ({ raw: h, key: normalizeHeader(h) }))
   // Primera columna no mapeada = nombre (fichas simples con una sola columna)
   const col = (field: keyof Omit<ExcelProductRow, 'name'> | 'name'): string | undefined =>
-    normalized.find((n) => HEADER_SYNONYMS[field].includes(n.key))?.raw
+    normalized.find((n) => (HEADER_SYNONYMS[field] ?? []).includes(n.key))?.raw
   const nameCol = col('name')
   const singleCol = headers.length === 1
 
@@ -153,18 +156,29 @@ export async function parseProductExcel(file: File): Promise<ExcelParseResult> {
     const stockRaw = col('stock') !== undefined ? row[col('stock')!] : null
     const conditionRaw = col('condition') !== undefined ? row[col('condition')!] : null
 
+    const sku = readText('sku')
+    const description = readText('description')
+    const brand = readText('brand')
+    const basePrice = parseNumber(priceRaw)
+    const cost = parseNumber(costRaw)
+    const stock = parseNumber(stockRaw)
+    const category = readText('category')
+    const subcategory = readText('subcategory')
+    const status = col('status') !== undefined ? parseStatus(row[col('status')!]) : undefined
+    const imageUrl = readText('image_url')
+
     const product: ExcelProductRow = {
       name,
-      sku: readText('sku'),
-      description: readText('description'),
-      brand: readText('brand'),
-      base_price: parseNumber(priceRaw),
-      cost: parseNumber(costRaw),
-      stock: parseNumber(stockRaw),
-      category: readText('category'),
-      subcategory: readText('subcategory'),
-      status: col('status') !== undefined ? parseStatus(row[col('status')!]) : undefined,
-      image_url: readText('image_url'),
+      ...(sku !== undefined ? { sku } : {}),
+      ...(description !== undefined ? { description } : {}),
+      ...(brand !== undefined ? { brand } : {}),
+      ...(basePrice !== undefined ? { base_price: basePrice } : {}),
+      ...(cost !== undefined ? { cost } : {}),
+      ...(stock !== undefined ? { stock } : {}),
+      ...(category !== undefined ? { category } : {}),
+      ...(subcategory !== undefined ? { subcategory } : {}),
+      ...(status !== undefined ? { status } : {}),
+      ...(imageUrl !== undefined ? { image_url: imageUrl } : {}),
     }
     const condition = parseNumber(conditionRaw)
     if (condition !== undefined) {

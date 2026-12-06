@@ -1,4 +1,5 @@
 import { supabase } from '@/config/supabase'
+import { assertValidModulePatch, assertValidModulePayload } from '@/validations'
 import type { PriceList, PriceListType } from '@/types'
 
 // ── Interface ──
@@ -108,12 +109,14 @@ export const priceListService = {
   },
 
   async createPriceList(data: Partial<PriceList>): Promise<PriceList | null> {
+    assertValidModulePayload('precios', data)
     return adapter.createPriceList(data)
   },
 
   async createDefaultLists(): Promise<PriceList[]> {
     const created: PriceList[] = []
     for (const list of defaultPriceLists) {
+      assertValidModulePayload('precios', list)
       const result = await adapter.createPriceList(list)
       if (result) created.push(result)
     }
@@ -121,6 +124,7 @@ export const priceListService = {
   },
 
   async updatePriceList(id: string, data: Partial<PriceList>): Promise<PriceList | null> {
+    assertValidModulePatch('precios', data)
     return adapter.updatePriceList(id, data)
   },
 
@@ -129,6 +133,7 @@ export const priceListService = {
   },
 
   async toggleActive(id: string, isActive: boolean): Promise<boolean> {
+    assertValidModulePatch('precios', { is_active: isActive })
     return adapter.toggleActive(id, isActive)
   },
 }

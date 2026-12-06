@@ -8,6 +8,24 @@ import {
 } from '@/utils/salesExport'
 import type { Sale, SaleItem } from '@/types'
 
+function first<T>(items: readonly T[]): T {
+  const [item] = items
+  if (item === undefined) throw new Error('La colección de prueba está vacía')
+  return item
+}
+
+function rowAt(rows: readonly (readonly (string | number)[])[], index: number): readonly (string | number)[] {
+  const row = rows[index]
+  if (!row) throw new Error(`Falta la fila ${index} del reporte`)
+  return row
+}
+
+function sheetOf(workbook: XLSX.WorkBook, name: string): XLSX.WorkSheet {
+  const sheet = workbook.Sheets[name]
+  if (!sheet) throw new Error(`Falta la hoja "${name}" en el libro`)
+  return sheet
+}
+
 const sale = (over: Partial<Sale> = {}): Sale => ({
   id: 's-1',
   sale_number: 'V-000001',
@@ -80,7 +98,7 @@ describe('buildReportRows', () => {
   it('genera una fila por item con campos de documento y cliente', () => {
     const rows = buildReportRows([sale()], [item()], enrichment)
     expect(rows).toHaveLength(1)
-    const row = rows[0]
+    const row = first(rows)
     expect(row.numero).toBe('V-000001')
     expect(row.fecha).toBe('13/08/2026')
     expect(row.moneda).toBe('PEN')
@@ -98,7 +116,7 @@ describe('buildReportRows', () => {
 
   it('rellena los campos de item (sku, categoría, total)', () => {
     const rows = buildReportRows([sale()], [item()], enrichment)
-    const row = rows[0]
+    const row = first(rows)
     expect(row.codigo_item).toBe('SKU-001')
     expect(row.descripcion_item).toBe('Laptop X')
     expect(row.categoria_item).toBe('Computadoras')
@@ -109,38 +127,38 @@ describe('buildReportRows', () => {
 
   it('valor unitario = precio unitario cuando no hay IGV aplicado', () => {
     const rows = buildReportRows([sale()], [item({ unit_price: 50 })], enrichment)
-    expect(rows[0].valor_unitario).toBe(50)
-    expect(rows[0].precio_unitario).toBe(50)
+    expect(first(rows).valor_unitario).toBe(50)
+    expect(first(rows).precio_unitario).toBe(50)
   })
 
   it('valor unitario se divide entre (1 + tasa IGV) cuando la venta aplica IGV', () => {
     const withIgv = sale({ igv_total: 36, total: 218 })
     const rows = buildReportRows([withIgv], [item({ unit_price: 118 })], enrichment, 18)
-    expect(rows[0].valor_unitario).toBe(100)
-    expect(rows[0].precio_unitario).toBe(118)
+    expect(first(rows).valor_unitario).toBe(100)
+    expect(first(rows).precio_unitario).toBe(118)
   })
 
   it('estado refleja anuladas y deudas', () => {
     const anulada = buildReportRows([sale({ status: 'cancelled' })], [], enrichment)
-    expect(anulada[0].estado).toBe('Anulada')
+    expect(first(anulada).estado).toBe('Anulada')
     const deuda = buildReportRows([sale({ payment_status: 'deuda' })], [], enrichment)
-    expect(deuda[0].estado).toBe('Deuda')
+    expect(first(deuda).estado).toBe('Deuda')
     const parcial = buildReportRows([sale({ payment_status: 'parcial' })], [], enrichment)
-    expect(parcial[0].estado).toBe('Parcial')
+    expect(first(parcial).estado).toBe('Parcial')
   })
 
   it('sin items genera una sola fila con columnas de item vacías', () => {
     const rows = buildReportRows([sale()], [], enrichment)
     expect(rows).toHaveLength(1)
-    expect(rows[0].descripcion_item).toBe('')
-    expect(rows[0].cantidad).toBe('')
+    expect(first(rows).descripcion_item).toBe('')
+    expect(first(rows).cantidad).toBe('')
   })
 
   it('una venta con varios items genera varias filas con los datos base repetidos', () => {
     const rows = buildReportRows([sale()], [item(), item({ id: 'i-2', product_title: 'Mouse' })], enrichment)
     expect(rows).toHaveLength(2)
-    expect(rows[0].numero).toBe(rows[1].numero)
-    expect(rows[1].descripcion_item).toBe('Mouse')
+    expect(first(rows).numero).toBe(first(rows.slice(1)).numero)
+    expect(first(rows.slice(1)).descripcion_item).toBe('Mouse')
   })
 })
 
@@ -155,28 +173,28 @@ describe('buildSalesWorkbook', () => {
   it('construye la hoja con encabezado de empresa, título y columnas seleccionadas', () => {
     const wb = buildSalesWorkbook(data, ['numero', 'fecha', 'total'])
     expect(wb.SheetNames).toEqual(['Ventas'])
-    const ws = wb.Sheets['Ventas']
+    const ws = sheetOf(wb, 'Ventas')
     const aoa = XLSX.utils.sheet_to_json<(string | number)[]>(ws, { header: 1 })
-    expect(aoa[0][0]).toBe('QAWAY LAB S.A.C.')
-    expect(aoa[1][0]).toBe('Av. Empresa 456')
-    expect(String(aoa[2][0])).toContain('REPORTE DE VENTAS DEL')
-    expect(aoa[4]).toEqual(['NÚMERO', 'FECHA', 'IMPORTE TOTAL DEL COMPROBANTE'])
+    expect(rowAt(aoa, 0)[0]).toBe('QAWAY LAB S.A.C.')
+    expect(rowAt(aoa, 1)[0]).toBe('Av. Empresa 456')
+    expect(String(rowAt(aoa, 2)[0])).toContain('REPORTE DE VENTAS DEL')
+    expect(rowAt(aoa, 4)).toEqual(['NÚMERO', 'FECHA', 'IMPORTE TOTAL DEL COMPROBANTE'])
   })
 
   it('escribe los datos en la fila siguiente al encabezado', () => {
     const wb = buildSalesWorkbook(data, ['numero', 'total', 'cantidad'])
-    const ws = wb.Sheets['Ventas']
+    const ws = sheetOf(wb, 'Ventas')
     const aoa = XLSX.utils.sheet_to_json<(string | number)[]>(ws, { header: 1 })
-    expect(aoa[5][0]).toBe('V-000001')
-    expect(aoa[5][1]).toBe(90)
-    expect(aoa[5][2]).toBe(2)
+    expect(rowAt(aoa, 5)[0]).toBe('V-000001')
+    expect(rowAt(aoa, 5)[1]).toBe(90)
+    expect(rowAt(aoa, 5)[2]).toBe(2)
   })
 
   it('omitir claves no seleccionadas', () => {
     const wb = buildSalesWorkbook(data, ['email_cliente'])
-    const ws = wb.Sheets['Ventas']
+    const ws = sheetOf(wb, 'Ventas')
     const aoa = XLSX.utils.sheet_to_json<(string | number)[]>(ws, { header: 1 })
-    expect(aoa[4]).toEqual(['EMAIL (CLIENTE)'])
-    expect(aoa[5][0]).toBe('juan@correo.pe')
+    expect(rowAt(aoa, 4)).toEqual(['EMAIL (CLIENTE)'])
+    expect(rowAt(aoa, 5)[0]).toBe('juan@correo.pe')
   })
 })

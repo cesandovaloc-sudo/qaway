@@ -228,7 +228,7 @@ export function CategoryDistributionChart({ data }: { data: CategoryData[] }) {
               {data.map((entry, index) => (
                 <Cell 
                   key={`cell-${index}`} 
-                  fill={entry.color || COLORS[index % COLORS.length]}
+                  fill={entry.color || COLORS[index % COLORS.length] || '#94a3b8'}
                 />
               ))}
             </Pie>

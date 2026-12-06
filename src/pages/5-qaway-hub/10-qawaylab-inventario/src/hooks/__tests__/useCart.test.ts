@@ -5,6 +5,12 @@ import type { CartItem } from '../../../contracts/commerce/v1.types'
 
 const STORAGE_KEY = 'qaway-cart-v1'
 
+function first<T>(items: readonly T[]): T {
+  const [item] = items
+  if (item === undefined) throw new Error('La colección de prueba está vacía')
+  return item
+}
+
 /** Stub de localStorage: en este entorno el global de Node (experimental)
  *  pisa al de jsdom y queda undefined. Lo definimos explícitamente. */
 class LocalStorageMock {
@@ -75,8 +81,8 @@ describe('useCart', () => {
     })
 
     expect(result.current.items).toHaveLength(1)
-    expect(result.current.items[0].product_id).toBe('prod-1')
-    expect(result.current.items[0].quantity).toBe(2)
+    expect(first(result.current.items).product_id).toBe('prod-1')
+    expect(first(result.current.items).quantity).toBe(2)
     expect(result.current.count).toBe(2)
     expect(result.current.subtotal).toBe(200)
   })
@@ -90,7 +96,7 @@ describe('useCart', () => {
     })
 
     expect(result.current.items).toHaveLength(1)
-    expect(result.current.items[0].quantity).toBe(4)
+    expect(first(result.current.items).quantity).toBe(4)
     expect(result.current.count).toBe(4)
     expect(result.current.subtotal).toBe(400)
   })
@@ -104,8 +110,8 @@ describe('useCart', () => {
     })
 
     expect(result.current.items).toHaveLength(1)
-    expect(result.current.items[0].quantity).toBe(2)
-    expect(result.current.items[0].unit_price).toBe(100)
+    expect(first(result.current.items).quantity).toBe(2)
+    expect(first(result.current.items).unit_price).toBe(100)
     expect(result.current.subtotal).toBe(200)
   })
 
@@ -130,7 +136,7 @@ describe('useCart', () => {
       result.current.updateQuantity('prod-1', 5)
     })
 
-    expect(result.current.items[0].quantity).toBe(5)
+    expect(first(result.current.items).quantity).toBe(5)
     expect(result.current.count).toBe(5)
     expect(result.current.subtotal).toBe(500)
   })
@@ -157,7 +163,7 @@ describe('useCart', () => {
     })
 
     expect(result.current.items).toHaveLength(1)
-    expect(result.current.items[0].product_id).toBe('prod-2')
+    expect(first(result.current.items).product_id).toBe('prod-2')
   })
 
   it('clear: vacía el carrito por completo', () => {
@@ -204,7 +210,7 @@ describe('useCart', () => {
     const { result } = renderHook(() => useCart())
 
     expect(result.current.items).toHaveLength(1)
-    expect(result.current.items[0].quantity).toBe(3)
+    expect(first(result.current.items).quantity).toBe(3)
     expect(result.current.count).toBe(3)
     expect(result.current.subtotal).toBe(300)
   })
@@ -223,7 +229,7 @@ describe('useCart', () => {
     const { result } = renderHook(() => useCart())
 
     expect(result.current.items).toHaveLength(1)
-    expect(result.current.items[0].product_id).toBe('prod-1')
+    expect(first(result.current.items).product_id).toBe('prod-1')
   })
 
   it('arranca vacío si el JSON guardado está corrupto', () => {

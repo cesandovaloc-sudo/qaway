@@ -1,4 +1,5 @@
 import { supabase } from '@/config/supabase'
+import { assertValidModulePayload } from '@/validations'
 
 export type MovimientoTipoES = 'Entrada' | 'Salida' | 'Transferencia' | 'Ajuste'
 
@@ -161,6 +162,7 @@ export const movementService = {
       reference: input.referencia || null,
       notes,
     }
+    assertValidModulePayload('movements', payload)
     const { data, error } = await supabase.from('inventory_movements').insert(payload).select('id, product_id, type, quantity, reference, notes, created_at').single()
     if (error) throw error
     return {

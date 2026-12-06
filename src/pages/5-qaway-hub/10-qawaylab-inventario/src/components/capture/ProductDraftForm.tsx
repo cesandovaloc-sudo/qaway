@@ -371,7 +371,7 @@ function FormField({
 }: {
   label: string
   required?: boolean
-  error?: string
+  error?: string | undefined
   children: React.ReactNode
 }) {
   return (

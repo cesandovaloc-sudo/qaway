@@ -161,15 +161,17 @@ export default function AccountingPage() {
 
   function updateLine(index: number, field: keyof EntryLine, value: string | number) {
     const updated = [...lines]
+    const current = updated[index]
+    if (!current) return
     if (field === 'accountCode') {
       const account = ACCOUNTS.find(a => a.code === value)
       updated[index] = {
-        ...updated[index],
+        ...current,
         accountCode: value as string,
         accountName: account?.name || '',
       }
     } else {
-      updated[index] = { ...updated[index], [field]: value }
+      updated[index] = { ...current, [field]: value }
     }
     setLines(updated)
   }

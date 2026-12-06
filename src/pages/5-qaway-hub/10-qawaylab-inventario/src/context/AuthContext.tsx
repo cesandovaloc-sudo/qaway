@@ -120,6 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (rows.length === 1) {
         const only = rows[0]
+        if (!only) return
         const { error: setErr } = await supabase.rpc('set_active_tenant', { p_tenant_id: only.tenant_id })
         if (setErr) throw setErr
         setActiveTenantId(only.tenant_id)

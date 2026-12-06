@@ -1,6 +1,7 @@
 import { supabase } from '@/config/supabase'
 import { handleAuthError } from '@/lib/auth'
 import { ilikeOr } from '@/lib/postgrestFilters'
+import { assertValidModulePayload } from '@/validations'
 import type {
   Customer,
   PaginatedResponse,
@@ -22,18 +23,18 @@ export interface SaleItemInput {
 }
 
 export interface SaleInput {
-  customer?: Customer | null
+  customer?: Customer | null | undefined
   items: SaleItemInput[]
-  discount?: number
-  currency?: string
-  payment_method?: PaymentMethod
-  payment_amount?: number
-  notes?: string
+  discount?: number | undefined
+  currency?: string | undefined
+  payment_method?: PaymentMethod | undefined
+  payment_amount?: number | undefined
+  notes?: string | undefined
 }
 
 export interface SalesFilter {
-  payment_status?: PaymentStatus
-  search?: string
+  payment_status?: PaymentStatus | undefined
+  search?: string | undefined
 }
 
 export interface SaleDebt {
@@ -135,37 +136,32 @@ export const saleService = {
 
     await this.assertStock(input.items)
 
-    const snapshot = input.customer
-      ? {
-          customer_name: input.customer.name,
-          doc_type: input.customer.doc_type,
-          doc_number: input.customer.doc_number,
-          fiscal_name: input.customer.fiscal_name,
-          fiscal_address: input.customer.address,
-        }
-      : {
-          customer_name: null,
-          doc_type: null,
-          doc_number: null,
-          fiscal_name: null,
-          fiscal_address: null,
-        }
+    const snapshot = {
+      customer_name: input.customer?.name ?? null,
+      doc_type: input.customer?.doc_type ?? null,
+      doc_number: input.customer?.doc_number ?? null,
+      fiscal_name: input.customer?.fiscal_name ?? null,
+      fiscal_address: input.customer?.address ?? null,
+    }
+
+    const salePayload = {
+      sale_number: saleNumber,
+      customer_id: input.customer?.id || null,
+      ...snapshot,
+      subtotal: totals.subtotal,
+      discount: totals.discount,
+      igv_total: 0,
+      total: totals.total,
+      currency: input.currency || 'PEN',
+      payment_method: input.payment_method || 'efectivo',
+      notes: input.notes || null,
+      created_by: (await supabase.auth.getUser()).data.user?.id || null,
+    }
+    assertValidModulePayload('ventas', salePayload)
 
     const { data: sale, error: saleError } = await supabase
       .from('sales')
-      .insert({
-        sale_number: saleNumber,
-        customer_id: input.customer?.id || null,
-        ...snapshot,
-        subtotal: totals.subtotal,
-        discount: totals.discount,
-        igv_total: 0,
-        total: totals.total,
-        currency: input.currency || 'PEN',
-        payment_method: input.payment_method || 'efectivo',
-        notes: input.notes || null,
-        created_by: (await supabase.auth.getUser()).data.user?.id || null,
-      })
+      .insert(salePayload)
       .select()
       .single()
 

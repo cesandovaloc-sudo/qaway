@@ -126,7 +126,9 @@ export default function ExpensesPage() {
   )
 
   const totalGastos = filtered.reduce((sum, e) => sum + e.amount, 0)
-  const getCategoryInfo = (cat: string) => categories.find(c => c.value === cat) || categories[categories.length - 1]
+  const fallbackCategory = { value: 'otros', label: 'Otros', color: '#71717a', textColor: 'text-slate-400' }
+  const getCategoryInfo = (cat: string) =>
+    categories.find(c => c.value === cat) ?? categories[categories.length - 1] ?? fallbackCategory
 
   // ── Datos para el gráfico de torta ──
   const chartData = useMemo(() => {

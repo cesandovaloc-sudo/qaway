@@ -217,9 +217,9 @@ export default function ReportsPage() {
       if (trendMode === 'weekly') {
         const weekStart = new Date(d)
         weekStart.setDate(d.getDate() - d.getDay())
-        key = weekStart.toISOString().split('T')[0]
+        key = weekStart.toISOString().slice(0, 10)
       } else {
-        key = d.toISOString().split('T')[0]
+        key = d.toISOString().slice(0, 10)
       }
       const existing = grouped.get(key)
       if (existing) {
@@ -885,6 +885,7 @@ export default function ReportsPage() {
                       {(() => {
                         const last = ventasTrend[ventasTrend.length - 1]
                         const prev = ventasTrend[ventasTrend.length - 2]
+                        if (!last || !prev) return null
                         const diff = last.total - prev.total
                         const pct = prev.total > 0 ? (diff / prev.total) * 100 : 0
                         const isUp = diff >= 0
@@ -1001,8 +1002,8 @@ export default function ReportsPage() {
                   </div>
                   <div className="bg-background rounded-lg p-4">
                     <p className="text-xs text-muted ">Saldo Final</p>
-                    <p className={`text-xl font-bold ${libroData.length > 0 && libroData[libroData.length - 1].running_balance >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                      S/ {libroData.length > 0 ? libroData[libroData.length - 1].running_balance.toFixed(2) : '0.00'}
+                    <p className={`text-xl font-bold ${(libroData.at(-1)?.running_balance ?? 0) >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                      S/ {libroData.at(-1)?.running_balance.toFixed(2) ?? '0.00'}
                     </p>
                   </div>
                 </div>

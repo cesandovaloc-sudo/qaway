@@ -1,5 +1,5 @@
 import { Zap, Edit2, Trash2, Eye, Calendar } from 'lucide-react'
-import type { LiquidationCampaign } from '@/types'
+import type { CampaignStatus, LiquidationCampaign } from '@/types'
 
 interface CampaignCardProps {
   campaign: LiquidationCampaign
@@ -9,7 +9,7 @@ interface CampaignCardProps {
   onView?: (campaign: LiquidationCampaign) => void
 }
 
-const statusConfig: Record<string, { label: string; color: string; bgColor: string }> = {
+const statusConfig: Record<CampaignStatus, { label: string; color: string; bgColor: string }> = {
   draft: { label: 'Borrador', color: 'text-gray-600', bgColor: 'bg-gray-100' },
   preparing: { label: 'Preparando', color: 'text-blue-600', bgColor: 'bg-blue-100' },
   active: { label: 'Activa', color: 'text-green-600', bgColor: 'bg-green-100' },

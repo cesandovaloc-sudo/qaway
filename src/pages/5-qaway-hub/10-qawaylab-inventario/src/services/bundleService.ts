@@ -1,4 +1,5 @@
 import { supabase } from '@/config/supabase'
+import { assertValidModulePatch, assertValidModulePayload } from '@/validations'
 import type { Bundle, BundleItem, Product, PaginatedResponse, PaginationParams } from '@/types'
 
 // ── Extended Bundle with items ──
@@ -78,18 +79,21 @@ export const bundleService = {
       }
     }
 
+    const bundlePayload = {
+      name: bundle.name,
+      sku: bundle.sku,
+      description: bundle.description,
+      image_url: bundle.image_url,
+      bundle_price: bundle.bundle_price,
+      discount: bundle.discount,
+      status: bundle.status,
+      total_individual_price: totalIndividual,
+    }
+    assertValidModulePayload('paquetes', bundlePayload)
+
     const { data, error } = await supabase
       .from('bundles')
-      .insert({
-        name: bundle.name,
-        sku: bundle.sku,
-        description: bundle.description,
-        image_url: bundle.image_url,
-        bundle_price: bundle.bundle_price,
-        discount: bundle.discount,
-        status: bundle.status,
-        total_individual_price: totalIndividual,
-      })
+      .insert(bundlePayload)
       .select()
       .single()
 
@@ -112,6 +116,7 @@ export const bundleService = {
 
   // Update bundle
   async updateBundle(id: string, updates: Partial<Bundle>): Promise<Bundle> {
+    assertValidModulePatch('paquetes', updates)
     const { data, error } = await supabase
       .from('bundles')
       .update(updates)

@@ -7,6 +7,12 @@ import { isValidCartItem, isValidCheckoutRequest } from '../../../contracts/comm
 import type { CartItem } from '../../../contracts/commerce/v1.types'
 import { siteConfig } from '@/config/site'
 
+function first<T>(items: readonly T[]): T {
+  const [item] = items
+  if (item === undefined) throw new Error('La colección de prueba está vacía')
+  return item
+}
+
 // siteConfig se calcula al importar desde import.meta.env; lo fijamos para
 // que las pruebas sean deterministas (isConfigured y returnUrl por defecto).
 vi.mock('@/config/site', () => ({
@@ -123,12 +129,12 @@ describe('qawaCommerceAdapter', () => {
       )
 
       expect(items).toHaveLength(2)
-      expect(items[0].product_id).toBe('prod-123')
-      expect(items[0].quantity).toBe(2)
-      expect(items[1].product_id).toBe('prod-456')
-      expect(items[1].title).toBe('Medias Deportivas')
-      expect(items[1].unit_price).toBe(29.9)
-      expect(items[1].quantity).toBe(2)
+      expect(first(items).product_id).toBe('prod-123')
+      expect(first(items).quantity).toBe(2)
+      expect(first(items.slice(1)).product_id).toBe('prod-456')
+      expect(first(items.slice(1)).title).toBe('Medias Deportivas')
+      expect(first(items.slice(1)).unit_price).toBe(29.9)
+      expect(first(items.slice(1)).quantity).toBe(2)
     })
 
     it('devuelve array vacío sin productos', () => {

@@ -73,3 +73,41 @@
 .qw-clinica-root .bg-danger\/5 { background-color: rgba(220, 38, 38, 0.05); }
 .qw-clinica-root .bg-danger\/10 { background-color: rgba(220, 38, 38, 0.1); }
 .qw-clinica-root .border-danger\/20 { border-color: rgba(220, 38, 38, 0.2); }
+
+/* Escala tipográfica del panel interno (alineada a 13-Gestor_Proyectos, sin afectar vistas públicas) */
+.qw-clinica-root .qw-clinica-shell .qw-shell-h1 {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.qw-clinica-root .qw-clinica-shell .qw-shell-subtitle {
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.qw-clinica-root .qw-clinica-shell .qw-card-h2 {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.qw-clinica-root .qw-clinica-shell .qw-card-p {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.qw-clinica-root .qw-clinica-shell .qw-btn {
+  font-size: 13px;
+  font-weight: 600;
+}
+.qw-clinica-root .qw-clinica-shell .qw-view-btn {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.qw-clinica-root .qw-clinica-shell th {
+  font-size: 12px;
+  font-weight: 700;
+}
+.qw-clinica-root .qw-clinica-shell td {
+  font-size: 12.5px;
+  font-weight: 400;
+}

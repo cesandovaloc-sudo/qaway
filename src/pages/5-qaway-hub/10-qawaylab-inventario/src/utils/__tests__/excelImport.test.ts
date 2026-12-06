@@ -2,6 +2,12 @@ import { describe, it, expect } from 'vitest'
 import * as XLSX from 'xlsx'
 import { parseProductExcel, parseNumber } from '../excelImport'
 
+function first<T>(items: readonly T[]): T {
+  const [item] = items
+  if (item === undefined) throw new Error('La colección de prueba está vacía')
+  return item
+}
+
 /** Construye un .xlsx real en memoria a partir de filas (primera = encabezados). */
 function makeWorkbookFile(rows: (string | number)[][]): File {
   const sheet = XLSX.utils.aoa_to_sheet(rows)
@@ -24,7 +30,7 @@ describe('parseProductExcel (utils/excelImport)', () => {
 
     expect(result.errors).toEqual([])
     expect(result.products).toHaveLength(1)
-    expect(result.products[0]).toEqual({
+    expect(first(result.products)).toEqual({
       name: 'Zapatillas Running Pro',
       sku: 'ZAP-001',
       description: 'Zapatillas ligeras',
@@ -46,8 +52,8 @@ describe('parseProductExcel (utils/excelImport)', () => {
 
     const result = await parseProductExcel(file)
 
-    expect(result.products[0].base_price).toBe(249.9)
-    expect(result.products[1].base_price).toBe(19.99)
+    expect(first(result.products).base_price).toBe(249.9)
+    expect(first(result.products.slice(1)).base_price).toBe(19.99)
   })
 
   it('mapea estados en español e inglés', async () => {
@@ -73,8 +79,8 @@ describe('parseProductExcel (utils/excelImport)', () => {
 
     const result = await parseProductExcel(file)
 
-    expect(result.products[0].condition).toBe(10)
-    expect(result.products[1].condition).toBe(1)
+    expect(first(result.products).condition).toBe(10)
+    expect(first(result.products.slice(1)).condition).toBe(1)
   })
 
   it('reporta filas sin nombre como errores con su número de fila', async () => {
@@ -102,7 +108,7 @@ describe('parseProductExcel (utils/excelImport)', () => {
 
     expect(result.errors).toEqual([])
     expect(result.products.map((p) => p.name)).toEqual(['Zapatillas Running Pro', 'Medias Deportivas'])
-    expect(result.products[0].base_price).toBeUndefined()
+    expect(first(result.products).base_price).toBeUndefined()
   })
 
   it('archivo solo con encabezados devuelve lista vacía y error informativo', async () => {
@@ -111,7 +117,7 @@ describe('parseProductExcel (utils/excelImport)', () => {
     const result = await parseProductExcel(file)
 
     expect(result.products).toEqual([])
-    expect(result.errors[0]).toContain('no tiene filas')
+    expect(first(result.errors)).toContain('no tiene filas')
   })
 
   it('sanitiza celdas con "=" inicial (defensa contra fórmulas/DDE)', async () => {
@@ -122,9 +128,9 @@ describe('parseProductExcel (utils/excelImport)', () => {
 
     const result = await parseProductExcel(file)
 
-    expect(result.products[0].name).toBe('2+5')
-    expect(result.products[0].sku).toBe('HYPERLINK("x")')
-    expect(result.products[0].description).toBe('cmd|x')
+    expect(first(result.products).name).toBe('2+5')
+    expect(first(result.products).sku).toBe('HYPERLINK("x")')
+    expect(first(result.products).description).toBe('cmd|x')
   })
 
   it('parseNumber normaliza formatos locales e inválidos', () => {
