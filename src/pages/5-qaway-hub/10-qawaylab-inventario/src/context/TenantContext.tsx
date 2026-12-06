@@ -29,7 +29,7 @@ const TenantContext = createContext<TenantContextValue | undefined>(undefined)
 const SCOPED_TENANT_STORAGE_KEY = 'qaway.scopedTenant'
 
 export function TenantProvider({ children }: { children: ReactNode }) {
-  const { session, profile, loading: authLoading } = useAuth()
+  const { session, profile } = useAuth()
 
   // Determinar si el usuario conectado es Super Administrador de plataforma
   const isPlatformAdmin = Boolean(
@@ -62,29 +62,31 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     }
 
     setLoadingTenants(true)
-    supabase
-      .from('tenants')
-      .select('id, name, slug, client_code, legal_name, branding, content, features, status')
-      .eq('status', 'active')
-      .order('name')
-      .then(({ data, error }) => {
-        if (!alive) return
-        if (error) {
-          console.error('[TenantContext] Error loading tenants:', error)
-          setTenantOptions([])
-        } else {
-          setTenantOptions((data || []).map((t) => ({
-            id: t.id,
-            name: t.name,
-            slug: t.slug ?? null,
-            client_code: t.client_code,
-            legal_name: t.legal_name,
-            branding: t.branding,
-            content: t.content,
-            features: t.features ?? null,
-          })))
-        }
-      })
+    Promise.resolve(
+      supabase
+        .from('tenants')
+        .select('id, name, slug, client_code, legal_name, branding, content, features, status')
+        .eq('status', 'active')
+        .order('name')
+        .then(({ data, error }) => {
+          if (!alive) return
+          if (error) {
+            console.error('[TenantContext] Error loading tenants:', error)
+            setTenantOptions([])
+          } else {
+            setTenantOptions((data || []).map((t) => ({
+              id: t.id,
+              name: t.name,
+              slug: t.slug ?? null,
+              client_code: t.client_code,
+              legal_name: t.legal_name,
+              branding: t.branding,
+              content: t.content,
+              features: t.features ?? null,
+            })))
+          }
+        })
+    )
       .catch(() => {
         if (alive) setTenantOptions([])
       })
@@ -107,28 +109,30 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       return
     }
 
-    supabase
-      .from('tenants')
-      .select('id, name, slug, client_code, legal_name, branding, content, features, status')
-      .eq('id', selectedTenantId)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (!alive) return
-        if (error || !data) {
-          setCurrentTenant(null)
-          return
-        }
-        setCurrentTenant({
-          id: data.id,
-          name: data.name,
-          slug: data.slug ?? null,
-          client_code: data.client_code,
-          legal_name: data.legal_name,
-          branding: data.branding,
-          content: data.content,
-          features: data.features ?? null,
+    Promise.resolve(
+      supabase
+        .from('tenants')
+        .select('id, name, slug, client_code, legal_name, branding, content, features, status')
+        .eq('id', selectedTenantId)
+        .maybeSingle()
+        .then(({ data, error }) => {
+          if (!alive) return
+          if (error || !data) {
+            setCurrentTenant(null)
+            return
+          }
+          setCurrentTenant({
+            id: data.id,
+            name: data.name,
+            slug: data.slug ?? null,
+            client_code: data.client_code,
+            legal_name: data.legal_name,
+            branding: data.branding,
+            content: data.content,
+            features: data.features ?? null,
+          })
         })
-      })
+    )
       .catch(() => {
         if (alive) setCurrentTenant(null)
       })

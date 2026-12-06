@@ -1,7 +1,8 @@
 import React, { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useParams, Link, Navigate } from 'react-router-dom'
-import { ArrowLeft, Syringe, AlertTriangle, Pill, Stethoscope, Link2, Copy, Check, Plus, Trash2, FileText, HeartPulse, Activity, Thermometer, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, Syringe, AlertTriangle, Pill, Stethoscope, Link2, Copy, Check, Plus, HeartPulse, type LucideIcon } from 'lucide-react'
 import { useClinica, formatDate, todayKey } from '../context/ClinicaContext'
+import { buildLoginUrl, buildPanelUrl } from '../../config/routes'
 
 type ModalKind = 'consultation' | 'vaccine' | 'allergy' | 'prescription' | null
 
@@ -189,7 +190,7 @@ export default function PatientDetailPage() {
   const [link, setLink] = useState('')
   const [copied, setCopied] = useState(false)
 
-  if (!session) return <Navigate to="/hub/clinica/login" replace />
+  if (!session) return <Navigate to={buildLoginUrl()} replace />
 
   const patient = patients.find(p => p.id === id)
   if (!patient) {
@@ -229,7 +230,7 @@ export default function PatientDetailPage() {
     <div className="min-h-dvh bg-ink text-slate-900">
       <header className="border-b border-line">
         <div className="max-w-5xl mx-auto px-6 py-4">
-          <Link to="/hub/clinica/panel" className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-slate-900 transition-colors mb-4">
+          <Link to={buildPanelUrl()} className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-slate-900 transition-colors mb-4">
             <ArrowLeft className="w-3.5 h-3.5" /> Panel
           </Link>
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -243,7 +244,7 @@ export default function PatientDetailPage() {
                   {patient.patient_type === 'animal'
                     ? `${patient.species || 'Mascota'}${patient.breed ? ' · ' + patient.breed : ''}${patient.gender ? ' · ' + patient.gender : ''}`
                     : `${patient.gender || ''}${patient.document_id ? ' · DNI ' + patient.document_id : ''}`}
-                  {patient.owners?.full_name ? ` · Dueño: ${patient.owners.full_name}` : ''}
+                  {patient.owners?.full_name ? ` · ${patient.patient_type === 'animal' ? 'Dueño' : 'Contacto'}: ${patient.owners.full_name}` : ''}
                 </p>
               </div>
             </div>
@@ -251,11 +252,11 @@ export default function PatientDetailPage() {
               {link ? (
                 <button onClick={copyLink} className="bg-ink-2 hover:bg-ink-3 border border-line text-xs font-bold rounded-xl px-4 py-2.5 inline-flex items-center gap-1.5 transition-colors text-slate-900">
                   {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copied ? '¡Copiado!' : 'Copiar link del dueño'}
+                  {copied ? '¡Copiado!' : 'Copiar link de acceso'}
                 </button>
               ) : (
                 <button onClick={handleShare} className="bg-accent hover:bg-accent-hover text-white text-xs font-bold rounded-xl px-4 py-2.5 inline-flex items-center gap-1.5 transition-colors">
-                  <Link2 className="w-3.5 h-3.5" /> Link del dueño
+                  <Link2 className="w-3.5 h-3.5" /> {patient.patient_type === 'animal' ? 'Link del tutor' : 'Link del paciente'}
                 </button>
               )}
             </div>

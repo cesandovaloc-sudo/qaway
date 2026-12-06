@@ -1,0 +1,42 @@
+{
+  "slug": "demo-powerbi-imagen",
+  "titulo": "Demo Power BI con Imagen Animada",
+  "formato": "1080x1920",
+  "fps": 30,
+  "escenas": [
+    {
+      "id": "powerbi-entrada-arriba",
+      "tipo": "imagen",
+      "kicker": "Captura Real + Motion",
+      "titulo": "Lectura de Power BI",
+      "duracion": 8,
+      "elementos": ["Total filtrado: 662.46 mill."],
+      "subtitulo": "Tu captura entra desde arriba con zoom suave sin redibujar el dashboard.",
+      "datos": {
+        "image": {
+          "file": "powerbi-demo.jpg",
+          "entrada": "desde-arriba",
+          "zoom": true,
+          "callout": "Total filtrado: 662.46 mill.",
+          "caption": "POWER BI"
+        }
+      }
+    },
+    {
+      "id": "powerbi-kpis",
+      "tipo": "kpi_cards",
+      "kicker": "Desglose Ejecutivo",
+      "titulo": "Cifras clave del tablero",
+      "duracion": 8,
+      "elementos": ["2021", "2020", "2022"],
+      "subtitulo": "Luego pasas de la foto general a tarjetas animadas para fijar el dato clave.",
+      "datos": {
+        "kpis": [
+          { "label": "Año 2021", "value": 246, "suffix": " M", "delta": "Mayor participación" },
+          { "label": "Año 2020", "value": 219, "suffix": " M", "delta": "Base sólida" },
+          { "label": "Año 2022", "value": 198, "suffix": " M", "delta": "En seguimiento" }
+        ]
+      }
+    }
+  ]
+}

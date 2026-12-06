@@ -16,9 +16,6 @@ import {
 
 type ReportType = 'kardex' | 'productos' | 'clientes' | 'ventas' | 'libro_mayor'
 
-const inputCls =
-  'px-3 py-2 bg-background border border-zinc-200 rounded-lg text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand/50'
-
 function defaultDateRange() {
   const now = new Date()
   const first = new Date(now.getFullYear(), now.getMonth(), 1)

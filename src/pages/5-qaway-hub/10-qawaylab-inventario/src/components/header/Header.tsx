@@ -3,8 +3,7 @@ import { Search, Bell, LogOut, User, Menu, Shield, ChevronDown, Warehouse, Users
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { useTenant } from '@/context/TenantContext'
-// @ts-ignore
-import { AppSwitcherDropdown } from '../../../../5-gestor-de-proyectos/components/AppSwitcherDropdown'
+import { AppSwitcherDropdown } from '@/shared/shell'
 
 const roleLabels: Record<string, string> = {
   admin: 'Super Administrador',

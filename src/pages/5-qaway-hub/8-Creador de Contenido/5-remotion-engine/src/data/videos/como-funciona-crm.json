@@ -1,0 +1,85 @@
+{
+  "slug": "como-funciona-crm",
+  "titulo": "Cómo funciona un CRM",
+  "formato": "1080x1920",
+  "fps": 30,
+  "escenas": [
+    {
+      "id": "crm-comparacion",
+      "tipo": "comparacion",
+      "kicker": "Gestión Comercial",
+      "titulo": "Excel suelto vs CRM",
+      "duracion": 9,
+      "elementos": ["Sin CRM", "Con CRM"],
+      "subtitulo": "Sin un CRM pierdes seguimiento; con un CRM cada oportunidad tiene dueño y fecha.",
+      "datos": {
+        "comparison": {
+          "left": {
+            "heading": "Hojas dispersas",
+            "badge": "Riesgo operativo",
+            "points": [
+              "Prospectos olvidados en chats personales",
+              "Sin historial de llamadas ni cotizaciones"
+            ]
+          },
+          "right": {
+            "heading": "CRM Centralizado",
+            "badge": "Control comercial",
+            "points": [
+              "Historial único por cliente y vendedor",
+              "Alertas automáticas de seguimiento"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "crm-proceso",
+      "tipo": "proceso",
+      "kicker": "Flujo del Pipeline",
+      "titulo": "De lead a cliente",
+      "duracion": 9,
+      "elementos": ["Captura", "Calificación", "Cierre"],
+      "subtitulo": "Un CRM ordena cada conversación desde el primer contacto hasta la firma.",
+      "datos": {
+        "steps": [
+          { "title": "Captura automática", "detail": "Web, WhatsApp y formularios entran en un solo lugar" },
+          { "title": "Calificación y cita", "detail": "Se asigna responsable y próxima acción con fecha" },
+          { "title": "Propuesta y cierre", "detail": "Registro de monto, motivo y tasa de conversión" }
+        ]
+      }
+    },
+    {
+      "id": "crm-embudo",
+      "tipo": "embudo",
+      "kicker": "Embudo en Tiempo Real",
+      "titulo": "Visibilidad del pipeline",
+      "duracion": 9,
+      "elementos": ["Prospectos", "Reuniones", "Cierres"],
+      "subtitulo": "Sabes exactamente cuántos prospectos necesitas hoy para cumplir la meta del mes.",
+      "datos": {
+        "funnel": [
+          { "label": "Prospectos nuevos", "value": "120 / mes", "percent": 100 },
+          { "label": "Reuniones efectivas", "value": "45 / mes", "percent": 74 },
+          { "label": "Contratos cerrados", "value": "18 / mes", "percent": 52 }
+        ]
+      }
+    },
+    {
+      "id": "crm-kpis",
+      "tipo": "kpi_cards",
+      "kicker": "Impacto Medible",
+      "titulo": "Resultados con CRM",
+      "duracion": 8,
+      "elementos": ["Respuesta", "Conversión", "Ticket"],
+      "subtitulo": "Ordenar tu proceso comercial multiplica tus cierres sin gastar más en anuncios.",
+      "datos": {
+        "kpis": [
+          { "label": "Tiempo de respuesta", "value": 5, "suffix": " min", "delta": "Antes: 4 horas" },
+          { "label": "Tasa de seguimiento", "value": 98, "suffix": "%", "delta": "Cero leads perdidos" },
+          { "label": "Cierre mensual", "value": 32, "suffix": "%", "delta": "+11 pts frente al trimestre" }
+        ]
+      }
+    }
+  ]
+}

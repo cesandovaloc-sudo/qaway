@@ -44,11 +44,7 @@ export function StatCard({ label, value, icon: Icon, color, change, changeLabel 
     },
   }
 
-  const styles = colorStyles[color] || {
-    gradient: 'from-gray-50 to-white',
-    accent: 'bg-gray-100 text-gray-600',
-    ring: 'ring-gray-600/10',
-  }
+  void colorStyles[color]
 
   return (
     <div className="bg-white border border-[#e4e4e7] rounded-[12px] p-[14px_16px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] transition-all duration-200 ease-out cursor-default flex flex-col justify-between min-w-0 group">

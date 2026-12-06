@@ -221,6 +221,10 @@ export interface Customer {
   extra_data: Record<string, unknown> | null
   notes: string | null
   created_at: string
+  updated_at?: string
+  created_by?: string | null
+  updated_by?: string | null
+  is_deleted?: boolean
 }
 
 export type CustomerType = 'individual' | 'company' | 'wholesale' | 'reseller'
@@ -391,6 +395,10 @@ export interface Quotation {
   valid_until: string | null
   notes: string | null
   created_at: string
+  updated_at?: string
+  created_by?: string | null
+  updated_by?: string | null
+  is_deleted?: boolean
 }
 
 export type QuotationStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired'

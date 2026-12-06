@@ -1,0 +1,30 @@
+export const QAWAY_THEME = {
+  colors: {
+    navyBg: '#071124',
+    navySurface: '#0d1b36',
+    navyCard: '#122447',
+    navyElevated: '#172e59',
+    steelBlue: '#4a7ab5',
+    steelLight: '#79a4d6',
+    mediumBlue: '#2c5b9e',
+    white: '#f4f7fb',
+    grayLight: '#cbd5e1',
+    grayMuted: '#94a3b8',
+    grayBorder: 'rgba(121, 164, 214, 0.22)',
+    gridLine: 'rgba(121, 164, 214, 0.08)',
+    positive: '#38bdf8',
+    subtleHighlight: 'rgba(74, 122, 181, 0.18)',
+  },
+  typography: {
+    fontFamily: "'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif",
+    monoFamily: "'JetBrains Mono', 'Consolas', monospace",
+  },
+  layout: {
+    width: 1080,
+    height: 1920,
+    fps: 30,
+    paddingX: 64,
+    paddingY: 72,
+    borderRadius: 20,
+  },
+} as const;

@@ -99,6 +99,8 @@ export const dashboardService = {
     let customersQuery = supabase
       .from('customers')
       .select('id', { count: 'exact', head: true })
+      .eq('is_deleted', false)
+      .or('extra_data.is.null,extra_data->>is_supplier.neq.true')
     if (tenantId) customersQuery = customersQuery.eq('tenant_id', tenantId)
 
     let quotationsQuery = supabase

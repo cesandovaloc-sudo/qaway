@@ -3,14 +3,17 @@ import { useNavigate, Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { LogIn, Mail, Lock, Loader2, HeartPulse } from 'lucide-react'
 import { useClinica } from '../context/ClinicaContext'
+import { VERTICAL_PROFILES, type ClinicaVertical } from '../../config/verticals'
+import { buildHomeUrl, buildPanelUrl, buildVerticalHomeUrl } from '../../config/routes'
 
-export default function LoginPage() {
+export default function LoginPage({ vertical }: { vertical?: ClinicaVertical }) {
   const { signIn, showToast } = useClinica()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const navigate = useNavigate()
+  const profile = vertical ? VERTICAL_PROFILES[vertical] : null
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -23,7 +26,7 @@ export default function LoginPage() {
       return
     }
     showToast('¡Bienvenido de nuevo!')
-    navigate('/hub/clinica/panel')
+    navigate(buildPanelUrl())
   }
 
   return (
@@ -33,8 +36,10 @@ export default function LoginPage() {
           <div className="inline-flex w-14 h-14 rounded-2xl bg-accent items-center justify-center mb-4">
             <HeartPulse className="w-7 h-7 text-white" />
           </div>
-          <h1 className="text-2xl font-black text-slate-900">Qaway Lab · Clínica</h1>
-          <p className="text-muted text-sm mt-1">Panel de tu clínica</p>
+          <h1 className="text-2xl font-black text-slate-900">{profile ? profile.appTitle : 'Qaway Lab · Clínica'}</h1>
+          <p className="text-muted text-sm mt-1">
+            {profile ? `Acceso al panel · ${profile.label}` : 'Panel de tu clínica'}
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="bg-ink-2 border border-line rounded-2xl p-8 space-y-4 shadow-sm">
@@ -82,7 +87,7 @@ export default function LoginPage() {
         </form>
 
         <p className="text-center mt-6">
-          <Link to="/hub/clinica" className="text-xs text-muted hover:text-slate-900 transition-colors">← Volver al inicio</Link>
+          <Link to={profile ? buildVerticalHomeUrl(profile.slug) : buildHomeUrl()} className="text-xs text-muted hover:text-slate-900 transition-colors">← Volver al inicio</Link>
         </p>
       </motion.div>
     </div>

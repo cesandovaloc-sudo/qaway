@@ -1,0 +1,59 @@
+{
+  "slug": "automatizar-proceso-administrativo",
+  "titulo": "Cómo automatizar un proceso administrativo",
+  "formato": "1080x1920",
+  "fps": 30,
+  "escenas": [
+    {
+      "id": "auto-tabla",
+      "tipo": "tabla",
+      "kicker": "Diagnóstico Operativo",
+      "titulo": "Dónde se pierde tiempo",
+      "duracion": 9,
+      "elementos": ["Facturación", "Reportes", "Aprobaciones"],
+      "subtitulo": "Antes de automatizar, identifica qué tareas repetitivas consumen más horas.",
+      "datos": {
+        "table": {
+          "headers": ["Tarea", "Manual", "Automatizada"],
+          "rows": [
+            { "cells": ["Registro de facturas", "45 min/día", "2 min/día"] },
+            { "cells": ["Consolidado semanal", "3 horas", "Tiempo real"] },
+            { "cells": ["Alertas de cobro", "Olvidos", "Automático"] }
+          ]
+        }
+      }
+    },
+    {
+      "id": "auto-proceso",
+      "tipo": "proceso",
+      "kicker": "Arquitectura Simple",
+      "titulo": "3 pasos para automatizar",
+      "duracion": 10,
+      "elementos": ["Estandarizar", "Conectar", "Monitorear"],
+      "subtitulo": "No automatices el caos: primero ordena la regla, luego conecta los sistemas.",
+      "datos": {
+        "steps": [
+          { "title": "Estandarizar la entrada", "detail": "Un único formulario o plantilla con campos obligatorios" },
+          { "title": "Conectar flujo de reglas", "detail": "Validación, guardado en base de datos y notificación" },
+          { "title": "Medir excepciones", "detail": "El equipo solo interviene cuando hay una alerta real" }
+        ]
+      }
+    },
+    {
+      "id": "auto-progreso",
+      "tipo": "progreso",
+      "kicker": "Eficiencia Operativa",
+      "titulo": "Impacto en horas liberadas",
+      "duracion": 9,
+      "elementos": ["Errores", "Tiempo", "Control"],
+      "subtitulo": "Tu equipo pasa de copiar datos a analizar resultados y atender clientes.",
+      "datos": {
+        "progress": [
+          { "label": "Reducción de digitación manual", "percent": 88, "valueLabel": "-88%" },
+          { "label": "Trazabilidad de aprobaciones", "percent": 100, "valueLabel": "100%" },
+          { "label": "Horas semanales recuperadas", "percent": 76, "valueLabel": "14 h/sem" }
+        ]
+      }
+    }
+  ]
+}

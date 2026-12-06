@@ -182,8 +182,8 @@ export default function DashboardPage() {
   ].filter(item => item.value > 0)
   const pieTotal = pieData.reduce((sum, item) => sum + item.value, 0)
   const revenueMonths = revenueTimeRange === '30d' ? 4 : revenueTimeRange === '90d' ? 3 : 12
-  const revenueBars = (salesData.length > 0 ? salesData.slice(-revenueMonths) : rendimientoData.slice(-revenueMonths)).map((item, index) => {
-    const value = 'ingresos' in item ? item.ingresos : ('ventas' in item ? item.ingresos : 0)
+  const revenueBars = (salesData.length > 0 ? salesData.slice(-revenueMonths) : rendimientoData.slice(-revenueMonths)).map((item) => {
+    const value = 'ingresos' in item ? Number(item.ingresos ?? 0) : 0
     const values = salesData.length > 0 ? salesData.slice(-revenueMonths).map(sale => sale.ingresos) : rendimientoData.slice(-revenueMonths).map(data => data.ingresos)
     const maxValue = Math.max(...values, 1)
     return {
@@ -481,7 +481,7 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-center justify-between h-56">
                   <div className="relative w-1/2 h-full flex items-center justify-center">
-                    <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={pieData} cx="50%" cy="50%" innerRadius={65} outerRadius={85} paddingAngle={2} dataKey="value" stroke="none" cornerRadius={4}>{pieData.map((entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}</Pie></PieChart></ResponsiveContainer>
+                    <ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={pieData} cx="50%" cy="50%" innerRadius={65} outerRadius={85} paddingAngle={2} dataKey="value" stroke="none" cornerRadius={4}>{pieData.map((_entry, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}</Pie></PieChart></ResponsiveContainer>
                     <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none"><span className="text-xs font-semibold text-zinc-400">Total</span><span className="text-3xl font-extrabold tracking-tight text-zinc-900">{pieTotal}</span></div>
                   </div>
                   <div className="w-1/2 pl-4 flex flex-col gap-3 justify-center">{pieData.map((item, index) => <div key={item.name} className="flex items-center justify-between text-xs"><div className="flex items-center gap-2"><div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} /><span className="font-semibold text-zinc-700 truncate max-w-[85px]">{item.name}</span></div><span className="text-zinc-600 font-semibold">{pieTotal ? ((item.value / pieTotal) * 100).toFixed(1) : '0.0'}%</span></div>)}</div>

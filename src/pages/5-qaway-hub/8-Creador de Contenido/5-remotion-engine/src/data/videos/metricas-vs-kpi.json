@@ -1,0 +1,102 @@
+{
+  "slug": "metricas-vs-kpi",
+  "titulo": "Métricas vs KPI",
+  "formato": "1080x1920",
+  "fps": 30,
+  "escenas": [
+    {
+      "id": "hook-comparacion",
+      "tipo": "comparacion",
+      "kicker": "Fundamentos de Analítica",
+      "titulo": "¿Métricas o KPI?",
+      "duracion": 9,
+      "elementos": ["Métricas", "KPI"],
+      "subtitulo": "Tener 10,000 visitas no significa vender más si no mides lo que importa.",
+      "datos": {
+        "comparison": {
+          "left": {
+            "heading": "Métricas",
+            "badge": "Volumen diario",
+            "points": [
+              "Miden actividad operativa (visitas, clics, impresiones)",
+              "Describen qué ocurrió, pero no si el negocio ganó"
+            ]
+          },
+          "right": {
+            "heading": "KPI (Indicador Clave)",
+            "badge": "Decisión estratégica",
+            "points": [
+              "Conectado directamente a una meta de rentabilidad",
+              "Define qué acción debe tomar el equipo esta semana"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "dashboard-operativo",
+      "tipo": "dashboard",
+      "kicker": "Lectura de Tablero",
+      "titulo": "Del dato al tablero",
+      "duracion": 10,
+      "elementos": ["Visitas", "Clics", "Ventas", "Conversión"],
+      "subtitulo": "Una métrica describe actividad; un KPI mide el objetivo real del negocio.",
+      "datos": {
+        "kpis": [
+          { "label": "Visitas", "value": 12400, "delta": "+18%" },
+          { "label": "Clics", "value": 840, "delta": "+9%" },
+          { "label": "Ventas", "value": 34, "delta": "+22%" },
+          { "label": "Tasa de Cierre", "value": 4, "suffix": "%", "delta": "KPI clave" }
+        ]
+      }
+    },
+    {
+      "id": "embudo-conversion",
+      "tipo": "embudo",
+      "kicker": "Embudo Comercial",
+      "titulo": "Dónde se fuga el dinero",
+      "duracion": 9,
+      "elementos": ["Alcance", "Leads", "Cierres"],
+      "subtitulo": "Cuando conectas el embudo completo, detectas dónde optimizar primero.",
+      "datos": {
+        "funnel": [
+          { "label": "Alcance", "value": "100%", "percent": 100 },
+          { "label": "Leads calificados", "value": "6.8%", "percent": 76 },
+          { "label": "Clientes cerrados", "value": "4.0%", "percent": 54 }
+        ]
+      }
+    },
+    {
+      "id": "proceso-decision",
+      "tipo": "proceso",
+      "kicker": "Método Operativo",
+      "titulo": "Flujo de decisión",
+      "duracion": 9,
+      "elementos": ["Dato bruto", "Filtro KPI", "Acción semanal"],
+      "subtitulo": "Convierte cada indicador en una acción semanal concreta para tu equipo.",
+      "datos": {
+        "steps": [
+          { "title": "Capturar dato bruto", "detail": "Centraliza visitas, costos y leads sin hojas sueltas" },
+          { "title": "Aplicar filtro KPI", "detail": "Evalúa CAC, margen y tasa de cierre frente a la meta" },
+          { "title": "Ejecutar ajuste semanal", "detail": "Corrige pauta o proceso comercial con evidencia" }
+        ]
+      }
+    },
+    {
+      "id": "cierre-kpi",
+      "tipo": "kpi_cards",
+      "kicker": "Resumen Ejecutivo",
+      "titulo": "Mide lo que decide",
+      "duracion": 8,
+      "elementos": ["CAC", "ROAS", "Retención"],
+      "subtitulo": "Usa esta estructura y deja de adivinar con tus campañas.",
+      "datos": {
+        "kpis": [
+          { "label": "Costo por Adquisición (CAC)", "value": 42, "prefix": "S/ ", "delta": "Meta: < S/ 50" },
+          { "label": "Retorno sobre pauta (ROAS)", "value": 4, "suffix": ".3x", "delta": "Rentabilidad positiva" },
+          { "label": "Retención mensual", "value": 92, "suffix": "%", "delta": "Base estable" }
+        ]
+      }
+    }
+  ]
+}

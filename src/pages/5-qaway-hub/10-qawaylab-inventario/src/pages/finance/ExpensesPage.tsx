@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useDismissOnEscapeOrOutside } from '@/hooks/useDismissOnEscapeOrOutside'
-import { Search, Plus, Loader2, AlertCircle, Receipt, X, Tag } from 'lucide-react'
+import { Search, Plus, Loader2, AlertCircle, Receipt, X } from 'lucide-react'
 import { supabase } from '@/config/supabase'
 import {
   ResponsiveContainer,

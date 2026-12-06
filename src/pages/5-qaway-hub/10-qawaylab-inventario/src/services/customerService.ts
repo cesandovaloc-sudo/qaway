@@ -1,6 +1,7 @@
 import { supabase } from '@/config/supabase'
 import { handleAuthError } from '@/lib/auth'
 import { ilikeOr } from '@/lib/postgrestFilters'
+import { assertValidModulePayload } from '@/validations'
 import { sunatLookupAdapter } from './adapters/sunatLookupAdapter'
 import type {
   Customer,
@@ -18,9 +19,11 @@ import type {
  */
 const QUOTATION_STATUSES_COUNTED: QuotationStatus[] = ['draft', 'sent', 'accepted']
 
+const NON_SUPPLIER_OR_FILTER = 'extra_data.is.null,extra_data->>is_supplier.neq.true'
+
 // ── Customer Service ──
 export const customerService = {
-  // Get all customers
+  // Get all customers (activos, sin proveedores)
   async getCustomers(params?: PaginationParams): Promise<PaginatedResponse<Customer>> {
     const page = params?.page || 1
     const perPage = params?.per_page || 20
@@ -28,10 +31,14 @@ export const customerService = {
     const { count } = await supabase
       .from('customers')
       .select('*', { count: 'exact', head: true })
+      .eq('is_deleted', false)
+      .or(NON_SUPPLIER_OR_FILTER)
 
     const { data, error } = await supabase
       .from('customers')
       .select('*')
+      .eq('is_deleted', false)
+      .or(NON_SUPPLIER_OR_FILTER)
       .order('created_at', { ascending: false })
       .range((page - 1) * perPage, page * perPage - 1)
 
@@ -55,24 +62,34 @@ export const customerService = {
       .from('customers')
       .select('*')
       .eq('id', id)
+      .eq('is_deleted', false)
       .single()
 
     if (error) throw error
     return data
   },
 
-  // Search customers (incluye documento fiscal)
+  // Search customers (incluye documento fiscal, excluye eliminados y proveedores)
   async searchCustomers(query: string): Promise<Customer[]> {
     // C-2: término saneado — nunca interpolar input crudo en el DSL or=
     const orFilter = ilikeOr(['name', 'company', 'email', 'doc_number'], query)
-    let request = supabase.from('customers').select('*')
-    if (orFilter) request = request.or(orFilter)
+    let request = supabase
+      .from('customers')
+      .select('*')
+      .eq('is_deleted', false)
+    if (orFilter) {
+      request = request.or(orFilter)
+    } else {
+      request = request.or(NON_SUPPLIER_OR_FILTER)
+    }
     const { data, error } = await request
       .order('name')
-      .limit(10)
+      .limit(20)
 
     if (error) throw error
-    return data || []
+    return ((data || []) as Customer[])
+      .filter((c) => c.extra_data?.is_supplier !== true)
+      .slice(0, 10)
   },
 
   // Consulta SUNAT/RENIEC (RUC → razón social + domicilio; DNI → nombres)
@@ -82,6 +99,7 @@ export const customerService = {
 
   // Create customer
   async createCustomer(customer: Omit<Customer, 'id' | 'created_at'>): Promise<Customer> {
+    assertValidModulePayload('clientes', customer)
     const { data, error } = await supabase
       .from('customers')
       .insert(customer)
@@ -98,6 +116,7 @@ export const customerService = {
       .from('customers')
       .update(updates)
       .eq('id', id)
+      .eq('is_deleted', false)
       .select()
       .single()
 
@@ -105,11 +124,11 @@ export const customerService = {
     return data
   },
 
-  // Delete customer
+  // Soft-delete customer (alineado a public.customers.is_deleted)
   async deleteCustomer(id: string): Promise<void> {
     const { error } = await supabase
       .from('customers')
-      .delete()
+      .update({ is_deleted: true })
       .eq('id', id)
 
     if (error) throw error

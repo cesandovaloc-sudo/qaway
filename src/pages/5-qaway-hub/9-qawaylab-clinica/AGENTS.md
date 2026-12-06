@@ -23,6 +23,10 @@ App independiente del ecosistema Qaway Lab. Historial clínico dual (humano + ve
 
 ## Reglas
 - No depender de otras apps ni de la web. Conectar solo por enlaces (jamás iframes).
-- Estilos únicamente con tokens del @theme y paleta dark (#111111 / #18181b / #ff4b0b).
+- Estilos únicamente con tokens scoped bajo `.qw-clinica-root` (`#ffffff` / `#f8fafc` / `#4f46e5`) sin selectores globales sueltos.
+- Respetar modo dual de rutas (`/hub/clinica/...` en el Hub y `/...` en standalone) manteniendo `index.html`, `src/main.tsx`, `src/App.tsx` y `.env` operativos.
+- Vistas públicas (`HomePage`, `LoginPage`, `PublicRecordPage`) conservan layout web intacto; el shell administrativo aplica solo al panel interno.
+- Candado de cobertura 100%: todo módulo en `src/modules/` debe estar registrado en `src/validations/index.ts` (`MODULE_VALIDATORS`) y validado por `src/tests/moduleCoverage.test.ts`.
+- Documentación únicamente en `docs/` (ignorado en `.gitignore`), nunca `doc/` ni `doc2/`.
 - Cada app tiene su propio proyecto Supabase y su .env.
 - Planificar y pedir aprobación antes de aplicar cambios grandes.

@@ -32,6 +32,10 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
+      <Route path="/medica" element={<HomePage vertical="human" />} />
+      <Route path="/medica/login" element={<LoginPage vertical="human" />} />
+      <Route path="/veterinaria" element={<HomePage vertical="veterinary" />} />
+      <Route path="/veterinaria/login" element={<LoginPage vertical="veterinary" />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/panel" element={<DashboardPage />} />
       <Route path="/paciente/:id" element={<PatientDetailPage />} />

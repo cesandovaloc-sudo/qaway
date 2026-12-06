@@ -1,5 +1,4 @@
 import { supabase } from '@/config/supabase'
-import { safeQuery } from '@/lib/supabaseQuery'
 import type {
   BusinessSettings,
   Tax,

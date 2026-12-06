@@ -64,6 +64,7 @@ const ThemeStudioPreviewPage = lazy(() => import('@/pages/5-qaway-hub/14-LibrerÃ
 const ClinicaAppPage = lazy(() => import('@/pages/5-qaway-hub/9-qawaylab-clinica/src/App'))
 const MarketingStudioPage = lazy(() => import('@/pages/5-qaway-hub/8-Creador de Contenido/3-marketing-studio/MarketingStudioPage'))
 const CreadorContenidoPage = lazy(() => import('@/pages/5-qaway-hub/8-Creador de Contenido/2-creador-modular/CreadorContenidoPage'))
+const CreativeStudioPage = lazy(() => import('@/pages/5-qaway-hub/8-Creador de Contenido/1-creative-studio/CreativeStudioPage'))
 const AgentesHubPage = lazy(() => import('@/pages/5-qaway-hub/2-Agentes/AgentesHubPage'))
 const MascotaPage = lazy(() => import('@/pages/5-qaway-hub/0-Estructuras SaaS/3- Tutorial/qaway-mascota-react/MascotaPage'))
 const TutorialOnboardingPage = lazy(() => import('@/pages/5-qaway-hub/0-Estructuras SaaS/3- Tutorial/TutorialOnboardingPage'))
@@ -620,6 +621,10 @@ export default function AppRouter() {
           <Route
             path="hub/creador-contenido"
             element={renderRoute('hub', <CreadorContenidoPage />)}
+          />
+          <Route
+            path="hub/creative-studio"
+            element={renderRoute('hub', <CreativeStudioPage />)}
           />
           <Route
             path="hub/usuarios"

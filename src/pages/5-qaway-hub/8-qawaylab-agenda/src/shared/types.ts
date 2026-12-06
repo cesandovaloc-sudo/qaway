@@ -46,6 +46,7 @@ export interface Booking {
   id: string
   business_id: string
   event_type_id: string
+  customer_id?: string | null
   customer_name: string
   customer_email: string
   customer_phone?: string | null

@@ -1,20 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useDismissOnEscapeOrOutside } from '@/hooks/useDismissOnEscapeOrOutside'
 import { Search, Plus, Loader2, AlertCircle, Truck, X } from 'lucide-react'
-import { supabase } from '@/config/supabase'
+import { supplierService, type SupplierRecord } from '@/services/supplierService'
 
-interface Supplier {
-  id: string
-  name: string
-  doc_type: string | null
-  doc_number: string | null
-  address: string | null
-  phone: string | null
-  email: string | null
-  type: string
-  extra_data: Record<string, unknown> | null
-  notes: string | null
-}
+type Supplier = SupplierRecord
 
 const inputCls =
   'w-full px-3.5 py-2.5 bg-white border border-[#e2e8f0] rounded-xl text-[#0f172a] text-sm focus:outline-none focus:border-[#ff4b0b]'
@@ -53,15 +42,8 @@ export default function SuppliersPage() {
     setLoading(true)
     setError(null)
     try {
-      const { data, error: fetchError } = await supabase
-        .from('customers')
-        .select('*')
-        .eq('type', 'company')
-        .contains('extra_data', { is_supplier: true })
-        .order('name')
-
-      if (fetchError) throw fetchError
-      setSuppliers(data || [])
+      const data = await supplierService.getSuppliers()
+      setSuppliers(data)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cargar proveedores')
     } finally {
@@ -103,24 +85,18 @@ export default function SuppliersPage() {
     setError(null)
 
     try {
-      const { error: insertError } = await supabase.from('customers').insert({
-        name: form.name.trim(),
-        type: 'company',
+      await supplierService.createSupplier({
+        name: form.name,
         doc_type: form.doc_type,
-        doc_number: form.doc_number.trim() || null,
-        address: form.address.trim() || null,
-        phone: form.phone.trim() || null,
-        email: form.email.trim() || null,
-        notes: form.notes.trim() || null,
-        extra_data: {
-          is_supplier: true,
-          contact_name: form.contact_name.trim() || null,
-          contact_phone: form.contact_phone.trim() || null,
-          contact_email: form.contact_email.trim() || null,
-        },
+        doc_number: form.doc_number,
+        address: form.address,
+        phone: form.phone,
+        email: form.email,
+        notes: form.notes,
+        contact_name: form.contact_name,
+        contact_phone: form.contact_phone,
+        contact_email: form.contact_email,
       })
-
-      if (insertError) throw insertError
 
       setShowModal(false)
       resetForm()

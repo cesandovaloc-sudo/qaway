@@ -33,6 +33,8 @@ export default function CatalogsPage() {
         is_public: form.is_public,
         template: 'professional',
         campaign_id: null,
+        pdf_url: null,
+        public_url: null,
       })
       setForm({ name: '', description: '', is_public: false })
       setShowForm(false)

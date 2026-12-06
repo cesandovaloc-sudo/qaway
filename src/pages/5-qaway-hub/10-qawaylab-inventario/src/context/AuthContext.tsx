@@ -51,44 +51,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (mounted) setLoading(false)
     }, 1500)
 
-    // Validar sesión persistida
+    // Validar sesión persistida una sola vez (evita doble resolución getSession + getUser)
     supabase.auth
       .getSession()
-      .then(async ({ data: sessionData, error: sessionErr }) => {
+      .then(({ data: sessionData, error: sessionErr }) => {
         if (!mounted) return
         if (sessionErr || !sessionData?.session) {
           setSession(null)
-          return
-        }
-
-        // Validación activa contra Supabase Auth: confirma si el token no fue revocado en servidor
-        const { data: userData, error: userErr } = await supabase.auth.getUser()
-        if (!mounted) return
-
-        if (userErr || !userData?.user) {
-          // Token inválido, expirado en servidor o revocado
-          setSession(null)
-          setProfile(null)
+          setTenantLoading(false)
         } else {
-          setSession(sessionData.session)
+          setTenantLoading(true)
+          setSession((prev) =>
+            prev?.access_token === sessionData.session?.access_token ? prev : sessionData.session,
+          )
         }
       })
       .catch(() => {
-        if (mounted) setSession(null)
+        if (mounted) {
+          setSession(null)
+          setTenantLoading(false)
+        }
       })
       .finally(() => {
         if (mounted) setLoading(false)
       })
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return
       if (event === 'SIGNED_OUT' || !nextSession) {
         setSession(null)
         setProfile(null)
         setMemberships([])
         setActiveTenantId(null)
+        setTenantLoading(false)
       } else {
-        setSession(nextSession)
+        setSession((prev) => {
+          if (prev?.user?.id === nextSession.user?.id && prev?.access_token === nextSession.access_token) {
+            return prev
+          }
+          if (prev?.user?.id !== nextSession.user?.id) {
+            setTenantLoading(true)
+          }
+          return nextSession
+        })
       }
     })
 
@@ -154,6 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setTenantLoading(false)
       return
     }
+    setTenantLoading(true)
     ;(async () => {
       try {
         const user = await userService.getCurrentUser()
@@ -165,6 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setProfile(null)
           setMemberships([])
           setActiveTenantId(null)
+          setTenantLoading(false)
         }
       }
     })()

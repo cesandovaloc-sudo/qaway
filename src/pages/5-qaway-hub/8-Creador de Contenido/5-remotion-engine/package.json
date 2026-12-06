@@ -1,0 +1,28 @@
+{
+  "name": "qaway-remotion-engine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Motor programático de motion graphics 1080x1920 para Qaway Lab con Remotion",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render:metricas": "node scripts/render.mjs metricas-vs-kpi",
+    "render:crm": "node scripts/render.mjs como-funciona-crm",
+    "render:proceso": "node scripts/render.mjs automatizar-proceso-administrativo",
+    "render:powerbi": "node scripts/render.mjs demo-powerbi-imagen",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "@remotion/media-utils": "^4.0.0",
+    "@remotion/transitions": "^4.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.2"
+  }
+}

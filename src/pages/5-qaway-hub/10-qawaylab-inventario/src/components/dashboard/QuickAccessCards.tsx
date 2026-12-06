@@ -4,7 +4,6 @@ import {
   CreditCard,
   AlertTriangle,
   ShoppingCart,
-  ExternalLink,
   Sparkles,
   ArrowRight,
 } from 'lucide-react'

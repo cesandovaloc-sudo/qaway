@@ -118,7 +118,7 @@ export function ClinicaProvider({ children }: { children: ReactNode }) {
     if (!membership) {
       // Auto-crear clinica al primer login (RPC security definer, respeta RLS)
       const name = 'Mi Clínica'
-      const base = (session.user.email || 'mi-clinica').split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '-')
+      const base = ((session.user.email || 'mi-clinica').split('@')[0] ?? 'mi-clinica').toLowerCase().replace(/[^a-z0-9]/g, '-')
       const slug = `${base}-${Math.random().toString(36).slice(2, 6)}`
       const { data, error } = await clinicaAdapter.createClinicAndMembership(name, slug)
       if (error || !data) {

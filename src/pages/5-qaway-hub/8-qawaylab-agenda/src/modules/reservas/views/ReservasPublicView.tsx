@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, type FormEvent } from 'react'
+import React, { useState, useEffect, type FormEvent } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -9,8 +9,9 @@ import {
 import { useAgenda, toLocalDateKey, getDayOfWeek } from '../../../shared/context/AgendaContext'
 import { generateGoogleCalendarUrl, downloadIcsFile } from '../../../shared/utils/calendarLinks'
 import type { EventType, Booking, Slot, Customer } from '../../../shared/types'
+import { buildModuleUrl } from '../../../config/routes'
 
-const DAY_NAMES = ['Lun', 'Mar', 'MiÃ©', 'Jue', 'Vie', 'SÃ¡b', 'Dom']
+const DAY_NAMES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 const MONTH_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
 function formatSlot(d: Date): string {
@@ -27,7 +28,7 @@ export function ReservasPublicView() {
   const [slots, setSlots] = useState<Slot[]>([])
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null)
   const [timeFilter, setTimeFilter] = useState<'all' | 'morning' | 'afternoon'>('all')
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1) // 1: Servicio, 2: Fecha y Hora, 3: Datos, 4: ConfirmaciÃ³n
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1) // 1: Servicio, 2: Fecha y Hora, 3: Datos, 4: Confirmación
   const [customer, setCustomer] = useState<Customer>({ name: '', email: '', phone: '' })
   const [submitting, setSubmitting] = useState(false)
   const [done, setDone] = useState<Booking | null>(null)
@@ -124,12 +125,21 @@ export function ReservasPublicView() {
 
   return (
     <div className="min-h-[100dvh] bg-page text-main flex flex-col justify-between p-4 sm:p-6 lg:p-8">
-      {/* â”€â”€â”€ Contenedor Central â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ─── Contenedor Central ─────────────────────────────────────────── */}
       <div className="max-w-4xl w-full mx-auto my-auto space-y-6">
+        <div className="flex items-center justify-start">
+          <Link
+            to={buildModuleUrl('inicio')}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-muted hover:text-main bg-surface hover:bg-surface-hover border border-line px-3.5 py-2 rounded-xl shadow-xs transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" /> Volver a Agenda
+          </Link>
+        </div>
+
         {/* Cabecera del negocio */}
         <div className="text-center space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-bold">
-            <Sparkles className="w-3.5 h-3.5" /> Agenda en lÃ­nea oficial
+            <Sparkles className="w-3.5 h-3.5" /> Agenda en línea oficial
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-main">{business?.name || 'Estudio de Reservas'}</h1>
           <p className="text-muted text-xs sm:text-sm max-w-md mx-auto">
@@ -137,13 +147,13 @@ export function ReservasPublicView() {
           </p>
         </div>
 
-        {/* â”€â”€â”€ Stepper de Progreso (Inspirado en la captura) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ─── Stepper de Progreso (Inspirado en la captura) ─────────────── */}
         <div className="bg-surface border border-line rounded-2xl p-4 shadow-sm flex items-center justify-between max-w-xl mx-auto">
           {[
             { num: 1, label: 'Servicio' },
             { num: 2, label: 'Fecha y Hora' },
             { num: 3, label: 'Tus Datos' },
-            { num: 4, label: 'ConfirmaciÃ³n' },
+            { num: 4, label: 'Confirmación' },
           ].map((s, idx, arr) => {
             const isCompleted = step > s.num
             const isCurrent = step === s.num
@@ -173,10 +183,10 @@ export function ReservasPublicView() {
           })}
         </div>
 
-        {/* â”€â”€â”€ Card Principal con TransiciÃ³n de Pasos â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ─── Card Principal con Transición de Pasos ─────────────────────── */}
         <div className="bg-surface border border-line rounded-3xl p-6 sm:p-8 shadow-xl shadow-slate-200/50">
           <AnimatePresence mode="wait">
-            {/* â”€â”€â”€ PASO 1: SelecciÃ³n de Servicio â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+            {/* ─── PASO 1: Selección de Servicio ─────────────────────────── */}
             {step === 1 && (
               <motion.div
                 key="step1"
@@ -187,7 +197,7 @@ export function ReservasPublicView() {
               >
                 <div>
                   <h2 className="text-lg font-bold text-main">Elige el servicio que deseas agendar</h2>
-                  <p className="text-xs text-muted">Todos los servicios se programan con confirmaciÃ³n inmediata.</p>
+                  <p className="text-xs text-muted">Todos los servicios se programan con confirmación inmediata.</p>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -206,7 +216,7 @@ export function ReservasPublicView() {
                         <div className="flex items-start justify-between">
                           <div>
                             <h3 className="font-bold text-sm text-main">{ev.title}</h3>
-                            <p className="text-xs text-muted mt-1 leading-relaxed">{ev.description || 'AtenciÃ³n personalizada.'}</p>
+                            <p className="text-xs text-muted mt-1 leading-relaxed">{ev.description || 'Atención personalizada.'}</p>
                           </div>
                           <div
                             className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mt-0.5 ${
@@ -242,7 +252,7 @@ export function ReservasPublicView() {
               </motion.div>
             )}
 
-            {/* â”€â”€â”€ PASO 2: SelecciÃ³n de Fecha y Hora â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+            {/* ─── PASO 2: Selección de Fecha y Hora ──────────────────────── */}
             {step === 2 && eventType && (
               <motion.div
                 key="step2"
@@ -324,7 +334,7 @@ export function ReservasPublicView() {
                         <h3 className="font-bold text-xs text-slate-700">
                           {selectedDate
                             ? `Horarios (${new Date(`${selectedDate}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric', month: 'short' })})`
-                            : 'Elige un dÃ­a en el calendario'}
+                            : 'Elige un día en el calendario'}
                         </h3>
                         {selectedDate && slots.length > 0 && (
                           <div className="flex gap-1 text-[12px] font-bold bg-slate-100 p-0.5 rounded-lg">
@@ -338,7 +348,7 @@ export function ReservasPublicView() {
                               onClick={() => setTimeFilter('morning')}
                               className={`px-1.5 py-0.5 rounded-md ${timeFilter === 'morning' ? 'bg-white text-main shadow-xs' : 'text-slate-500'}`}
                             >
-                              MaÃ±ana
+                              Mañana
                             </button>
                             <button
                               onClick={() => setTimeFilter('afternoon')}
@@ -395,7 +405,7 @@ export function ReservasPublicView() {
               </motion.div>
             )}
 
-            {/* â”€â”€â”€ PASO 3: Formulario de Datos del Cliente â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+            {/* ─── PASO 3: Formulario de Datos del Cliente ────────────────── */}
             {step === 3 && eventType && selectedSlot && (
               <motion.div
                 key="step3"
@@ -412,16 +422,16 @@ export function ReservasPublicView() {
                     <ArrowLeft className="w-3.5 h-3.5" /> Cambiar fecha y horario
                   </button>
                   <h2 className="text-lg font-bold text-main">Completa tus datos de reserva</h2>
-                  <p className="text-xs text-muted">Te enviaremos la confirmaciÃ³n y recordatorio automÃ¡tico.</p>
+                  <p className="text-xs text-muted">Te enviaremos la confirmación y recordatorio automático.</p>
                 </div>
 
                 <div className="bg-purple-50/70 border border-purple-200/80 rounded-2xl p-4 text-xs space-y-1">
                   <span className="font-bold text-purple-900">{eventType.title}</span>
                   <p className="text-purple-800 font-medium">
-                    ðŸ“… {new Date(selectedSlot).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                    📅 {new Date(selectedSlot).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
                   </p>
                   <p className="text-purple-800 font-medium">
-                    â° {formatSlot(new Date(selectedSlot))} ({eventType.duration_minutes} min)
+                    ⏰ {formatSlot(new Date(selectedSlot))} ({eventType.duration_minutes} min)
                   </p>
                 </div>
 
@@ -432,14 +442,14 @@ export function ReservasPublicView() {
                       <User className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input
                         type="text" required value={customer.name} onChange={e => setCustomer({ ...customer, name: e.target.value })}
-                        placeholder="Ej. Juan PÃ©rez"
+                        placeholder="Ej. Juan Pérez"
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:border-accent text-main"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">Correo electrÃ³nico *</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Correo electrónico *</label>
                     <div className="relative">
                       <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input
@@ -451,7 +461,7 @@ export function ReservasPublicView() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">WhatsApp / TelÃ©fono *</label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">WhatsApp / Teléfono *</label>
                     <div className="relative">
                       <Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input
@@ -488,7 +498,7 @@ export function ReservasPublicView() {
               </motion.div>
             )}
 
-            {/* â”€â”€â”€ PASO 4: ConfirmaciÃ³n y Enlaces a Calendarios â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+            {/* ─── PASO 4: Confirmación y Enlaces a Calendarios ──────────── */}
             {step === 4 && done && (
               <motion.div
                 key="step4"
@@ -501,7 +511,7 @@ export function ReservasPublicView() {
                 </div>
 
                 <div>
-                  <h2 className="text-2xl font-black text-main">Â¡Tu cita estÃ¡ confirmada!</h2>
+                  <h2 className="text-2xl font-black text-main">¡Tu cita está confirmada!</h2>
                   <p className="text-xs text-muted mt-1">Hemos enviado el comprobante y los recordatorios a tu correo.</p>
                 </div>
 
@@ -514,7 +524,7 @@ export function ReservasPublicView() {
                   <div className="flex justify-between pb-2 border-b border-slate-200/80">
                     <span className="text-slate-500 font-medium">Fecha y Hora</span>
                     <span className="font-bold text-slate-800">
-                      {new Date(done.start_at).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })} â€¢{' '}
+                      {new Date(done.start_at).toLocaleDateString('es-PE', { day: 'numeric', month: 'short' })} •{' '}
                       {new Date(done.start_at).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false })}
                     </span>
                   </div>
@@ -524,12 +534,12 @@ export function ReservasPublicView() {
                   </div>
                 </div>
 
-                {/* Botones de IntegraciÃ³n de Calendarios */}
+                {/* Botones de Integración de Calendarios */}
                 <div className="space-y-2.5 pt-2">
                   <a
                     href={generateGoogleCalendarUrl({
                       title: `${eventType?.title || 'Cita'} con ${business?.name || 'Nosotros'}`,
-                      description: `Reserva confirmada. Para reprogramar o cancelar usa tu enlace de gestiÃ³n.`,
+                      description: `Reserva confirmada. Para reprogramar o cancelar usa tu enlace de gestión.`,
                       startAt: done.start_at,
                       endAt: done.end_at,
                     })}
@@ -537,7 +547,7 @@ export function ReservasPublicView() {
                     rel="noreferrer"
                     className="w-full bg-accent hover:bg-accent-hover text-white font-bold py-3 rounded-xl shadow-md shadow-accent/20 flex items-center justify-center gap-2 text-xs transition-all"
                   >
-                    <CalendarPlus className="w-4 h-4" /> AÃ±adir a Google Calendar
+                    <CalendarPlus className="w-4 h-4" /> Añadir a Google Calendar
                   </a>
 
                   <button
@@ -555,14 +565,14 @@ export function ReservasPublicView() {
                   </button>
                 </div>
 
-                {/* Enlace de GestiÃ³n */}
+                {/* Enlace de Gestión */}
                 {done.cancel_token && (
                   <div className="pt-2">
                     <Link
                       to={`/gestionar/${done.cancel_token}`}
                       className="text-xs font-bold text-slate-500 hover:text-accent underline"
                     >
-                      Â¿Necesitas reprogramar o cancelar tu cita mÃ¡s adelante? Haz clic aquÃ­
+                      ¿Necesitas reprogramar o cancelar tu cita más adelante? Haz clic aquí
                     </Link>
                   </div>
                 )}

@@ -18,24 +18,24 @@ function InteractiveBookingPreview() {
 
   return (
     <div className="bg-surface border border-line rounded-3xl p-6 shadow-2xl shadow-purple-500/10 space-y-5 max-w-sm mx-auto">
-      <div className="flex items-center justify-between pb-3 border-b border-line-soft">
+      <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div>
-          <span className="text-[12px] font-bold text-purple bg-purple-soft px-2.5 py-0.5 rounded-full uppercase">
+          <span className="text-[10px] font-bold text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full uppercase">
             Vista en vivo
           </span>
           <h4 className="font-bold text-sm text-main mt-1">Asesoría Estratégica</h4>
         </div>
-        <span className="text-xs font-bold text-muted">45 min</span>
+        <span className="text-xs font-bold text-slate-500">45 min</span>
       </div>
 
       <div>
-        <div className="flex justify-between items-center text-xs font-bold text-main mb-2">
+        <div className="flex justify-between items-center text-xs font-bold text-slate-700 mb-2">
           <span>Septiembre 2026</span>
-          <span className="text-[12px] text-accent font-semibold">12 turnos libres</span>
+          <span className="text-[10px] text-accent font-semibold">12 turnos libres</span>
         </div>
-        <div className="grid grid-cols-7 gap-1.5 text-center text-[12px] font-bold">
+        <div className="grid grid-cols-7 gap-1.5 text-center text-[10px] font-bold">
           {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d, i) => (
-            <span key={`${d}-${i}`} className="text-muted-light py-0.5">
+            <span key={`${d}-${i}`} className="text-slate-400 py-0.5">
               {d}
             </span>
           ))}
@@ -49,7 +49,7 @@ function InteractiveBookingPreview() {
                 className={`py-1.5 rounded-lg transition-all ${
                   isSelected
                     ? 'bg-accent text-white font-bold shadow-sm'
-                    : 'bg-surface-hover hover:bg-purple-soft text-main border border-line'
+                    : 'bg-slate-50 hover:bg-purple-50 text-slate-700 border border-slate-200/60'
                 }`}
               >
                 {d}
@@ -60,7 +60,7 @@ function InteractiveBookingPreview() {
       </div>
 
       <div className="space-y-1.5">
-        <span className="text-[12px] font-semibold text-muted">
+        <span className="text-[11px] font-semibold text-slate-500">
           Horarios disponibles ({selectedDay} Sept):
         </span>
         <div className="grid grid-cols-3 gap-1.5">
@@ -74,7 +74,7 @@ function InteractiveBookingPreview() {
                 className={`py-1.5 rounded-xl text-xs font-bold transition-all border ${
                   isChosen
                     ? 'bg-accent text-white border-accent shadow-xs'
-                    : 'bg-surface-hover hover:bg-purple-soft text-main border-line'
+                    : 'bg-slate-50 hover:bg-purple-50 text-slate-700 border-slate-200'
                 }`}
               >
                 {s}
@@ -84,8 +84,8 @@ function InteractiveBookingPreview() {
         </div>
       </div>
 
-      <div className="pt-2 border-t border-line-soft flex items-center justify-between text-xs">
-        <span className="text-muted">Total:</span>
+      <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+        <span className="text-slate-500">Total:</span>
         <span className="font-black text-main">S/ 50.00 PEN</span>
       </div>
     </div>
@@ -109,7 +109,7 @@ export function InicioOverviewView() {
           <div className="flex items-center gap-3">
             <Link
               to={buildPublicBookingUrl('demo')}
-              className="text-xs font-bold text-muted hover:text-main px-3 py-2 rounded-xl transition-colors"
+              className="text-xs font-bold text-slate-600 hover:text-main px-3 py-2 rounded-xl transition-colors"
             >
               Ver Demo Cliente
             </Link>
@@ -125,11 +125,11 @@ export function InicioOverviewView() {
 
       <main className="max-w-6xl mx-auto px-6 py-12 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         <div className="lg:col-span-7 space-y-6 text-left">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-soft text-purple text-xs font-bold">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-bold">
             <Sparkles className="w-3.5 h-3.5" /> Nueva Generación de Agendamiento
           </div>
 
-          <h1 className="text-4xl sm:text-5xl font-black text-main tracking-tight leading-[1.15]">
+          <h1 className="no-qw text-4xl sm:text-5xl lg:text-[60px] font-black text-main tracking-tight leading-[1.1]">
             Tus clientes reservan en segundos. <br />
             <span className="text-accent">Cero llamadas. Cero solapes.</span>
           </h1>
@@ -147,30 +147,30 @@ export function InicioOverviewView() {
             </Link>
             <Link
               to={buildPublicBookingUrl('demo')}
-              className="bg-surface hover:bg-surface-hover border border-line text-main font-bold px-6 py-3.5 rounded-2xl shadow-sm flex items-center gap-2 text-sm transition-all"
+              className="bg-surface hover:bg-slate-50 border border-slate-200 text-slate-700 font-bold px-6 py-3.5 rounded-2xl shadow-sm flex items-center gap-2 text-sm transition-all"
             >
-              Probar flujo de reserva <ArrowRight className="w-4 h-4 text-muted" />
+              Probar flujo de reserva <ArrowRight className="w-4 h-4 text-slate-400" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-line">
+          <div className="grid grid-cols-3 gap-4 pt-6 border-t border-slate-200/80">
             <div>
               <span className="font-bold text-sm text-main flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-success" /> Cero Solapes
+                <CheckCircle2 className="w-4 h-4 text-green-500" /> Cero Solapes
               </span>
-              <p className="text-xs text-muted mt-0.5">Control atómico anti doble reserva en base de datos.</p>
+              <p className="text-[11px] text-muted mt-0.5">Control atómico anti doble reserva en base de datos.</p>
             </div>
             <div>
               <span className="font-bold text-sm text-main flex items-center gap-1.5">
                 <CalendarCheck className="w-4 h-4 text-accent" /> Google Calendar
               </span>
-              <p className="text-xs text-muted mt-0.5">Sincronización y descarga directa para el cliente.</p>
+              <p className="text-[11px] text-muted mt-0.5">Sincronización y descarga directa para el cliente.</p>
             </div>
             <div>
               <span className="font-bold text-sm text-main flex items-center gap-1.5">
-                <CreditCard className="w-4 h-4 text-purple" /> Pagos Online
+                <CreditCard className="w-4 h-4 text-purple-600" /> Pagos Online
               </span>
-              <p className="text-xs text-muted mt-0.5">Cobro de anticipos por Yape/transferencia con confirmación del staff.</p>
+              <p className="text-[11px] text-muted mt-0.5">Cobro de anticipos por Yape/transferencia con confirmación del staff.</p>
             </div>
           </div>
         </div>
@@ -181,7 +181,7 @@ export function InicioOverviewView() {
       </main>
 
       <footer className="bg-surface border-t border-line py-6 text-center text-xs text-muted">
-        <p>Sistema creado por Qaway Lab · Derechos reservados</p>
+        <p>© 2026 Qaway Lab Agenda — Sistema independiente de agendamiento y reservas.</p>
       </footer>
     </div>
   )

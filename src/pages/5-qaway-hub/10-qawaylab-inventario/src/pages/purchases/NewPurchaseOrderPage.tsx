@@ -4,6 +4,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { Search, Trash2, Loader2, AlertCircle, ArrowLeft, Plus, Truck, Check, UserPlus, X } from 'lucide-react'
 import { supabase } from '@/config/supabase'
 import { purchaseService } from '@/services/purchaseService'
+import { supplierService } from '@/services/supplierService'
 import { ilikeOr } from '@/lib/postgrestFilters'
 import type { Customer, Product } from '@/types'
 
@@ -57,22 +58,8 @@ export default function NewPurchaseOrderPage() {
 
   // ── Búsquedas ──
   const searchSuppliers = async (query: string) => {
-    if (!query.trim()) {
-      setSupplierResults([])
-      return
-    }
-    // C-2: término saneado — nunca interpolar input crudo en el DSL or=
-    const supplierFilter = ilikeOr(['name', 'doc_number'], query)
-    let supplierReq = supabase
-      .from('customers')
-      .select('*')
-       .eq('type', 'company')
-       .contains('extra_data', { is_supplier: true })
-    if (supplierFilter) supplierReq = supplierReq.or(supplierFilter)
-    const { data } = await supplierReq
-      .order('name')
-      .limit(8)
-    setSupplierResults((data || []) as unknown as Customer[])
+    const data = await supplierService.searchSuppliers(query)
+    setSupplierResults(data)
   }
 
   const searchProducts = async (query: string) => {
@@ -97,22 +84,14 @@ export default function NewPurchaseOrderPage() {
     if (!newSupplierName.trim()) return
     setSavingSupplier(true)
     try {
-      const { data, error } = await supabase
-        .from('customers')
-        .insert({
-          name: newSupplierName.trim(),
-          doc_type: newSupplierDoc ? 'RUC' : null,
-          doc_number: newSupplierDoc.trim() || null,
-          phone: newSupplierPhone.trim() || null,
-          email: newSupplierEmail.trim() || null,
-           type: 'company',
-           extra_data: { is_supplier: true },
-        })
-        .select()
-        .single()
-
-      if (error) throw error
-      setSupplier(data as unknown as Customer)
+      const created = await supplierService.createSupplier({
+        name: newSupplierName,
+        doc_type: newSupplierDoc ? 'RUC' : null,
+        doc_number: newSupplierDoc,
+        phone: newSupplierPhone,
+        email: newSupplierEmail,
+      })
+      setSupplier(created)
       setShowNewSupplier(false)
       setNewSupplierName('')
       setNewSupplierDoc('')

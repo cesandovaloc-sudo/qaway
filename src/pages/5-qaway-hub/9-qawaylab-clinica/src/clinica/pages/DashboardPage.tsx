@@ -3,11 +3,14 @@ import { Link, useNavigate, Navigate } from 'react-router-dom'
 import { Plus, LogOut, Users, Syringe, BellRing, Search, PawPrint, User as UserIcon, type LucideIcon } from 'lucide-react'
 import { useClinica, formatDate } from '../context/ClinicaContext'
 import type { Patient } from '../types'
+import { VERTICAL_PROFILES, resolveVerticalFromClinicType, type ClinicaVertical } from '../../config/verticals'
+import { buildLoginUrl, buildPatientDetailUrl, buildVerticalHomeUrl } from '../../config/routes'
 
-// ─── Formulario nuevo paciente ───────────────────────────────────────
-function NewPatientForm({ onClose }: { onClose: () => void }) {
+// ─── Formulario nuevo paciente (dedicado por vertical) ───────────────
+function NewPatientForm({ vertical, onClose }: { vertical: ClinicaVertical; onClose: () => void }) {
   const { savePatient, saveOwner, showToast } = useClinica()
-  const [type, setType] = useState<'animal' | 'human'>('animal')
+  const profile = VERTICAL_PROFILES[vertical]
+  const isHuman = vertical === 'human'
   const [form, setForm] = useState({
     first_name: '', last_name: '', species: '', breed: '', gender: '',
     birth_date: '', weight_kg: '', microchip_number: '', document_id: '',
@@ -28,13 +31,13 @@ function NewPatientForm({ onClose }: { onClose: () => void }) {
     }
     const { error } = await savePatient({
       ...form,
-      patient_type: type,
+      patient_type: profile.defaultPatientType,
       weight_kg: form.weight_kg ? Number(form.weight_kg) : null,
       owner_id: ownerId,
     })
     setSaving(false)
     if (!error) {
-      showToast('Paciente registrado')
+      showToast(`${profile.patientSingular} registrado`)
       onClose()
     }
   }
@@ -43,32 +46,23 @@ function NewPatientForm({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4" onClick={onClose}>
       <form onSubmit={handleSubmit} onClick={e => e.stopPropagation()} className="bg-ink border border-line rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
         <div className="flex items-center justify-between mb-5">
-          <h2 className="font-black text-lg text-slate-900">Nuevo paciente</h2>
+          <h2 className="font-black text-lg text-slate-900">{profile.newPatientLabel}</h2>
           <button type="button" onClick={onClose} className="text-muted hover:text-slate-900 text-xl leading-none">×</button>
-        </div>
-
-        <div className="flex gap-2 mb-5">
-          {[{ v: 'animal', l: 'Mascota' }, { v: 'human', l: 'Persona' }].map(t => (
-            <button key={t.v} type="button" onClick={() => setType(t.v as 'animal' | 'human')}
-              className={`flex-1 rounded-xl py-2.5 text-sm font-bold transition-colors ${type === t.v ? 'bg-accent text-white' : 'bg-ink-3 text-muted hover:text-slate-900'}`}>
-              {t.l}
-            </button>
-          ))}
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <Input label="Nombre" value={form.first_name} onChange={set('first_name')} required />
-          {type === 'human' && <Input label="Apellido" value={form.last_name} onChange={set('last_name')} />}
-          {type === 'animal' && <Input label="Especie" value={form.species} onChange={set('species')} placeholder="Canino / Felino" />}
-          {type === 'animal' && <Input label="Raza" value={form.breed} onChange={set('breed')} />}
-          <Input label="Sexo" value={form.gender} onChange={set('gender')} placeholder="M / H" />
+          {isHuman && <Input label="Apellido" value={form.last_name} onChange={set('last_name')} />}
+          {!isHuman && <Input label="Especie" value={form.species} onChange={set('species')} placeholder="Canino / Felino" />}
+          {!isHuman && <Input label="Raza" value={form.breed} onChange={set('breed')} />}
+          <Input label="Sexo" value={form.gender} onChange={set('gender')} placeholder={isHuman ? 'M / F' : 'M / H'} />
           <Input label="Nacimiento" type="date" value={form.birth_date} onChange={set('birth_date')} />
           <Input label="Peso (kg)" value={form.weight_kg} onChange={set('weight_kg')} />
-          {type === 'animal' && <Input label="Microchip" value={form.microchip_number} onChange={set('microchip_number')} />}
-          {type === 'human' && <Input label="DNI" value={form.document_id} onChange={set('document_id')} />}
+          {!isHuman && <Input label="Microchip" value={form.microchip_number} onChange={set('microchip_number')} />}
+          {isHuman && <Input label="DNI" value={form.document_id} onChange={set('document_id')} />}
         </div>
 
-        <h3 className="text-xs font-black uppercase tracking-widest text-muted mt-6 mb-3">Dueño / Tutor (opcional)</h3>
+        <h3 className="text-xs font-black uppercase tracking-widest text-muted mt-6 mb-3">{profile.contactSectionTitle}</h3>
         <div className="grid grid-cols-2 gap-3">
           <Input label="Nombre completo" value={ownerForm.full_name} onChange={e => setOwnerForm(o => ({ ...o, full_name: e.target.value }))} />
           <Input label="Teléfono" value={ownerForm.phone} onChange={e => setOwnerForm(o => ({ ...o, phone: e.target.value }))} />
@@ -76,7 +70,7 @@ function NewPatientForm({ onClose }: { onClose: () => void }) {
         </div>
 
         <button type="submit" disabled={saving} className="mt-6 w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-white font-bold rounded-xl py-3 text-sm transition-all">
-          {saving ? 'Guardando…' : 'Guardar paciente'}
+          {saving ? 'Guardando…' : `Guardar ${profile.patientSingular.toLowerCase()}`}
         </button>
       </form>
     </div>
@@ -98,8 +92,10 @@ export default function DashboardPage() {
   const [showNew, setShowNew] = useState(false)
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
+  const vertical = resolveVerticalFromClinicType(clinic?.clinic_type)
+  const profile = VERTICAL_PROFILES[vertical]
 
-  if (!session) return <Navigate to="/hub/clinica/login" replace />
+  if (!session) return <Navigate to={buildLoginUrl()} replace />
 
   const filtered = patients.filter(p => {
     const q = query.toLowerCase()
@@ -112,16 +108,16 @@ export default function DashboardPage() {
     <div className="min-h-dvh bg-ink text-slate-900">
       <header className="border-b border-line sticky top-0 bg-ink/90 backdrop-blur z-40">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+          <Link to={buildVerticalHomeUrl(profile.slug)} className="flex items-center gap-3 hover:opacity-80 transition-opacity" title="Ir al inicio">
             <span className="w-9 h-9 rounded-xl bg-accent text-white flex items-center justify-center font-black">{clinic?.name?.charAt(0)?.toUpperCase() || 'Q'}</span>
             <div>
-              <h1 className="text-base font-bold leading-tight text-slate-900">{clinic?.name || 'Mi Clínica'}</h1>
-              <p className="text-[11px] text-muted">Panel clínico · {patients.length} pacientes</p>
+              <h1 className="text-base font-bold leading-tight text-slate-900">{clinic?.name || profile.appTitle}</h1>
+              <p className="text-[11px] text-muted">{profile.label} · {patients.length} {profile.patientPlural.toLowerCase()}</p>
             </div>
-          </div>
+          </Link>
           <div className="flex items-center gap-2">
             <button onClick={() => setShowNew(true)} className="bg-accent hover:bg-accent-hover text-white text-xs font-bold rounded-xl px-4 py-2.5 inline-flex items-center gap-1.5 transition-colors">
-              <Plus className="w-3.5 h-3.5" /> Nuevo paciente
+              <Plus className="w-3.5 h-3.5" /> {profile.newPatientLabel}
             </button>
             <button onClick={signOut} className="text-muted hover:text-slate-900 text-xs p-2 transition-colors" title="Salir">
               <LogOut className="w-4 h-4" />
@@ -133,7 +129,7 @@ export default function DashboardPage() {
       <main className="max-w-6xl mx-auto px-6 py-8">
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-          <Stat icon={Users} label="Pacientes" value={patients.length} />
+          <Stat icon={Users} label={profile.patientPlural} value={patients.length} />
           <Stat icon={Syringe} label="Vacunas registradas" value={vaccinations.length} />
           <Stat icon={BellRing} label="Alertas pendientes" value={alerts.length} accent />
         </div>
@@ -150,7 +146,7 @@ export default function DashboardPage() {
                   <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
                   <span className="text-slate-700">{a.text}</span>
                   {a.patient && (
-                    <button onClick={() => navigate(`/hub/clinica/paciente/${a.patient}`)} className="ml-auto text-[11px] text-accent hover:underline font-bold">Ver</button>
+                    <button onClick={() => navigate(buildPatientDetailUrl(a.patient))} className="ml-auto text-[11px] text-accent hover:underline font-bold">Ver</button>
                   )}
                 </div>
               ))}
@@ -160,7 +156,7 @@ export default function DashboardPage() {
 
         {/* Busqueda + lista */}
         <div className="flex items-center justify-between mb-4 gap-3">
-          <h2 className="font-black text-lg text-slate-900">Pacientes</h2>
+          <h2 className="font-black text-lg text-slate-900">{profile.patientPlural}</h2>
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input
@@ -173,15 +169,15 @@ export default function DashboardPage() {
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
           {filtered.map(p => (
-            <button key={p.id} onClick={() => navigate(`/hub/clinica/paciente/${p.id}`)}
+            <button key={p.id} onClick={() => navigate(buildPatientDetailUrl(p.id))}
               className="text-left bg-ink-2 border border-line rounded-2xl p-5 hover:border-accent-line transition-all hover:-translate-y-0.5">
               <div className="flex items-center gap-3 mb-3">
                 <span className="w-11 h-11 rounded-xl bg-accent-soft border border-accent-line flex items-center justify-center">
-                  {p.patient_type === 'animal' ? <PawPrint className="w-5 h-5 text-accent" /> : <UserIcon className="w-5 h-5 text-accent" />}
+                  {vertical === 'veterinary' ? <PawPrint className="w-5 h-5 text-accent" /> : <UserIcon className="w-5 h-5 text-accent" />}
                 </span>
                 <div>
                   <p className="font-bold text-slate-900">{patientName(p)}</p>
-                  <p className="text-[11px] text-muted">{p.owners?.full_name ? `Dueño: ${p.owners.full_name}` : 'Sin dueño registrado'}</p>
+                  <p className="text-[11px] text-muted">{p.owners?.full_name ? `${profile.contactShortLabel}: ${p.owners.full_name}` : profile.noContactLabel}</p>
                 </div>
               </div>
               <div className="flex gap-2">
@@ -193,13 +189,13 @@ export default function DashboardPage() {
           ))}
           {filtered.length === 0 && (
             <p className="text-muted text-sm bg-ink-2 border border-line rounded-xl p-6 text-center col-span-full">
-              {patients.length === 0 ? 'Aún no hay pacientes. Crea el primero con “Nuevo paciente”.' : 'Sin resultados para la búsqueda.'}
+              {patients.length === 0 ? `Aún no hay ${profile.patientPlural.toLowerCase()}. Crea el primero con “${profile.newPatientLabel}”.` : 'Sin resultados para la búsqueda.'}
             </p>
           )}
         </div>
       </main>
 
-      {showNew && <NewPatientForm onClose={() => setShowNew(false)} />}
+      {showNew && <NewPatientForm vertical={vertical} onClose={() => setShowNew(false)} />}
     </div>
   )
 }

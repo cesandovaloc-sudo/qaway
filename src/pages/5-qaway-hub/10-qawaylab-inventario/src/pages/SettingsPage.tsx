@@ -106,7 +106,7 @@ export default function SettingsPage() {
 
 // ── Negocio ──
 function BusinessTab({ onError }: { onError: (e: string | null) => void }) {
-  const { activeTenantId, activeTenant } = useTenant()
+  const { activeTenantId } = useTenant()
   const [settings, setSettings] = useState<BusinessSettings | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)

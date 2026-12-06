@@ -61,7 +61,7 @@ export default function PublicRecordPage() {
             {p.birth_date && <span>Nac: {formatDate(p.birth_date)}</span>}
           </p>
           {record.owner && (
-            <p className="text-xs text-muted mt-1">Tutor: {record.owner.full_name}{record.owner.phone ? ` · ${record.owner.phone}` : ''}</p>
+            <p className="text-xs text-muted mt-1">{p.patient_type === 'animal' ? 'Tutor' : 'Contacto'}: {record.owner.full_name}{record.owner.phone ? ` · ${record.owner.phone}` : ''}</p>
           )}
           <div className="inline-flex items-center gap-1.5 text-[10px] text-success bg-success/10 border border-success/20 rounded-full px-3 py-1 mt-3">
             <ShieldCheck className="w-3 h-3" /> Acceso seguro · solo lectura

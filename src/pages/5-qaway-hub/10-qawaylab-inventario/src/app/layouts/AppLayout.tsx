@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react'
+import { Suspense, useState, useEffect } from 'react'
 import { Outlet } from 'react-router-dom'
+import { Loader2 } from 'lucide-react'
 import Sidebar from '@/components/sidebar/Sidebar'
 import Header from '@/components/header/Header'
 
@@ -49,7 +50,15 @@ export default function AppLayout() {
         <Header collapsed={collapsed} onToggleSidebar={() => setCollapsed((c) => !c)} />
         <main className="flex-1 min-h-0 overflow-y-auto transition-colors duration-200">
           <div className="inv-workspace min-h-full">
-            <Outlet />
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center py-20">
+                  <Loader2 className="w-6 h-6 text-brand animate-spin" />
+                </div>
+              }
+            >
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

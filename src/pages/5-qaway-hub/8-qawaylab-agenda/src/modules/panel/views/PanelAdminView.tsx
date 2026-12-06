@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, type FormEvent } from 'react'
+import React, { useState, useMemo, type FormEvent } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   LogIn, LogOut, Plus, Trash2, CalendarDays, Clock, Link2, Copy, Check,
@@ -10,10 +10,10 @@ import { useAgenda, toLocalDateKey } from '../../../shared/context/AgendaContext
 import type { EventType, Schedule, Booking } from '../../../shared/types'
 import { buildPublicBookingUrl } from '../../../config/routes'
 
-const DAYS = ['Lunes', 'Martes', 'MiÃ©rcoles', 'Jueves', 'Viernes', 'SÃ¡bado', 'Domingo']
+const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 const MONTH_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
-// â”€â”€â”€ Componente Login / Registro del negocio â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Componente Login / Registro del negocio ──────────────────────────────
 function LoginView({ onSuccess }: { onSuccess: () => void }) {
   const { signIn, signUp, signInWithOAuth, resetPassword, loginAsDemo, notify } = useAgenda()
   const [isRegister, setIsRegister] = useState(false)
@@ -25,7 +25,7 @@ function LoginView({ onSuccess }: { onSuccess: () => void }) {
   const [loading, setLoading] = useState(false)
   const [oauthLoading, setOauthLoading] = useState(false)
 
-  // Subflujo: RecuperaciÃ³n de contraseÃ±a
+  // Subflujo: Recuperación de contraseña
   const [showReset, setShowReset] = useState(false)
   const [resetEmail, setResetEmail] = useState('')
   const [resetSent, setResetSent] = useState(false)
@@ -41,7 +41,7 @@ function LoginView({ onSuccess }: { onSuccess: () => void }) {
       if (err) {
         setError(err.message)
       } else {
-        notify('Cuenta creada. Si requiere confirmaciÃ³n, verifica tu correo o usa el Modo Demo.', 'success')
+        notify('Cuenta creada. Si requiere confirmación, verifica tu correo o usa el Modo Demo.', 'success')
         onSuccess()
       }
     } else {
@@ -49,7 +49,7 @@ function LoginView({ onSuccess }: { onSuccess: () => void }) {
       setLoading(false)
       if (err) {
         if (err.message.toLowerCase().includes('confirm') || err.message.toLowerCase().includes('no confirmado')) {
-          setError('El correo aÃºn no ha sido confirmado en Supabase. Puedes verificar tu correo o hacer clic abajo en "Entrar en Modo Demo" para probar de inmediato.')
+          setError('El correo aún no ha sido confirmado en Supabase. Puedes verificar tu correo o hacer clic abajo en "Entrar en Modo Demo" para probar de inmediato.')
         } else {
           setError(err.message)
         }
@@ -66,7 +66,7 @@ function LoginView({ onSuccess }: { onSuccess: () => void }) {
       const { error: err } = await signInWithOAuth('google')
       if (err) setError('No se pudo conectar con Google. Intenta nuevamente.')
     } catch (_) {
-      setError('Error al iniciar autenticaciÃ³n con Google.')
+      setError('Error al iniciar autenticación con Google.')
     } finally {
       setOauthLoading(false)
     }
@@ -80,12 +80,12 @@ function LoginView({ onSuccess }: { onSuccess: () => void }) {
     try {
       const { error: err } = await resetPassword(resetEmail.trim())
       if (err) {
-        setError(err.message || 'No se pudo enviar el correo de recuperaciÃ³n.')
+        setError(err.message || 'No se pudo enviar el correo de recuperación.')
       } else {
         setResetSent(true)
       }
     } catch (_) {
-      setError('Error al enviar el enlace de recuperaciÃ³n.')
+      setError('Error al enviar el enlace de recuperación.')
     } finally {
       setResetLoading(false)
     }
@@ -110,24 +110,24 @@ function LoginView({ onSuccess }: { onSuccess: () => void }) {
         {/* Card Principal */}
         <div className="bg-surface border border-line rounded-3xl p-8 shadow-xl shadow-slate-200/50 space-y-6">
           {showReset ? (
-            /* â”€â”€ Modo: RecuperaciÃ³n de ContraseÃ±a â”€â”€ */
+            /* ── Modo: Recuperación de Contraseña ── */
             <div className="space-y-5">
               <button
                 type="button"
                 onClick={() => { setShowReset(false); setResetSent(false); setError(null) }}
                 className="text-xs font-semibold text-muted hover:text-main flex items-center gap-1.5 transition-colors"
               >
-                â† Volver al inicio de sesiÃ³n
+                ← Volver al inicio de sesión
               </button>
 
               <div>
                 <h2 className="text-lg font-bold text-main">Recuperar acceso</h2>
-                <p className="text-xs text-muted mt-1">Te enviaremos un enlace a tu correo para restablecer tu contraseÃ±a.</p>
+                <p className="text-xs text-muted mt-1">Te enviaremos un enlace a tu correo para restablecer tu contraseña.</p>
               </div>
 
               {resetSent ? (
                 <div className="bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs rounded-xl p-4 leading-relaxed text-center font-medium">
-                  âœ“ Correo enviado con Ã©xito. Revisa tu bandeja de entrada o spam.
+                  ✓ Correo enviado con éxito. Revisa tu bandeja de entrada o spam.
                 </div>
               ) : (
                 <form onSubmit={handleResetSubmit} className="space-y-4">
@@ -155,22 +155,22 @@ function LoginView({ onSuccess }: { onSuccess: () => void }) {
                     disabled={resetLoading}
                     className="w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-accent/20 transition-all flex items-center justify-center gap-2 active:scale-[0.99] text-sm"
                   >
-                    {resetLoading ? 'Enviando enlace...' : 'Enviar enlace de recuperaciÃ³n'}
+                    {resetLoading ? 'Enviando enlace...' : 'Enviar enlace de recuperación'}
                   </button>
                 </form>
               )}
             </div>
           ) : (
-            /* â”€â”€ Modo Principal: Login / Registro â”€â”€ */
+            /* ── Modo Principal: Login / Registro ── */
             <>
-              {/* Selector Iniciar SesiÃ³n / Crear Cuenta */}
+              {/* Selector Iniciar Sesión / Crear Cuenta */}
               <div className="flex bg-slate-100 p-1 rounded-2xl border border-slate-200">
                 <button
                   type="button"
                   onClick={() => { setIsRegister(false); setError(null) }}
                   className={`flex-1 py-2.5 text-xs font-bold rounded-xl transition-all ${!isRegister ? 'bg-surface text-accent shadow-sm' : 'text-muted hover:text-main'}`}
                 >
-                  Iniciar SesiÃ³n
+                  Iniciar Sesión
                 </button>
                 <button
                   type="button"
@@ -181,7 +181,7 @@ function LoginView({ onSuccess }: { onSuccess: () => void }) {
                 </button>
               </div>
 
-              {/* BotÃ³n Google OAuth */}
+              {/* Botón Google OAuth */}
               <button
                 type="button"
                 onClick={handleOAuth}
@@ -209,7 +209,7 @@ function LoginView({ onSuccess }: { onSuccess: () => void }) {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Correo electrÃ³nico</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Correo electrónico</label>
                   <input
                     type="email" required value={email} onChange={e => setEmail(e.target.value)}
                     placeholder="tu@negocio.com"
@@ -218,28 +218,28 @@ function LoginView({ onSuccess }: { onSuccess: () => void }) {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">ContraseÃ±a</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">Contraseña</label>
                   <div className="relative">
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
                       value={password}
                       onChange={e => setPassword(e.target.value)}
-                      placeholder="Tu contraseÃ±a secreta"
+                      placeholder="Tu contraseña secreta"
                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 pr-11 text-sm focus:outline-none focus:border-accent focus:bg-white transition-all text-main"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 focus:outline-none"
-                      aria-label={showPassword ? 'Ocultar contraseÃ±a' : 'Ver contraseÃ±a'}
+                      aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
 
-                {/* Fila: Recordarme + OlvidÃ© mi contraseÃ±a */}
+                {/* Fila: Recordarme + Olvidé mi contraseña */}
                 <div className="flex items-center justify-between text-xs pt-0.5">
                   <label className="flex items-center gap-2 cursor-pointer text-slate-600 select-none">
                     <input
@@ -255,7 +255,7 @@ function LoginView({ onSuccess }: { onSuccess: () => void }) {
                     onClick={() => { setShowReset(true); setError(null) }}
                     className="text-accent hover:underline font-semibold"
                   >
-                    Â¿Olvidaste tu contraseÃ±a?
+                    ¿Olvidaste tu contraseña?
                   </button>
                 </div>
 
@@ -293,7 +293,7 @@ function LoginView({ onSuccess }: { onSuccess: () => void }) {
               <div className="pt-2 text-center">
                 <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-slate-400">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                  Acceso Seguro Â· EncriptaciÃ³n SSL/TLS
+                  Acceso Seguro · Encriptación SSL/TLS
                 </span>
               </div>
             </>
@@ -304,7 +304,7 @@ function LoginView({ onSuccess }: { onSuccess: () => void }) {
   )
 }
 
-// â”€â”€â”€ Modal para Crear / Editar Servicio â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Modal para Crear / Editar Servicio ──────────────────────────────────
 function ServiceModal({
   service,
   onClose,
@@ -356,23 +356,23 @@ function ServiceModal({
             <label className="block text-xs font-semibold text-slate-700 mb-1">Nombre del Servicio *</label>
             <input
               type="text" required value={title} onChange={e => setTitle(e.target.value)}
-              placeholder="Ej. Consulta MÃ©dica, Corte de Cabello, AsesorÃ­a"
+              placeholder="Ej. Consulta Médica, Corte de Cabello, Asesoría"
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-accent focus:bg-white text-main"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">DescripciÃ³n</label>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">Descripción</label>
             <textarea
               rows={2} value={description} onChange={e => setDescription(e.target.value)}
-              placeholder="Explica brevemente en quÃ© consiste la sesiÃ³n..."
+              placeholder="Explica brevemente en qué consiste la sesión..."
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-accent focus:bg-white text-main"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">DuraciÃ³n (minutos) *</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Duración (minutos) *</label>
               <input
                 type="number" min="5" step="5" required value={durationMinutes} onChange={e => setDurationMinutes(Number(e.target.value))}
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-accent focus:bg-white text-main"
@@ -403,7 +403,7 @@ function ServiceModal({
               >
                 <option value="PEN">PEN (S/)</option>
                 <option value="USD">USD ($)</option>
-                <option value="EUR">EUR (â‚¬)</option>
+                <option value="EUR">EUR (€)</option>
                 <option value="MXN">MXN ($)</option>
                 <option value="COP">COP ($)</option>
               </select>
@@ -430,7 +430,7 @@ function ServiceModal({
   )
 }
 
-// â”€â”€â”€ Vista Principal del Panel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─── Vista Principal del Panel ─────────────────────────────────────────────
 export function PanelAdminView() {
   const { session, business, eventTypes, schedules, bookings, signOut, saveSchedule, saveEventType, deleteEventType, notify } = useAgenda()
   const [activeTab, setActiveTab] = useState<'calendar' | 'services' | 'availability'>('calendar')
@@ -454,7 +454,7 @@ export function PanelAdminView() {
     setTimeout(() => setCopied(false), 2500)
   }
 
-  // MÃ©tricas calculadas
+  // Métricas calculadas
   const confirmedBookings = bookings.filter(b => b.status === 'confirmed')
   const estimatedRevenue = confirmedBookings.reduce((sum, b) => {
     const ev = eventTypes.find(e => e.id === b.event_type_id)
@@ -470,7 +470,7 @@ export function PanelAdminView() {
     return matchesStatus && matchesSearch
   })
 
-  // GeneraciÃ³n del calendario del mes
+  // Generación del calendario del mes
   const monthDays = (() => {
     const firstDay = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1)
     const startOffset = (firstDay.getDay() + 6) % 7
@@ -483,7 +483,7 @@ export function PanelAdminView() {
 
   return (
     <div className="min-h-[100dvh] bg-page text-main flex flex-col">
-      {/* â”€â”€â”€ Cabecera Superior â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ─── Cabecera Superior ────────────────────────────────────────────── */}
       <header className="bg-surface border-b border-line sticky top-0 z-30 px-6 py-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -506,18 +506,18 @@ export function PanelAdminView() {
               rel="noreferrer"
               className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200/80 px-3.5 py-2 rounded-xl transition-all"
             >
-              <ExternalLink className="w-3.5 h-3.5 text-slate-500" /> Ver pÃ¡gina pÃºblica
+              <ExternalLink className="w-3.5 h-3.5 text-slate-500" /> Ver página pública
             </a>
             <button
               onClick={copyPublicLink}
               className="flex items-center gap-1.5 text-xs font-bold text-accent bg-accent/10 hover:bg-accent/20 px-3.5 py-2 rounded-xl transition-all"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-green-600" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Â¡Copiado!' : 'Copiar link'}</span>
+              <span>{copied ? '¡Copiado!' : 'Copiar link'}</span>
             </button>
             <button
               onClick={signOut}
-              title="Cerrar sesiÃ³n"
+              title="Cerrar sesión"
               className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
             >
               <LogOut className="w-4 h-4" />
@@ -526,9 +526,9 @@ export function PanelAdminView() {
         </div>
       </header>
 
-      {/* â”€â”€â”€ Contenido Principal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ─── Contenido Principal ─────────────────────────────────────────── */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-6 space-y-6">
-        {/* â”€â”€â”€ Fila Superior de MÃ©tricas (KPIs estilo Lusha / captura) â”€â”€â”€ */}
+        {/* ─── Fila Superior de Métricas (KPIs estilo Lusha / captura) ─── */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-surface border border-line rounded-2xl p-5 shadow-sm">
             <div className="flex items-center justify-between">
@@ -558,7 +558,7 @@ export function PanelAdminView() {
 
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="bg-surface border border-line rounded-2xl p-5 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Tasa ConfirmaciÃ³n</span>
+              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Tasa Confirmación</span>
               <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                 <TrendingUp className="w-4 h-4" />
               </div>
@@ -567,7 +567,7 @@ export function PanelAdminView() {
               <span className="text-2xl font-black text-main">
                 {bookings.length > 0 ? Math.round((confirmedBookings.length / bookings.length) * 100) : 100}%
               </span>
-              <span className="text-[12px] font-bold text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded-md">Ã“ptimo</span>
+              <span className="text-[12px] font-bold text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded-md">Óptimo</span>
             </div>
           </motion.div>
 
@@ -585,7 +585,7 @@ export function PanelAdminView() {
           </motion.div>
         </div>
 
-        {/* â”€â”€â”€ PestaÃ±as de NavegaciÃ³n â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ─── Pestañas de Navegación ─────────────────────────────────────── */}
         <div className="flex items-center justify-between border-b border-line pb-1">
           <div className="flex gap-2">
             <button
@@ -610,7 +610,7 @@ export function PanelAdminView() {
                 activeTab === 'availability' ? 'bg-accent text-white shadow-md shadow-accent/20' : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
-              <Clock className="w-4 h-4" /> Horarios de AtenciÃ³n
+              <Clock className="w-4 h-4" /> Horarios de Atención
             </button>
           </div>
 
@@ -624,7 +624,7 @@ export function PanelAdminView() {
           )}
         </div>
 
-        {/* â”€â”€â”€ PestaÃ±a 1: Calendario y Citas (Visual) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ─── Pestaña 1: Calendario y Citas (Visual) ─────────────────────── */}
         {activeTab === 'calendar' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Calendario visual (7 columnas) */}
@@ -634,7 +634,7 @@ export function PanelAdminView() {
                   <h2 className="text-base font-bold text-main">
                     {MONTH_NAMES[calendarMonth.getMonth()]} {calendarMonth.getFullYear()}
                   </h2>
-                  <p className="text-xs text-muted">Selecciona un dÃ­a para ver sus citas</p>
+                  <p className="text-xs text-muted">Selecciona un día para ver sus citas</p>
                 </div>
                 <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
                   <button
@@ -658,9 +658,9 @@ export function PanelAdminView() {
                 </div>
               </div>
 
-              {/* DÃ­as de la semana */}
+              {/* Días de la semana */}
               <div className="grid grid-cols-7 gap-2 text-center text-[12px] font-bold text-slate-400 py-1">
-                {['Lun', 'Mar', 'MiÃ©', 'Jue', 'Vie', 'SÃ¡b', 'Dom'].map(d => (
+                {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(d => (
                   <div key={d}>{d}</div>
                 ))}
               </div>
@@ -707,7 +707,7 @@ export function PanelAdminView() {
                           </div>
                         ))}
                         {dayBookings.length > 2 && (
-                          <span className="text-[8px] font-bold text-slate-400 pl-1">+{dayBookings.length - 2} mÃ¡s</span>
+                          <span className="text-[8px] font-bold text-slate-400 pl-1">+{dayBookings.length - 2} más</span>
                         )}
                       </div>
                     </div>
@@ -716,7 +716,7 @@ export function PanelAdminView() {
               </div>
             </div>
 
-            {/* Listado lateral con filtros y bÃºsqueda (5 columnas) */}
+            {/* Listado lateral con filtros y búsqueda (5 columnas) */}
             <div className="lg:col-span-5 bg-surface border border-line rounded-3xl p-6 shadow-sm space-y-4 flex flex-col">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-main">Lista de Citas ({filteredBookings.length})</h3>
@@ -760,7 +760,7 @@ export function PanelAdminView() {
                   <div className="text-center py-12 text-muted">
                     <Calendar className="w-8 h-8 mx-auto text-slate-300 mb-2" />
                     <p className="text-xs font-semibold">No hay citas registradas</p>
-                    <p className="text-[12px] text-slate-400 mt-0.5">Las reservas creadas desde el link pÃºblico aparecerÃ¡n aquÃ­.</p>
+                    <p className="text-[12px] text-slate-400 mt-0.5">Las reservas creadas desde el link público aparecerán aquí.</p>
                   </div>
                 ) : (
                   filteredBookings.map(b => {
@@ -789,7 +789,7 @@ export function PanelAdminView() {
                         <div className="flex items-center justify-between text-[12px] text-muted">
                           <span className="font-medium text-slate-700">{b.event_types?.title || 'Servicio'}</span>
                           <span className="">
-                            {start.toLocaleDateString('es-PE', { day: '2-digit', month: 'short' })} â€¢ {start.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false })}
+                            {start.toLocaleDateString('es-PE', { day: '2-digit', month: 'short' })} • {start.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false })}
                           </span>
                         </div>
                       </div>
@@ -801,7 +801,7 @@ export function PanelAdminView() {
           </div>
         )}
 
-        {/* â”€â”€â”€ PestaÃ±a 2: Servicios â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ─── Pestaña 2: Servicios ───────────────────────────────────────── */}
         {activeTab === 'services' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {eventTypes.map(ev => (
@@ -835,7 +835,7 @@ export function PanelAdminView() {
                   </div>
 
                   <h3 className="text-base font-bold text-main mt-3">{ev.title}</h3>
-                  <p className="text-xs text-muted mt-1 line-clamp-2">{ev.description || 'Sin descripciÃ³n detallada.'}</p>
+                  <p className="text-xs text-muted mt-1 line-clamp-2">{ev.description || 'Sin descripción detallada.'}</p>
                 </div>
 
                 <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
@@ -851,7 +851,7 @@ export function PanelAdminView() {
               </motion.div>
             ))}
 
-            {/* Tarjeta para aÃ±adir nuevo */}
+            {/* Tarjeta para añadir nuevo */}
             <button
               onClick={() => setEditingService({})}
               className="border-2 border-dashed border-slate-200 hover:border-accent hover:bg-purple-50/30 rounded-3xl p-8 flex flex-col items-center justify-center text-center transition-all group min-h-[190px]"
@@ -860,17 +860,17 @@ export function PanelAdminView() {
                 <Plus className="w-6 h-6" />
               </div>
               <span className="text-xs font-bold text-slate-700 group-hover:text-accent">Crear nuevo tipo de servicio</span>
-              <span className="text-[12px] text-slate-400 mt-0.5">Define duraciÃ³n, tarifa y descanso</span>
+              <span className="text-[12px] text-slate-400 mt-0.5">Define duración, tarifa y descanso</span>
             </button>
           </div>
         )}
 
-        {/* â”€â”€â”€ PestaÃ±a 3: Disponibilidad Semanal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        {/* ─── Pestaña 3: Disponibilidad Semanal ───────────────────────────── */}
         {activeTab === 'availability' && (
           <div className="bg-surface border border-line rounded-3xl p-6 shadow-sm max-w-3xl mx-auto space-y-4">
             <div>
-              <h2 className="text-base font-bold text-main">Horario Semanal de AtenciÃ³n</h2>
-              <p className="text-xs text-muted">Activa los dÃ­as en los que atiendes clientes y define tu jornada laboral.</p>
+              <h2 className="text-base font-bold text-main">Horario Semanal de Atención</h2>
+              <p className="text-xs text-muted">Activa los días en los que atiendes clientes y define tu jornada laboral.</p>
             </div>
 
             <div className="space-y-3 pt-2">
@@ -939,7 +939,7 @@ export function PanelAdminView() {
         )}
       </main>
 
-      {/* â”€â”€â”€ Modal de EdiciÃ³n de Servicio â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ─── Modal de Edición de Servicio ───────────────────────────────── */}
       {editingService !== undefined && (
         <ServiceModal
           service={editingService}
@@ -951,7 +951,7 @@ export function PanelAdminView() {
         />
       )}
 
-      {/* â”€â”€â”€ Modal de Detalle de Cita â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ─── Modal de Detalle de Cita ───────────────────────────────────── */}
       {selectedBooking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
           <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="bg-surface rounded-3xl p-6 w-full max-w-md border border-line shadow-2xl space-y-4">
