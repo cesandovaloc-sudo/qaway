@@ -341,16 +341,16 @@ function ProyectosV2Content() {
               <span>/ Proyectos</span>
             </div>
             
-            {/* Título Principal Centrado con misma escala que Desarrollo Web */}
+            {/* Título Principal Centrado con misma escala unificada */}
             <h1
-              className="text-[clamp(2.4rem,4vw,3.4rem)] font-extrabold text-white leading-[1.12] tracking-[-0.03em] mb-4 text-balance"
+              className="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-white leading-[1.06] tracking-[-0.025em] mb-4 text-balance"
               style={{ fontWeight: 800 }}
             >
               Proyectos<span className="text-white/70">.</span>
             </h1>
 
             {/* Bajada Centrada */}
-            <p className="text-white/90 text-base sm:text-lg max-w-2xl leading-relaxed mb-7 text-balance font-normal">
+            <p className="text-white/90 text-lg sm:text-xl max-w-2xl leading-relaxed mb-7 text-balance font-normal">
               Una selección de trabajos donde combinamos dirección de arte, desarrollo web y sistemas de automatización con IA aplicados a marcas reales.
             </p>
 

@@ -39,16 +39,16 @@
 .qw-v2 .qaway-landing-root .h-canvas-heading-box h2,
 .qw-v2 .qaway-landing-root .h-plan-price-num,
 .qw-v2 .qaway-landing-root .h-brand-logo {
-  font-family: var(--qw-font-display) !important;
-  letter-spacing: -0.035em !important;
+  font-family: var(--qw2-font-sans);
+  letter-spacing: var(--qw2-h1-tracking);
 }
 
 /* Títulos de Sección Unificados (Mismo peso 600 que Hero, 1 punto menos de tamaño) */
 .qw-v2 .qaway-landing-root h2 {
-  font-family: var(--qw-font-display) !important;
-  font-weight: 700 !important;
-  letter-spacing: -0.03em !important;
-  line-height: 1.15 !important;
+  font-family: var(--qw2-font-sans);
+  font-weight: 700;
+  letter-spacing: var(--qw2-h1-tracking);
+  line-height: 1.15;
 }
 
 /* Kickers Unificados Estilo Cápsula Gris Claro Minimalista */
@@ -207,8 +207,8 @@
 .qw-v2 .qaway-landing-root .h-hero-title-real {
   font-size: clamp(2.4rem, 4vw, 3.4rem);
   font-weight: 700;
-  line-height: 1.12;
-  color: #111111;
+  line-height: var(--qw2-h1-leading);
+  color: var(--qw2-text-primary);
   margin: 0 0 24px;
 }
 

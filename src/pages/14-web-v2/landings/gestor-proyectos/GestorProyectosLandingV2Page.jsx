@@ -305,7 +305,7 @@ export default function GestorProyectosLandingV2Page() {
           </div>
 
           {/* Main H1 */}
-          <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight text-[var(--qw-text-primary)] leading-[1.08] max-w-4xl mx-auto mb-6">
+          <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-[-0.025em] text-[var(--qw-text-primary)] leading-[1.06] max-w-4xl mx-auto mb-6">
             Tu stock bajo control.<br />
             <span className="bg-gradient-to-r from-neutral-900 via-[var(--qw-primary)] to-[var(--qw-dark)] bg-clip-text text-transparent">
               Tus ventas en automático.

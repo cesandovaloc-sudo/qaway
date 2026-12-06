@@ -1,7 +1,25 @@
 import { useEffect, useRef, useState, useMemo, useCallback } from 'react'
 import DOMPurify from 'dompurify'
 import { Link, useParams } from 'react-router-dom'
-import { Lock } from 'lucide-react'
+import {
+  CheckCircle2,
+  Columns2,
+  Download,
+  FileText,
+  GraduationCap,
+  Lock,
+  Maximize2,
+  MessageSquare,
+  Minimize2,
+  PanelRightClose,
+  PanelRightOpen,
+  Pause,
+  PictureInPicture2,
+  Play,
+  Square,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import { getCourseBySlug, resolveUserCourseAccess } from '@/lib/services'
 import { useAuth } from '@/contexts/AuthContext'
 import { getLessonResources, getResourceIcon, type StudentResource } from '@/lib/services/resources'
@@ -359,67 +377,57 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
             <button
               type="button"
               onClick={() => handleTabClick('transcripcion')}
-              className="w-full flex items-center gap-2 rounded-sm border border-blue-100 bg-[#edf5ff] p-3 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition"
+              className="w-full flex items-center gap-2 rounded-[10px] border border-primary-200 bg-primary-50 p-3 text-[13px] font-semibold text-primary-700 hover:bg-primary-100 transition cursor-pointer"
             >
-              <svg className="h-4 w-4 shrink-0 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-              </svg>
+              <MessageSquare className="h-4 w-4 shrink-0 text-primary-600" />
               <span>Transcripción</span>
             </button>
 
             {activeTab === 'contenido' && (
               <div className="space-y-4">
                 {/* Resumen de la lección */}
-                <div className="rounded-sm border border-surface-200 bg-white p-4">
-                  <div className="flex items-center gap-2 mb-2">
-                    <svg className="h-4 w-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    <h4 className="text-xs font-bold text-surface-900">Resumen de la lección</h4>
+                <div className="rounded-[10px] border border-surface-200 bg-white p-4">
+                  <div className="flex items-center gap-2 mb-2.5">
+                    <FileText className="h-4 w-4 text-primary-600 shrink-0" />
+                    <h4 className="card-title">Resumen de la lección</h4>
                   </div>
-                  <div className="text-xs text-surface-600 leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(contentHtml) }} />
+                  <div className="text-[13.5px] text-surface-700 leading-relaxed prose prose-sm max-w-none" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(contentHtml) }} />
                 </div>
 
                 {/* Material descargable */}
-                <div className="rounded-sm border border-surface-200 bg-white p-4">
+                <div className="rounded-[10px] border border-surface-200 bg-white p-4">
                   <div className="flex items-center gap-2 mb-3">
-                    <svg className="h-4 w-4 text-surface-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                    </svg>
-                    <h4 className="text-xs font-bold text-surface-900">Material descargable</h4>
+                    <Download className="h-4 w-4 text-surface-700 shrink-0" />
+                    <h4 className="card-title">Material descargable</h4>
                   </div>
                   {resources.length > 0 ? (
                     <div className="space-y-2">
                       {resources.map((r) => (
-                        <div key={r.id} className="flex items-center justify-between rounded-sm border border-surface-200 bg-surface-50 p-2.5">
+                        <div key={r.id} className="flex items-center justify-between rounded-lg border border-surface-200 bg-surface-50 p-2.5">
                           <div className="min-w-0 pr-2">
-                            <p className="text-xs font-bold text-surface-900 truncate">{r.title}</p>
+                            <p className="text-[13px] font-semibold text-surface-900 truncate">{r.title}</p>
                             <p className="text-xs text-surface-500">{r.type} {r.file_size ? `· ${r.file_size}` : ''}</p>
                           </div>
                           {r.file_url && (
-                            <a href={r.file_url} download target="_blank" rel="noopener noreferrer" className="border border-surface-200 bg-white p-1.5 text-surface-600 hover:text-surface-900">
-                              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                              </svg>
+                            <a href={r.file_url} download target="_blank" rel="noopener noreferrer" className="rounded-lg border border-surface-200 bg-white p-1.5 text-surface-600 hover:text-surface-900">
+                              <Download className="h-3.5 w-3.5" />
                             </a>
                           )}
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-surface-500">No hay archivos adjuntos en esta lección.</p>
+                    <p className="text-[13px] text-surface-500">No hay archivos adjuntos en esta lección.</p>
                   )}
                 </div>
 
                 {/* Puntos clave */}
-                <div className="rounded-sm border border-surface-200 bg-white p-4">
+                <div className="rounded-[10px] border border-surface-200 bg-white p-4">
                   <div className="flex items-center gap-2 mb-3">
-                    <svg className="h-4 w-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <h4 className="text-xs font-bold text-surface-900">Puntos clave</h4>
+                    <CheckCircle2 className="h-4 w-4 text-primary-600 shrink-0" />
+                    <h4 className="card-title">Puntos clave</h4>
                   </div>
-                  <ul className="space-y-2 text-xs text-surface-700">
+                  <ul className="space-y-2 text-[13.5px] text-surface-700 leading-relaxed">
                     <li className="flex items-start gap-2">
                       <span className="text-blue-600 font-bold shrink-0">✓</span>
                       <span>Conceptos fundamentales explicados en el video.</span>
@@ -436,11 +444,11 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                 </div>
 
                 {/* Banner de actualización / planes */}
-                <div className="rounded-sm border border-blue-100 bg-[#edf5ff] p-4 text-center">
-                  <span className="text-2xl block mb-1"></span>
-                  <h4 className="text-xs font-bold text-surface-900 mb-1">¿Listo para más?</h4>
-                  <p className="text-xs text-surface-600 mb-3">Accede al curso completo y avanza a tu propio ritmo.</p>
-                  <Link to="/academy/app/cursos" className="inline-block border border-surface-200 bg-white px-3 py-1.5 text-xs font-bold text-surface-800 hover:bg-surface-50 transition">
+                <div className="rounded-[10px] border border-primary-200 bg-primary-50 p-4 text-center">
+                  <GraduationCap className="h-6 w-6 text-primary-600 mx-auto mb-1.5" />
+                  <h4 className="card-title mb-1">¿Listo para más?</h4>
+                  <p className="text-[13px] text-surface-600 mb-3">Accede al curso completo y avanza a tu propio ritmo.</p>
+                  <Link to="/academy/app/cursos" className="btn-secondary text-xs">
                     Ver planes y precios
                   </Link>
                 </div>
@@ -451,9 +459,9 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
               <div className="space-y-3">
                 {resources.length > 0 ? (
                   resources.map((r) => (
-                    <div key={r.id} className="flex items-center justify-between rounded-sm border border-surface-200 bg-surface-50 p-3">
+                    <div key={r.id} className="flex items-center justify-between rounded-lg border border-surface-200 bg-surface-50 p-3">
                       <div className="min-w-0 pr-2">
-                        <p className="text-xs font-bold text-surface-900 truncate">{r.title}</p>
+                        <p className="text-[13px] font-semibold text-surface-900 truncate">{r.title}</p>
                         <p className="text-xs text-surface-500">{r.type} {r.file_size ? `· ${r.file_size}` : ''}</p>
                       </div>
                       {r.file_url && (
@@ -464,7 +472,7 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                     </div>
                   ))
                 ) : (
-                  <p className="text-xs text-surface-500 py-4 text-center">No hay recursos disponibles.</p>
+                  <p className="text-[13px] text-surface-500 py-4 text-center">No hay recursos disponibles.</p>
                 )}
               </div>
             )}
@@ -476,15 +484,15 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
             {activeTab === 'transcripcion' && (
               <div>
                 {transcript ? (
-                  <div className="rounded-sm border border-surface-200 bg-surface-50 p-4 max-h-[400px] overflow-y-auto">
-                    <div className="space-y-2 text-xs text-surface-700">
+                  <div className="rounded-[10px] border border-surface-200 bg-surface-50 p-4 max-h-[400px] overflow-y-auto">
+                    <div className="space-y-2 text-[13.5px] leading-relaxed text-surface-700">
                       {parseTranscriptLines(transcript).map((line, i) => (
                         <p key={i}>{line}</p>
                       ))}
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs text-surface-500 py-4 text-center">Sin transcripción disponible para esta lección.</p>
+                  <p className="text-[13px] text-surface-500 py-4 text-center">Sin transcripción disponible para esta lección.</p>
                 )}
               </div>
             )}
@@ -505,17 +513,13 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
             <button 
               type="button" 
               onClick={() => setViewMode(viewMode === 'split' ? 'focus' : 'split')}
-              className="flex h-8 w-8 items-center justify-center border border-surface-200 bg-white text-surface-600 hover:text-surface-900 transition" 
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 hover:bg-surface-100 hover:text-surface-900 transition cursor-pointer" 
               title={viewMode === 'split' ? 'Ocultar panel derecho' : 'Mostrar panel derecho'}
             >
               {viewMode === 'split' ? (
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
-                </svg>
+                <PanelRightClose className="h-4 w-4" />
               ) : (
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
-                </svg>
+                <PanelRightOpen className="h-4 w-4" />
               )}
             </button>
           </div>
@@ -536,8 +540,8 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                 )}
                 <div className={isFullscreen ? 'relative min-h-[100dvh] overflow-hidden bg-black' : (isMiniPlayer ? 'fixed bottom-6 right-6 z-[60] w-[360px] shadow-2xl overflow-hidden border border-surface-200 bg-black group' : 'w-full')}>
                   {isMiniPlayer && (
-                    <button onClick={() => setIsMiniPlayer(false)} className="absolute top-2 right-2 z-30 flex h-8 w-8 items-center justify-center bg-black/50 text-white hover:bg-black/80">
-                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 0h-4" /></svg>
+                    <button onClick={() => setIsMiniPlayer(false)} className="absolute top-2 right-2 z-30 flex h-8 w-8 items-center justify-center rounded-lg bg-black/50 text-white hover:bg-black/80">
+                      <Maximize2 className="h-4 w-4" />
                     </button>
                   )}
                   <div className="relative aspect-video overflow-hidden bg-black">
@@ -571,42 +575,34 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                   </div>
                 </div>
 
-                <div className="w-full border-t border-surface-200 bg-[#0f172a] p-4 text-white">
+                <div className="w-full border-t border-surface-200 bg-white p-4 text-surface-900">
                   <div className="mb-3">
-                    <div className="relative h-2 overflow-hidden bg-white/10 cursor-pointer" onClick={handleSeek}>
-                      <div className="absolute inset-y-0 left-0 bg-white/15" style={{ width: `${bufferedPct}%` }} />
-                      <div className="absolute inset-y-0 left-0 bg-[#0066ff]" style={{ width: `${progressPct}%` }} />
+                    <div className="relative h-2 overflow-hidden rounded-full bg-surface-200 cursor-pointer" onClick={handleSeek}>
+                      <div className="absolute inset-y-0 left-0 rounded-full bg-surface-300" style={{ width: `${bufferedPct}%` }} />
+                      <div className="absolute inset-y-0 left-0 rounded-full bg-primary-600" style={{ width: `${progressPct}%` }} />
                     </div>
                   </div>
 
                   <div className={`flex flex-col gap-4 ${isMiniPlayer ? '' : 'xl:flex-row xl:items-center xl:justify-between'}`}>
                     <div className="flex flex-wrap items-center gap-2">
-                      <button type="button" onClick={togglePlay} className="flex h-9 w-9 items-center justify-center border border-white/10 bg-white/5 text-white transition hover:bg-white/10">
-                        {isPlaying ? (
-                          <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z" /></svg>
-                        ) : (
-                          <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
-                        )}
+                      <button type="button" onClick={togglePlay} className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-600 text-white transition hover:bg-primary-700 cursor-pointer">
+                        {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 ml-0.5" />}
                       </button>
-                      <button type="button" onClick={() => seekBy(-10)} className="border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/10">-10s</button>
-                      <button type="button" onClick={() => seekBy(10)} className="border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-white/10">+10s</button>
+                      <button type="button" onClick={() => seekBy(-10)} className="rounded-lg border border-surface-200 bg-surface-50 px-2.5 py-1.5 text-xs font-semibold text-surface-700 transition hover:bg-surface-100 cursor-pointer">-10s</button>
+                      <button type="button" onClick={() => seekBy(10)} className="rounded-lg border border-surface-200 bg-surface-50 px-2.5 py-1.5 text-xs font-semibold text-surface-700 transition hover:bg-surface-100 cursor-pointer">+10s</button>
 
-                      <div className="ml-2 flex min-w-[170px] items-center gap-2 border border-white/10 bg-white/5 px-2.5 py-1.5">
-                        <button type="button" title={isMuted || volume === 0 ? 'Activar sonido' : 'Silenciar'} onClick={toggleMute} className="text-white/85 transition hover:text-white">
-                          {isMuted || volume === 0 ? (
-                            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /><path strokeLinecap="round" strokeLinejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" /></svg>
-                          ) : (
-                            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15.536 8.464a5 5 0 010 7.072M12 6v12m-3.536-9.536A5 5 0 018 12a5 5 0 00.464 2.121M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /></svg>
-                          )}
+                      <div className="ml-1 flex min-w-[170px] items-center gap-2 rounded-lg border border-surface-200 bg-surface-50 px-2.5 py-1.5">
+                        <button type="button" title={isMuted || volume === 0 ? 'Activar sonido' : 'Silenciar'} onClick={toggleMute} className="text-surface-600 transition hover:text-surface-900 cursor-pointer">
+                          {isMuted || volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                         </button>
-                        <input type="range" min="0" max="100" value={isMuted ? 0 : volume} onChange={(event) => setVolume(Number(event.target.value))} className="h-1.5 w-full cursor-pointer appearance-none bg-white/15 accent-[#0066ff]" style={{ background: `linear-gradient(to right, rgb(0 102 255) ${isMuted ? 0 : volume}%, rgba(255 255 255 / 0.15) ${isMuted ? 0 : volume}%)` }} />
-                        <span className="min-w-[30px] text-right text-xs font-medium text-white/75">{isMuted ? 0 : volume}</span>
+                        <input type="range" min="0" max="100" value={isMuted ? 0 : volume} onChange={(event) => setVolume(Number(event.target.value))} className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-surface-200 accent-primary-600" style={{ background: `linear-gradient(to right, rgb(0 102 255) ${isMuted ? 0 : volume}%, #e2e8f0 ${isMuted ? 0 : volume}%)` }} />
+                        <span className="min-w-[28px] text-right text-xs font-semibold text-surface-600 tabular-nums">{isMuted ? 0 : volume}</span>
                       </div>
                     </div>
 
                     <div className={`flex flex-wrap items-center gap-2 ${isMiniPlayer ? 'justify-between' : ''}`}>
                       {!isMiniPlayer && (
-                        <span className="border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-white/75">{formatTime(currentTime)} / {formatTime(duration)}</span>
+                        <span className="rounded-lg border border-surface-200 bg-surface-50 px-2.5 py-1.5 text-xs font-semibold text-surface-700 tabular-nums">{formatTime(currentTime)} / {formatTime(duration)}</span>
                       )}
                       <button
                         type="button"
@@ -615,12 +611,9 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                           setIsMiniPlayer(!isMiniPlayer);
                           if (isFullscreen && !isMiniPlayer) toggleFullscreen();
                         }}
-                        className={isMiniPlayer ? 'flex h-8 w-8 items-center justify-center bg-[#0066ff] text-white transition' : 'flex h-8 w-8 items-center justify-center border border-white/10 bg-white/5 text-white/75 transition hover:bg-white/10'}
+                        className={isMiniPlayer ? 'flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-white transition cursor-pointer' : 'flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-surface-50 text-surface-600 transition hover:bg-surface-100 cursor-pointer'}
                       >
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                          <rect x="11" y="11" width="8" height="8" rx="1" ry="1" />
-                        </svg>
+                        <PictureInPicture2 className="h-4 w-4" />
                       </button>
                       {!isMiniPlayer && (
                         <>
@@ -628,37 +621,27 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                             type="button"
                             title="Panel dividido"
                             onClick={() => setViewMode('split')}
-                            className={viewMode === 'split' ? 'flex h-8 w-8 items-center justify-center bg-[#0066ff] text-white transition' : 'flex h-8 w-8 items-center justify-center border border-white/10 bg-white/5 text-white/75 transition hover:bg-white/10'}
+                            className={viewMode === 'split' ? 'flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-white transition cursor-pointer' : 'flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-surface-50 text-surface-600 transition hover:bg-surface-100 cursor-pointer'}
                           >
-                            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                              <rect x="3" y="3" width="7" height="18" rx="1" />
-                              <rect x="14" y="3" width="7" height="18" rx="1" />
-                            </svg>
+                            <Columns2 className="h-4 w-4" />
                           </button>
                           <button
                             type="button"
                             title="Modo enfoque"
                             onClick={() => setViewMode('focus')}
-                            className={viewMode === 'focus' ? 'flex h-8 w-8 items-center justify-center bg-[#0066ff] text-white transition' : 'flex h-8 w-8 items-center justify-center border border-white/10 bg-white/5 text-white/75 transition hover:bg-white/10'}
+                            className={viewMode === 'focus' ? 'flex h-8 w-8 items-center justify-center rounded-lg bg-primary-600 text-white transition cursor-pointer' : 'flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-surface-50 text-surface-600 transition hover:bg-surface-100 cursor-pointer'}
                           >
-                            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                              <rect x="3" y="3" width="18" height="18" rx="1" />
-                              <line x1="12" y1="3" x2="12" y2="21" />
-                            </svg>
+                            <Square className="h-4 w-4" />
                           </button>
                           <button
                             type="button"
                             title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
                             onClick={toggleFullscreen}
-                            className="flex h-8 w-8 items-center justify-center border border-white/10 bg-white/5 text-white/75 transition hover:bg-white/10"
+                            className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-surface-50 text-surface-600 transition hover:bg-surface-100 cursor-pointer"
                           >
-                            {isFullscreen ? (
-                              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 9L4 4m0 0h5M4 4v5m11-5l5 5m0-5h-5m0 0v5M9 15l-5 5m0 0h5m-5 0v-5m11 5l-5-5m5 5h-5m0 0v-5" /></svg>
-                            ) : (
-                              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 0h-4" /></svg>
-                            )}
+                            {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
                           </button>
-                          <span className="border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs font-medium text-white/75">{playbackRate}x</span>
+                          <span className="rounded-lg border border-surface-200 bg-surface-50 px-2.5 py-1.5 text-xs font-semibold text-surface-700">{playbackRate}x</span>
                         </>
                       )}
                     </div>
@@ -666,24 +649,24 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
                 </div>
               </div>
             {!hasVideo && (isVideoLocked ? (
-              <div className="w-full aspect-video flex flex-col items-center justify-center gap-4 bg-[#0f172a] px-6 text-center text-white">
-                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10">
-                  <Lock className="h-6 w-6 text-white/80" />
+              <div className="w-full aspect-video flex flex-col items-center justify-center gap-4 rounded-[10px] border border-surface-200 bg-surface-100 px-6 text-center text-surface-900">
+                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary-50">
+                  <Lock className="h-6 w-6 text-primary-600" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-white">Inscríbete al curso para ver esta lección</p>
-                  <p className="mt-1 text-xs text-white/60">Accede a este y todos los videos del curso con tu suscripción.</p>
+                  <p className="text-sm font-semibold text-surface-900">Inscríbete al curso para ver esta lección</p>
+                  <p className="mt-1 text-[13px] text-surface-500">Accede a este y todos los videos del curso con tu suscripción.</p>
                 </div>
                 <Link
                   to={coursePath}
-                  className="inline-flex items-center gap-2 rounded-sm bg-[#0066ff] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#0052cc]"
+                  className="btn-primary"
                 >
                   Ver plan y precios
                 </Link>
               </div>
             ) : (
-              <div className="w-full aspect-video flex items-center justify-center bg-[#0f172a] text-white">
-                <p className="text-sm text-white/60">Video próximamente</p>
+              <div className="w-full aspect-video flex items-center justify-center rounded-[10px] border border-surface-200 bg-surface-100 text-surface-500">
+                <p className="text-sm">Video próximamente</p>
               </div>
             ))}
           </section>

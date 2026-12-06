@@ -1,6 +1,14 @@
 import React, { useState, useEffect, Suspense } from 'react'
 import { Link, Outlet } from 'react-router-dom'
-import { MessageCircle } from 'lucide-react'
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  MessageCircle,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Play,
+} from 'lucide-react'
 import RouteFallback from '@/components/common/RouteFallback'
 import { CourseSidebarProvider, useCourseSidebar } from '@/contexts/CourseSidebarContext'
 import { useAuth } from '@/contexts/AuthContext'
@@ -63,16 +71,13 @@ function LessonLayoutContent() {
               <button
                 type="button"
                 onClick={() => setIsSidebarOpen(prev => !prev)}
-                className="flex shrink-0 items-center justify-center border border-surface-200 bg-surface-50 h-9 w-9 text-surface-700 transition hover:bg-surface-100 hover:text-surface-900 cursor-pointer"
+                className="flex shrink-0 items-center justify-center rounded-lg border border-surface-200 bg-white h-9 w-9 text-surface-600 transition hover:bg-surface-100 hover:text-surface-900 cursor-pointer"
+                title={isSidebarOpen ? 'Ocultar temario' : 'Mostrar temario'}
               >
                 {isSidebarOpen ? (
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
-                  </svg>
+                  <PanelLeftClose className="h-4 w-4" />
                 ) : (
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
-                  </svg>
+                  <PanelLeftOpen className="h-4 w-4" />
                 )}
               </button>
             )}
@@ -102,7 +107,7 @@ function LessonLayoutContent() {
             ) : (
               <Link
                 to="/login?redirect=/academy/app/panel"
-                className="flex h-9 items-center justify-center border border-surface-200 bg-white px-3 text-xs font-semibold text-surface-700 transition hover:bg-surface-50 hover:text-surface-900"
+                className="btn-secondary"
               >
                 Iniciar sesión
               </Link>
@@ -113,77 +118,87 @@ function LessonLayoutContent() {
 
       {/* Main layout grid */}
       <div className="flex flex-1 pt-16">
-        {/* Left Sidebar — Temario con tarjeta superior oscura y banner de soporte */}
+        {/* Left Sidebar — Temario con tarjeta clara y desplegables GP */}
         {showSidebar && isSidebarOpen && (
-          <aside className="fixed left-0 top-0 z-50 flex h-screen w-80 flex-col justify-between overflow-y-auto border-r border-surface-200 bg-[#f8f9f7] p-4 hide-scrollbar">
+          <aside className="fixed left-0 top-0 z-50 flex h-screen w-80 flex-col justify-between overflow-y-auto border-r border-surface-200 bg-surface-100 p-4 hide-scrollbar">
             <div>
               <Link
-                to={cs?.coursePath || (cs?.slug ? `/academy/app/cursos/${cs!.slug}` : '/academy/app/cursos')}
-                className="flex h-9 mb-4 items-center gap-1.5 border border-surface-200 bg-surface-50 px-3 text-xs font-semibold text-surface-700 transition hover:bg-surface-100 hover:text-surface-900"
+                to={user ? '/academy/app/panel' : '/academy/app/cursos'}
+                className="mb-3 flex items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-surface-900 transition hover:bg-surface-200/60"
+                title="Ir a la página de inicio"
               >
-                <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
+                <div className="grid h-8 w-8 shrink-0 place-items-center rounded-[7px] bg-[#19283b] text-[20px] font-extrabold leading-none text-white">
+                  Q
+                </div>
+                <div className="min-w-0">
+                  <b className="block text-[17px] font-extrabold leading-tight tracking-tight text-surface-900 truncate">
+                    qaway
+                  </b>
+                  <small className="block text-[11.5px] font-semibold tracking-wider text-surface-500 uppercase truncate">
+                    ACADEMY
+                  </small>
+                </div>
+              </Link>
+
+              <Link
+                to={cs?.coursePath || (cs?.slug ? `/academy/app/cursos/${cs!.slug}` : '/academy/app/cursos')}
+                className="flex h-9 mb-4 items-center gap-2 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-semibold text-surface-700 shadow-xs transition hover:bg-surface-50 hover:text-surface-900"
+              >
+                <ArrowLeft className="h-4 w-4 shrink-0" />
                 Volver al curso
               </Link>
 
-              {/* Tarjeta superior oscura del curso */}
-              <div className="relative mb-4 overflow-hidden rounded-sm bg-[#0f172a] p-4 text-white">
-                <div className="absolute -right-3 -bottom-3 text-white/5 text-6xl select-none font-bold">
-                  &lt;/&gt;
-                </div>
-                <p className="text-xs font-bold tracking-[0.18em] text-white/50 uppercase mb-1">CURSO</p>
-                <h2 className="text-sm font-bold leading-snug line-clamp-2 text-white mb-3" title={cs!.title}>
+              {/* Tarjeta superior clara del curso (tokens GP) */}
+              <div className="mb-4 rounded-[10px] border border-surface-200 bg-white p-4 shadow-xs">
+                <p className="text-xs font-bold tracking-wider text-primary-600 uppercase mb-1">CURSO</p>
+                <h2 className="text-[14.5px] font-bold leading-snug line-clamp-2 text-surface-900 mb-3" title={cs!.title}>
                   {cs!.title}
                 </h2>
-                <div className="space-y-1">
-                  <div className="flex justify-between text-xs text-white/70 font-medium">
+                <div className="space-y-2">
+                  <div className="flex justify-between text-xs text-surface-600 font-medium">
                     <span>{cs!.progressPct || 0}% completado</span>
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-sm bg-white/10 mb-2">
-                    <div className="h-full bg-[#0066ff] transition-all duration-300" style={{ width: `${cs!.progressPct || 0}%` }} />
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-surface-200">
+                    <div className="h-full rounded-full bg-primary-600 transition-all duration-300" style={{ width: `${cs!.progressPct || 0}%` }} />
                   </div>
                   {/* Badges de lección */}
                   {cs!.currentLessonNumber && (
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
-                      <span className="text-xs font-bold text-white bg-white/10 px-1.5 py-0.5 rounded-[2px]">
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-surface-200">
+                      <span className="badge-primary">
                         Lección {cs!.currentLessonNumber} de {cs!.totalLessons}
                       </span>
                       {cs!.currentLessonDuration != null && cs!.currentLessonDuration > 0 && (
-                        <span className="text-xs font-semibold text-white/80">
-                          ⏱ {Math.floor((cs!.currentLessonDuration ?? 0) / 60)}:{String(Math.floor((cs!.currentLessonDuration ?? 0) % 60)).padStart(2, '0')} min
+                        <span className="text-xs font-medium text-surface-500">
+                          {Math.floor((cs!.currentLessonDuration ?? 0) / 60)}:{String(Math.floor((cs!.currentLessonDuration ?? 0) % 60)).padStart(2, '0')} min
                         </span>
                       )}
                       {cs!.completed && (
-                        <span className="text-xs font-bold text-emerald-400 ml-auto">✓</span>
+                        <Check className="h-4 w-4 text-emerald-600 ml-auto" />
                       )}
                     </div>
                   )}
                 </div>
               </div>
 
-              {/* Temario del curso */}
+              {/* Temario del curso (desplegables estilo GP) */}
               <nav className="space-y-2">
                 {cs!.modules.map((module, moduleIndex) => {
                   const isCollapsed = Boolean(collapsedModules[module.id])
                   return (
-                    <div key={module.id || moduleIndex} className="border-b border-surface-200/80 pb-2">
+                    <div key={module.id || moduleIndex} className="rounded-[10px] border border-surface-200 bg-white p-2">
                       <button
                         type="button"
                         onClick={() => toggleModule(module.id)}
-                        className="w-full flex items-center justify-between gap-2 py-2 px-1 text-xs font-bold text-surface-800 transition hover:text-surface-900 text-left cursor-pointer"
+                        className="w-full flex items-center justify-between gap-2 rounded-lg py-2 px-2.5 text-[13px] font-bold text-surface-900 transition hover:bg-surface-100 text-left cursor-pointer"
                       >
                         <span className="truncate">{moduleIndex + 1}. {module.title}</span>
-                        <svg
-                          className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isCollapsed ? '-rotate-90 text-surface-400' : 'text-surface-800'}`}
-                          fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}
-                        >
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                        </svg>
+                        <ChevronDown
+                          className={`h-4 w-4 shrink-0 text-surface-500 transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}`}
+                        />
                       </button>
 
                       {!isCollapsed && (
-                        <div className="mt-1 space-y-0.5 border-t border-surface-200/50 pt-1">
+                        <div className="mt-1 space-y-1 pt-1 border-t border-surface-100">
                           {module.lessons?.map((lesson, lessonIdx) => {
                             const isCurrent = lesson.id === cs!.currentLessonId
                             const safeNumber = lesson.number || lessonIdx + 1
@@ -193,20 +208,18 @@ function LessonLayoutContent() {
                                 <Link
                                   to={lessonUrl}
                                   className={isCurrent
-                                    ? 'flex items-center gap-2 border-l-2 border-[#0066ff] bg-white px-2.5 py-2 text-xs font-bold text-[#0066ff] transition-colors shadow-sm'
-                                    : 'flex items-center gap-2 border-l-2 border-transparent px-2.5 py-2 text-xs font-medium text-surface-600 transition-colors hover:bg-surface-200/60 hover:text-surface-900'
+                                    ? 'flex items-center gap-2 rounded-lg bg-primary-50 px-2.5 py-2 text-[12.5px] font-semibold text-primary-700 transition-colors'
+                                    : 'flex items-center gap-2 rounded-lg px-2.5 py-2 text-[12.5px] font-medium text-surface-600 transition-colors hover:bg-surface-100 hover:text-surface-900'
                                   }
                                 >
                                   {isCurrent ? (
-                                    <svg className="h-3.5 w-3.5 shrink-0 text-[#0066ff]" fill="currentColor" viewBox="0 0 24 24">
-                                      <path d="M8 5v14l11-7z" />
-                                    </svg>
+                                    <Play className="h-3.5 w-3.5 shrink-0 fill-primary-600 text-primary-600" />
                                   ) : (
                                     <span className="shrink-0 text-surface-400 text-xs tabular-nums">{lesson.number}.</span>
                                   )}
                                   <span className="truncate">{lesson.title}</span>
                                   {lesson.isFreePreview && (
-                                    <span className="ml-auto shrink-0 bg-blue-50 px-1.5 py-0.5 text-xs font-semibold text-blue-700">Gratis</span>
+                                    <span className="ml-auto shrink-0 badge-primary">Gratis</span>
                                   )}
                                 </Link>
                               </React.Fragment>
@@ -221,7 +234,7 @@ function LessonLayoutContent() {
             </div>
 
             {/* Banner inferior de ayuda/soporte */}
-            <div className="mt-6 rounded-sm border border-blue-100 bg-[#edf5ff] p-3.5">
+            <div className="mt-6 rounded-[10px] border border-primary-200 bg-primary-50 p-3.5">
               <div className="flex items-start gap-2.5">
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-blue-600 text-white">
                   <MessageCircle className="h-4 w-4" />

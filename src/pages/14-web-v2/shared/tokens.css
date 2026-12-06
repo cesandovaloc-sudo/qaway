@@ -62,11 +62,41 @@
   --qw2-font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --qw2-font-display: 'Inter', system-ui, -apple-system, sans-serif;
   --qw2-font-mono: 'JetBrains Mono', monospace;
+  --qw2-h1-size: clamp(3rem, 5vw, 4.5rem);
+  --qw2-h1-weight: 800;
+  --qw2-h1-tracking: -0.025em;
+  --qw2-h1-leading: 1.06;
+  --qw2-lead-size: clamp(1.125rem, 1.3vw, 1.25rem);
 
   font-family: var(--qw2-font-sans);
   color: var(--qw2-text-primary);
   background-color: var(--qw2-surface-white);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Tipografía base unificada para todas las páginas v2 (sin !important ni overrides por página) */
+.qw-v2 p,
+.qw-v2 li,
+.qw-v2 span,
+.qw-v2 button,
+.qw-v2 input,
+.qw-v2 textarea,
+.qw-v2 select,
+.qw-v2 a {
+  font-family: var(--qw2-font-sans);
+}
+
+.qw-v2 h1,
+.qw-v2 h2,
+.qw-v2 h3,
+.qw-v2 h4 {
+  font-family: var(--qw2-font-sans);
+  letter-spacing: var(--qw2-h1-tracking);
+}
+
+.qw-v2 h1 {
+  font-weight: var(--qw2-h1-weight);
+  line-height: var(--qw2-h1-leading);
 }
 
 /*

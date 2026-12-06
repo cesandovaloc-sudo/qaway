@@ -334,8 +334,7 @@ const routes = [
 ]
 
 const displayFont = {
-  fontFamily: "'Oswald', sans-serif",
-  fontStretch: 'condensed',
+  fontFamily: 'var(--qw2-font-display)',
 }
 
 // 5 pilares de marca
@@ -535,13 +534,13 @@ function HubV2Content() {
             </div>
 
             <h1
-              className="text-[clamp(2.4rem,4vw,3.4rem)] font-extrabold text-white leading-[1.12] tracking-[-0.03em] mb-4 text-balance"
+              className="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-white leading-[1.06] tracking-[-0.025em] mb-4 text-balance"
               style={{ fontWeight: 800 }}
             >
               Qaway Hub<span className="text-white/70">.</span>
             </h1>
 
-            <p className="text-white/90 text-base sm:text-lg max-w-2xl leading-relaxed mb-7 text-balance font-normal">
+            <p className="text-white/90 text-lg sm:text-xl max-w-2xl leading-relaxed mb-7 text-balance font-normal">
               Accede a rutas, paneles y herramientas internas para organizar la operacion digital de Qaway.
             </p>
 
@@ -600,7 +599,7 @@ function HubV2Content() {
             })}
           </div>
 
-          <span className="hidden sm:block text-[11px] font-mono font-medium text-black/40">
+          <span className="hidden sm:block text-[11px] font-medium text-black/40">
             {filteredRoutes.length} herramientas
           </span>
         </div>
@@ -635,7 +634,7 @@ function HubV2Content() {
                       <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#191918]" style={displayFont}>
                         {pillar.label.toUpperCase()}
                       </h2>
-                      <span className="text-[11px] font-mono text-black/40">
+                      <span className="text-[11px] text-black/40">
                         ({routesInPillar.length})
                       </span>
                     </div>
