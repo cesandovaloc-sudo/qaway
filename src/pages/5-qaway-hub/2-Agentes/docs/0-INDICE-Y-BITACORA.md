@@ -26,6 +26,10 @@ docs/
     ├── marco_maestro_agentes_ia_responsable.md
     ├── REPORTE_ESTADO_VALIDADOR.md
     └── SUPABASE_MIGRATION.md
+└── 3-Unificacion_estandar_hub/
+    ├── 1-Diagnostico.md
+    ├── 2-Plan_de_accion.md
+    └── 3-Cambios_y_validacion.md
 ```
 
 En la raíz de la app solo quedan `AgentesHubPage.tsx` (el archivo de la página) y `AGENTS.md` (instrucciones activas para agentes). `docs/13-Estandar_creacion_apps_hub/` sigue siendo solo manual de lectura.
@@ -59,5 +63,6 @@ En la raíz de la app solo quedan `AgentesHubPage.tsx` (el archivo de la página
 | 04-dic-2026 | Fase F: `WorkspaceShell`, `ModuleHeader`, footer con contador y drawer `Ver Detalle`; CSS scoped `.agentes-v1` con tokens. | ✅ 39/39 tests, 10 deep links y móvil 375×812 sin overflow. `evidencias/7-validacion-fase-f.txt`. |
 | 04-dic-2026 | Fase G: `useModoSync`, `useWorkspaceHistory` (Undo/Redo + `Ctrl+Z`/`Ctrl+Y`), `SaveHistoryToolbar` en `ModuleHeader` y retiro de `localStorage` de negocio (`STORAGE_KEY_AGENTS`). | ✅ `typecheck` 0 errores, 42/42 tests (`evidencias/8-validacion-fase-g.txt`). |
 | 04-dic-2026 | Fase H: tablas `ag_roles_c`, `ag_tonos_c` y `ag_agentes` con `empresa_id`, RLS `TO authenticated` y cero `anon`. | **[EJECUTADO Y VALIDADO] 2026-12-04** — registrada migración `supabase/migrations/20261204124200_agentes_fase_h.sql`. |
+| 06-dic-2026 | Unificación shell, perfil superior derecho, alineación sidebar, escala tipográfica Hub (`>= 12px`, `h1` 24px, `h2` 14.5px, `.btn` 13px), limpieza `font-mono`/`font-black` y auditoría SVG/secretos. | ✅ `tsc --noEmit` 0 errores, 42/42 tests. Documentado en `3-Unificacion_estandar_hub/`. |
 | — | Paso 7: renombrado/numeración final. | ⏳ Reorden final del Hub. |
 

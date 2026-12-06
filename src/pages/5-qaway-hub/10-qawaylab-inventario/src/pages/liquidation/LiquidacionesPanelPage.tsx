@@ -1,6 +1,5 @@
-// @ts-ignore
-import LiquidacionesLiteral from '../../../imagen-diseño/1-ResumenPanel/12-LiquidacionesLiteral'
-import Liquidaciones from '../../../imagen-diseño/1-ResumenPanel/12-Liquidaciones'
+import LiquidacionesLiteral from '@/modules/liquidaciones/views/LiquidationsPanelLiteral.jsx'
+import Liquidaciones from '@/modules/liquidaciones/views/LiquidationsPanel.jsx'
 
 /**
  * Módulo "Liquidaciones" — liquidaciones a proveedores y a clientes.

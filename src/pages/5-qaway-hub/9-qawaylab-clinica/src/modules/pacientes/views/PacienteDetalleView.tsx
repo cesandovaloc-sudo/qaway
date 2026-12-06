@@ -1,12 +1,12 @@
-import React, { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+﻿import React, { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useParams, Link, Navigate } from 'react-router-dom'
 import { ArrowLeft, Syringe, AlertTriangle, Pill, Stethoscope, Link2, Copy, Check, Plus, HeartPulse, type LucideIcon } from 'lucide-react'
-import { useClinica, formatDate, todayKey } from '../context/ClinicaContext'
-import { buildLoginUrl, buildPanelUrl } from '../../config/routes'
+import { useClinica, formatDate, todayKey } from '../../../clinica/context/ClinicaContext'
+import { buildLoginUrl, buildPanelUrl } from '../../../config/routes'
 
 type ModalKind = 'consultation' | 'vaccine' | 'allergy' | 'prescription' | null
 
-// ─── Modal nueva consulta SOAP ───────────────────────────────────────
+// â”€â”€â”€ Modal nueva consulta SOAP â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function NewConsultationForm({ patientId, onClose }: { patientId: string; onClose: () => void }) {
   const { saveConsultation, showToast } = useClinica()
   const [form, setForm] = useState({ subjective: '', objective: '', assessment: '', plan: '', weight_kg: '', temperature: '', heart_rate: '' })
@@ -27,24 +27,24 @@ function NewConsultationForm({ patientId, onClose }: { patientId: string; onClos
       <form onSubmit={handleSubmit} onClick={e => e.stopPropagation()} className="bg-ink border border-line rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
         <div className="flex items-center justify-between mb-5">
           <h2 className="font-black text-lg text-slate-900">Nueva consulta</h2>
-          <button type="button" onClick={onClose} className="text-muted hover:text-slate-900 text-xl leading-none">×</button>
+          <button type="button" onClick={onClose} className="text-muted hover:text-slate-900 text-xl leading-none">Ã—</button>
         </div>
 
         <div className="grid grid-cols-3 gap-3 mb-4">
           <Field label="Peso (kg)" value={form.weight_kg} onChange={set('weight_kg')} />
-          <Field label="Temp. (°C)" value={form.temperature} onChange={set('temperature')} />
+          <Field label="Temp. (Â°C)" value={form.temperature} onChange={set('temperature')} />
           <Field label="FC (lpm)" value={form.heart_rate} onChange={set('heart_rate')} />
         </div>
 
         <div className="space-y-3">
-          <TextArea label="S · Subjetivo" value={form.subjective} onChange={set('subjective')} placeholder="Motivo de consulta, síntomas…" />
-          <TextArea label="O · Objetivo" value={form.objective} onChange={set('objective')} placeholder="Hallazgos del examen…" />
-          <TextArea label="A · Análisis" value={form.assessment} onChange={set('assessment')} placeholder="Diagnóstico presuntivo / confirmado…" />
-          <TextArea label="P · Plan" value={form.plan} onChange={set('plan')} placeholder="Tratamiento, estudios, seguimiento…" />
+          <TextArea label="S Â· Subjetivo" value={form.subjective} onChange={set('subjective')} placeholder="Motivo de consulta, sÃ­ntomasâ€¦" />
+          <TextArea label="O Â· Objetivo" value={form.objective} onChange={set('objective')} placeholder="Hallazgos del examenâ€¦" />
+          <TextArea label="A Â· AnÃ¡lisis" value={form.assessment} onChange={set('assessment')} placeholder="DiagnÃ³stico presuntivo / confirmadoâ€¦" />
+          <TextArea label="P Â· Plan" value={form.plan} onChange={set('plan')} placeholder="Tratamiento, estudios, seguimientoâ€¦" />
         </div>
 
         <button type="submit" disabled={saving} className="mt-5 w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-white font-bold rounded-xl py-3 text-sm transition-all">
-          {saving ? 'Guardando…' : 'Guardar consulta'}
+          {saving ? 'Guardandoâ€¦' : 'Guardar consulta'}
         </button>
       </form>
     </div>
@@ -69,7 +69,7 @@ function TextArea({ label, ...props }: { label: string } & React.TextareaHTMLAtt
   )
 }
 
-// ─── Modal nueva vacuna ──────────────────────────────────────────────
+// â”€â”€â”€ Modal nueva vacuna â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function NewVaccineForm({ patientId, onClose }: { patientId: string; onClose: () => void }) {
   const { saveVaccination, showToast } = useClinica()
   const [form, setForm] = useState({ vaccine_name: '', batch_number: '', administered_date: todayKey(), next_due_date: '', notes: '' })
@@ -90,17 +90,17 @@ function NewVaccineForm({ patientId, onClose }: { patientId: string; onClose: ()
       <div className="grid grid-cols-2 gap-3">
         <Field label="Vacuna" value={form.vaccine_name} onChange={set('vaccine_name')} required />
         <Field label="Lote" value={form.batch_number} onChange={set('batch_number')} />
-        <Field label="Fecha aplicación" type="date" value={form.administered_date} onChange={set('administered_date')} required />
-        <Field label="Próximo refuerzo" type="date" value={form.next_due_date} onChange={set('next_due_date')} />
+        <Field label="Fecha aplicaciÃ³n" type="date" value={form.administered_date} onChange={set('administered_date')} required />
+        <Field label="PrÃ³ximo refuerzo" type="date" value={form.next_due_date} onChange={set('next_due_date')} />
       </div>
       <button onClick={handleSubmit} disabled={saving} className="mt-4 w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-white font-bold rounded-xl py-3 text-sm transition-all">
-        {saving ? 'Guardando…' : 'Guardar'}
+        {saving ? 'Guardandoâ€¦' : 'Guardar'}
       </button>
     </Modal>
   )
 }
 
-// ─── Modal nueva alergia ─────────────────────────────────────────────
+// â”€â”€â”€ Modal nueva alergia â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function NewAllergyForm({ patientId, onClose }: { patientId: string; onClose: () => void }) {
   const { saveAllergy, showToast } = useClinica()
   const [form, setForm] = useState({ allergen: '', severity: 'moderate', reaction_description: '' })
@@ -117,23 +117,23 @@ function NewAllergyForm({ patientId, onClose }: { patientId: string; onClose: ()
   return (
     <Modal title="Registrar alergia" onClose={onClose}>
       <div className="space-y-3">
-        <Field label="Alérgeno" value={form.allergen} onChange={e => setForm(f => ({ ...f, allergen: e.target.value }))} required />
+        <Field label="AlÃ©rgeno" value={form.allergen} onChange={e => setForm(f => ({ ...f, allergen: e.target.value }))} required />
         <select value={form.severity} onChange={e => setForm(f => ({ ...f, severity: e.target.value }))} className="w-full bg-ink-2 border border-line rounded-lg px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-accent">
           <option value="mild">Leve</option>
           <option value="moderate">Moderada</option>
           <option value="severe">Severa</option>
           <option value="life-threatening">Pone en riesgo la vida</option>
         </select>
-        <TextArea label="Reacción" value={form.reaction_description} onChange={e => setForm(f => ({ ...f, reaction_description: e.target.value }))} />
+        <TextArea label="ReacciÃ³n" value={form.reaction_description} onChange={e => setForm(f => ({ ...f, reaction_description: e.target.value }))} />
       </div>
       <button onClick={handleSubmit} disabled={saving} className="mt-4 w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-white font-bold rounded-xl py-3 text-sm transition-all">
-        {saving ? 'Guardando…' : 'Guardar'}
+        {saving ? 'Guardandoâ€¦' : 'Guardar'}
       </button>
     </Modal>
   )
 }
 
-// ─── Modal nueva receta ──────────────────────────────────────────────
+// â”€â”€â”€ Modal nueva receta â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function NewPrescriptionForm({ patientId, onClose }: { patientId: string; onClose: () => void }) {
   const { savePrescription, showToast } = useClinica()
   const [form, setForm] = useState({ medication_name: '', dosage: '', frequency: '', duration: '', instructions: '' })
@@ -155,13 +155,13 @@ function NewPrescriptionForm({ patientId, onClose }: { patientId: string; onClos
         <Field label="Medicamento" value={form.medication_name} onChange={set('medication_name')} required />
         <Field label="Dosis" value={form.dosage} onChange={set('dosage')} />
         <Field label="Frecuencia" value={form.frequency} onChange={set('frequency')} placeholder="cada 12h" />
-        <Field label="Duración" value={form.duration} onChange={set('duration')} placeholder="7 días" />
+        <Field label="DuraciÃ³n" value={form.duration} onChange={set('duration')} placeholder="7 dÃ­as" />
       </div>
       <div className="mt-3">
         <TextArea label="Indicaciones" value={form.instructions} onChange={set('instructions')} />
       </div>
       <button onClick={handleSubmit} disabled={saving} className="mt-4 w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-white font-bold rounded-xl py-3 text-sm transition-all">
-        {saving ? 'Guardando…' : 'Guardar'}
+        {saving ? 'Guardandoâ€¦' : 'Guardar'}
       </button>
     </Modal>
   )
@@ -173,7 +173,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
       <div onClick={e => e.stopPropagation()} className="bg-ink border border-line rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
         <div className="flex items-center justify-between mb-5">
           <h2 className="font-black text-lg text-slate-900">{title}</h2>
-          <button type="button" onClick={onClose} className="text-muted hover:text-slate-900 text-xl leading-none">×</button>
+          <button type="button" onClick={onClose} className="text-muted hover:text-slate-900 text-xl leading-none">Ã—</button>
         </div>
         {children}
       </div>
@@ -181,8 +181,8 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   )
 }
 
-// ─── Expediente del paciente ─────────────────────────────────────────
-export default function PatientDetailPage() {
+// â”€â”€â”€ Expediente del paciente â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+export default function PacienteDetalleView() {
   const { id } = useParams()
   const { patients, consultations, vaccinations, allergies, prescriptions, patientName, createShareLink, showToast, session } = useClinica()
   const [tab, setTab] = useState<'consultas' | 'vacunas' | 'alergias' | 'recetas'>('consultas')
@@ -210,7 +210,7 @@ export default function PatientDetailPage() {
     const { url, error } = await createShareLink(id as string)
     if (error) { showToast('No se pudo crear el link', 'err'); return }
     setLink(url as string)
-    showToast('Link del dueño creado')
+    showToast('Link del dueÃ±o creado')
   }
 
   const copyLink = async () => {
@@ -242,9 +242,9 @@ export default function PatientDetailPage() {
                 <h1 className="text-2xl font-black text-slate-900">{patientName(patient)}</h1>
                 <p className="text-sm text-muted">
                   {patient.patient_type === 'animal'
-                    ? `${patient.species || 'Mascota'}${patient.breed ? ' · ' + patient.breed : ''}${patient.gender ? ' · ' + patient.gender : ''}`
-                    : `${patient.gender || ''}${patient.document_id ? ' · DNI ' + patient.document_id : ''}`}
-                  {patient.owners?.full_name ? ` · ${patient.patient_type === 'animal' ? 'Dueño' : 'Contacto'}: ${patient.owners.full_name}` : ''}
+                    ? `${patient.species || 'Mascota'}${patient.breed ? ' Â· ' + patient.breed : ''}${patient.gender ? ' Â· ' + patient.gender : ''}`
+                    : `${patient.gender || ''}${patient.document_id ? ' Â· DNI ' + patient.document_id : ''}`}
+                  {patient.owners?.full_name ? ` Â· ${patient.patient_type === 'animal' ? 'DueÃ±o' : 'Contacto'}: ${patient.owners.full_name}` : ''}
                 </p>
               </div>
             </div>
@@ -252,7 +252,7 @@ export default function PatientDetailPage() {
               {link ? (
                 <button onClick={copyLink} className="bg-ink-2 hover:bg-ink-3 border border-line text-xs font-bold rounded-xl px-4 py-2.5 inline-flex items-center gap-1.5 transition-colors text-slate-900">
                   {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copied ? '¡Copiado!' : 'Copiar link de acceso'}
+                  {copied ? 'Â¡Copiado!' : 'Copiar link de acceso'}
                 </button>
               ) : (
                 <button onClick={handleShare} className="bg-accent hover:bg-accent-hover text-white text-xs font-bold rounded-xl px-4 py-2.5 inline-flex items-center gap-1.5 transition-colors">
@@ -286,22 +286,22 @@ export default function PatientDetailPage() {
         {/* Secciones */}
         {tab === 'consultas' && (
           <div className="space-y-3">
-            {pConsultations.length === 0 && <Empty text="Aún no hay consultas registradas." />}
+            {pConsultations.length === 0 && <Empty text="AÃºn no hay consultas registradas." />}
             {pConsultations.map(c => (
               <div key={c.id} className="bg-ink-2 border border-line rounded-2xl p-5">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs text-muted font-bold">{c.created_at ? new Date(c.created_at).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span>
                   <div className="flex gap-2 text-[10px] text-muted-bright">
-                    {c.weight_kg && <span>⚖ {c.weight_kg} kg</span>}
-                    {c.temperature && <span>🌡 {c.temperature}°C</span>}
-                    {c.heart_rate && <span>❤ {c.heart_rate}</span>}
+                    {c.weight_kg && <span>âš– {c.weight_kg} kg</span>}
+                    {c.temperature && <span>ðŸŒ¡ {c.temperature}Â°C</span>}
+                    {c.heart_rate && <span>â¤ {c.heart_rate}</span>}
                   </div>
                 </div>
                 <div className="grid md:grid-cols-2 gap-4">
-                  {c.subjective && <SoapBlock label="S · Subjetivo" text={c.subjective} />}
-                  {c.objective && <SoapBlock label="O · Objetivo" text={c.objective} />}
-                  {c.assessment && <SoapBlock label="A · Análisis" text={c.assessment} />}
-                  {c.plan && <SoapBlock label="P · Plan" text={c.plan} />}
+                  {c.subjective && <SoapBlock label="S Â· Subjetivo" text={c.subjective} />}
+                  {c.objective && <SoapBlock label="O Â· Objetivo" text={c.objective} />}
+                  {c.assessment && <SoapBlock label="A Â· AnÃ¡lisis" text={c.assessment} />}
+                  {c.plan && <SoapBlock label="P Â· Plan" text={c.plan} />}
                 </div>
               </div>
             ))}
@@ -310,7 +310,7 @@ export default function PatientDetailPage() {
 
         {tab === 'vacunas' && (
           <div className="grid md:grid-cols-2 gap-3">
-            {pVaccines.length === 0 && <Empty text="Aún no hay vacunas registradas." />}
+            {pVaccines.length === 0 && <Empty text="AÃºn no hay vacunas registradas." />}
             {pVaccines.map(v => (
               <div key={v.id} className="bg-ink-2 border border-line rounded-2xl p-5">
                 <div className="flex items-start justify-between gap-2 mb-2">
@@ -324,7 +324,7 @@ export default function PatientDetailPage() {
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-muted">Aplicada: {formatDate(v.administered_date)}{v.batch_number ? ` · Lote ${v.batch_number}` : ''}</p>
+                <p className="text-xs text-muted">Aplicada: {formatDate(v.administered_date)}{v.batch_number ? ` Â· Lote ${v.batch_number}` : ''}</p>
                 {v.notes && <p className="text-xs text-muted-bright mt-2">{v.notes}</p>}
               </div>
             ))}
@@ -343,7 +343,7 @@ export default function PatientDetailPage() {
                   </p>
                   <p className="text-xs text-muted mt-1">
                     Severidad: {a.severity === 'mild' ? 'Leve' : a.severity === 'moderate' ? 'Moderada' : a.severity === 'severe' ? 'Severa' : 'Pone en riesgo la vida'}
-                    {a.reaction_description ? ` · ${a.reaction_description}` : ''}
+                    {a.reaction_description ? ` Â· ${a.reaction_description}` : ''}
                   </p>
                 </div>
               </div>
@@ -353,14 +353,14 @@ export default function PatientDetailPage() {
 
         {tab === 'recetas' && (
           <div className="grid md:grid-cols-2 gap-3">
-            {pPrescriptions.length === 0 && <Empty text="Aún no hay recetas." />}
+            {pPrescriptions.length === 0 && <Empty text="AÃºn no hay recetas." />}
             {pPrescriptions.map(p => (
               <div key={p.id} className="bg-ink-2 border border-line rounded-2xl p-5">
                 <p className="font-bold text-slate-900 flex items-center gap-2"><Pill className="w-4 h-4 text-accent" /> {p.medication_name}</p>
                 <div className="mt-2 space-y-0.5 text-xs text-muted-bright">
                   {p.dosage && <p>Dosis: {p.dosage}</p>}
                   {p.frequency && <p>Frecuencia: {p.frequency}</p>}
-                  {p.duration && <p>Duración: {p.duration}</p>}
+                  {p.duration && <p>DuraciÃ³n: {p.duration}</p>}
                   {p.instructions && <p className="text-slate-700">{p.instructions}</p>}
                 </div>
               </div>
@@ -389,3 +389,4 @@ function SoapBlock({ label, text }: { label: string; text: string }) {
 function Empty({ text }: { text: string }) {
   return <p className="text-muted text-sm bg-ink-2 border border-line rounded-xl p-6 text-center">{text}</p>
 }
+

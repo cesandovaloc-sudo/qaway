@@ -57,9 +57,9 @@ describe('qawaCommerceAdapter', () => {
       expect(qawaCommerceAdapter.isConfigured()).toBe(true)
     })
 
-    it('false cuando el carrito está desactivado', () => {
+    it('siempre true porque el adaptador es local; el acceso comercial lo decide el tenant', () => {
       siteConfig.cart.enabled = false
-      expect(qawaCommerceAdapter.isConfigured()).toBe(false)
+      expect(qawaCommerceAdapter.isConfigured()).toBe(true)
     })
   })
 

@@ -194,7 +194,7 @@ export const SimuladorViewContent: React.FC<Props> = ({
             <Sparkles className="w-3.5 h-3.5" />
             Playground & Auditor de Ética en Vivo
           </div>
-          <h2 className="text-xl font-black text-slate-800 tracking-tight">
+          <h2 className="text-xl font-bold text-slate-800 tracking-tight">
             Simulador Conversacional Multi-Canal
           </h2>
           <p className="text-xs text-slate-500">
@@ -486,7 +486,7 @@ export const SimuladorViewContent: React.FC<Props> = ({
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Semáforo Normativo Ley 31814
               </h3>
-              <span className="text-xs font-black text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+              <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
                 Score: {complianceAudit.overallScore}%
               </span>
             </div>

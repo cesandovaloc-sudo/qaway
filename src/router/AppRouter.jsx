@@ -100,6 +100,7 @@ const RestauracionFotograficaPage = lazy(() => import('@/pages/8-landings/4-rest
 const FotografiaLinkedinPage = lazy(() => import('@/pages/8-landings/5-fotografia-linkedin/FotografiaLinkedinPage'))
 const RestauracionFotografica2Page = lazy(() => import('@/pages/8-landings/6-restauracion-fotografica2/RestauracionFotografica2Page'))
 const DesarrolloWebQawayPage = lazy(() => import('@/pages/8-landings/8-desarollo web/DesarrolloWebQawayPage.jsx'))
+const StaticLandingFrame = lazy(() => import('@/pages/8-landings/StaticLandingFrame.jsx'))
 const MondayInventarioLandingPage = lazy(() => import('@/pages/8-landings/0-hub/3-inventario/MondayInventarioLandingPage.jsx'))
 const BriefBrandingPage = lazy(() => import('@/pages/10-briefs/BriefBrandingPage.jsx'))
 // RutasPage se usa directo en <Route> (sin RouteSuspense): se deja estático.
@@ -312,6 +313,22 @@ export default function AppRouter() {
         <Route
           path="/landings/inventario"
           element={<RouteSuspense><MondayInventarioLandingPage /></RouteSuspense>}
+        />
+        <Route
+          path="/landings/jessica-ramirez/v1"
+          element={<RouteSuspense><StaticLandingFrame src="/landings/jessica-ramirez/v1/index.html" title="Landing Jessica Ramírez v1" /></RouteSuspense>}
+        />
+        <Route
+          path="/landings/jessica-ramirez/v2"
+          element={<RouteSuspense><StaticLandingFrame src="/landings/jessica-ramirez/v2/index.html" title="Landing Jessica Ramírez v2" /></RouteSuspense>}
+        />
+        <Route
+          path="/landings/jessica-ramirez/v3"
+          element={<RouteSuspense><StaticLandingFrame src="/landings/jessica-ramirez/v3/index.html" title="Landing Jessica Ramírez v3" /></RouteSuspense>}
+        />
+        <Route
+          path="/landings/valeria-mendoza"
+          element={<RouteSuspense><StaticLandingFrame src="/landings/valeria-mendoza/index.html" title="Landing Valeria Mendoza" /></RouteSuspense>}
         />
         <Route
           path="/hub/landings/inventario"

@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, type ReactNode } from 'react'
+﻿import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { clinicaAdapter } from '../adapters/clinicaAdapter'
+import { clinicaService } from '../../services/clinicaService'
 import type {
   Clinic, ClinicMembership, Owner, Patient, Consultation, Vaccination,
   Allergy, Prescription, Reminder, Toast,
@@ -8,7 +8,7 @@ import type {
 
 const ClinicaContext = createContext<ClinicaContextValue | null>(null)
 
-// ─── Utilidades de fechas ────────────────────────────────────────────
+// â”€â”€â”€ Utilidades de fechas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export function todayKey(): string {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -21,7 +21,7 @@ export function addDays(dateStr: string, days: number): string {
 }
 
 export function formatDate(dateStr?: string | null): string {
-  if (!dateStr) return '—'
+  if (!dateStr) return 'â€”'
   try {
     return new Date(dateStr + 'T12:00:00').toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' })
   } catch {
@@ -30,7 +30,7 @@ export function formatDate(dateStr?: string | null): string {
 }
 
 // Entradas de formularios: los inputs de React entregan strings, el contexto convierte
-// los campos numéricos antes de insertar en Supabase.
+// los campos numÃ©ricos antes de insertar en Supabase.
 export type ConsultationInput = Omit<Partial<Consultation>, 'weight_kg' | 'temperature' | 'heart_rate' | 'respiratory_rate'> & {
   weight_kg?: string | number | null
   temperature?: string | number | null
@@ -90,37 +90,37 @@ export function ClinicaProvider({ children }: { children: ReactNode }) {
     setTimeout(() => setToast(null), 3500)
   }, [])
 
-  // ─── Sesión ───────────────────────────────────────────────────────
+  // â”€â”€â”€ SesiÃ³n â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   useEffect(() => {
-    clinicaAdapter.getSession().then((session) => {
+    clinicaService.getSession().then((session) => {
       setSession(session)
       setLoading(false)
     })
-    const unsubscribe = clinicaAdapter.onAuthStateChange((s) => setSession(s))
+    const unsubscribe = clinicaService.onAuthStateChange((s) => setSession(s))
     return () => unsubscribe()
   }, [])
 
   const signIn = useCallback(async (email: string, password: string) => {
-    return await clinicaAdapter.signInWithPassword(email, password)
+    return await clinicaService.signInWithPassword(email, password)
   }, [])
 
   const signOut = useCallback(async () => {
-    await clinicaAdapter.signOut()
+    await clinicaService.signOut()
     setClinic(null)
     setMembership(null)
   }, [])
 
-  // ─── Cargar datos de la clínica del usuario ───────────────────────
+  // â”€â”€â”€ Cargar datos de la clÃ­nica del usuario â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const loadClinicData = useCallback(async () => {
     if (!session?.user) return
     setLoading(true)
-    const { membership, clinic } = await clinicaAdapter.getMembership(session.user.id)
+    const { membership, clinic } = await clinicaService.getMembership(session.user.id)
     if (!membership) {
       // Auto-crear clinica al primer login (RPC security definer, respeta RLS)
-      const name = 'Mi Clínica'
+      const name = 'Mi ClÃ­nica'
       const base = ((session.user.email || 'mi-clinica').split('@')[0] ?? 'mi-clinica').toLowerCase().replace(/[^a-z0-9]/g, '-')
       const slug = `${base}-${Math.random().toString(36).slice(2, 6)}`
-      const { data, error } = await clinicaAdapter.createClinicAndMembership(name, slug)
+      const { data, error } = await clinicaService.createClinicAndMembership(name, slug)
       if (error || !data) {
         setLoading(false)
         return
@@ -134,7 +134,7 @@ export function ClinicaProvider({ children }: { children: ReactNode }) {
     setLoading(false)
   }, [session?.user])
 
-  // Efecto: al tener sesión, cargar todos los datos
+  // Efecto: al tener sesiÃ³n, cargar todos los datos
   useEffect(() => {
     if (session?.user) loadClinicData()
   }, [session?.user])
@@ -142,7 +142,7 @@ export function ClinicaProvider({ children }: { children: ReactNode }) {
   const clinicId = clinic?.id
 
   const fetchAll = useCallback(async (cid: string) => {
-    const data = await clinicaAdapter.fetchAll(cid)
+    const data = await clinicaService.fetchAll(cid)
     setPatients(data.patients)
     setOwners(data.owners)
     setConsultations(data.consultations)
@@ -156,7 +156,7 @@ export function ClinicaProvider({ children }: { children: ReactNode }) {
     if (clinicId) fetchAll(clinicId)
   }, [clinicId, fetchAll])
 
-  // ─── Alertas calculadas (vacunas por vencer, seguimientos) ────────
+  // â”€â”€â”€ Alertas calculadas (vacunas por vencer, seguimientos) â”€â”€â”€â”€â”€â”€â”€â”€
   const upcomingVaccines = useMemo(() => {
     const today = todayKey()
     return vaccinations
@@ -171,27 +171,27 @@ export function ClinicaProvider({ children }: { children: ReactNode }) {
       : `${p.first_name}${p.last_name ? ' ' + p.last_name : ''}`
   }, [])
 
-  // ─── CRUD: Dueños ──────────────────────────────────────────────────
+  // â”€â”€â”€ CRUD: DueÃ±os â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const saveOwner = useCallback(async (owner: Partial<Owner>) => {
-    if (!clinicId) return { data: null, error: 'Sin clínica' }
+    if (!clinicId) return { data: null, error: 'Sin clÃ­nica' }
     const payload = { ...owner, clinic_id: clinicId }
-    const { data, error } = await clinicaAdapter.upsertOwner(payload)
+    const { data, error } = await clinicaService.saveOwner(payload)
     if (!error) fetchAll(clinicId)
     return { data, error }
   }, [clinicId, fetchAll])
 
-  // ─── CRUD: Pacientes ───────────────────────────────────────────────
+  // â”€â”€â”€ CRUD: Pacientes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const savePatient = useCallback(async (patient: Partial<Patient>) => {
-    if (!clinicId) return { data: null, error: 'Sin clínica' }
+    if (!clinicId) return { data: null, error: 'Sin clÃ­nica' }
     const payload = { ...patient, clinic_id: clinicId }
-    const { data, error } = await clinicaAdapter.upsertPatient(payload)
+    const { data, error } = await clinicaService.savePatient(payload)
     if (!error) fetchAll(clinicId)
     return { data, error }
   }, [clinicId, fetchAll])
 
-  // ─── CRUD: Consultas SOAP ──────────────────────────────────────────
+  // â”€â”€â”€ CRUD: Consultas SOAP â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const saveConsultation = useCallback(async (consultation: ConsultationInput) => {
-    if (!clinicId) return { data: null, error: 'Sin clínica' }
+    if (!clinicId) return { data: null, error: 'Sin clÃ­nica' }
     const payload = {
       ...consultation,
       clinic_id: clinicId,
@@ -201,21 +201,21 @@ export function ClinicaProvider({ children }: { children: ReactNode }) {
       heart_rate: consultation.heart_rate ? Number(consultation.heart_rate) : null,
       respiratory_rate: consultation.respiratory_rate ? Number(consultation.respiratory_rate) : null,
     }
-    const { data, error } = await clinicaAdapter.insertConsultation(payload)
+    const { data, error } = await clinicaService.saveConsultation(payload)
     if (!error) fetchAll(clinicId)
     return { data, error }
   }, [clinicId, session?.user, fetchAll])
 
-  // ─── CRUD: Vacunas (encola recordatorio del refuerzo) ─────────────
+  // â”€â”€â”€ CRUD: Vacunas (encola recordatorio del refuerzo) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const saveVaccination = useCallback(async (vaccine: VaccinationInput) => {
-    if (!clinicId) return { data: null, error: 'Sin clínica' }
+    if (!clinicId) return { data: null, error: 'Sin clÃ­nica' }
     const payload = { ...vaccine, clinic_id: clinicId }
-    const { data, error } = await clinicaAdapter.insertVaccination(payload)
+    const { data, error } = await clinicaService.saveVaccination(payload)
     if (!error && vaccine.next_due_date) {
       // Encolar alerta 3 dias antes del refuerzo (la envia la edge function)
       const send = new Date(vaccine.next_due_date + 'T09:00:00')
       send.setDate(send.getDate() - 3)
-      await clinicaAdapter.insertReminder({
+      await clinicaService.saveReminder({
         clinic_id: clinicId,
         patient_id: vaccine.patient_id as string,
         rtype: 'vaccine',
@@ -229,43 +229,43 @@ export function ClinicaProvider({ children }: { children: ReactNode }) {
     return { data, error }
   }, [clinicId, fetchAll])
 
-  // ─── CRUD: Alergias ────────────────────────────────────────────────
+  // â”€â”€â”€ CRUD: Alergias â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const saveAllergy = useCallback(async (allergy: AllergyInput) => {
-    if (!clinicId) return { data: null, error: 'Sin clínica' }
+    if (!clinicId) return { data: null, error: 'Sin clÃ­nica' }
     const payload = { ...allergy, clinic_id: clinicId }
-    const { data, error } = await clinicaAdapter.insertAllergy(payload)
+    const { data, error } = await clinicaService.saveAllergy(payload)
     if (!error) fetchAll(clinicId)
     return { data, error }
   }, [clinicId, fetchAll])
 
   const deleteAllergy = useCallback(async (id: string) => {
-    if (!clinicId) return { error: 'Sin clínica' }
-    const { error } = await clinicaAdapter.deleteAllergy(id)
+    if (!clinicId) return { error: 'Sin clÃ­nica' }
+    const { error } = await clinicaService.deleteAllergy(id)
     if (!error) fetchAll(clinicId)
     return { error }
   }, [clinicId, fetchAll])
 
-  // ─── CRUD: Recetas ─────────────────────────────────────────────────
+  // â”€â”€â”€ CRUD: Recetas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const savePrescription = useCallback(async (prescription: Partial<Prescription>) => {
-    if (!clinicId) return { data: null, error: 'Sin clínica' }
+    if (!clinicId) return { data: null, error: 'Sin clÃ­nica' }
     const payload = { ...prescription, clinic_id: clinicId }
-    const { data, error } = await clinicaAdapter.insertPrescription(payload)
+    const { data, error } = await clinicaService.savePrescription(payload)
     if (!error) fetchAll(clinicId)
     return { data, error }
   }, [clinicId, fetchAll])
 
-  // ─── Link seguro del dueño (solo lectura, sin login) ──────────────
+  // â”€â”€â”€ Link seguro del dueÃ±o (solo lectura, sin login) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const createShareLink = useCallback(async (patientId: string) => {
-    if (!clinicId) return { error: 'Sin clínica' }
-    const { token, error } = await clinicaAdapter.createShareLink({ clinic_id: clinicId, patient_id: patientId, created_by: session?.user?.id })
+    if (!clinicId) return { error: 'Sin clÃ­nica' }
+    const { token, error } = await clinicaService.createShareLink({ clinic_id: clinicId, patient_id: patientId, created_by: session?.user?.id })
     if (error || !token) return { error }
     const base = (import.meta.env.VITE_APP_URL as string | undefined) || window.location.origin
     return { url: `${base}/expediente/${token}`, token }
   }, [clinicId, session?.user])
 
-  // ─── Expediente público por token (RPC segura) ────────────────────
+  // â”€â”€â”€ Expediente pÃºblico por token (RPC segura) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const getPublicRecord = useCallback(async (token: string) => {
-    return await clinicaAdapter.getPublicRecord(token)
+    return await clinicaService.getPublicRecord(token)
   }, [])
 
   const value = useMemo<ClinicaContextValue>(() => ({
@@ -292,3 +292,4 @@ export function useClinica(): ClinicaContextValue {
   if (!ctx) throw new Error('useClinica debe usarse dentro de ClinicaProvider')
   return ctx
 }
+

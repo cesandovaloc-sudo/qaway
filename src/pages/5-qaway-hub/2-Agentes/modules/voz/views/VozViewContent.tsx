@@ -74,7 +74,7 @@ export const VozViewContent: React.FC<Props> = ({
             <Volume2 className="w-3.5 h-3.5" />
             Capa 1 & Estilo Conversacional
           </div>
-          <h2 className="text-xl font-black text-slate-800 tracking-tight">
+          <h2 className="text-xl font-bold text-slate-800 tracking-tight">
             Voz de Marca, Tono y Calibración Anti-Alucinación
           </h2>
           <p className="text-xs text-slate-500">
@@ -109,7 +109,7 @@ export const VozViewContent: React.FC<Props> = ({
                   >
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
-                        <h4 className="text-xs font-black text-slate-800">{t.title}</h4>
+                        <h4 className="text-xs font-bold text-slate-800">{t.title}</h4>
                         {isSelected && <CheckCircle2 className="w-4 h-4 text-[#4f46e5]" />}
                       </div>
                       <p className="text-xs text-slate-500 mb-3">{t.desc}</p>
@@ -136,7 +136,7 @@ export const VozViewContent: React.FC<Props> = ({
                 </p>
               </div>
 
-              <span className={`text-xs font-black px-2.5 py-1 rounded-full border ${
+              <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
                 isTempSafe
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                   : 'bg-amber-50 text-amber-700 border-amber-200'
@@ -197,7 +197,7 @@ export const VozViewContent: React.FC<Props> = ({
           <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
             <div className="flex items-center gap-2 text-[#4f46e5]">
               <Smartphone className="w-4 h-4" />
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-800">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
                 Reglas WhatsApp-First
               </h3>
             </div>

@@ -1,6 +1,5 @@
-// @ts-ignore
-import PedidosPanelLiteral from '../../../imagen-diseño/1-ResumenPanel/8-PedidosPanelLiteral'
-import PedidosPanel from '../../../imagen-diseño/1-ResumenPanel/8-PedidosPanel'
+import PedidosPanelLiteral from '@/modules/pedidos/views/OrdersPanelLiteral.jsx'
+import PedidosPanel from '@/modules/pedidos/views/OrdersPanel.jsx'
 
 /**
  * Módulo "Pedidos" — gestión de pedidos de todos los canales.

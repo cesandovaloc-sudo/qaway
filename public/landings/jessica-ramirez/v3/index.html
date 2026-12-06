@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Jessica Ramírez - Contabilidad independiente para pequeños negocios en Perú. Diagnóstico financiero, orden en tus ingresos y separación de cuentas.">
+    <title>Jessica Ramírez | Contadora Independiente para Pequeños Negocios</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Local Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header class="main-header" id="header-nav">
+        <div class="container header-container">
+            <a href="#" class="logo" id="logo-link">
+                <span class="logo-name">Jessica Ramírez</span>
+                <span class="logo-tag">Contadora Independiente</span>
+            </a>
+            <button class="mobile-nav-toggle" aria-label="Abrir menú" id="mobile-nav-btn">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <nav class="nav-menu" id="navigation-menu">
+                <ul>
+                    <li><a href="#inicio" class="nav-link active" id="nav-home">Inicio</a></li>
+                    <li><a href="#diagnostico" class="nav-link" id="nav-diag">¿Te identificas?</a></li>
+                    <li><a href="#proceso" class="nav-link" id="nav-proc">Metodología</a></li>
+                    <li><a href="#servicios" class="nav-link" id="nav-serv">Servicios</a></li>
+                    <li><a href="#calculadora" class="nav-link" id="nav-calc">Calculadora</a></li>
+                    <li><a href="#sobre-mi" class="nav-link" id="nav-about">Sobre Mí</a></li>
+                    <li><a href="#contacto" class="nav-link btn-nav" id="nav-contact-btn">Solicitar Diagnóstico</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+
+        <!-- Hero Section -->
+        <section id="inicio" class="hero-section">
+            <div class="container hero-container">
+                <div class="hero-content">
+                    <span class="hero-badge" id="hero-badge-tag"><i class="fa-solid fa-location-dot"></i> Servicios contables en Perú</span>
+                    <h1 class="hero-title" id="main-hero-title">Brindando claridad en la gestión de cuentas para negocios y personas</h1>
+                    <p class="hero-description" id="main-hero-desc">
+                        Ayudo a pequeños negocios y personas a ordenar su contabilidad, optimizar sus egresos y estructurar de manera profesional sus finanzas.
+                    </p>
+                    <div class="hero-actions">
+                        <a href="#contacto" class="btn btn-primary" id="hero-cta-primary">
+                            Solicitar revisión contable inicial <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                        <a href="#servicios" class="btn btn-secondary" id="hero-cta-secondary">Ver servicios</a>
+                    </div>
+                </div>
+                <div class="hero-graphic-container">
+                    <div class="hero-graphic-card">
+                        <div class="card-dots">
+                            <span class="dot red"></span>
+                            <span class="dot yellow"></span>
+                            <span class="dot green"></span>
+                        </div>
+                        <div class="card-content">
+                            <div class="graphic-item header-item">
+                                <span class="label">Estado Financiero</span>
+                                <span class="badge status-ok">Analizado</span>
+                            </div>
+                            <div class="graphic-item progress-bar-item">
+                                <span class="label">Claridad en cuentas</span>
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar-fill" style="width: 100%;"></div>
+                                </div>
+                            </div>
+                            <div class="graphic-item stats-item">
+                                <div class="stat-box">
+                                    <span class="stat-val">S/ 0.00</span>
+                                    <span class="stat-lbl">Cuentas mezcladas</span>
+                                </div>
+                                <div class="stat-box">
+                                    <span class="stat-val font-highlight">S/ Ok</span>
+                                    <span class="stat-lbl">Negocio ordenado</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Situations / Diagnostic Section -->
+        <section id="diagnostico" class="diagnostic-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag" id="diag-tag">Situación de tu negocio</span>
+                    <h2 class="section-title" id="diag-title">¿Sientes que el control de tus cuentas se te está escapando?</h2>
+                    <p class="section-subtitle">
+                        Es común enfrentar dificultades financieras en el crecimiento de un negocio. Identificar el problema es el primer paso para solucionarlo.
+                    </p>
+                </div>
+                <div class="situations-grid">
+                    <!-- Situation 1 -->
+                    <div class="situation-card" id="situation-card-unorganized">
+                        <div class="card-icon-wrapper">
+                            <i class="fa-solid fa-arrow-down-z-a"></i>
+                        </div>
+                        <h3 class="card-title">Sin registro ordenado</h3>
+                        <p class="card-text">
+                            No tienes un registro ordenado de tus ingresos diarios, semanales o mensuales, lo que te impide saber si realmente estás ganando dinero.
+                        </p>
+                    </div>
+                    <!-- Situation 2 -->
+                    <div class="situation-card" id="situation-card-overspending">
+                        <div class="card-icon-wrapper">
+                            <i class="fa-solid fa-wallet"></i>
+                        </div>
+                        <h3 class="card-title">Gastos excesivos</h3>
+                        <p class="card-text">
+                            Gastas más de lo debido o tienes egresos que no puedes justificar, afectando directamente el flujo de caja y la estabilidad de tu empresa.
+                        </p>
+                    </div>
+                    <!-- Situation 3 -->
+                    <div class="situation-card" id="situation-card-mixed">
+                        <div class="card-icon-wrapper">
+                            <i class="fa-solid fa-shuffle"></i>
+                        </div>
+                        <h3 class="card-title">Cuentas mezcladas</h3>
+                        <p class="card-text">
+                            Mezclas tus cuentas personales con las de tu empresa, dificultando la evaluación real de la rentabilidad del negocio.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- How We Work Section -->
+        <section id="proceso" class="process-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag" id="process-tag">Metodología</span>
+                    <h2 class="section-title" id="process-title">Cómo Trabajamos</h2>
+                    <p class="section-subtitle">
+                        Un proceso claro y transparente diseñado para ordenar la contabilidad de tu pequeño negocio paso a paso.
+                    </p>
+                </div>
+                <div class="process-timeline">
+                    <!-- Step 1 -->
+                    <div class="process-step" id="process-step-1">
+                        <div class="step-number">01</div>
+                        <h3 class="step-title">Diagnóstico Inicial</h3>
+                        <p class="step-text">Evaluamos la situación actual de tus registros contables y detectamos posibles desbalances financieros.</p>
+                    </div>
+                    <!-- Step 2 -->
+                    <div class="process-step" id="process-step-2">
+                        <div class="step-number">02</div>
+                        <h3 class="step-title">Separación de Cuentas</h3>
+                        <p class="step-text">Trazamos la línea divisoria definitiva entre tus gastos personales y las finanzas operativas de tu empresa.</p>
+                    </div>
+                    <!-- Step 3 -->
+                    <div class="process-step" id="process-step-3">
+                        <div class="step-number">03</div>
+                        <h3 class="step-title">Plan de Ordenamiento</h3>
+                        <p class="step-text">Diseñamos una plantilla de control de ingresos y egresos adaptada a las necesidades reales de tu negocio.</p>
+                    </div>
+                    <!-- Step 4 -->
+                    <div class="process-step" id="process-step-4">
+                        <div class="step-number">04</div>
+                        <h3 class="step-title">Claridad Financiera</h3>
+                        <p class="step-text">Recibes reportes contables mensuales en Soles (S/) y asesoría permanente para optimizar tu flujo de caja.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Services Section -->
+        <section id="servicios" class="services-section">
+            <div class="container">
+                <div class="services-container">
+                    <div class="services-info">
+                        <span class="section-tag" id="serv-tag">Servicio Contable</span>
+                        <h2 class="section-title" id="serv-title">Revisión Contable Inicial y Análisis de Estado Financiero</h2>
+                        <p class="section-text">
+                            Presento una solución concreta para diagnosticar y ordenar las finanzas de tu pequeño negocio en el mercado peruano.
+                        </p>
+                        <ul class="features-list">
+                            <li><i class="fa-solid fa-circle-check"></i> Evaluación exhaustiva de registros y cuentas.</li>
+                            <li><i class="fa-solid fa-circle-check"></i> Detección de ingresos y egresos no justificados.</li>
+                            <li><i class="fa-solid fa-circle-check"></i> Clasificación y separación de cuentas personales y de empresa.</li>
+                            <li><i class="fa-solid fa-circle-check"></i> Diagnóstico claro y plan de ordenamiento financiero.</li>
+                        </ul>
+                    </div>
+                    <div class="services-card-wrapper">
+                        <div class="price-card" id="price-card-box">
+                            <h3 class="price-title">Diagnóstico Financiero</h3>
+                            <p class="price-description">Ideal para pequeños negocios que buscan ordenar sus cuentas hoy mismo.</p>
+                            <div class="price-value-container">
+                                <span class="currency">S/</span>
+                                <span class="price-value" id="price-val-label">Cotizar</span>
+                            </div>
+                            <span class="price-meta">Precios oficiales en Soles (S/)</span>
+                            <div class="price-divider"></div>
+                            <p class="price-features-intro">Incluye:</p>
+                            <ul class="price-features">
+                                <li>Revisión de ingresos y egresos</li>
+                                <li>Análisis de mezcla de cuentas</li>
+                                <li>Reporte de diagnóstico inicial</li>
+                            </ul>
+                            <a href="#contacto" class="btn btn-primary btn-block" id="price-card-cta">Solicitar Cotización</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Calculator Section -->
+        <section id="calculadora" class="calculator-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag" id="calc-section-tag">Calculadora Financiera</span>
+                    <h2 class="section-title" id="calc-section-title">Estima la inversión para tu negocio</h2>
+                    <p class="section-subtitle">
+                        Calcula un valor aproximado para el diagnóstico y el servicio mensual en Soles (S/) según el volumen de tu negocio.
+                    </p>
+                </div>
+                
+                <div class="calculator-card">
+                    <div class="calculator-inputs">
+                        <!-- Input 1: Tipo de Negocio -->
+                        <div class="calc-group">
+                            <label for="calc-business-type">Tipo de Constitución de Negocio</label>
+                            <select id="calc-business-type" class="calc-select">
+                                <option value="natural">Persona Natural con Negocio (MYPE / Régimen Especial)</option>
+                                <option value="juridica">Persona Jurídica (S.A.C., E.I.R.L., S.R.L.)</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Input 2: Ingresos Mensuales -->
+                        <div class="calc-group">
+                            <div class="calc-label-row">
+                                <label for="calc-income">Ingresos Mensuales Estimados</label>
+                                <span class="calc-value-display" id="income-val-display">S/ 5,000</span>
+                            </div>
+                            <input type="range" id="calc-income" min="0" max="30000" step="1000" value="5000" class="calc-slider">
+                            <div class="slider-labels">
+                                <span>S/ 0</span>
+                                <span>S/ 15,000</span>
+                                <span>S/ 30,000+</span>
+                            </div>
+                        </div>
+
+                        <!-- Input 3: Situación contable -->
+                        <div class="calc-group">
+                            <label for="calc-issue">Situación actual a resolver</label>
+                            <select id="calc-issue" class="calc-select">
+                                <option value="regular">Todo ordenado (Solo declaración y control mensual)</option>
+                                <option value="no-registro">Sin registros contables ordenados (+ S/ 50 diagnóstico)</option>
+                                <option value="cuentas-mezcladas">Cuentas personales y de negocio mezcladas (+ S/ 60 diagnóstico)</option>
+                                <option value="gasto-excesivo">Gastos excesivos sin justificar (+ S/ 40 diagnóstico)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="calculator-results">
+                        <h3 class="results-title">Estimado de Inversión</h3>
+                        
+                        <div class="result-box">
+                            <span class="result-label">Revisión & Diagnóstico Contable Inicial (Pago único)</span>
+                            <div class="result-price">
+                                <span class="currency">S/</span>
+                                <span class="price" id="calc-diagnostic-result">100</span>
+                            </div>
+                        </div>
+
+                        <div class="result-box">
+                            <span class="result-label">Acompañamiento & Declaración Mensual (Suscripción)</span>
+                            <div class="result-price">
+                                <span class="currency">S/</span>
+                                <span class="price" id="calc-monthly-result">100</span>
+                                <span class="period">/mes</span>
+                            </div>
+                        </div>
+
+                        <span class="results-disclaimer">* Los precios son estimados referenciales en Soles (S/). Sujeto a evaluación definitiva.</span>
+                        
+                        <button type="button" class="btn btn-primary btn-block" id="calc-apply-btn">
+                            Solicitar Servicio con este Estimado <i class="fa-solid fa-calculator"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Me Section -->
+        <section id="sobre-mi" class="about-section">
+            <div class="container about-container">
+                <div class="about-text-content">
+                    <span class="section-tag" id="about-tag">Sobre Mí</span>
+                    <h2 class="section-title" id="about-title">Jessica Ramírez</h2>
+                    <p class="about-profession">Contadora Independiente</p>
+                    <p class="about-description">
+                        Como contadora independiente en el Perú, mi propósito principal es brindar claridad en la gestión de cuentas para negocios y personas.
+                    </p>
+                    <p class="about-description">
+                        Me especializo en diseñar soluciones contables y financieras adaptadas a las realidades y presupuestos de los pequeños negocios, asegurando que sus finanzas dejen de ser un dolor de cabeza y se conviertan en una herramienta de crecimiento ordenado.
+                    </p>
+                    <div class="about-stats">
+                        <div class="about-stat-item">
+                            <span class="stat-number">100%</span>
+                            <span class="stat-label">Claridad Financiera</span>
+                        </div>
+                        <div class="about-stat-item">
+                            <span class="stat-number">Perú</span>
+                            <span class="stat-label">Mercado Oficial</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="about-graphic-content">
+                    <div class="trust-image-card">
+                        <img src="jessica_consulting.png" alt="Jessica Ramírez brindando asesoría contable y diagnóstico financiero a un cliente" class="trust-image">
+                        <div class="trust-badge">
+                            <i class="fa-solid fa-circle-check"></i> Asesoría de Confianza
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Testimonials Section -->
+        <section id="testimonios" class="testimonials-section">
+            <div class="container">
+                <div class="section-header">
+                    <span class="section-tag" id="testimonials-tag">Testimonios</span>
+                    <h2 class="section-title" id="testimonials-title">Lo que dicen los dueños de negocios</h2>
+                    <p class="section-subtitle">
+                        Pequeños empresarios en el Perú que lograron ordenar sus cuentas y recuperar la tranquilidad.
+                    </p>
+                </div>
+                
+                <div class="testimonials-grid">
+                    <!-- Testimonial 1 -->
+                    <div class="testimonial-card">
+                        <div class="testimonial-stars">
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                        </div>
+                        <p class="testimonial-quote">
+                            "Antes mezclaba mis compras de la casa con las del negocio y nunca sabía si de verdad estaba ganando dinero. Jessica ordenó mis cuentas en una semana. Ahora sé exactamente cuánto gano y mis egresos están bajo control."
+                        </p>
+                        <div class="testimonial-author">
+                            <div class="author-avatar-placeholder">
+                                <i class="fa-solid fa-store"></i>
+                            </div>
+                            <div class="author-info">
+                                <span class="author-name">Carlos Mendoza</span>
+                                <span class="author-business">Comerciante de Confecciones, Gamarra</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Testimonial 2 -->
+                    <div class="testimonial-card">
+                        <div class="testimonial-stars">
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                            <i class="fa-solid fa-star"></i>
+                        </div>
+                        <p class="testimonial-quote">
+                            "No tenía un registro ordenado y las declaraciones de SUNAT me quitaban el sueño. El diagnóstico inicial me dio un panorama real de mi flujo de caja. Su acompañamiento en Soles (S/) es súper accesible para pequeños negocios."
+                        </p>
+                        <div class="testimonial-author">
+                            <div class="author-avatar-placeholder">
+                                <i class="fa-solid fa-laptop-code"></i>
+                            </div>
+                            <div class="author-info">
+                                <span class="author-name">Patricia Ruiz</span>
+                                <span class="author-business">Consultora de Marketing Digital</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section id="contacto" class="contact-section">
+            <div class="container">
+                <div class="contact-box">
+                    <div class="contact-header">
+                        <span class="section-tag" id="contact-tag">Contacto</span>
+                        <h2 class="section-title" id="contact-title">Solicita tu Diagnóstico Financiero</h2>
+                        <p class="section-subtitle">
+                            Escríbeme para evaluar tus cuentas. Todas las cotizaciones y servicios se manejan en Soles (S/).
+                        </p>
+                    </div>
+
+                    <form id="financial-diagnostic-form" class="contact-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="form-name">Nombre / Razón Social <span class="required">*</span></label>
+                                <input type="text" id="form-name" name="name" placeholder="Ej. Juan Pérez" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="form-email">Correo Electrónico <span class="required">*</span></label>
+                                <input type="email" id="form-email" name="email" placeholder="juan@tuempresa.pe" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="form-situation">¿Cuál es la situación actual de tu negocio? <span class="required">*</span></label>
+                            <select id="form-situation" name="situation" required>
+                                <option value="" disabled selected>Selecciona una opción</option>
+                                <option value="no-registro">No tengo un registro ordenado de mis ingresos</option>
+                                <option value="gasto-excesivo">Gasto más de lo debido en mi negocio/empresa</option>
+                                <option value="cuentas-mezcladas">Mezclo mis cuentas personales con las de mi empresa</option>
+                                <option value="varias">Presento más de una de las anteriores situaciones</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="form-message">Cuéntame brevemente sobre tu negocio <span class="required">*</span></label>
+                            <textarea id="form-message" name="message" rows="4" placeholder="Ej. Tengo una tienda de ropa y a veces pago mis gastos personales con la tarjeta del negocio..." required></textarea>
+                        </div>
+
+                        <div id="form-message-status" class="form-status-alert hide"></div>
+
+                        <button type="submit" class="btn btn-primary btn-block" id="form-submit-btn">
+                            Enviar Solicitud en Soles (S/)
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="main-footer">
+        <div class="container footer-container">
+            <div class="footer-brand">
+                <span class="footer-logo">Jessica Ramírez</span>
+                <p class="footer-tagline">Claridad en la gestión de cuentas para negocios y personas.</p>
+            </div>
+            <div class="footer-info">
+                <p><i class="fa-solid fa-location-dot"></i> Servicios disponibles para todo el Perú</p>
+                <p><i class="fa-solid fa-coins"></i> Moneda Oficial: Soles (S/)</p>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 Jessica Ramírez. Todos los derechos reservados. Diseñado bajo estándares profesionales.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript for interactivity -->
+    <script>
+        // Smooth scroll for nav anchors
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Mobile menu toggle
+        const mobileNavToggle = document.getElementById('mobile-nav-btn');
+        const navigationMenu = document.getElementById('navigation-menu');
+
+        mobileNavToggle.addEventListener('click', () => {
+            navigationMenu.classList.toggle('active');
+            const icon = mobileNavToggle.querySelector('i');
+            if (navigationMenu.classList.contains('active')) {
+                icon.classList.remove('fa-bars');
+                icon.classList.add('fa-xmark');
+            } else {
+                icon.classList.remove('fa-xmark');
+                icon.classList.add('fa-bars');
+            }
+        });
+
+        // Close mobile menu when clicking outside or on a link
+        document.addEventListener('click', (e) => {
+            if (!mobileNavToggle.contains(e.target) && !navigationMenu.contains(e.target)) {
+                navigationMenu.classList.remove('active');
+                const icon = mobileNavToggle.querySelector('i');
+                icon.classList.remove('fa-xmark');
+                icon.classList.add('fa-bars');
+            }
+        });
+
+        navigationMenu.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', () => {
+                navigationMenu.classList.remove('active');
+                const icon = mobileNavToggle.querySelector('i');
+                icon.classList.remove('fa-xmark');
+                icon.classList.add('fa-bars');
+            });
+        });
+
+        // Calculator Functionality
+        const calcBusinessType = document.getElementById('calc-business-type');
+        const calcIncome = document.getElementById('calc-income');
+        const incomeValDisplay = document.getElementById('income-val-display');
+        const calcIssue = document.getElementById('calc-issue');
+        const calcDiagnosticResult = document.getElementById('calc-diagnostic-result');
+        const calcMonthlyResult = document.getElementById('calc-monthly-result');
+        const calcApplyBtn = document.getElementById('calc-apply-btn');
+
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('es-PE', { style: 'decimal' }).format(value);
+        }
+
+        function calculateRates() {
+            const isJuridica = calcBusinessType.value === 'juridica';
+            const income = parseInt(calcIncome.value);
+            const issue = calcIssue.value;
+
+            // 1. Diagnostic cost calculation (Single Payment)
+            let baseDiagnostic = 100;
+            if (isJuridica) baseDiagnostic += 50; // Juridica accounts are more complex
+
+            let issueAddon = 0;
+            if (issue === 'no-registro') issueAddon = 50;
+            else if (issue === 'cuentas-mezcladas') issueAddon = 60;
+            else if (issue === 'gasto-excesivo') issueAddon = 40;
+
+            const totalDiagnostic = baseDiagnostic + issueAddon;
+
+            // 2. Monthly fee calculation
+            let monthlyFee = 100;
+            if (income > 5000 && income <= 15000) {
+                monthlyFee = 150;
+            } else if (income > 15000) {
+                monthlyFee = 250;
+            }
+
+            if (isJuridica) {
+                monthlyFee += 50; // Extra charge for Juridica monthly declaration (books, etc.)
+            }
+
+            // Display results
+            calcDiagnosticResult.textContent = formatCurrency(totalDiagnostic);
+            calcMonthlyResult.textContent = formatCurrency(monthlyFee);
+            incomeValDisplay.textContent = 'S/ ' + formatCurrency(income) + (income >= 30000 ? '+' : '');
+        }
+
+        // Event Listeners for Calculator
+        calcBusinessType.addEventListener('change', calculateRates);
+        calcIncome.addEventListener('input', calculateRates);
+        calcIssue.addEventListener('change', calculateRates);
+
+        // Run calculation once on load
+        calculateRates();
+
+        // Apply calculator results to Contact Form
+        calcApplyBtn.addEventListener('click', () => {
+            const isJuridica = calcBusinessType.value === 'juridica';
+            const businessText = isJuridica ? 'Persona Jurídica' : 'Persona Natural con Negocio';
+            const income = calcIncome.value;
+            const issueValue = calcIssue.value;
+            
+            const diagnosticVal = calcDiagnosticResult.textContent;
+            const monthlyVal = calcMonthlyResult.textContent;
+
+            // Pre-select situation in contact form
+            const formSituation = document.getElementById('form-situation');
+            if (issueValue !== 'regular') {
+                formSituation.value = issueValue;
+            } else {
+                formSituation.value = 'varias'; // Fallback / regular option
+            }
+
+            // Pre-fill message
+            const formMessage = document.getElementById('form-message');
+            formMessage.value = `Hola Jessica, calculé un estimado en tu web. 
+Mi negocio está constituido como: ${businessText}. 
+Mis ingresos mensuales estimados son: S/ ${formatCurrency(income)}.
+Inversión Estimada: Diagnóstico inicial: S/ ${diagnosticVal} (pago único) y acompañamiento mensual: S/ ${monthlyVal}/mes. 
+Me gustaría coordinar una revisión oficial.`;
+
+            // Scroll to contact form
+            const contactSection = document.getElementById('contacto');
+            contactSection.scrollIntoView({ behavior: 'smooth' });
+
+            // Focus on name input
+            setTimeout(() => {
+                document.getElementById('form-name').focus();
+            }, 800);
+        });
+
+        // Form submission handler
+        const form = document.getElementById('financial-diagnostic-form');
+        const statusAlert = document.getElementById('form-message-status');
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('form-submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Enviando solicitud...';
+
+            // Simulate server network latency
+            setTimeout(() => {
+                statusAlert.classList.remove('hide', 'error');
+                statusAlert.classList.add('success');
+                statusAlert.innerHTML = `
+                    <i class="fa-solid fa-circle-check"></i>
+                    <strong>¡Solicitud enviada!</strong> Hola \${document.getElementById('form-name').value}, he recibido tus datos. Pronto me comunicaré contigo para realizar la revisión inicial en Soles (S/).
+                `;
+                
+                // Reset form fields
+                form.reset();
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Enviar Solicitud en Soles (S/)';
+                
+                // Auto scroll to message status
+                statusAlert.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 1000);
+        });
+
+        // Scroll spying for active navigation link
+        const sections = document.querySelectorAll('section');
+        const navLinks = document.querySelectorAll('.nav-link:not(.btn-nav)');
+
+        window.addEventListener('scroll', () => {
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.clientHeight;
+                if (pageYOffset >= (sectionTop - 120)) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href') === `#\${current}`) {
+                    link.classList.add('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

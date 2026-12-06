@@ -66,6 +66,7 @@ function makeCatalog() {
     slug: 'mi-catalogo',
     name: 'Remate de Verano',
     description: 'Ofertas seleccionadas',
+    commerce: { cart: true },
     campaign: { start_date: '2026-08-01', end_date: '2026-08-31' },
     items: [
       {
@@ -261,8 +262,11 @@ describe('Flujo de compra completo (catálogo → agregar → carrito → checko
     expect(JSON.parse(storage.getItem(STORAGE_KEY)!)).not.toEqual([])
   })
 
-  it('con el carrito desactivado no aparecen los botones de agregar ni el mini carrito', async () => {
-    siteConfig.cart.enabled = false
+  it('con el carrito desactivado en el catálogo no aparecen los botones de agregar ni el mini carrito', async () => {
+    vi.mocked(catalogService.getCatalogBySlug).mockResolvedValue({
+      ...makeCatalog(),
+      commerce: { cart: false },
+    } as unknown as CatalogFull)
     renderApp()
 
     await screen.findByText('Remate de Verano')

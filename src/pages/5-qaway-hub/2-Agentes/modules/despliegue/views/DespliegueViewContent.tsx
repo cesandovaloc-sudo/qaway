@@ -211,7 +211,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
 
   const stepIcon = (n: SignupStep) => (
     <div
-      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 transition-colors ${
+      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-colors ${
         signupStep >= n
           ? 'bg-[#1877F2] text-white shadow-md shadow-blue-200'
           : 'bg-slate-200 text-slate-500'
@@ -247,7 +247,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
             <Share2 className="w-3.5 h-3.5" />
             Despliegue Multi-Canal
           </div>
-          <h2 className="text-xl font-black text-slate-800 tracking-tight">
+          <h2 className="text-xl font-bold text-slate-800 tracking-tight">
             Canales de Despliegue: WhatsApp Cloud API & Widget Web
           </h2>
           <p className="text-xs text-slate-500">
@@ -265,7 +265,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                 <Smartphone className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-black text-slate-800">
+                <h3 className="text-sm font-bold text-slate-800">
                   Meta WhatsApp Cloud API (WABA)
                 </h3>
                 <span className="text-xs text-slate-500">
@@ -422,7 +422,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                   <Wallet className="w-7 h-7 text-[#1877F2]" />
                 </div>
                 <div className="space-y-0.5">
-                  <p className="text-sm font-black text-slate-800">
+                  <p className="text-sm font-bold text-slate-800">
                     Conecta tu WhatsApp Business
                   </p>
                   <p className="text-xs text-slate-500 max-w-[280px] mx-auto leading-relaxed">
@@ -535,7 +535,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                 <Globe className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-black text-slate-800">
+                <h3 className="text-sm font-bold text-slate-800">
                   Widget Web Flotante
                 </h3>
                 <span className="text-xs text-slate-500">
@@ -628,7 +628,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                     <Fingerprint className="w-6 h-6 text-white" />
                   </div>
                   <div>
-                    <p className="text-white font-black text-sm">Conectar tu WhatsApp Business</p>
+                    <p className="text-white font-bold text-sm">Conectar tu WhatsApp Business</p>
                     <p className="text-white/80 text-xs font-medium">
                       Embedded Signup — autorización segura con Meta
                     </p>

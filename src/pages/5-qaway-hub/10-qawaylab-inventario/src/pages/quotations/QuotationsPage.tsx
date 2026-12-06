@@ -8,9 +8,8 @@ import { quotationService } from '@/services/quotationService'
 import type { Quotation } from '@/types'
 import type { QuotationWithItems } from '@/services/quotationService'
 
-// @ts-ignore
-import CotizacionesPanelLiteral from '../../../imagen-diseño/1-ResumenPanel/6-CotizacionesPanelLiteral'
-import CotizacionesPanel from '../../../imagen-diseño/1-ResumenPanel/6-CotizacionesPanel'
+import CotizacionesPanelLiteral from '@/modules/cotizaciones/views/QuotationsPanelLiteral.jsx'
+import CotizacionesPanel from '@/modules/cotizaciones/views/QuotationsPanel.jsx'
 
 export default function QuotationsPage() {
   const { quotations, loading, error, pagination, setPage, createQuotation, updateQuotation, updateStatus, deleteQuotation } = useQuotations()

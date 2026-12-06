@@ -103,7 +103,7 @@ export const IdentidadViewContent: React.FC<Props> = ({
               <Bot className="w-3.5 h-3.5" />
               Capa 0 & Identidad Central
             </div>
-            <h2 className="text-xl font-black text-slate-800 tracking-tight">
+            <h2 className="text-xl font-bold text-slate-800 tracking-tight">
               Identidad, Misión y Motor LLM
             </h2>
             <p className="text-xs text-slate-500">
@@ -318,7 +318,7 @@ export const IdentidadViewContent: React.FC<Props> = ({
           <div className="bg-slate-900 text-white rounded-2xl p-6 shadow-sm space-y-4">
             <div className="flex items-center gap-2 text-emerald-400">
               <Lock className="w-4 h-4" />
-              <h3 className="text-xs font-black uppercase tracking-wider">
+              <h3 className="text-xs font-bold uppercase tracking-wider">
                 Capa 0: Inviolable & Permanente
               </h3>
             </div>

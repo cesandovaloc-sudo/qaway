@@ -140,7 +140,7 @@ export const EntrenamientoVivoViewContent: React.FC<Props> = ({
               <Sparkles className="w-3.5 h-3.5" />
               Entrenamiento en Vivo • Human-in-the-Loop
             </div>
-            <h2 className="text-xl font-black text-slate-800 tracking-tight">
+            <h2 className="text-xl font-bold text-slate-800 tracking-tight">
               Supervisión de Conversaciones en Tiempo Real
             </h2>
             <p className="text-xs text-slate-500 max-w-2xl">
@@ -163,19 +163,19 @@ export const EntrenamientoVivoViewContent: React.FC<Props> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5 mt-5 border-t border-slate-100">
           <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/60">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Conversaciones activas</span>
-            <span className="text-xl font-black text-slate-800">{liveConversations.length}</span>
+            <span className="text-xl font-bold text-slate-800">{liveConversations.length}</span>
           </div>
           <div className="bg-amber-50/60 p-3 rounded-xl border border-amber-100">
             <span className="text-xs font-bold text-amber-600 uppercase tracking-wider block">Pendientes de revisión</span>
-            <span className="text-xl font-black text-amber-700">{pendingCount}</span>
+            <span className="text-xl font-bold text-amber-700">{pendingCount}</span>
           </div>
           <div className="bg-emerald-50/60 p-3 rounded-xl border border-emerald-100">
             <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">Aprobadas</span>
-            <span className="text-xl font-black text-emerald-700">{approvedCount}</span>
+            <span className="text-xl font-bold text-emerald-700">{approvedCount}</span>
           </div>
           <div className="bg-indigo-50/60 p-3 rounded-xl border border-indigo-100">
             <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider block">Modo entrenamiento</span>
-            <span className="text-xl font-black text-indigo-700">{workspace.aiSettings.trainingMode ? 'ACTIVO' : 'INACTIVO'}</span>
+            <span className="text-xl font-bold text-indigo-700">{workspace.aiSettings.trainingMode ? 'ACTIVO' : 'INACTIVO'}</span>
           </div>
         </div>
       </div>
@@ -528,8 +528,8 @@ function CorrectionModal({ draft, onChange, onSave, onCancel }: any) {
     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
       <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 border border-slate-200">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <h3 className="text-sm font-black text-slate-800">Corregir Respuesta → Golden Example</h3>
-          <button onClick={onCancel} className="text-slate-400 hover:text-slate-600 font-black text-lg">×</button>
+          <h3 className="text-sm font-bold text-slate-800">Corregir Respuesta → Golden Example</h3>
+          <button onClick={onCancel} className="text-slate-400 hover:text-slate-600 font-bold text-lg">×</button>
         </div>
 
         <div className="space-y-3">

@@ -1,6 +1,5 @@
-// @ts-ignore
-import PanelVentasLiteral from '../../../imagen-diseño/1-ResumenPanel/7-PanelVentas1Literal'
-import PanelVentas from '../../../imagen-diseño/1-ResumenPanel/7-PanelVentas1'
+import PanelVentasLiteral from '@/modules/registro-ventas/views/SalesPanelLiteral.jsx'
+import PanelVentas from '@/modules/registro-ventas/views/SalesPanel.jsx'
 
 /**
  * Módulo "Registro de ventas" — vista administrativa de ventas.

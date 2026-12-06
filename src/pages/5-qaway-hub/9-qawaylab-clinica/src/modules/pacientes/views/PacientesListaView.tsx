@@ -1,12 +1,10 @@
-import React, { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+﻿import React, { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate, Navigate } from 'react-router-dom'
-import { Plus, LogOut, Users, Syringe, BellRing, Search, PawPrint, User as UserIcon, type LucideIcon } from 'lucide-react'
-import { useClinica, formatDate } from '../context/ClinicaContext'
-import type { Patient } from '../types'
-import { VERTICAL_PROFILES, resolveVerticalFromClinicType, type ClinicaVertical } from '../../config/verticals'
-import { buildLoginUrl, buildPatientDetailUrl, buildVerticalHomeUrl } from '../../config/routes'
+import { Plus, LogOut, Search, PawPrint, User as UserIcon } from 'lucide-react'
+import { useClinica } from '../../../clinica/context/ClinicaContext'
+import { VERTICAL_PROFILES, resolveVerticalFromClinicType, type ClinicaVertical } from '../../../config/verticals'
+import { buildLoginUrl, buildPatientDetailUrl, buildVerticalHomeUrl } from '../../../config/routes'
 
-// ─── Formulario nuevo paciente (dedicado por vertical) ───────────────
 function NewPatientForm({ vertical, onClose }: { vertical: ClinicaVertical; onClose: () => void }) {
   const { savePatient, saveOwner, showToast } = useClinica()
   const profile = VERTICAL_PROFILES[vertical]
@@ -70,7 +68,7 @@ function NewPatientForm({ vertical, onClose }: { vertical: ClinicaVertical; onCl
         </div>
 
         <button type="submit" disabled={saving} className="mt-6 w-full bg-accent hover:bg-accent-hover disabled:opacity-50 text-white font-bold rounded-xl py-3 text-sm transition-all">
-          {saving ? 'Guardando…' : `Guardar ${profile.patientSingular.toLowerCase()}`}
+          {saving ? 'Guardando...' : `Guardar ${profile.patientSingular.toLowerCase()}`}
         </button>
       </form>
     </div>
@@ -86,9 +84,8 @@ function Input({ label, className = '', ...props }: { label: string; className?:
   )
 }
 
-// ─── Dashboard principal ─────────────────────────────────────────────
-export default function DashboardPage() {
-  const { clinic, patients, vaccinations, upcomingVaccines, reminders, patientName, signOut, session } = useClinica()
+export default function PacientesListaView() {
+  const { clinic, patients, patientName, signOut, session } = useClinica()
   const [showNew, setShowNew] = useState(false)
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
@@ -101,8 +98,6 @@ export default function DashboardPage() {
     const q = query.toLowerCase()
     return p.first_name.toLowerCase().includes(q) || (p.last_name || '').toLowerCase().includes(q) || (p.species || '').toLowerCase().includes(q)
   })
-
-  const alerts = [...upcomingVaccines.map(v => ({ type: 'vacuna' as const, id: v.id, text: `${v.vaccine_name} · vence ${formatDate(v.next_due_date)}`, patient: v.patient_id })), ...reminders.map(r => ({ type: r.rtype, id: r.id, text: r.title, patient: r.patient_id }))]
 
   return (
     <div className="min-h-dvh bg-ink text-slate-900">
@@ -127,41 +122,13 @@ export default function DashboardPage() {
       </header>
 
       <main className="max-w-6xl mx-auto px-6 py-8">
-        {/* Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-          <Stat icon={Users} label={profile.patientPlural} value={patients.length} />
-          <Stat icon={Syringe} label="Vacunas registradas" value={vaccinations.length} />
-          <Stat icon={BellRing} label="Alertas pendientes" value={alerts.length} accent />
-        </div>
-
-        {/* Alertas */}
-        {alerts.length > 0 && (
-          <section className="mb-8">
-            <h2 className="text-sm font-black uppercase tracking-widest text-accent mb-3 flex items-center gap-2">
-              <BellRing className="w-4 h-4" /> Alertas y recordatorios
-            </h2>
-            <div className="grid md:grid-cols-2 gap-2">
-              {alerts.slice(0, 6).map((a, i) => (
-                <div key={i} className="bg-accent-soft border border-accent-line rounded-xl px-4 py-3 flex items-center gap-3 text-sm">
-                  <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
-                  <span className="text-slate-700">{a.text}</span>
-                  {a.patient && (
-                    <button onClick={() => navigate(buildPatientDetailUrl(a.patient))} className="ml-auto text-[11px] text-accent hover:underline font-bold">Ver</button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Busqueda + lista */}
         <div className="flex items-center justify-between mb-4 gap-3">
           <h2 className="font-black text-lg text-slate-900">{profile.patientPlural}</h2>
           <div className="relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input
               value={query} onChange={e => setQuery(e.target.value)}
-              placeholder="Buscar…"
+              placeholder="Buscar..."
               className="bg-ink-2 border border-line rounded-xl pl-9 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-muted w-56 outline-none focus:border-accent transition-colors"
             />
           </div>
@@ -189,7 +156,7 @@ export default function DashboardPage() {
           ))}
           {filtered.length === 0 && (
             <p className="text-muted text-sm bg-ink-2 border border-line rounded-xl p-6 text-center col-span-full">
-              {patients.length === 0 ? `Aún no hay ${profile.patientPlural.toLowerCase()}. Crea el primero con “${profile.newPatientLabel}”.` : 'Sin resultados para la búsqueda.'}
+              {patients.length === 0 ? `Aún no hay ${profile.patientPlural.toLowerCase()}. Crea el primero con "${profile.newPatientLabel}".` : 'Sin resultados para la búsqueda.'}
             </p>
           )}
         </div>
@@ -200,18 +167,6 @@ export default function DashboardPage() {
   )
 }
 
-function Stat({ icon: Icon, label, value, accent }: { icon: LucideIcon; label: string; value: number; accent?: boolean }) {
-  return (
-    <div className={`bg-ink-2 border rounded-2xl p-5 ${accent ? 'border-accent-line' : 'border-line'}`}>
-      <Icon className={`w-5 h-5 mb-2 ${accent ? 'text-accent' : 'text-muted'}`} />
-      <p className="text-2xl font-black text-slate-900">{value}</p>
-      <p className="text-[11px] text-muted font-bold">{label}</p>
-    </div>
-  )
-}
-
-function Tag({ children }: { children: ReactNode }) {
+function Tag({ children }: { children: React.ReactNode }) {
   return <span className="text-[10px] bg-ink-3 border border-line rounded-full px-2.5 py-1 text-muted-bright">{children}</span>
 }
-
-export type { Patient }

@@ -11,9 +11,13 @@ vi.mock('@/config/supabase', () => ({
         data: { subscription: { unsubscribe: vi.fn() } },
       })),
       signInWithPassword: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
+      signInWithOAuth: vi.fn().mockResolvedValue({ data: { provider: 'google', url: '' }, error: null }),
       signOut: vi.fn().mockResolvedValue({ error: null }),
       signUp: vi.fn().mockResolvedValue({ data: { user: null }, error: null }),
+      refreshSession: vi.fn().mockResolvedValue({ data: { session: null, user: null }, error: null }),
+      resetPasswordForEmail: vi.fn().mockResolvedValue({ data: {}, error: null }),
     },
+    rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
     from: vi.fn(() => ({
       select: vi.fn().mockReturnThis(),
       insert: vi.fn().mockReturnThis(),
@@ -45,6 +49,11 @@ vi.mock('@/config/supabase', () => ({
     },
   },
 }))
+
+// jsdom no implementa scrollIntoView; Checkout lo usa al seleccionar método de pago.
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = vi.fn()
+}
 
 // Mock window.matchMedia
 Object.defineProperty(window, 'matchMedia', {

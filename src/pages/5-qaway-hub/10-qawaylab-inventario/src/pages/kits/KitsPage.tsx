@@ -1,6 +1,5 @@
-// @ts-ignore
-import KitsModuleLiteral from '../../../imagen-diseño/1-ResumenPanel/11-KitsModuleLiteral'
-import KitsModule from '../../../imagen-diseño/1-ResumenPanel/11-KitsModule'
+import KitsModuleLiteral from '@/modules/kits/views/KitsModuleLiteral.jsx'
+import KitsModule from '@/modules/kits/views/KitsModule.jsx'
 
 /**
  * Módulo "Kits" — paquetes y kits armables.

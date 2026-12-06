@@ -73,7 +73,7 @@ describe('NewSalePage', () => {
         <NewSalePage />
       </MemoryRouter>
     )
-    expect(screen.getByText('Nueva venta')).toBeDefined()
+    expect(screen.getByText('Punto de Venta (POS)')).toBeDefined()
     expect(screen.getByText('Vender al contado')).toBeDefined()
     expect(screen.getByText('Guardar como deuda')).toBeDefined()
     expect(screen.getByText('Vender con abono')).toBeDefined()

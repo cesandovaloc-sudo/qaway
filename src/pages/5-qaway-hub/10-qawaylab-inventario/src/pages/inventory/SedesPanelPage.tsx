@@ -1,6 +1,5 @@
-// @ts-ignore
-import SedesModuleLiteral from '../../../imagen-diseño/1-ResumenPanel/13-SedesModuleLiteral'
-import SedesModule from '../../../imagen-diseño/1-ResumenPanel/13-SedesModule'
+import SedesModuleLiteral from '@/modules/sedes/views/SedesModuleLiteral.jsx'
+import SedesModule from '@/modules/sedes/views/SedesModule.jsx'
 
 /**
  * Módulo "Sedes" — sedes, almacenes y puntos de operación.

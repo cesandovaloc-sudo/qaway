@@ -93,7 +93,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
               <FileEdit className="w-3.5 h-3.5" />
               Alineación Humana Continua (RLHF)
             </div>
-            <h2 className="text-xl font-black text-slate-800 tracking-tight">
+            <h2 className="text-xl font-bold text-slate-800 tracking-tight">
               Bitácora de Notas de Corrección (Feedback Loop)
             </h2>
             <p className="text-xs text-slate-500 max-w-2xl">
@@ -212,7 +212,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
           <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 border border-slate-200">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h3 className="text-sm font-black text-slate-800">
+                <h3 className="text-sm font-bold text-slate-800">
                   Registrar Nota de Corrección
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -222,7 +222,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="text-slate-400 hover:text-slate-600 font-black text-lg"
+                className="text-slate-400 hover:text-slate-600 font-bold text-lg"
               >
                 ×
               </button>

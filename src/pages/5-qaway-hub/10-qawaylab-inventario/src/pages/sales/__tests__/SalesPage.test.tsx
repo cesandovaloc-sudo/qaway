@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import SalesPage, { formatPEN } from '@/pages/sales/SalesPage'
 import { saleService } from '@/services/saleService'
 
@@ -67,7 +67,7 @@ describe('SalesPage', () => {
         <SalesPage />
       </MemoryRouter>
     )
-    expect(screen.getByText('Ventas')).toBeDefined()
+    expect(screen.getByText('Ventas Comerciales')).toBeDefined()
     await waitFor(() => {
       expect(screen.getByText('V-000001')).toBeDefined()
     })
@@ -105,8 +105,10 @@ describe('SalesPage', () => {
 
   it('should link to new sale page', async () => {
     render(
-      <MemoryRouter>
-        <SalesPage />
+      <MemoryRouter initialEntries={['/ventas']}>
+        <Routes>
+          <Route path="/ventas" element={<SalesPage />} />
+        </Routes>
       </MemoryRouter>
     )
     await waitFor(() => {

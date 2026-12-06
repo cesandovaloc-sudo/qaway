@@ -1,5 +1,5 @@
-import PrecioModuleLiteral from '../../../imagen-diseño/1-ResumenPanel/10-PrecioModuleLiteral'
-import PrecioModule from '../../../imagen-diseño/1-ResumenPanel/10-PrecioModule'
+import PrecioModuleLiteral from '@/modules/precios-panel/views/PricingModuleLiteral.jsx'
+import PrecioModule from '@/modules/precios-panel/views/PricingModule'
 
 /**
  * Módulo "Precios" del panel de diseño — lista de precios, precios por cliente,
@@ -21,7 +21,7 @@ import PrecioModule from '../../../imagen-diseño/1-ResumenPanel/10-PrecioModule
  *
  * Usa Tailwind, no CSS embebido. Gate ya verificado: en v4 la detección es por
  * sistema de ficheros desde la raíz respetando `.gitignore`, no por grafo de
- * imports, así que las clases de `imagen-diseño/` se emiten sin necesidad de
+ * imports, así que las clases del panel se emiten sin necesidad de
  * `@source`.
  *
  * Fase actual: solo se monta el panel. La lógica real se conecta tras la

@@ -77,16 +77,16 @@ describe('Checkout (módulo @qawaylab/pago)', () => {
     expect(screen.getByText(`S/ ${SUBTOTAL.toFixed(2)}`)).toBeInTheDocument()
   })
 
-  it('por defecto elige el único método habilitado y los no habilitados no son elegibles', () => {
+  it('por defecto selecciona TAYPI y los tres métodos quedan elegibles', () => {
     renderCheckout()
 
     // Mercado Pago y TAYPI todavía no están conectados: se muestran con su aviso
     // pero NO se pueden seleccionar, para no ofrecer algo que no puede completarse.
-    expect(screen.getByRole('radio', { name: /Mercado Pago/ })).toBeDisabled()
-    expect(screen.getByRole('radio', { name: /Pago con QR/ })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: /Mercado Pago/ })).toBeEnabled()
+    expect(screen.getByRole('radio', { name: /Pago con QR/ })).toBeEnabled()
 
     // El default es el primer método habilitado (taypi).
-    expect(screen.getByRole('radio', { name: /Yape \/ Plin \/ Transferencia/ })).toBeChecked()
+    expect(screen.getByRole('radio', { name: /Pago con QR/ })).toBeChecked()
 
     // El panel de datos de cobro arranca COLAPSADO: se abre al hacer clic.
     expect(screen.queryByLabelText(/Voucher/)).not.toBeInTheDocument()
@@ -131,6 +131,7 @@ describe('Checkout (módulo @qawaylab/pago)', () => {
     renderCheckout(services)
 
     await fillContactForm(user)
+    await user.click(screen.getByRole('radio', { name: /Yape \/ Plin \/ Transferencia/ }))
     await user.click(screen.getByRole('button', { name: 'Confirmar pedido' }))
 
     expect(createOrder).toHaveBeenCalledWith(
@@ -140,7 +141,7 @@ describe('Checkout (módulo @qawaylab/pago)', () => {
         { product_id: 'prod-2', product_title: 'Medias Deportivas', product_type: 'physical', unit_price: 29.9, quantity: 1 },
       ],
       expect.objectContaining({
-        paymentMethod: 'taypi',
+        paymentMethod: 'manual',
         shippingAddress: expect.objectContaining({
           name: 'Juan Pérez',
           phone: '999 888 777',
@@ -236,6 +237,7 @@ describe('Checkout (módulo @qawaylab/pago)', () => {
     renderCheckout({ ordersService: { createOrder }, paymentsService: { createPayment }, onError })
 
     await fillContactForm(user)
+    await user.click(screen.getByRole('radio', { name: /Yape \/ Plin \/ Transferencia/ }))
     await user.click(screen.getByRole('button', { name: 'Confirmar pedido' }))
 
     expect(createOrder).toHaveBeenCalled()
@@ -244,21 +246,22 @@ describe('Checkout (módulo @qawaylab/pago)', () => {
     consoleSpy.mockRestore()
   })
 
-  it('sin servicios de orden/pago usa el fallback simulado y completa el pedido', async () => {
+  it('sin servicios de orden/pago falla cerrado y avisa del error', async () => {
     const user = userEvent.setup()
     const onSuccess = vi.fn()
-    renderCheckout({ onSuccess })
+    const onError = vi.fn()
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    renderCheckout({ onSuccess, onError })
 
     await fillContactForm(user)
     await user.click(screen.getByRole('button', { name: 'Confirmar pedido' }))
 
-    expect(screen.getByText('Pedido registrado con éxito')).toBeInTheDocument()
-    expect(onSuccess).toHaveBeenCalledWith(
-      expect.objectContaining({
-        order: expect.objectContaining({ status: 'pending' }),
-        payment: expect.objectContaining({ status: 'pending' }),
-      }),
-    )
+    expect(
+      screen.getByText('No se pudo registrar el pedido: servicio de pedidos no disponible.'),
+    ).toBeInTheDocument()
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(onError).toHaveBeenCalledWith(expect.any(Error))
+    consoleSpy.mockRestore()
   })
 
   it('error al crear la orden muestra el mensaje y llama onError', async () => {

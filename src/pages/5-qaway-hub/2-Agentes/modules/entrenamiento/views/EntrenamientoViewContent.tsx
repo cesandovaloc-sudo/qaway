@@ -92,7 +92,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
               <Sparkles className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
               Entrenamiento de Precisión • Few-Shot Learning
             </div>
-            <h2 className="text-xl font-black text-slate-800 tracking-tight">
+            <h2 className="text-xl font-bold text-slate-800 tracking-tight">
               Entrenador de "Ejemplos de Oro" (Golden Answers)
             </h2>
             <p className="text-xs text-slate-500 max-w-2xl">
@@ -116,21 +116,21 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
               Total Ejemplos
             </span>
-            <span className="text-xl font-black text-slate-800">{examples.length}</span>
+            <span className="text-xl font-bold text-slate-800">{examples.length}</span>
           </div>
 
           <div className="bg-emerald-50/60 p-3 rounded-xl border border-emerald-100">
             <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">
               Activos en Prompt
             </span>
-            <span className="text-xl font-black text-emerald-700">{approvedCount}</span>
+            <span className="text-xl font-bold text-emerald-700">{approvedCount}</span>
           </div>
 
           <div className="bg-indigo-50/60 p-3 rounded-xl border border-indigo-100">
             <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider block">
               Precisión Estimada
             </span>
-            <span className="text-xl font-black text-indigo-700">
+            <span className="text-xl font-bold text-indigo-700">
               {examples.length >= 3 ? '98.5%' : '85.0%'}
             </span>
           </div>
@@ -139,7 +139,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
               Meta Recomendada
             </span>
-            <span className="text-xl font-black text-slate-700">5 a 10 pares</span>
+            <span className="text-xl font-bold text-slate-700">5 a 10 pares</span>
           </div>
         </div>
       </div>
@@ -198,7 +198,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
                 <div className="flex items-center gap-2">
-                  <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-xs font-black flex items-center justify-center">
+                  <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold flex items-center justify-center">
                     {index + 1}
                   </span>
                   <span className="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-slate-100 text-slate-700">
@@ -271,7 +271,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
           <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 border border-slate-200">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
-                <h3 className="text-sm font-black text-slate-800">
+                <h3 className="text-sm font-bold text-slate-800">
                   Registrar Nuevo Ejemplo de Oro
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -281,7 +281,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="text-slate-400 hover:text-slate-600 font-black text-lg"
+                className="text-slate-400 hover:text-slate-600 font-bold text-lg"
               >
                 ×
               </button>

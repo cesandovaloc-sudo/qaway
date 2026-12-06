@@ -133,7 +133,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
             <Database className="w-3.5 h-3.5" />
             Capa 2 & Memoria de Negocio
           </div>
-          <h2 className="text-xl font-black text-slate-800 tracking-tight">
+          <h2 className="text-xl font-bold text-slate-800 tracking-tight">
             Base de Conocimiento y Disparadores de Traspaso Humano
           </h2>
           <p className="text-xs text-slate-500">
@@ -239,7 +239,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
                       <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-sm border border-indigo-100">
                         {item.category}
                       </span>
-                      <h4 className="text-xs font-black text-slate-800">{item.title}</h4>
+                      <h4 className="text-xs font-bold text-slate-800">{item.title}</h4>
                     </div>
                     <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
                     {item.referencePrice && (
@@ -333,7 +333,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
                   className="p-4 rounded-xl bg-slate-50/80 border border-slate-200 hover:border-slate-300 transition-all flex items-start justify-between gap-4"
                 >
                   <div className="space-y-1">
-                    <h4 className="text-xs font-black text-slate-800">P: {faq.question}</h4>
+                    <h4 className="text-xs font-bold text-slate-800">P: {faq.question}</h4>
                     <p className="text-xs text-slate-600 leading-relaxed">R: {faq.answer}</p>
                   </div>
 
@@ -357,7 +357,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
           <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
             <div className="flex items-center gap-2 text-amber-600">
               <PhoneForwarded className="w-4 h-4" />
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-800">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
                 Disparadores de Handover Humano
               </h3>
             </div>
@@ -394,7 +394,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
                   <button
                     type="button"
                     onClick={() => handleRemoveKeyword(kw)}
-                    className="text-slate-400 hover:text-rose-500 cursor-pointer text-sm font-black"
+                    className="text-slate-400 hover:text-rose-500 cursor-pointer text-sm font-bold"
                   >
                     ×
                   </button>

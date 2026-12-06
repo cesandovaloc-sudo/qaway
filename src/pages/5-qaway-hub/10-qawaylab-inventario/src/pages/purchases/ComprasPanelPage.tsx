@@ -1,6 +1,5 @@
-// @ts-ignore
-import ComprasPanelLiteral from '../../../imagen-diseño/1-ResumenPanel/9-ComprasPanel2Literal'
-import ComprasPanel from '../../../imagen-diseño/1-ResumenPanel/9-ComprasPanel2'
+import ComprasPanelLiteral from '@/modules/compras-panel/views/PurchasesPanelLiteral.jsx'
+import ComprasPanel from '@/modules/compras-panel/views/PurchasesPanel.jsx'
 
 /**
  * Módulo "Compras" — gestión de compras a proveedores.

@@ -1,7 +1,5 @@
-// @ts-ignore
-import MovimientosPanelLiteral from '../../../imagen-diseño/1-ResumenPanel/4-MovimientosPanelLiteral'
-// @ts-ignore
-import MovimientosPanelOriginal from '../../../imagen-diseño/1-ResumenPanel/4-MovimientosPanel'
+import MovimientosPanelLiteral from '@/modules/movements/views/MovementsPanelLiteral.jsx'
+import MovimientosPanelOriginal from '@/modules/movements/views/MovementsPanel.jsx'
 
 export default function MovementsPage() {
   return (

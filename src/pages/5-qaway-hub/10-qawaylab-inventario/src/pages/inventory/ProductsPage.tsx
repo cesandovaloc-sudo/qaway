@@ -1,5 +1,4 @@
-// @ts-ignore
-import ProductosPanel from '../../../imagen-diseño/1-ResumenPanel/2-ProductosPanel'
+import ProductosPanel from '@/modules/products/views/ProductsPanel.jsx'
 
 export default function ProductsPage() {
   return (

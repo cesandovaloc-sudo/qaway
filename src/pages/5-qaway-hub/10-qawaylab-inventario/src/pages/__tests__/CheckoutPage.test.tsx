@@ -209,14 +209,6 @@ describe('CheckoutPage — tienda · «Completar Datos y Pago» (paso 2)', () =>
     expect(screen.queryByRole('button', { name: 'Confirmar pedido' })).not.toBeInTheDocument()
   })
 
-  it('con el carrito desactivado no se renderiza el checkout', () => {
-    siteConfig.cart.enabled = false
-    storage.setItem(STORAGE_KEY, JSON.stringify([makeItem()]))
-    renderPage()
-
-    expect(screen.queryByRole('button', { name: 'Confirmar pedido' })).not.toBeInTheDocument()
-  })
-
   it('flujo completo: confirmar CONSERVA el carrito y el CTA final lo limpia (manual)', async () => {
     const user = userEvent.setup()
     storage.setItem(STORAGE_KEY, JSON.stringify([makeItem()]))

@@ -4,9 +4,8 @@ import { useCustomers } from '@/hooks/useCustomers'
 import { CustomerCard } from '@/components/customers/CustomerCard'
 import { CustomerForm } from '@/components/customers/CustomerForm'
 import type { Customer } from '@/types'
-// @ts-ignore
-import ClientsPanelLiteral from '../../../imagen-diseño/1-ResumenPanel/5-ClientsPageLiteral'
-import ClientsPanel from '../../../imagen-diseño/1-ResumenPanel/5-ClientsPage'
+import ClientsPanelLiteral from '@/modules/clientes/views/ClientsPanelLiteral.jsx'
+import ClientsPanel from '@/modules/clientes/views/ClientsPanel.jsx'
 
 export default function CustomersPage() {
   const { customers, loading, error, pagination, setPage, createCustomer, updateCustomer, deleteCustomer } = useCustomers()

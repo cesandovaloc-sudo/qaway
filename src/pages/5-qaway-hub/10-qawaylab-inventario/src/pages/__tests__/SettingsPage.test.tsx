@@ -3,6 +3,19 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import SettingsPage from '@/pages/SettingsPage'
 import { fiscalService } from '@/services/fiscalService'
 
+vi.mock('@/context/TenantContext', () => ({
+  useTenant: () => ({
+    scopedTenant: null,
+    activeTenant: { id: 'tenant-1', name: 'QAWAY LAB', slug: 'qawaylab' },
+    activeTenantId: 'tenant-1',
+    isPlatformAdmin: false,
+    tenantOptions: [],
+    loadingTenants: false,
+    setScopedTenant: vi.fn(),
+    canCreateProduct: true,
+  }),
+}))
+
 vi.mock('@/services/fiscalService', () => ({
   fiscalService: {
     getBusinessSettings: vi.fn(),

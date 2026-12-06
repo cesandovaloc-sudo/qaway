@@ -141,18 +141,18 @@ describe('DashboardPage', () => {
     renderPage()
 
     // "Inventario" inicia comprimido (defaultOpen={false})
-    expect(screen.queryByText('Valor inventario')).not.toBeInTheDocument()
+    expect(screen.queryByText('Stock bajo')).not.toBeInTheDocument()
 
     // Expandir
     await user.click(screen.getByText('Inventario'))
-    expect(screen.getByText('Valor inventario')).toBeInTheDocument()
+    expect(screen.getByText('Stock bajo')).toBeInTheDocument()
     if (window.localStorage) {
       expect(readCollapsedStore().inventario).toBe(true)
     }
 
     // Comprimir
     await user.click(screen.getByText('Inventario'))
-    expect(screen.queryByText('Valor inventario')).not.toBeInTheDocument()
+    expect(screen.queryByText('Stock bajo')).not.toBeInTheDocument()
     if (window.localStorage) {
       expect(readCollapsedStore().inventario).toBe(false)
     }

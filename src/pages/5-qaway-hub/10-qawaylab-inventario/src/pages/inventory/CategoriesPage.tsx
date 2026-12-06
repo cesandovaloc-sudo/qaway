@@ -1,6 +1,5 @@
-// @ts-ignore
-import ProductosPanelLiteral from '../../../imagen-diseño/1-ResumenPanel/3-CategoriasPanelLiteral'
-import CategoriasPanel from '../../../imagen-diseño/1-ResumenPanel/3-CategoriasPanel'
+import ProductosPanelLiteral from '@/modules/categories/views/CategoriesPanelLiteral.jsx'
+import CategoriasPanel from '@/modules/categories/views/CategoriesPanel.jsx'
 
 export default function CategoriesPage() {
   return (

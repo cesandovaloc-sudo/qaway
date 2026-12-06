@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+
+<html class="light" lang="es" style="scroll-behavior: smooth;"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Jessica Ramírez | Contabilidad y Finanzas para PYMES</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                "background": "#fbf9f8",
+                "tertiary-container": "#383631",
+                "primary-fixed-dim": "#aec7f7",
+                "secondary-fixed": "#ffdad9",
+                "error-container": "#ffdad6",
+                "on-surface-variant": "#44474e",
+                "inverse-surface": "#303030",
+                "surface-container-highest": "#e4e2e2",
+                "on-primary": "#ffffff",
+                "error": "#ba1a1a",
+                "on-primary-container": "#87a0cd",
+                "primary-container": "#1b365d",
+                "inverse-on-surface": "#f2f0f0",
+                "on-error-container": "#93000a",
+                "on-error": "#ffffff",
+                "on-tertiary-container": "#a39e97",
+                "on-tertiary": "#ffffff",
+                "on-surface": "#1b1c1c",
+                "inverse-primary": "#aec7f7",
+                "on-tertiary-fixed-variant": "#494641",
+                "surface-bright": "#fbf9f8",
+                "primary": "#002046",
+                "surface-container-low": "#f5f3f3",
+                "on-secondary-container": "#795354",
+                "surface": "#fbf9f8",
+                "secondary-fixed-dim": "#ecbbba",
+                "outline": "#74777f",
+                "surface-container-high": "#eae8e7",
+                "on-primary-fixed-variant": "#2e476f",
+                "on-secondary-fixed": "#2f1314",
+                "on-background": "#1b1c1c",
+                "surface-variant": "#e4e2e2",
+                "tertiary": "#23211c",
+                "secondary": "#7b5455",
+                "tertiary-fixed-dim": "#cbc6be",
+                "tertiary-fixed": "#e7e2da",
+                "surface-container-lowest": "#ffffff",
+                "on-secondary": "#ffffff",
+                "outline-variant": "#c4c6cf",
+                "primary-fixed": "#d6e3ff",
+                "surface-dim": "#dbd9d9",
+                "on-secondary-fixed-variant": "#603d3e",
+                "on-tertiary-fixed": "#1d1b17",
+                "surface-container": "#efeded",
+                "surface-tint": "#465f88",
+                "secondary-container": "#fdcbcb",
+                "on-primary-fixed": "#001b3d"
+            },
+            "borderRadius": {
+                "DEFAULT": "20px",
+                "lg": "20px",
+                "xl": "20px",
+                "full": "9999px"
+            },
+            "spacing": {
+                "margin-mobile": "24px",
+                "base": "8px",
+                "container-max": "1400px",
+                "margin-desktop": "80px",
+                "gutter": "32px"
+            },
+            "fontFamily": {
+                "display-lg": ["Inter"],
+                "label-sm": ["Inter"],
+                "label-md": ["Inter"],
+                "headline-md": ["Inter"],
+                "headline-lg": ["Inter"],
+                "headline-lg-mobile": ["Inter"],
+                "body-lg": ["Inter"],
+                "body-md": ["Inter"]
+            },
+            "fontSize": {
+                "display-lg": ["54px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "600"}],
+                "label-sm": ["12px", {"lineHeight": "1.4", "letterSpacing": "0.05em", "fontWeight": "600"}],
+                "label-md": ["14px", {"lineHeight": "1.4", "letterSpacing": "0.01em", "fontWeight": "500"}],
+                "headline-md": ["24px", {"lineHeight": "1.3", "fontWeight": "500"}],
+                "headline-lg": ["36px", {"lineHeight": "1.2", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                "headline-lg-mobile": ["28px", {"lineHeight": "1.2", "fontWeight": "600"}],
+                "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                "body-md": ["16px", {"lineHeight": "1.6", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            background-color: #fbf9f8;
+            color: #1b1c1c;
+            -webkit-font-smoothing: antialiased;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        .carousel-container {
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .carousel-container::-webkit-scrollbar {
+            display: none;
+        }
+        /* Custom Feminine Gradient Backgrounds */
+        .bg-soft-gradient {
+            background: linear-gradient(135deg, #fbf9f8 0%, #ffdad9 100%);
+        }
+        .bg-card-gradient {
+            background: linear-gradient(to bottom right, #ffffff, #fef2f2);
+        }
+        
+        /* High-Impact Grid Pattern for Hero Background */
+        .bg-grid-pattern {
+            background-size: 50px 50px;
+            background-image: 
+                linear-gradient(to right, rgba(0, 32, 70, 0.025) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 32, 70, 0.025) 1px, transparent 1px);
+        }
+        
+        /* Custom Range Slider Styling */
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #7b5455;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border: 0;
+            border-radius: 50%;
+            background: #7b5455;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+        input[type="range"]::-moz-range-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Auto-Hide Navbar Transition */
+        nav {
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.3s, box-shadow 0.3s;
+        }
+        .nav-hidden {
+            transform: translateY(-100%);
+        }
+
+        /* Minimal Navbar Link Hover */
+        .nav-link-animated {
+            position: relative;
+        }
+        .nav-link-animated::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            transform: scaleX(0);
+            height: 2px;
+            bottom: -4px;
+            left: 0;
+            background-color: #002046;
+            transform-origin: bottom right;
+            transition: transform 0.3s ease-out;
+        }
+        .nav-link-animated:hover::after {
+            transform: scaleX(1);
+            transform-origin: bottom left;
+        }
+
+        /* Brand Elegant Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-fade-in-up {
+            opacity: 0;
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Hover animation cards: soft scale and shadow projection */
+        .hover-card-trigger {
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease, border-color 0.4s ease;
+        }
+        .hover-card-trigger:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 30px -10px rgba(0, 32, 70, 0.08), 0 10px 15px -5px rgba(123, 84, 85, 0.05);
+            border-color: rgba(123, 84, 85, 0.25);
+        }
+
+        /* Subtle icon animation on hover */
+        .hover-card-trigger:hover .material-symbols-outlined {
+            transform: scale(1.1);
+        }
+        .hover-card-trigger .material-symbols-outlined {
+            transition: transform 0.3s ease;
+        }
+
+        /* Sutil Zoom Animation for All Images */
+        .image-zoom-container {
+            overflow: hidden;
+            position: relative;
+        }
+        .image-zoom-container img {
+            transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .image-zoom-container:hover img {
+            transform: scale(1.06);
+        }
+    </style>
+</head>
+<body class="font-body-md text-body-md selection:bg-secondary-container selection:text-on-secondary-container">
+<!-- TopNavBar (Autohide on scroll, 4 Menu Buttons + Consultar Button) -->
+<nav class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-margin-mobile md:px-margin-desktop h-20 bg-surface/80 backdrop-blur-md border-b border-outline-variant">
+<a href="#" class="font-headline-md text-headline-md font-bold text-primary cursor-pointer hover:opacity-85 transition-opacity">Jessica Ramírez</a>
+<div class="hidden md:flex items-center gap-gutter font-body-md text-body-md">
+<a class="text-on-surface-variant hover:text-primary transition-colors cursor-pointer active:opacity-80 nav-link-animated" href="#servicios">Servicios</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors cursor-pointer active:opacity-80 nav-link-animated" href="#calculadora">Calculadora</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors cursor-pointer active:opacity-80 nav-link-animated" href="#testimonios">Testimonios</a>
+<a class="text-on-surface-variant hover:text-primary transition-colors cursor-pointer active:opacity-80 nav-link-animated" href="#contacto">Contacto</a>
+<a href="#contacto" class="bg-primary text-on-primary border-2 border-primary px-6 py-2.5 rounded-[20px] transition-all hover:bg-transparent hover:text-primary font-semibold font-label-md text-label-md inline-block text-center hover:scale-[1.02] active:scale-[0.98]">
+            Consultar
+</a>
+</div>
+<button class="md:hidden text-primary">
+<span class="material-symbols-outlined">menu</span>
+</button>
+</nav>
+<main class="pt-20">
+<!-- Section 1: Hero (Enhanced with 3D blurred blobs, grid pattern & Exactly 2 Main CTA Buttons) -->
+<section class="relative min-h-[700px] lg:min-h-[780px] flex items-center overflow-hidden bg-background bg-grid-pattern">
+<!-- Glassmorphism Background Blobs for Visual Impact -->
+<div class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-primary-fixed/20 blur-[130px] pointer-events-none"></div>
+<div class="absolute bottom-[5%] right-[-5%] w-[45%] h-[55%] rounded-full bg-secondary-container/40 blur-[110px] pointer-events-none"></div>
+<div class="absolute top-[30%] left-[35%] w-[25%] h-[35%] rounded-full bg-secondary-fixed/25 blur-[90px] pointer-events-none"></div>
+
+<div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop w-full grid lg:grid-cols-2 gap-12 xl:gap-20 items-center py-12 lg:py-20 relative z-10">
+<div class="order-2 lg:order-1 animate-fade-in-up">
+<div class="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold tracking-wider text-secondary border border-secondary/35 rounded-[20px] mb-6 uppercase shadow-sm bg-white/40">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                     Excelencia Contable
+</div>
+<h1 class="font-display-lg text-display-lg text-primary mb-6 leading-[1.15] text-4xl sm:text-5xl md:text-6xl tracking-tight xl:text-[62px]">
+                    Gestión contable clara para tu negocio
+                </h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant mb-10 max-w-xl leading-relaxed">
+                    Brindo claridad en tus cuentas para que tomes mejores decisiones financieras con rigor y estándares internacionales.
+                </p>
+
+<!-- Exactly 2 Main CTA Buttons in Hero -->
+<div class="flex flex-col sm:flex-row gap-4">
+<a href="#contacto" class="bg-primary text-on-primary border-2 border-primary px-8 py-4 rounded-[20px] font-semibold text-sm hover:bg-transparent hover:text-primary transition-all inline-flex items-center justify-center gap-2 shadow-lg hover:shadow-primary/10 hover:scale-[1.02] active:scale-[0.98] text-center">
+                        Consultar revisión
+                        <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</a>
+<a href="#calculadora" class="bg-transparent text-primary border-2 border-primary px-8 py-4 rounded-[20px] font-semibold text-sm hover:bg-primary hover:text-on-primary transition-all inline-flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] text-center">
+                        Simular ahorro
+                        <span class="material-symbols-outlined text-sm">calculate</span>
+</a>
+</div>
+</div>
+<div class="relative order-1 lg:order-2 animate-fade-in-up" style="animation-delay: 0.15s;">
+<div class="aspect-square lg:aspect-auto lg:h-[550px] xl:h-[600px] rounded-[20px] shadow-xl relative w-full border border-white/50 image-zoom-container">
+<img alt="Financial analysis desk" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB_PYUYPqwWWkY9NtVMTN8x5slcr8mQTO8aXrXno8-JwtL4L13v8me10QTZfL5RG2Wgo7l2WMt_EHMJxp23IDzqWwrWswLhkmHwAG0aWy3VOvl1c7hQ129IwqMI2lF2Ag0yZVzjDOHU5Z5NLm_7wke67n82fjnKSqFJYgIDt0fH4cN3XrvpOXqfdWm-iR_JgEktRoD5bhhknh4km7YZjh5HiVMEqPaxxjuPkL7mJmcS8y7GWGS2p5XD2a_9VBe6Hw86Va6YfXPCh74"/>
+<div class="absolute inset-0 bg-primary/5 pointer-events-none"></div>
+</div>
+<!-- Subtle decorative element -->
+<div class="absolute -bottom-10 -right-10 w-40 h-40 bg-secondary-container rounded-full blur-3xl opacity-50"></div>
+</div>
+</div>
+</section>
+<!-- Section 2: The Problem (Bento Grid) -->
+<section class="py-24 bg-surface">
+<div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
+<div class="mb-16 text-center max-w-3xl mx-auto">
+<h2 class="font-headline-lg text-headline-lg text-primary mb-4">¿Sientes que tus cuentas están fuera de control?</h2>
+<p class="font-body-md text-body-md text-on-surface-variant">La falta de orden fiscal no solo genera estrés, sino que detiene el crecimiento de tu empresa.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+<div class="bg-card-gradient p-10 rounded-[20px] border border-outline-variant hover-card-trigger shadow-sm hover:shadow-xl group">
+<div class="w-14 h-14 bg-error-container rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-inner">
+<span class="material-symbols-outlined text-error text-3xl">warning</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-primary mb-4">Ingresos desorganizados</h3>
+<p class="text-on-surface-variant leading-relaxed">Registros incompletos que dificultan conocer la rentabilidad real de tus operaciones diarias.</p>
+</div>
+<div class="bg-card-gradient p-10 rounded-[20px] border border-outline-variant hover-card-trigger shadow-sm hover:shadow-xl group">
+<div class="w-14 h-14 bg-secondary-container rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-inner">
+<span class="material-symbols-outlined text-secondary text-3xl">account_balance_wallet</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-primary mb-4">Gastos excesivos</h3>
+<p class="text-on-surface-variant leading-relaxed">Fugas de capital no identificadas y falta de presupuesto para cubrir obligaciones tributarias.</p>
+</div>
+<div class="bg-card-gradient p-10 rounded-[20px] border border-outline-variant hover-card-trigger shadow-sm hover:shadow-xl group">
+<div class="w-14 h-14 bg-primary-fixed text-primary rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform shadow-inner">
+<span class="material-symbols-outlined text-3xl">shuffle</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-primary mb-4">Cuentas mezcladas</h3>
+<p class="text-on-surface-variant leading-relaxed">El error común de utilizar fondos personales para el negocio, nublando la visión financiera.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 3: The Service (Fully responsive grid layout with Zoom-on-hover Image) -->
+<section class="py-24 bg-surface-container-low" id="servicios">
+<div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
+<div class="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+<div class="w-full order-2 lg:order-1">
+<div class="relative rounded-[20px] overflow-hidden border-8 border-white shadow-2xl w-full max-w-[480px] mx-auto lg:max-w-none aspect-[4/5] lg:aspect-auto lg:h-[550px] xl:h-[620px] image-zoom-container">
+<img alt="Financial Diagnostic - Jessica Ramírez" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD57hhbao0hcrvJDLtyCpdWcdsmNT6SfSOI4NK170dW1vVX8UMQExhnwAYQ2nUBfzR88D25nQ-PjKBY52Jfw8oVTHpFp74F4DReSHc1owvi070WDme-LCtbMma7pP29veLI1u-qtVaATkUwuBEGhZT8cMb3DPXk0CcnZA02qel2qoURd0EchX4KKUiYdfvrDIh2yyUhu_Q-BXSd5-gI10V7f4VMCVPvy3SvlnC29G3IDpZk6OBkeypeGSrPvThoiaTR7BniAPMdJeM"/>
+</div>
+</div>
+<div class="w-full order-1 lg:order-2">
+<span class="font-label-md text-label-md text-on-secondary-fixed-variant bg-secondary-fixed px-4 py-1.5 rounded-[20px] inline-block mb-6 font-semibold shadow-sm">Metodología Rigurosa</span>
+<h2 class="font-headline-lg text-headline-lg text-primary mb-6 leading-tight xl:text-[42px]">Servicios de Diagnóstico</h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant mb-10 xl:text-[20px]">
+                        Mi enfoque comienza con una revisión contable inicial y un análisis integral del estado financiero. No solo entrego números; entrego una hoja de ruta clara para sanear tus finanzas.
+                    </p>
+<ul class="space-y-8 mb-10">
+<li class="flex items-start gap-4">
+<div class="flex-shrink-0 w-8 h-8 bg-secondary-container rounded-full flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-xl">check</span>
+</div>
+<div>
+<p class="font-headline-md text-label-md text-primary font-bold">Auditoría de Documentación</p>
+<p class="text-on-surface-variant">Verificación de registros contra comprobantes oficiales.</p>
+</div>
+</li>
+<li class="flex items-start gap-4">
+<div class="flex-shrink-0 w-8 h-8 bg-secondary-container rounded-full flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-xl">check</span>
+</div>
+<div>
+<p class="font-headline-md text-label-md text-primary font-bold">Cumplimiento Tributario</p>
+<p class="text-on-surface-variant">Identificación de brechas frente a las normativas vigentes.</p>
+</div>
+</li>
+<li class="flex items-start gap-4">
+<div class="flex-shrink-0 w-8 h-8 bg-secondary-container rounded-full flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-xl">check</span>
+</div>
+<div>
+<p class="font-headline-md text-label-md text-primary font-bold">Análisis de Flujo de Caja</p>
+<p class="text-on-surface-variant">Evaluación de la liquidez y solvencia del negocio.</p>
+</div>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+<!-- Section: Photo Gallery Carousel (with Zoom-on-hover images) -->
+<section class="py-24 bg-surface overflow-hidden">
+<div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
+<h2 class="font-headline-lg text-headline-lg text-primary mb-12 text-center">Confianza en cada paso</h2>
+<div class="relative group">
+<!-- Slider -->
+<div class="carousel-container flex overflow-x-auto snap-x snap-mandatory scroll-smooth gap-6 pb-12" id="carousel">
+<div class="flex-none w-full md:w-1/2 lg:w-1/3 snap-center">
+<div class="aspect-[4/3] rounded-[20px] overflow-hidden border border-outline-variant shadow-lg bg-surface-container-lowest image-zoom-container">
+<img alt="Reunión de negocios profesional en Lima" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida/AP1WRLvHlpLwMU9BBg2BPmtLrPhbdCBaWCFRo3TZDPCv7WgBLP6lAj9LemsM1bDc0RDsEOPJHgy0c6sLiPRsYl8UyqrYAu0jTVMC02F3Xl7lwOxvsD7Snw8U7vbZk13iw4yat0qkPH8jp2sQMv7cENlt38MPsJ-9mFxnDeivQoAxbXTA31KmQ6fL12wp6esYLDxun-CbEzk4KZ9eI0tDldlvSrSmfAYrzwwusalXkcp80Vr-vPLrTgoqz2oWBg"/>
+</div>
+</div>
+<div class="flex-none w-full md:w-1/2 lg:w-1/3 snap-center">
+<div class="aspect-[4/3] rounded-[20px] overflow-hidden border border-outline-variant shadow-lg bg-surface-container-lowest image-zoom-container">
+<img alt="Jessica Ramírez revisando documentos financieros" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida/AP1WRLuWafD65j5aAEBK8PxLDXIdp-8v1IGxX9lS-80FCMSj6zq-rpuTnHHX21Dfd0LnDxMbEx2xSFnc7xVxgp0c3AXtWCT6CgRz5wNbwn4JcQBm0KLyEXuSDVvZfGcwX4lOY95Fc6EdaCvJfftui9ZksIewGwidKaFEQLtXP_QoC5tjcyJfalDvKshtRMSeOsMDKM5PZR8VZl3HX_cWJSltN2P0PhMTgvIia0PMktXoeVJsZFoG8zPZbaqRDQ"/>
+</div>
+</div>
+<div class="flex-none w-full md:w-1/2 lg:w-1/3 snap-center">
+<div class="aspect-[4/3] rounded-[20px] overflow-hidden border border-outline-variant shadow-lg bg-surface-container-lowest image-zoom-container">
+<img alt="Jessica Ramírez saludando a cliente satisfecho" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida/AP1WRLuc79RRF64cX-Y5jL80XK4nn3CbmquTdvzPDOQEqhqyIy-rUxYc93E0ppbtL4cwTvKuO5VypTI9QHgD_Icn6mQNhqDrq_DEHtv960-0oAn6r3pxas3GmZ59d_WfYm8sxSpd9maDdpqvA_VjzanBcRpxRhPaFe1NFUUKej1cIWrmDvf0BWBxqQjzP000VAZ3jF8aJ6j5QN24HuMASVJDzuBInlGvKgrZsPaqq_tygJcAtAnX30UyH2cI1oo"/>
+</div>
+</div>
+</div>
+<!-- Navigation Arrows -->
+<button class="absolute left-4 top-1/2 -translate-y-1/2 bg-surface border border-outline-variant text-primary w-12 h-12 rounded-full shadow-xl opacity-0 group-hover:opacity-100 transition-all hover:bg-secondary-container flex items-center justify-center z-20" id="prevBtn">
+<span class="material-symbols-outlined">chevron_left</span>
+</button>
+<button class="absolute right-4 top-1/2 -translate-y-1/2 bg-surface border border-outline-variant text-primary w-12 h-12 rounded-full shadow-xl opacity-0 group-hover:opacity-100 transition-all hover:bg-secondary-container flex items-center justify-center z-20" id="nextBtn">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+<!-- Dots -->
+<div class="flex justify-center gap-3" id="carousel-dots">
+<button class="w-3 h-3 rounded-full bg-primary transition-all duration-300" data-index="0"></button>
+<button class="w-3 h-3 rounded-full bg-outline-variant transition-all duration-300" data-index="1"></button>
+<button class="w-3 h-3 rounded-full bg-outline-variant transition-all duration-300" data-index="2"></button>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 5: Financial Calculator (Fully responsive padding & sizes) -->
+<section class="py-24 bg-soft-gradient" id="calculadora">
+<div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
+<div class="w-full bg-white/70 backdrop-blur-lg p-4 sm:p-8 md:p-12 rounded-[20px] border border-white shadow-2xl">
+<h2 class="font-headline-lg text-headline-lg text-primary text-center mb-4">¿Cuánto podrías optimizar?</h2>
+<p class="font-body-md text-body-md text-on-surface-variant text-center mb-12">Calcula interactivamente tu ahorro potencial y visualiza el impacto inmediato en tus gastos.</p>
+<div class="grid lg:grid-cols-2 gap-8 lg:gap-12 items-start">
+<!-- Left Side: Controls -->
+<div class="space-y-6 sm:space-y-8">
+<div>
+<div class="flex justify-between items-center mb-3 px-2">
+<label class="font-label-md text-label-md text-on-surface-variant" for="income">Ingresos Mensuales (S/)</label>
+<span class="font-bold text-primary text-xl sm:text-2xl" id="income-val">S/ 10,000</span>
+</div>
+<input class="w-full h-2 bg-outline-variant rounded-lg appearance-none cursor-pointer accent-secondary mb-4" id="income-range" max="100000" min="2000" step="500" type="range" value="10000"/>
+<input class="w-full px-6 py-4 rounded-[20px] border border-outline focus:ring-4 focus:ring-secondary-container focus:border-secondary outline-none transition-all text-base sm:text-body-lg bg-surface-container-lowest" id="income" placeholder="Ej: 10000" type="number" value="10000"/>
+</div>
+<div>
+<div class="flex justify-between items-center mb-3 px-2">
+<label class="font-label-md text-label-md text-on-surface-variant" for="expenses">Gastos Estimados (S/)</label>
+<span class="font-bold text-primary text-xl sm:text-2xl" id="expenses-val">S/ 7,000</span>
+</div>
+<input class="w-full h-2 bg-outline-variant rounded-lg appearance-none cursor-pointer accent-secondary mb-4" id="expenses-range" max="100000" min="1000" step="500" type="range" value="7000"/>
+<input class="w-full px-6 py-4 rounded-[20px] border border-outline focus:ring-4 focus:ring-secondary-container focus:border-secondary outline-none transition-all text-base sm:text-body-lg bg-surface-container-lowest" id="expenses" placeholder="Ej: 7000" type="number" value="7000"/>
+</div>
+</div>
+<!-- Right Side: Results & Visual feedback (Responsive flex & text sizes) -->
+<div class="bg-surface-container-lowest p-5 sm:p-8 rounded-[20px] border border-outline-variant flex flex-col justify-between h-full shadow-sm mt-4 lg:mt-0">
+<div>
+<p class="font-label-md text-label-md text-secondary font-bold uppercase tracking-wider mb-2">Potencial de Ahorro Estimado (Mensual)</p>
+<p class="text-3xl sm:text-4xl md:text-5xl font-bold text-primary mb-6 tracking-tight" id="savings-result">S/ 1,050.00</p>
+<div class="space-y-4 mb-6">
+<div class="flex justify-between items-center text-sm sm:text-body-md border-b border-outline-variant pb-2">
+<span class="text-on-surface-variant flex items-center gap-1.5">
+<span class="material-symbols-outlined text-secondary text-base sm:text-lg">percent</span> Ahorro Fiscal (8%)
+</span>
+<span class="font-semibold text-primary" id="tax-savings">S/ 560.00</span>
+</div>
+<div class="flex justify-between items-center text-sm sm:text-body-md border-b border-outline-variant pb-2">
+<span class="text-on-surface-variant flex items-center gap-1.5">
+<span class="material-symbols-outlined text-secondary text-base sm:text-lg">trending_up</span> Ahorro Operativo (7%)
+</span>
+<span class="font-semibold text-primary" id="op-savings">S/ 490.00</span>
+</div>
+<div class="flex justify-between items-center text-sm sm:text-body-md font-bold pt-2">
+<span class="text-primary text-label-sm sm:text-label-md uppercase tracking-wider">Ahorro Anual Proyectado</span>
+<span class="text-secondary text-lg sm:text-headline-md font-bold" id="annual-savings">S/ 12,600.00</span>
+</div>
+</div>
+</div>
+<!-- Progress bars comparing before/after -->
+<div class="space-y-4 mb-6">
+<div>
+<div class="flex justify-between text-xs sm:text-label-sm text-on-surface-variant mb-1">
+<span>Gastos Actuales</span>
+<span class="font-semibold" id="pct-current-lbl">100%</span>
+</div>
+<div class="w-full bg-surface-container-high h-3 sm:h-4 rounded-full overflow-hidden">
+<div class="bg-primary h-full transition-all duration-500 rounded-full" id="bar-expenses-current" style="width: 100%"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-xs sm:text-label-sm text-on-surface-variant mb-1">
+<span>Gastos Optimizados (con Jessica Ramírez)</span>
+<span class="text-secondary font-bold" id="pct-optimized-lbl">85%</span>
+</div>
+<div class="w-full bg-surface-container-high h-3 sm:h-4 rounded-full overflow-hidden">
+<div class="bg-secondary h-full transition-all duration-500 rounded-full" id="bar-expenses-optimized" style="width: 85%"></div>
+</div>
+</div>
+</div>
+<a class="w-full bg-primary text-on-primary text-center py-3.5 sm:py-4 rounded-[20px] font-label-md text-label-md hover:bg-secondary hover:scale-[1.02] active:scale-[0.98] transition-all block shadow-lg hover:shadow-secondary/20 font-bold" href="#contacto">
+                        Reclamar este ahorro
+</a>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 6: Testimonials -->
+<section class="py-24 bg-surface" id="testimonios">
+<div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
+<h2 class="font-headline-lg text-headline-lg text-primary text-center mb-16">Lo que dicen mis clientes</h2>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+<div class="bg-surface-container-lowest p-12 rounded-[20px] border border-outline-variant shadow-sm hover-card-trigger transition-all border-b-4 border-b-secondary">
+<div class="flex text-secondary mb-6">
+<span class="material-symbols-outlined fill-1">star</span>
+<span class="material-symbols-outlined fill-1">star</span>
+<span class="material-symbols-outlined fill-1">star</span>
+<span class="material-symbols-outlined fill-1">star</span>
+<span class="material-symbols-outlined fill-1">star</span>
+</div>
+<p class="italic text-on-surface-variant mb-8 text-body-lg leading-relaxed">"Jessica puso orden en un mes a lo que nosotros no pudimos en un año. Su claridad es impresionante."</p>
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-secondary font-bold shadow-inner">MP</div>
+<div>
+<p class="font-label-md text-label-md text-primary font-bold">María Elena Paz</p>
+<p class="text-label-sm text-on-surface-variant">Tienda de Ropa</p>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-12 rounded-[20px] border border-outline-variant shadow-sm hover-card-trigger transition-all border-b-4 border-b-secondary">
+<div class="flex text-secondary mb-6">
+<span class="material-symbols-outlined fill-1">star</span>
+<span class="material-symbols-outlined fill-1">star</span>
+<span class="material-symbols-outlined fill-1">star</span>
+<span class="material-symbols-outlined fill-1">star</span>
+<span class="material-symbols-outlined fill-1">star</span>
+</div>
+<p class="italic text-on-surface-variant mb-8 text-body-lg leading-relaxed">"El diagnóstico financiero nos permitió identificar fugas de capital que no veíamos. Totalmente recomendada."</p>
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-secondary font-bold shadow-inner">CR</div>
+<div>
+<p class="font-label-md text-label-md text-primary font-bold">Carlos Ruiz</p>
+<p class="text-label-sm text-on-surface-variant">Consultora Creativa</p>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-12 rounded-[20px] border border-outline-variant shadow-sm hover-card-trigger transition-all border-b-4 border-b-secondary">
+<div class="flex text-secondary mb-6">
+<span class="material-symbols-outlined fill-1">star</span>
+<span class="material-symbols-outlined fill-1">star</span>
+<span class="material-symbols-outlined fill-1">star</span>
+<span class="material-symbols-outlined fill-1">star</span>
+<span class="material-symbols-outlined fill-1">star</span>
+</div>
+<p class="italic text-on-surface-variant mb-8 text-body-lg leading-relaxed">"Gracias a su asesoría tributaria, ahora operamos con total tranquilidad y cumplimiento legal."</p>
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-secondary font-bold shadow-inner">AT</div>
+<div>
+<p class="font-label-md text-label-md text-primary font-bold">Ana Sofía Torres</p>
+<p class="text-label-sm text-on-surface-variant">E-commerce de Salud</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 7: Call to Action -->
+<section class="py-24 bg-primary text-on-primary">
+<div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop text-center">
+<div class="max-w-4xl mx-auto animate-fade-in-up">
+<h2 class="font-display-lg text-display-lg mb-8 xl:text-[52px]">Inicia con un diagnóstico financiero</h2>
+<p class="font-body-lg text-body-lg mb-12 opacity-90 leading-relaxed max-w-2xl mx-auto">
+                    Obtén la visión técnica que tu empresa necesita para escalar con seguridad. Recibe un informe detallado con hallazgos y recomendaciones inmediatas.
+                </p>
+<div class="inline-block bg-white/5 backdrop-blur-md p-10 rounded-[20px] mb-12 border border-white/20">
+<p class="font-label-md text-label-md uppercase tracking-[0.2em] mb-4 opacity-80 font-bold">Inversión Inicial</p>
+<p class="font-display-lg text-display-lg mb-2 text-secondary-fixed">Desde S/ 450.00</p>
+<p class="text-label-sm opacity-70">Sujeto a volumen de facturación</p>
+</div>
+<div>
+<a href="#contacto" class="bg-secondary-fixed text-on-secondary-fixed px-12 py-6 rounded-[20px] font-headline-md text-headline-md hover:bg-white hover:scale-[1.02] active:scale-[0.98] transition-all shadow-2xl text-primary font-bold inline-block text-center">
+                        Solicitar revisión
+</a>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 8: Contact Form -->
+<section class="py-24 bg-surface-container-low border-b border-outline-variant" id="contacto">
+<div class="max-w-container-max mx-auto px-margin-mobile md:px-margin-desktop">
+<div class="max-w-3xl mx-auto bg-white p-8 md:p-12 rounded-[20px] border border-outline-variant shadow-xl">
+<h2 class="font-headline-lg text-headline-lg text-primary text-center mb-4">Solicita tu Diagnóstico</h2>
+<p class="font-body-md text-body-md text-on-surface-variant text-center mb-10">Completa tus datos y da el primer paso hacia unas cuentas claras y seguras.</p>
+<!-- Form Container -->
+<form class="space-y-6" id="lead-form">
+<div class="grid md:grid-cols-2 gap-6">
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-2 px-1" for="contact-name">Nombre Completo</label>
+<input class="w-full px-5 py-3 rounded-[20px] border border-outline focus:ring-4 focus:ring-secondary-container focus:border-secondary outline-none transition-all bg-surface-container-lowest" id="contact-name" placeholder="Ej. Juan Pérez" required="" type="text"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-2 px-1" for="contact-email">Correo Electrónico</label>
+<input class="w-full px-5 py-3 rounded-[20px] border border-outline focus:ring-4 focus:ring-secondary-container focus:border-secondary outline-none transition-all bg-surface-container-lowest" id="contact-email" placeholder="ejemplo@empresa.com" required="" type="email"/>
+</div>
+</div>
+<div class="grid md:grid-cols-2 gap-6">
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-2 px-1" for="contact-phone">WhatsApp / Teléfono</label>
+<input class="w-full px-5 py-3 rounded-[20px] border border-outline focus:ring-4 focus:ring-secondary-container focus:border-secondary outline-none transition-all bg-surface-container-lowest" id="contact-phone" placeholder="Ej. 987 654 321" required="" type="tel"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-2 px-1" for="contact-company">Nombre de tu PYME</label>
+<input class="w-full px-5 py-3 rounded-[20px] border border-outline focus:ring-4 focus:ring-secondary-container focus:border-secondary outline-none transition-all bg-surface-container-lowest" id="contact-company" placeholder="Ej. Calzado del Sur S.A.C." required="" type="text"/>
+</div>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-2 px-1" for="contact-service">Servicio de Interés</label>
+<select class="w-full px-5 py-3 rounded-[20px] border border-outline focus:ring-4 focus:ring-secondary-container focus:border-secondary outline-none transition-all bg-surface-container-lowest text-on-surface" id="contact-service" required="">
+<option value="">Selecciona una opción</option>
+<option value="diagnostico">Diagnóstico Financiero Inicial (Desde S/ 450)</option>
+<option value="contabilidad-mensual">Contabilidad PYME Mensual y Declaración</option>
+<option value="planeacion-tributaria">Planificación y Estrategia Tributaria</option>
+<option value="auditoria">Revisión y Auditoría Interna</option>
+</select>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-2 px-1" for="contact-message">¿Tienes alguna duda o requerimiento especial?</label>
+<textarea class="w-full px-5 py-3 rounded-[20px] border border-outline focus:ring-4 focus:ring-secondary-container focus:border-secondary outline-none transition-all bg-surface-container-lowest h-32 resize-none" id="contact-message" placeholder="Cuéntame brevemente el estado de tus cuentas..."></textarea>
+</div>
+<div class="flex items-start gap-3 px-1">
+<input class="mt-1 rounded text-primary focus:ring-primary border-outline" id="agree-privacy" required="" type="checkbox"/>
+<label class="text-label-sm text-on-surface-variant" for="agree-privacy">Acepto que mis datos sean tratados únicamente para recibir la cotización e información del servicio contable.</label>
+</div>
+<button class="w-full bg-primary text-on-primary py-4 rounded-[20px] font-headline-md text-headline-md hover:bg-secondary transition-all shadow-xl hover:shadow-secondary/20 hover:scale-[1.01] active:scale-[0.99] font-bold text-center block" type="submit">
+                Solicitar revisión gratuita
+</button>
+</form>
+<!-- Success Message Container -->
+<div class="hidden text-center py-12 space-y-6 animate-fade-in" id="success-container">
+<div class="w-20 h-20 bg-secondary-container text-secondary rounded-full flex items-center justify-center mx-auto shadow-inner">
+<span class="material-symbols-outlined text-5xl">done_all</span>
+</div>
+<h3 class="font-headline-lg text-headline-lg text-primary">¡Solicitud recibida con éxito!</h3>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-md mx-auto">Muchas gracias por tu interés. Jessica Ramírez revisará la información de tu empresa y se pondrá en contacto contigo vía WhatsApp o correo electrónico en menos de 24 horas.</p>
+<button class="bg-primary text-on-primary px-8 py-3 rounded-[20px] hover:bg-secondary transition-all font-label-md text-label-md font-medium" id="reset-form-btn">
+                  Enviar otro mensaje
+</button>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="w-full py-16 px-margin-mobile md:px-margin-desktop bg-surface-container border-t border-outline-variant">
+<div class="max-w-container-max mx-auto flex flex-col md:flex-row justify-between items-center gap-12">
+<div class="flex flex-col items-center md:items-start gap-4">
+<div class="font-headline-md text-headline-md font-bold text-primary">Jessica Ramírez</div>
+<p class="font-label-md text-label-md text-on-surface-variant max-w-sm text-center md:text-left">© 2024 Jessica Ramírez. Contabilidad y Finanzas para PYMES. Lima, Perú.</p>
+</div>
+<div class="flex flex-wrap justify-center gap-8 font-label-md text-label-md">
+<a class="text-on-surface-variant hover:text-secondary transition-colors cursor-pointer" href="#servicios">Servicios</a>
+<a class="text-on-surface-variant hover:text-secondary transition-colors cursor-pointer" href="#contacto">Contacto</a>
+<a class="text-on-surface-variant hover:text-secondary transition-colors cursor-pointer" href="#">Términos</a>
+<a class="text-on-surface-variant hover:text-secondary transition-colors cursor-pointer" href="#">Privacidad</a>
+</div>
+</div>
+</footer>
+<script>
+    // Sticky Header Scroll Autohide Logic
+    let lastScrollY = window.scrollY;
+    const nav = document.querySelector('nav');
+    
+    window.addEventListener('scroll', () => {
+        const currentScrollY = window.scrollY;
+        
+        // Autohide: Oculta al bajar, muestra al subir
+        if (currentScrollY > 100 && currentScrollY > lastScrollY) {
+            nav.classList.add('nav-hidden');
+        } else {
+            nav.classList.remove('nav-hidden');
+        }
+        
+        // Sticky visual styles
+        if (currentScrollY > 50) {
+            nav.classList.add('shadow-lg', 'bg-surface/95');
+        } else {
+            nav.classList.remove('shadow-lg', 'bg-surface/95');
+        }
+        
+        lastScrollY = currentScrollY;
+    });
+
+    // Helper function to dynamically select service on form and scroll smoothly
+    function selectService(serviceId) {
+        const select = document.getElementById('contact-service');
+        if (select) {
+            select.value = serviceId;
+        }
+        
+        const contactSection = document.getElementById('contacto');
+        if (contactSection) {
+            contactSection.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    // Interactive Calculator Logic
+    const incomeInput = document.getElementById('income');
+    const incomeRange = document.getElementById('income-range');
+    const expensesInput = document.getElementById('expenses');
+    const expensesRange = document.getElementById('expenses-range');
+    
+    const incomeVal = document.getElementById('income-val');
+    const expensesVal = document.getElementById('expenses-val');
+    
+    const savingsResult = document.getElementById('savings-result');
+    const taxSavingsResult = document.getElementById('tax-savings');
+    const opSavingsResult = document.getElementById('op-savings');
+    const annualSavingsResult = document.getElementById('annual-savings');
+    
+    const barExpensesCurrent = document.getElementById('bar-expenses-current');
+    const barExpensesOptimized = document.getElementById('bar-expenses-optimized');
+    const pctCurrentLbl = document.getElementById('pct-current-lbl');
+    const pctOptimizedLbl = document.getElementById('pct-optimized-lbl');
+
+    function updateSavings() {
+        const income = parseFloat(incomeInput.value) || 0;
+        const expenses = parseFloat(expensesInput.value) || 0;
+        
+        // Formato visual en los encabezados
+        incomeVal.textContent = `S/ ${income.toLocaleString('en-US')}`;
+        expensesVal.textContent = `S/ ${expenses.toLocaleString('en-US')}`;
+        
+        // Evitamos que los gastos superen a los ingresos lógicamente para el cálculo
+        const realExpenses = Math.min(income, expenses);
+        
+        // Cálculos de ahorro
+        const taxSavings = realExpenses * 0.08; // 8% ahorro en deducción de impuestos
+        const opSavings = realExpenses * 0.07;  // 7% ahorro en fugas de capital
+        const totalSavings = taxSavings + opSavings; // 15% total
+        const annualSavings = totalSavings * 12;
+
+        // Imprimir resultados
+        savingsResult.textContent = `S/ ${Math.max(0, totalSavings).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        taxSavingsResult.textContent = `S/ ${Math.max(0, taxSavings).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        opSavingsResult.textContent = `S/ ${Math.max(0, opSavings).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        annualSavingsResult.textContent = `S/ ${Math.max(0, annualSavings).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+        
+        // Actualizar barras
+        const maxVal = Math.max(income, expenses, 1);
+        const currentPct = (expenses / maxVal) * 100;
+        const optimizedPct = ((expenses - totalSavings) / maxVal) * 100;
+        
+        barExpensesCurrent.style.width = `${Math.min(100, Math.max(0, currentPct))}%`;
+        barExpensesOptimized.style.width = `${Math.min(100, Math.max(0, optimizedPct))}%`;
+        
+        pctCurrentLbl.textContent = `${Math.round(Math.min(100, Math.max(0, currentPct)))}%`;
+        pctOptimizedLbl.textContent = `${Math.round(Math.min(100, Math.max(0, optimizedPct)))}%`;
+    }
+
+    // Sincronizar sliders y números
+    incomeInput.addEventListener('input', (e) => {
+        incomeRange.value = e.target.value;
+        updateSavings();
+    });
+    incomeRange.addEventListener('input', (e) => {
+        incomeInput.value = e.target.value;
+        updateSavings();
+    });
+
+    // Sincronizar gastos
+    expensesInput.addEventListener('input', (e) => {
+        expensesRange.value = e.target.value;
+        updateSavings();
+    });
+    expensesRange.addEventListener('input', (e) => {
+        expensesInput.value = e.target.value;
+        updateSavings();
+    });
+
+    // Inicializar calculadora
+    updateSavings();
+
+    // Lead Form Submission Logic
+    const leadForm = document.getElementById('lead-form');
+    const successContainer = document.getElementById('success-container');
+    const resetFormBtn = document.getElementById('reset-form-btn');
+
+    leadForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        
+        // Ocultar formulario de lead y mostrar el contenedor de éxito
+        leadForm.classList.add('hidden');
+        successContainer.classList.remove('hidden');
+        
+        // Opcional: Hacer scroll suave hacia el contenedor de éxito si fuera necesario
+        successContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    resetFormBtn.addEventListener('click', () => {
+        leadForm.reset();
+        successContainer.classList.add('hidden');
+        leadForm.classList.remove('hidden');
+    });
+
+    // Carousel Logic
+    const carousel = document.getElementById('carousel');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const dots = document.querySelectorAll('#carousel-dots button');
+
+    function updateDots() {
+        const scrollPercentage = carousel.scrollLeft / (carousel.scrollWidth - carousel.clientWidth);
+        const index = Math.round(scrollPercentage * (dots.length - 1));
+        dots.forEach((dot, i) => {
+            if (i === index) {
+                dot.classList.remove('bg-outline-variant');
+                dot.classList.add('bg-primary', 'w-8');
+            } else {
+                dot.classList.remove('bg-primary', 'w-8');
+                dot.classList.add('bg-outline-variant');
+            }
+        });
+    }
+
+    nextBtn.addEventListener('click', () => {
+        carousel.scrollBy({ left: carousel.clientWidth, behavior: 'smooth' });
+    });
+
+    prevBtn.addEventListener('click', () => {
+        carousel.scrollBy({ left: -carousel.clientWidth, behavior: 'smooth' });
+    });
+
+    carousel.addEventListener('scroll', updateDots);
+    
+    // Initial dot state
+    dots[0].classList.add('w-8');
+</script>
+</body></html>

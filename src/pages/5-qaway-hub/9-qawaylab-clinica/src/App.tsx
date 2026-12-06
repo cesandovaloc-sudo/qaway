@@ -3,11 +3,16 @@ import './clinica-scoped.css'
 import { ClinicaProvider, useClinica } from './clinica/context/ClinicaContext'
 import HomePage from './clinica/pages/HomePage'
 import LoginPage from './clinica/pages/LoginPage'
-import DashboardPage from './clinica/pages/DashboardPage'
-import PatientDetailPage from './clinica/pages/PatientDetailPage'
 import PublicRecordPage from './clinica/pages/PublicRecordPage'
+import ResumenView from './modules/resumen/ResumenView'
+import PacientesView from './modules/pacientes/PacientesView'
+import PacienteDetalleView from './modules/pacientes/views/PacienteDetalleView'
+import VacunasView from './modules/vacunas/VacunasView'
+import RecordatoriosView from './modules/recordatorios/RecordatoriosView'
+import ConfiguracionView from './modules/configuracion/ConfiguracionView'
 import { CheckCircle2, AlertCircle } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { HUB_CLINICA_BASE } from './config/routes'
 
 function Toast() {
   const { toast } = useClinica()
@@ -28,18 +33,32 @@ function Toast() {
   )
 }
 
+function RouteGroup({ prefix }: { prefix: string }) {
+  const p = prefix
+  return (
+    <>
+      <Route path={`${p}/`} element={<HomePage />} />
+      <Route path={`${p}/medica`} element={<HomePage vertical="human" />} />
+      <Route path={`${p}/medica/login`} element={<LoginPage vertical="human" />} />
+      <Route path={`${p}/veterinaria`} element={<HomePage vertical="veterinary" />} />
+      <Route path={`${p}/veterinaria/login`} element={<LoginPage vertical="veterinary" />} />
+      <Route path={`${p}/login`} element={<LoginPage />} />
+      <Route path={`${p}/panel`} element={<ResumenView />} />
+      <Route path={`${p}/pacientes`} element={<PacientesView />} />
+      <Route path={`${p}/vacunas`} element={<VacunasView />} />
+      <Route path={`${p}/recordatorios`} element={<RecordatoriosView />} />
+      <Route path={`${p}/configuracion`} element={<ConfiguracionView />} />
+      <Route path={`${p}/paciente/:id`} element={<PacienteDetalleView />} />
+      <Route path={`${p}/expediente/:token`} element={<PublicRecordPage />} />
+    </>
+  )
+}
+
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/medica" element={<HomePage vertical="human" />} />
-      <Route path="/medica/login" element={<LoginPage vertical="human" />} />
-      <Route path="/veterinaria" element={<HomePage vertical="veterinary" />} />
-      <Route path="/veterinaria/login" element={<LoginPage vertical="veterinary" />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/panel" element={<DashboardPage />} />
-      <Route path="/paciente/:id" element={<PatientDetailPage />} />
-      <Route path="/expediente/:token" element={<PublicRecordPage />} />
+      {RouteGroup({ prefix: '' })}
+      {RouteGroup({ prefix: HUB_CLINICA_BASE })}
     </Routes>
   )
 }

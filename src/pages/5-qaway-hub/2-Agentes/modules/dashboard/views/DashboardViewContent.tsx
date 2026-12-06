@@ -38,7 +38,7 @@ export const DashboardViewContent: React.FC<Props> = ({
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
               Ley Peruana Nº 31814 & Google Responsible AI
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
               Agente IA: {workspace.agentName}
             </h2>
             <p className="text-sm text-indigo-100/90 leading-relaxed">
@@ -77,7 +77,7 @@ export const DashboardViewContent: React.FC<Props> = ({
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-slate-800">
+            <span className="text-3xl font-bold text-slate-800">
               {workspace.metrics.complianceScore}%
             </span>
             <span className="text-xs font-bold text-emerald-600 flex items-center gap-0.5">
@@ -99,7 +99,7 @@ export const DashboardViewContent: React.FC<Props> = ({
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-slate-800">
+            <span className="text-3xl font-bold text-slate-800">
               {workspace.metrics.totalConversations}
             </span>
             <span className="text-xs font-bold text-indigo-600">Canal WABA / Web</span>
@@ -119,7 +119,7 @@ export const DashboardViewContent: React.FC<Props> = ({
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-slate-800">
+            <span className="text-3xl font-bold text-slate-800">
               {workspace.metrics.handoffCount}
             </span>
             <span className="text-xs font-bold text-amber-600">Derivados</span>
@@ -139,7 +139,7 @@ export const DashboardViewContent: React.FC<Props> = ({
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-lg font-black text-slate-800 truncate">
+            <span className="text-lg font-bold text-slate-800 truncate">
               {workspace.aiSettings.model}
             </span>
           </div>
@@ -156,7 +156,7 @@ export const DashboardViewContent: React.FC<Props> = ({
         <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-5">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
             <div>
-              <h3 className="text-base font-black text-slate-800">
+              <h3 className="text-base font-bold text-slate-800">
                 Arquitectura de Gobernanza en 3 Capas
               </h3>
               <p className="text-xs text-slate-500">
@@ -170,7 +170,7 @@ export const DashboardViewContent: React.FC<Props> = ({
 
           <div className="space-y-3.5">
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 flex items-start gap-3.5">
-              <div className="w-7 h-7 rounded-lg bg-[#4f46e5] text-white flex items-center justify-center text-xs font-black shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-[#4f46e5] text-white flex items-center justify-center text-xs font-bold shrink-0">
                 0
               </div>
               <div className="flex-1">
@@ -189,7 +189,7 @@ export const DashboardViewContent: React.FC<Props> = ({
             </div>
 
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 flex items-start gap-3.5">
-              <div className="w-7 h-7 rounded-lg bg-indigo-500 text-white flex items-center justify-center text-xs font-black shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-indigo-500 text-white flex items-center justify-center text-xs font-bold shrink-0">
                 1
               </div>
               <div className="flex-1">
@@ -208,7 +208,7 @@ export const DashboardViewContent: React.FC<Props> = ({
             </div>
 
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 flex items-start gap-3.5">
-              <div className="w-7 h-7 rounded-lg bg-indigo-400 text-white flex items-center justify-center text-xs font-black shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-indigo-400 text-white flex items-center justify-center text-xs font-bold shrink-0">
                 2
               </div>
               <div className="flex-1">
@@ -231,7 +231,7 @@ export const DashboardViewContent: React.FC<Props> = ({
         {/* Columna 3: Checklist Rápido de Calidad y Atajos */}
         <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-4">
           <div>
-            <h3 className="text-base font-black text-slate-800 mb-1">
+            <h3 className="text-base font-bold text-slate-800 mb-1">
               Checklist de Gobernanza
             </h3>
             <p className="text-xs text-slate-500 mb-4">

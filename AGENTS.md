@@ -112,3 +112,4 @@ Al crear o modificar una app dentro de `src/pages/5-qaway-hub/`, su diseño debe
 * Prefijo único raíz: Todo estilo propio debe ir bajo una clase raíz de la app (ej. `.cfg-v1`, `.gantt-v2`, `.mi-app-v1`), nunca selectores globales sueltos (`body`, `html`, `*`, `h1`, `button`).
 * Carga perezosa (`lazy()`): Importar la app con `lazy()` en `AppRouter.jsx` para que su CSS solo se cargue cuando el usuario entra a su ruta.
 * Sin dependencias visuales cruzadas: No importar hojas de estilo de otra app ni de la web pública.
+* Prohibición de `<iframe>` por defecto: No se propone ni se crea nada con `<iframe>`. Únicamente se admite como excepción temporal para validaciones visuales o vistas pre-producción (por ejemplo, revisar HTML externo tal cual antes de migrarlo al stack React + CSS Scoped), y debe indicarse y aprobarse previamente de forma explícita.
