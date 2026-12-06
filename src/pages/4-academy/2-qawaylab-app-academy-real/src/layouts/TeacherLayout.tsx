@@ -65,7 +65,7 @@ function TeacherLayoutContent() {
   const { data: allCourses } = useData(
     async () => {
       if (!user?.id) return []
-      const { data, error } = await supabase.from('courses')
+      const { data, error } = await supabase.from('acad_courses')
         .select('id, title, slug, status')
         .eq('instructor_id', user.id)
         .order('title')

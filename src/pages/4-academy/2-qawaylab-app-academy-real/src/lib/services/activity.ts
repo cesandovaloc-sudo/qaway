@@ -8,7 +8,7 @@ export async function logActivity(
   metadata: Record<string, unknown> = {},
 ): Promise<void> {
   const { error } = await supabase
-    .from('activity_logs')
+    .from('acad_activity_logs')
     .insert({
       user_id: userId,
       action,
@@ -22,7 +22,7 @@ export async function logActivity(
 
 export async function getRecentActivity(limit = 10) {
   const { data, error } = await supabase
-    .from('activity_logs')
+    .from('acad_activity_logs')
     .select(`
       id, action, entity_type, metadata, created_at,
       user:user_id (id, full_name, avatar_url)
@@ -36,7 +36,7 @@ export async function getRecentActivity(limit = 10) {
 
 export async function getCourseActivity(courseId: string, limit = 20) {
   const { data, error } = await supabase
-    .from('activity_logs')
+    .from('acad_activity_logs')
     .select(`
       id, action, metadata, created_at,
       user:user_id (full_name)

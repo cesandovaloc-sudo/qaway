@@ -12,7 +12,7 @@ export interface RolePermissionRow {
  */
 export async function getRolePermissions(): Promise<RolePermissionRow[]> {
   const { data, error } = await supabase
-    .from('role_permissions')
+    .from('acad_role_permissions')
     .select('role, action, allowed')
     .order('role', { ascending: true })
     .order('action', { ascending: true })
@@ -27,7 +27,7 @@ export async function getRolePermissions(): Promise<RolePermissionRow[]> {
  */
 export async function getPermissionsForRole(role: string): Promise<Record<string, boolean>> {
   const { data, error } = await supabase
-    .from('role_permissions')
+    .from('acad_role_permissions')
     .select('action, allowed')
     .eq('role', role)
 
@@ -45,7 +45,7 @@ export async function getPermissionsForRole(role: string): Promise<Record<string
  */
 export async function hasPermission(role: string, action: string): Promise<boolean> {
   const { data, error } = await supabase
-    .from('role_permissions')
+    .from('acad_role_permissions')
     .select('allowed')
     .eq('role', role)
     .eq('action', action)
@@ -60,7 +60,7 @@ export async function hasPermission(role: string, action: string): Promise<boole
  */
 export async function updatePermission(role: string, action: string, allowed: boolean): Promise<RolePermissionRow | null> {
   const { data, error } = await supabase
-    .from('role_permissions')
+    .from('acad_role_permissions')
     .upsert(
       { role, action, allowed },
       { onConflict: 'role,action' }

@@ -68,7 +68,7 @@ async function loadStudentsData(teacherId: string | undefined): Promise<StudentD
 
   // 1. Get teacher's courses
   const { data: courses, error: coursesError } = await supabase
-    .from('courses')
+    .from('acad_courses')
     .select('id, title, slug, status')
     .eq('instructor_id', teacherId)
     .order('title')
@@ -88,7 +88,7 @@ async function loadStudentsData(teacherId: string | undefined): Promise<StudentD
     student: StudentProfile
   }
   const { data: enrollments, error: enrollError } = await supabase
-    .from('enrollments')
+    .from('acad_enrollments')
     .select(`
       id, status, enrolled_at, completed_at, course_id,
       student:student_id (id, full_name, avatar_url)
@@ -103,7 +103,7 @@ async function loadStudentsData(teacherId: string | undefined): Promise<StudentD
   // 3. Get all published lessons for these courses (to know total per course)
   type LessonRow = { id: string; duration: string | null; module: { course_id: string } | null }
   const { data: lessons, error: lessonsError } = await supabase
-    .from('lessons')
+    .from('acad_lessons')
     .select('id, duration, module:module_id!inner(course_id)')
     .in('module.course_id', courseIds)
     .eq('status', 'published')
@@ -134,7 +134,7 @@ async function loadStudentsData(teacherId: string | undefined): Promise<StudentD
   let progressRecords: { lesson_id: string; student_id: string; completed: boolean; seconds_watched: number; updated_at: string }[] = []
   if (lessonIds.length > 0) {
     const { data, error: progressError } = await supabase
-      .from('progress')
+      .from('acad_progress')
       .select('*')
       .in('lesson_id', lessonIds)
     if (progressError) throw progressError
@@ -162,7 +162,7 @@ async function loadStudentsData(teacherId: string | undefined): Promise<StudentD
   let quizzes: { id: string; lesson_id: string; passing_score: number }[] = []
   if (lessonIds.length > 0) {
     const { data, error: quizzesError } = await supabase
-      .from('quizzes')
+      .from('acad_quizzes')
       .select('id, lesson_id, passing_score')
       .in('lesson_id', lessonIds)
     if (quizzesError) throw quizzesError
@@ -182,7 +182,7 @@ async function loadStudentsData(teacherId: string | undefined): Promise<StudentD
   let attempts: { quiz_id: string; student_id: string; score: number; completed: boolean }[] = []
   if (quizIds.length > 0) {
     const { data: a, error: aError } = await supabase
-      .from('quiz_attempts')
+      .from('acad_quiz_attempts')
       .select('*')
       .in('quiz_id', quizIds)
     if (!aError) attempts = (a || []) as typeof attempts

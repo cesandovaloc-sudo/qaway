@@ -45,7 +45,7 @@ export default function Register() {
       const userId = data?.user?.id
       if (userId) {
         const { data: profile } = await supabase
-          .from('profiles')
+          .from('acad_profiles')
           .select('role')
           .eq('id', userId)
           .single()

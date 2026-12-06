@@ -52,7 +52,7 @@ async function loadTeacherData(teacherId: string | undefined): Promise<TeacherDa
 
   // 1. Get teacher's courses
   const coursesResult = await supabase
-    .from('courses')
+    .from('acad_courses')
     .select('id, title, slug, status, created_at')
     .eq('instructor_id', teacherId)
     .order('created_at', { ascending: false })
@@ -71,7 +71,7 @@ async function loadTeacherData(teacherId: string | undefined): Promise<TeacherDa
 
   // 2. Get enrollments for teacher's courses
   const enrollmentsResult = await supabase
-    .from('enrollments')
+    .from('acad_enrollments')
     .select('course_id, student_id')
     .in('course_id', courseIds)
 
@@ -80,7 +80,7 @@ async function loadTeacherData(teacherId: string | undefined): Promise<TeacherDa
 
   // 3. Get submissions (get ALL submissions and filter client-side for teacher's courses)
   const submissionsResult = await supabase
-    .from('submissions')
+    .from('acad_submissions')
     .select(`
       id, status, grade, submitted_at,
       task:tasks (

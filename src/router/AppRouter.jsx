@@ -644,6 +644,14 @@ export default function AppRouter() {
             element={renderRoute('hub', <CreativeStudioPage />)}
           />
           <Route
+            path="academy/app/*"
+            element={renderRoute('academy', <AcademyRealAppPage />)}
+          />
+          <Route
+            path="hub/academy/*"
+            element={renderRoute('academy', <AcademyRealAppPage />)}
+          />
+          <Route
             path="hub/usuarios"
             element={renderRoute('hub', <ProtectedRoute><UsuariosPage /></ProtectedRoute>)}
           />
@@ -850,8 +858,6 @@ export default function AppRouter() {
 
           <Route path="academy" element={renderRoute('academy', <AcademyPage />)} />
           <Route path="academy-legacy" element={renderRoute('academy', <AcademyPage />)} />
-          <Route path="academy/app/*" element={renderRoute('academy', <AcademyRealAppPage />)} />
-          <Route path="hub/academy/*" element={renderRoute('academy', <AcademyRealAppPage />)} />
           <Route path="cursos" element={<Navigate to="/academy/app/cursos" replace />} />
           <Route path="cursos/:slug" element={<CoursesCanonicalRedirect />} />
           <Route path="admin" element={<Navigate to="/academy/app/admin" replace />} />

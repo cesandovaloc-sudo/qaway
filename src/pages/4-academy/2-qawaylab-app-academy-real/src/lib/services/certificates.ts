@@ -3,7 +3,7 @@ import type { Certificate } from '@/lib/types'
 
 export async function getCertificates(studentId: string): Promise<Certificate[]> {
   const { data, error } = await supabase
-    .from('certificates')
+    .from('acad_certificates')
     .select(`
       id, certificate_url, issued_at,
       course:courses (id, title, slug, duration, instructor:instructor_id (full_name))
@@ -17,7 +17,7 @@ export async function getCertificates(studentId: string): Promise<Certificate[]>
 
 export async function issueCertificate(studentId: string, courseId: string): Promise<Certificate> {
   const { data, error } = await supabase
-    .from('certificates')
+    .from('acad_certificates')
     .insert({ student_id: studentId, course_id: courseId })
     .select()
     .single()
@@ -28,7 +28,7 @@ export async function issueCertificate(studentId: string, courseId: string): Pro
 
 export async function verifyCertificate(certificateId: string): Promise<Certificate | null> {
   const { data, error } = await supabase
-    .from('certificates')
+    .from('acad_certificates')
     .select(`
       id, issued_at,
       student:student_id (full_name),

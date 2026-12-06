@@ -78,7 +78,7 @@ async function loadContentDashboard(teacherId: string | undefined): Promise<Cont
 
   // 1. Get all courses with modules and lessons (keep hierarchy!)
   const { data: courses, error: coursesError } = await supabase
-    .from('courses')
+    .from('acad_courses')
     .select(`
       id, title, slug, status,
       modules:modules (
@@ -111,7 +111,7 @@ async function loadContentDashboard(teacherId: string | undefined): Promise<Cont
 
   // 2. Get resources per lesson
   const { data: resourcesData } = await supabase
-    .from('resources')
+    .from('acad_resources')
     .select('lesson_id, id')
     .in('lesson_id', lessonIds)
 
@@ -122,7 +122,7 @@ async function loadContentDashboard(teacherId: string | undefined): Promise<Cont
 
   // 3. Get quizzes per lesson
   const { data: quizzesData } = await supabase
-    .from('quizzes')
+    .from('acad_quizzes')
     .select('id, lesson_id')
     .in('lesson_id', lessonIds)
 
@@ -136,7 +136,7 @@ async function loadContentDashboard(teacherId: string | undefined): Promise<Cont
   let questionCountMap: Record<string, number> = {}
   if (quizIds.length > 0) {
     const { data: questionsData } = await supabase
-      .from('quiz_questions')
+      .from('acad_quiz_questions')
       .select('quiz_id')
       .in('quiz_id', quizIds)
     for (const q of (questionsData as { quiz_id: string }[]) || []) {

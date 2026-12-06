@@ -1,17 +1,8 @@
-import { createClient } from '@supabase/supabase-js'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { getSupabaseClient } from '../../../../5-qaway-hub/blog-editor/services/supabaseClient'
 
-const supabaseUrl =
-  import.meta.env.VITE_ACADEMY_SUPABASE_URL ||
-  'https://jkstekoaiwdjpivkrsil.supabase.co'
-
-const supabaseAnonKey =
-  import.meta.env.VITE_ACADEMY_SUPABASE_ANON_KEY ||
-  'sb_publishable_t3rwEPQ9QTiIKQA4Wtgs_w_0g6HngVj'
-
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    storageKey: 'qaway_academy_auth_token',
-  },
-})
+/**
+ * Cliente único unificado sobre Supabase Central (qrusdsqgygfolxfrafyd).
+ * Comparte la misma sesión nativa del Hub y de la Web Principal.
+ */
+export const supabase = getSupabaseClient() as SupabaseClient

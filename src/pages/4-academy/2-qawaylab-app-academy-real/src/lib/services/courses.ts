@@ -25,7 +25,7 @@ export async function getCourses({ category, level, search, status = 'published'
   }
 
   let query = supabase
-    .from('courses')
+    .from('acad_courses')
     .select(`
       id, title, slug, description, short_description, category, level,
       duration, price, is_free, image_url, status, featured, free_preview_lessons,
@@ -55,7 +55,7 @@ export async function getCourses({ category, level, search, status = 'published'
 
 export async function getFeaturedCourses() {
   const { data, error } = await supabase
-    .from('courses')
+    .from('acad_courses')
     .select(`
       id, title, slug, short_description, category, level, duration, price,
       is_free, image_url, free_preview_lessons, featured,
@@ -72,7 +72,7 @@ export async function getFeaturedCourses() {
 
 export async function getPopularCourses(limit = 4) {
   const { data: enrollments, error: enrollError } = await supabase
-    .from('enrollments')
+    .from('acad_enrollments')
     .select('course_id')
     .eq('status', 'active')
     .limit(50)
@@ -92,7 +92,7 @@ export async function getPopularCourses(limit = 4) {
   if (courseIds.length === 0) return []
 
   const { data, error } = await supabase
-    .from('courses')
+    .from('acad_courses')
     .select(`
       id, title, slug, short_description, category, level, duration, price,
       is_free, image_url, free_preview_lessons, featured,
@@ -107,7 +107,7 @@ export async function getPopularCourses(limit = 4) {
 
 export async function getNewCourses(limit = 4) {
   const { data, error } = await supabase
-    .from('courses')
+    .from('acad_courses')
     .select(`
       id, title, slug, short_description, category, level, duration, price,
       is_free, image_url, free_preview_lessons, featured,
@@ -123,7 +123,7 @@ export async function getNewCourses(limit = 4) {
 
 export async function getTopRatedCourses(limit = 3) {
   const { data: progressData, error: progressError } = await supabase
-    .from('progress')
+    .from('acad_progress')
     .select('lesson_id')
     .eq('completed', true)
     .limit(limit * 5)
@@ -134,7 +134,7 @@ export async function getTopRatedCourses(limit = 3) {
   const lessonIds = [...new Set(progressData.map((progress) => progress.lesson_id))]
 
   const { data: lessons, error: lessonError } = await supabase
-    .from('lessons')
+    .from('acad_lessons')
     .select('module_id')
     .in('id', lessonIds)
 
@@ -144,7 +144,7 @@ export async function getTopRatedCourses(limit = 3) {
   const moduleIds = [...new Set(lessons.map((lesson) => lesson.module_id))]
 
   const { data: modules, error: moduleError } = await supabase
-    .from('modules')
+    .from('acad_modules')
     .select('course_id')
     .in('id', moduleIds)
 
@@ -154,7 +154,7 @@ export async function getTopRatedCourses(limit = 3) {
   const courseIds = [...new Set(modules.map((module) => module.course_id))].slice(0, limit)
 
   const { data, error } = await supabase
-    .from('courses')
+    .from('acad_courses')
     .select(`
       id, title, slug, short_description, category, level, duration, price,
       is_free, image_url, free_preview_lessons, featured,
@@ -169,7 +169,7 @@ export async function getTopRatedCourses(limit = 3) {
 
 export async function getCourseBySlug(slug: string) {
   const { data, error } = await supabase
-    .from('courses')
+    .from('acad_courses')
     .select(`
       id, title, slug, description, short_description, category, level,
       duration, price, is_free, image_url, status, featured, free_preview_lessons,
@@ -193,7 +193,7 @@ export async function getCourseBySlug(slug: string) {
 
 export async function createCourse(data: Partial<Course>) {
   const { data: course, error } = await supabase
-    .from('courses')
+    .from('acad_courses')
     .insert(data)
     .select()
     .single()
@@ -204,7 +204,7 @@ export async function createCourse(data: Partial<Course>) {
 
 export async function updateCourse(id: string, data: Partial<Course>) {
   const { data: course, error } = await supabase
-    .from('courses')
+    .from('acad_courses')
     .update(data)
     .eq('id', id)
     .select()
@@ -216,7 +216,7 @@ export async function updateCourse(id: string, data: Partial<Course>) {
 
 export async function deleteCourse(id: string) {
   const { error } = await supabase
-    .from('courses')
+    .from('acad_courses')
     .update({ status: 'archived' })
     .eq('id', id)
 
@@ -228,7 +228,7 @@ export async function deleteCourse(id: string) {
 export async function createModule(courseId: string, title: string, description = '') {
   // Get the next sort_order
   const { data: existing } = await supabase
-    .from('modules')
+    .from('acad_modules')
     .select('sort_order')
     .eq('course_id', courseId)
     .order('sort_order', { ascending: false })
@@ -237,7 +237,7 @@ export async function createModule(courseId: string, title: string, description 
   const nextOrder = (existing?.[0]?.sort_order || 0) + 1
 
   const { data, error } = await supabase
-    .from('modules')
+    .from('acad_modules')
     .insert({
       course_id: courseId,
       title,
@@ -253,7 +253,7 @@ export async function createModule(courseId: string, title: string, description 
 
 export async function updateModule(moduleId: string, data: Record<string, unknown>) {
   const { data: module, error } = await supabase
-    .from('modules')
+    .from('acad_modules')
     .update(data)
     .eq('id', moduleId)
     .select()
@@ -265,7 +265,7 @@ export async function updateModule(moduleId: string, data: Record<string, unknow
 
 export async function deleteModule(moduleId: string) {
   const { error } = await supabase
-    .from('modules')
+    .from('acad_modules')
     .delete()
     .eq('id', moduleId)
 
@@ -277,7 +277,7 @@ export async function deleteModule(moduleId: string) {
 export async function createLesson(moduleId: string, title: string) {
   // Get the next sort_order
   const { data: existing } = await supabase
-    .from('lessons')
+    .from('acad_lessons')
     .select('sort_order')
     .eq('module_id', moduleId)
     .order('sort_order', { ascending: false })
@@ -286,7 +286,7 @@ export async function createLesson(moduleId: string, title: string) {
   const nextOrder = (existing?.[0]?.sort_order || 0) + 1
 
   const { data, error } = await supabase
-    .from('lessons')
+    .from('acad_lessons')
     .insert({
       module_id: moduleId,
       title,
@@ -302,7 +302,7 @@ export async function createLesson(moduleId: string, title: string) {
 
 export async function updateLesson(lessonId: string, data: Record<string, unknown>) {
   const { data: lesson, error } = await supabase
-    .from('lessons')
+    .from('acad_lessons')
     .update(data)
     .eq('id', lessonId)
     .select()
@@ -314,7 +314,7 @@ export async function updateLesson(lessonId: string, data: Record<string, unknow
 
 export async function deleteLesson(lessonId: string) {
   const { error } = await supabase
-    .from('lessons')
+    .from('acad_lessons')
     .delete()
     .eq('id', lessonId)
 

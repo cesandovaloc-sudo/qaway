@@ -20,7 +20,7 @@ export interface QuizAnswerInput {
  */
 export async function getLessonQuiz(lessonId: string): Promise<Quiz | null> {
   const { data, error } = await supabase
-    .from('quizzes')
+    .from('acad_quizzes')
     .select(`
       id, lesson_id, title, passing_score, max_attempts, created_at,
       questions:quiz_questions (
@@ -40,7 +40,7 @@ export async function getLessonQuiz(lessonId: string): Promise<Quiz | null> {
  */
 export async function createQuiz(lessonId: string, title = 'Quiz de la lección'): Promise<Quiz> {
   const { data, error } = await supabase
-    .from('quizzes')
+    .from('acad_quizzes')
     .insert({ lesson_id: lessonId, title })
     .select()
     .single()
@@ -54,7 +54,7 @@ export async function createQuiz(lessonId: string, title = 'Quiz de la lección'
  */
 export async function deleteQuiz(quizId: string): Promise<void> {
   const { error } = await supabase
-    .from('quizzes')
+    .from('acad_quizzes')
     .delete()
     .eq('id', quizId)
 
@@ -69,7 +69,7 @@ export async function updateQuiz(
   updates: Partial<Pick<Quiz, 'title' | 'passing_score' | 'max_attempts'>>,
 ): Promise<Quiz> {
   const { data, error } = await supabase
-    .from('quizzes')
+    .from('acad_quizzes')
     .update(updates)
     .eq('id', quizId)
     .select()
@@ -84,7 +84,7 @@ export async function updateQuiz(
  */
 export async function addQuestion(quizId: string, questionData: QuizQuestionInput): Promise<QuizQuestion> {
   const { data, error } = await supabase
-    .from('quiz_questions')
+    .from('acad_quiz_questions')
     .insert({
       quiz_id: quizId,
       question: questionData.question,
@@ -105,7 +105,7 @@ export async function addQuestion(quizId: string, questionData: QuizQuestionInpu
  */
 export async function updateQuestion(questionId: string, questionData: QuizQuestionInput): Promise<QuizQuestion> {
   const { data, error } = await supabase
-    .from('quiz_questions')
+    .from('acad_quiz_questions')
     .update({
       question: questionData.question,
       options: questionData.options,
@@ -126,7 +126,7 @@ export async function updateQuestion(questionId: string, questionData: QuizQuest
  */
 export async function deleteQuestion(questionId: string): Promise<void> {
   const { error } = await supabase
-    .from('quiz_questions')
+    .from('acad_quiz_questions')
     .delete()
     .eq('id', questionId)
 
@@ -143,7 +143,7 @@ export async function submitQuizAttempt(
   score: number,
 ): Promise<QuizAttempt> {
   const { data, error } = await supabase
-    .from('quiz_attempts')
+    .from('acad_quiz_attempts')
     .insert({
       quiz_id: quizId,
       student_id: studentId,
@@ -163,7 +163,7 @@ export async function submitQuizAttempt(
  */
 export async function getBestAttempt(quizId: string, studentId: string): Promise<QuizAttempt | null> {
   const { data, error } = await supabase
-    .from('quiz_attempts')
+    .from('acad_quiz_attempts')
     .select('*')
     .eq('quiz_id', quizId)
     .eq('student_id', studentId)
@@ -181,7 +181,7 @@ export async function getBestAttempt(quizId: string, studentId: string): Promise
  */
 export async function getStudentAttempts(quizId: string, studentId: string): Promise<QuizAttempt[]> {
   const { data, error } = await supabase
-    .from('quiz_attempts')
+    .from('acad_quiz_attempts')
     .select('*')
     .eq('quiz_id', quizId)
     .eq('student_id', studentId)

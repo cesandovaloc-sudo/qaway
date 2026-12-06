@@ -17,7 +17,7 @@ export interface TranscriptResult {
  */
 export async function getLessonTranscript(lessonId: string): Promise<{ transcript: string | null; transcript_status: string | null } | null> {
   const { data, error } = await supabase
-    .from('lessons')
+    .from('acad_lessons')
     .select('transcript, transcript_status')
     .eq('id', lessonId)
     .single()
@@ -31,7 +31,7 @@ export async function getLessonTranscript(lessonId: string): Promise<{ transcrip
  */
 export async function saveLessonTranscript(lessonId: string, transcript: string, status: 'manual' | 'auto' = 'manual'): Promise<void> {
   const { error } = await supabase
-    .from('lessons')
+    .from('acad_lessons')
     .update({
       transcript,
       transcript_status: status,

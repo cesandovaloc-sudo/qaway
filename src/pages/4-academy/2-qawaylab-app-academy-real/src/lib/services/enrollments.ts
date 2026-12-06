@@ -3,7 +3,7 @@ import type { Enrollment } from '@/lib/types'
 
 export async function getEnrollments(studentId: string): Promise<Enrollment[]> {
   const { data, error } = await supabase
-    .from('enrollments')
+    .from('acad_enrollments')
     .select(`
       id, status, enrolled_at, completed_at,
       course:courses (
@@ -22,7 +22,7 @@ export async function enrollStudent(_studentId: string, courseId: string): Promi
   // F-08: la inscripción pasa por RPC que exige curso gratis o pago completed.
   // El servidor usa auth.uid(); el studentId del cliente no es confiable.
   const { data, error } = await supabase
-    .rpc('enroll_after_payment', { p_course_id: courseId })
+    .rpc('acad_enroll_after_payment', { p_course_id: courseId })
     .single()
 
   if (error) throw error
@@ -31,7 +31,7 @@ export async function enrollStudent(_studentId: string, courseId: string): Promi
 
 export async function getEnrollment(studentId: string, courseId: string): Promise<Enrollment | null> {
   const { data, error } = await supabase
-    .from('enrollments')
+    .from('acad_enrollments')
     .select('*')
     .eq('student_id', studentId)
     .eq('course_id', courseId)

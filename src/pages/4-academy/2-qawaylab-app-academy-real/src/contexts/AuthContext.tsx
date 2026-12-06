@@ -2,8 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { supabase } from '@/lib/supabase'
 import type { Session, User } from '@supabase/supabase-js'
 import type { Profile } from '@/lib/types'
-import { isSuperAdmin, getAuthUser, logoutUser } from '../../../../../config/auth'
-import { getSupabaseClient } from '../../../../5-qaway-hub/blog-editor/services/supabaseClient'
+import { isSuperAdmin, logoutUser } from '../../../../../config/auth'
 
 interface AuthContextValue {
   user: User | null
@@ -34,91 +33,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(session.user)
           fetchProfile(session.user.id, session.user.email)
         } else {
-          // SSO: Si ya existe sesión activa de Super Administrador en la plataforma central
-          const authUser = getAuthUser()
-          if (authUser?.isAdmin) {
-            const superUser: User = {
-              id: 'superadmin-qaway',
-              email: authUser.email || 'admin@qawaylab.com',
-              app_metadata: {},
-              user_metadata: { role: 'admin', full_name: 'Super Administrador Qaway' },
-              aud: 'authenticated',
-              created_at: new Date().toISOString(),
-            }
-            setUser(superUser)
-            setProfile({
-              id: 'superadmin-qaway',
-              email: authUser.email || 'admin@qawaylab.com',
-              full_name: 'Super Administrador Qaway',
-              role: 'admin',
-              created_at: new Date().toISOString(),
-            })
-            setLoading(false)
-          } else {
-            setSession(null)
-            setUser(null)
-            setProfile(null)
-            setLoading(false)
-          }
+          setSession(null)
+          setUser(null)
+          setProfile(null)
+          setLoading(false)
         }
       })
       .catch((error) => {
         console.error('No se pudo leer la sesión de Academy:', error)
-        const authUser = getAuthUser()
-        if (authUser?.isAdmin) {
-          const superUser: User = {
-            id: 'superadmin-qaway',
-            email: authUser.email || 'admin@qawaylab.com',
-            app_metadata: {},
-            user_metadata: { role: 'admin', full_name: 'Super Administrador Qaway' },
-            aud: 'authenticated',
-            created_at: new Date().toISOString(),
-          }
-          setUser(superUser)
-          setProfile({
-            id: 'superadmin-qaway',
-            email: authUser.email || 'admin@qawaylab.com',
-            full_name: 'Super Administrador Qaway',
-            role: 'admin',
-            created_at: new Date().toISOString(),
-          })
-        } else {
-          setSession(null)
-          setUser(null)
-          setProfile(null)
-        }
+        setSession(null)
+        setUser(null)
+        setProfile(null)
         setLoading(false)
       })
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session)
-      setUser(session?.user ?? null)
-      if (session?.user) {
-        fetchProfile(session.user.id, session.user.email)
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession)
+      setUser(nextSession?.user ?? null)
+      if (nextSession?.user) {
+        fetchProfile(nextSession.user.id, nextSession.user.email)
       } else {
-        const authUser = getAuthUser()
-        if (authUser?.isAdmin) {
-          const superUser: User = {
-            id: 'superadmin-qaway',
-            email: authUser.email || 'admin@qawaylab.com',
-            app_metadata: {},
-            user_metadata: { role: 'admin', full_name: 'Super Administrador Qaway' },
-            aud: 'authenticated',
-            created_at: new Date().toISOString(),
-          }
-          setUser(superUser)
-          setProfile({
-            id: 'superadmin-qaway',
-            email: authUser.email || 'admin@qawaylab.com',
-            full_name: 'Super Administrador Qaway',
-            role: 'admin',
-            created_at: new Date().toISOString(),
-          })
-          setLoading(false)
-        } else {
-          setProfile(null)
-          setLoading(false)
-        }
+        setProfile(null)
+        setLoading(false)
       }
     })
 
@@ -129,26 +67,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function fetchProfile(userId: string, userEmail?: string) {
     try {
       const emailToCheck = userEmail || user?.email || ''
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', userId)
-        .single()
+      const [acadRes, centralRes] = await Promise.all([
+        supabase.from('acad_profiles').select('*').eq('id', userId).maybeSingle(),
+        supabase
+          .from('users')
+          .select('id, email, full_name, avatar_url, role, is_platform_admin')
+          .eq('id', userId)
+          .maybeSingle(),
+      ])
 
-      if (isSuperAdmin(emailToCheck)) {
+      const centralUser = centralRes.data as {
+        id: string
+        email?: string
+        full_name?: string
+        avatar_url?: string | null
+        role?: string
+        is_platform_admin?: boolean
+      } | null
+
+      const platformAdmin =
+        Boolean(centralUser?.is_platform_admin) || isSuperAdmin(emailToCheck)
+
+      if (acadRes.data) {
+        const existing = acadRes.data as Profile
         setProfile({
-          id: userId,
-          email: emailToCheck,
-          full_name: data?.full_name || 'Super Administrador Qaway',
-          role: 'admin',
-          avatar_url: data?.avatar_url || null,
-          created_at: data?.created_at || new Date().toISOString(),
+          ...existing,
+          email: existing.email || centralUser?.email || emailToCheck,
+          full_name: existing.full_name || centralUser?.full_name || emailToCheck,
+          avatar_url: existing.avatar_url ?? centralUser?.avatar_url ?? null,
+          role: platformAdmin ? 'admin' : existing.role,
         })
         return
       }
 
-      if (error) throw error
-      setProfile(data as Profile)
+      // Auto-aprovisiona acad_profiles para usuarios ya autenticados en Supabase Central
+      const derivedRole: Profile['role'] = platformAdmin ? 'admin' : 'student'
+      const newProfilePayload = {
+        id: userId,
+        email: centralUser?.email || emailToCheck,
+        full_name:
+          centralUser?.full_name ||
+          (emailToCheck ? emailToCheck.split('@')[0] : 'Usuario Qaway'),
+        avatar_url: centralUser?.avatar_url ?? null,
+        role: derivedRole,
+      }
+
+      const { data: created } = await supabase
+        .from('acad_profiles')
+        .upsert(newProfilePayload, { onConflict: 'id' })
+        .select('*')
+        .maybeSingle()
+
+      setProfile((created as Profile) || { ...newProfilePayload, created_at: new Date().toISOString() })
     } catch {
       const emailToCheck = userEmail || user?.email || ''
       if (isSuperAdmin(emailToCheck)) {
@@ -169,74 +139,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function signIn(email: string, password: string) {
     const cleanEmail = email.trim()
-
-    // 1. Probar autenticación en el Supabase de Academy
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password })
-      if (!error && data?.user) {
-        if (isSuperAdmin(cleanEmail)) {
-          sessionStorage.setItem('qaway_auth_token', data.session?.access_token || 'token-superadmin')
-          sessionStorage.setItem('qaway_auth_email', cleanEmail)
-          sessionStorage.setItem('qaway_auth_role', 'admin')
-        }
-        return data
-      }
-      if (error && !isSuperAdmin(cleanEmail)) {
-        throw error
-      }
-    } catch (err) {
-      if (!isSuperAdmin(cleanEmail)) throw err
-    }
-
-    // 2. Si es cuenta de Super Administrador y no está registrada en Academy Supabase:
-    if (isSuperAdmin(cleanEmail)) {
-      // Intentar Supabase Central de Qaway Lab
-      const centralClient = getSupabaseClient()
-      if (centralClient) {
-        try {
-          const { data: cData, error: cErr } = await centralClient.auth.signInWithPassword({
-            email: cleanEmail,
-            password,
-          })
-          if (!cErr && cData?.session) {
-            const token = cData.session.access_token
-            sessionStorage.setItem('qaway_auth_token', token)
-            sessionStorage.setItem('qaway_auth_email', cleanEmail)
-            sessionStorage.setItem('qaway_auth_role', 'admin')
-            const superUser: User = {
-              id: cData.user.id || 'superadmin-qaway',
-              email: cleanEmail,
-              app_metadata: {},
-              user_metadata: { role: 'admin', full_name: 'Super Administrador Qaway' },
-              aud: 'authenticated',
-              created_at: new Date().toISOString(),
-            }
-            setUser(superUser)
-            setProfile({
-              id: superUser.id,
-              email: cleanEmail,
-              full_name: 'Super Administrador Qaway',
-              role: 'admin',
-              created_at: new Date().toISOString(),
-            })
-            return { user: superUser, session: cData.session }
-          }
-        } catch (_) {}
-      }
-
-      // F-AUTH run-2: eliminados fallback localhost:4000 y concesión local
-      // incondicional (otorgaban admin sin validar password). Solo sesiones
-      // reales de Supabase (academy o central) autentican.
-    }
-
-    throw new Error('Credenciales incorrectas o usuario no registrado.')
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: cleanEmail,
+      password,
+    })
+    if (error) throw error
+    return data
   }
 
   async function signUp(email: string, password: string, metadata: Record<string, unknown> = {}) {
-    // F-AUTH run-2: allowlist estricta. role/tenant_id nunca desde el cliente
-    // (el trigger los fija en viewer/NULL; solo admin los asigna vía RPC).
     const safeData: Record<string, unknown> = {}
-    if (typeof metadata.full_name === 'string') safeData.full_name = metadata.full_name.slice(0, 120)
+    if (typeof metadata.full_name === 'string') {
+      safeData.full_name = metadata.full_name.slice(0, 120)
+    }
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -272,7 +187,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, session, profile, loading, signIn, signUp, signInWithOAuth, resetPassword, signOut }}>
+    <AuthContext.Provider
+      value={{ user, session, profile, loading, signIn, signUp, signInWithOAuth, resetPassword, signOut }}
+    >
       {children}
     </AuthContext.Provider>
   )

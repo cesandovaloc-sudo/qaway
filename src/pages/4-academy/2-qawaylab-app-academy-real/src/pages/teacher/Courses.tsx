@@ -42,7 +42,7 @@ export default function TeacherCourses() {
     setLoading(true)
     try {
       const { data, error } = await supabase
-        .from('courses')
+        .from('acad_courses')
         .select('id, title, slug, status, description, short_description, category, level, image_url, created_at')
         .eq('instructor_id', user?.id)
         .order('created_at', { ascending: false })
@@ -54,7 +54,7 @@ export default function TeacherCourses() {
       const enrollmentCounts: Record<string, number> = {}
       if (courseIds.length > 0) {
         const { data: enrollments } = await supabase
-          .from('enrollments')
+          .from('acad_enrollments')
           .select('course_id')
           .in('course_id', courseIds)
 

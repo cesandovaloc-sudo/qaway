@@ -8,7 +8,7 @@ const COMPLETION_THRESHOLD = 0.95
  * Marks completed when current_time/duration >= COMPLETION_THRESHOLD.
  */
 export async function updateProgress(studentId: string, lessonId: string, currentTime: number, duration: number) {
-  const { data, error } = await supabase.rpc('update_lesson_progress', {
+  const { data, error } = await supabase.rpc('acad_update_lesson_progress', {
     p_student_id: studentId,
     p_lesson_id: lessonId,
     p_current_time: Math.floor(currentTime),

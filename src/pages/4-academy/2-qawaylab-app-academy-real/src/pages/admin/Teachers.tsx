@@ -37,7 +37,7 @@ const ROLE_BADGE: Record<string, string> = {
 
 async function loadTeachers(): Promise<TeacherRow[]> {
   const { data, error } = await supabase
-    .from('profiles')
+    .from('acad_profiles')
     .select(`
       id, full_name, role, created_at,
       courses:courses!instructor_id (id, title, status,
@@ -87,7 +87,7 @@ export default function Teachers() {
     setUpdating(userId)
     try {
       const { error } = await supabase
-        .from('profiles')
+        .from('acad_profiles')
         .update({ role: newRole })
         .eq('id', userId)
 

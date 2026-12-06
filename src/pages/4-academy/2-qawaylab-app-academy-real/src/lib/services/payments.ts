@@ -222,7 +222,7 @@ export async function createPayment({
   if (proofUrl) paymentData.proof_url = proofUrl
 
   const { data: payment, error } = await supabase
-    .from('payments')
+    .from('acad_payments')
     .insert(paymentData)
     .select()
     .single()
@@ -247,7 +247,7 @@ export async function updatePaymentStatus(
   if (status === 'completed' && !approvedBy) updates.approved_by = null // auto-approved (Culqi)
 
   const { data: payment, error } = await supabase
-    .from('payments')
+    .from('acad_payments')
     .update(updates)
     .eq('id', paymentId)
     .select()
@@ -259,7 +259,7 @@ export async function updatePaymentStatus(
   if (status === 'completed' && payment.course_id) {
     const { course_id, student_id } = payment
     await supabase
-      .from('enrollments')
+      .from('acad_enrollments')
       .upsert({
         student_id,
         course_id,
@@ -286,7 +286,7 @@ export async function updatePaymentStatus(
  */
 export async function getPayments(studentId: string): Promise<PaymentRecord[]> {
   const { data, error } = await supabase
-    .from('payments')
+    .from('acad_payments')
     .select(`
       id, amount, currency, status, provider, created_at, proof_url, notes,
       course:courses (id, title, slug)
@@ -303,7 +303,7 @@ export async function getPayments(studentId: string): Promise<PaymentRecord[]> {
  */
 export async function getPendingPayments(): Promise<PaymentRecord[]> {
   const { data, error } = await supabase
-    .from('payments')
+    .from('acad_payments')
     .select(`
       id, amount, currency, status, provider, created_at, proof_url, notes,
       student:student_id (id, full_name, avatar_url),
@@ -322,7 +322,7 @@ export async function getPendingPayments(): Promise<PaymentRecord[]> {
  */
 export async function getAllPayments({ status, provider, limit = 50 }: { status?: string; provider?: string; limit?: number } = {}): Promise<PaymentRecord[]> {
   let query = supabase
-    .from('payments')
+    .from('acad_payments')
     .select(`
       id, amount, currency, status, provider, created_at, proof_url, notes,
       student:student_id (id, full_name, avatar_url),

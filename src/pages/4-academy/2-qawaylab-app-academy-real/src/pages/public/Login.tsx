@@ -49,7 +49,7 @@ export default function Login() {
       const userId = userObj?.id
       if (userId) {
         const { data: profile } = await supabase
-          .from('profiles')
+          .from('acad_profiles')
           .select('role')
           .eq('id', userId)
           .single()

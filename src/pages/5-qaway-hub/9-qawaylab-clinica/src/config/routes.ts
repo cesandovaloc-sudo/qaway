@@ -9,13 +9,17 @@ export type ClinicaModuleSlug =
 
 export const HUB_CLINICA_BASE = '/hub/clinica'
 
+export function isHubRuntime(pathname: string = typeof window !== 'undefined' ? window.location.pathname : ''): boolean {
+  return pathname.startsWith(HUB_CLINICA_BASE)
+}
+
 /**
  * Resuelve el prefijo base según el contexto de ejecución:
  * - Dentro de 1-qawaylab-web (Hub): `/hub/clinica`
  * - Modo independiente (standalone): ``
  */
 export function resolveRouteBase(pathname: string = typeof window !== 'undefined' ? window.location.pathname : ''): string {
-  return pathname.startsWith(HUB_CLINICA_BASE) ? HUB_CLINICA_BASE : ''
+  return isHubRuntime(pathname) ? HUB_CLINICA_BASE : ''
 }
 
 export function buildHomeUrl(pathname?: string): string {

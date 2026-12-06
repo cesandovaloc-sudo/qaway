@@ -32,6 +32,7 @@ import { ModuleHeader } from './shared/shell/ModuleHeader'
 import { ModuleFooter } from './shared/shell/ModuleFooter'
 import { ModuleDetailDrawer } from './shared/shell/ModuleDetailDrawer'
 import { SaveHistoryToolbar } from './shared/shell/SaveHistoryToolbar'
+import { AgentesSelect } from './shared/shell/AgentesSelect'
 import { useModoSync } from './shared/shell/useModoSync'
 import { useWorkspaceHistory } from './shared/shell/useWorkspaceHistory'
 import { getModuleRecordCount, formatRecordUnit } from './shared/shell/moduleMetrics'
@@ -51,7 +52,9 @@ import {
   CheckCircle2,
   BarChart2,
   User,
-  PanelRightOpen
+  PanelRightOpen,
+  Menu,
+  X
 } from 'lucide-react'
 
 const STORAGE_KEY_AGENTS = 'qaway_responsible_agents_v2'
@@ -94,9 +97,26 @@ export default function AgentesHubPage() {
   const { module: moduleSlug } = useParams<{ module?: string }>()
   const activeTab = slugToModule(moduleSlug)
 
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
+
   const setActiveTab = (tab: AgentesModuleKey) => {
+    setIsMobileNavOpen(false)
     navigate(agentesModulePath(tab))
   }
+
+  useEffect(() => {
+    if (!isMobileNavOpen) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileNavOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [isMobileNavOpen])
 
   // Base y slugs inexistentes se canonizan al módulo por defecto.
   useEffect(() => {
@@ -398,26 +418,49 @@ export default function AgentesHubPage() {
   }))
 
   return (
-    <div className="min-h-screen bg-[#f4f6fa] text-slate-800 selection:bg-[#4f46e5] selection:text-white font-sans flex flex-col">
-      <div className="flex-1 flex flex-col lg:flex-row w-full">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#f5f7fb] text-slate-800 selection:bg-[#4f46e5] selection:text-white font-sans flex flex-col">
+      <div className="flex-1 flex flex-col lg:flex-row w-full relative lg:h-full lg:overflow-hidden">
+
+        {/* Backdrop móvil/tablet (< 1024px) */}
+        {isMobileNavOpen && (
+          <div
+            className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px] z-30 lg:hidden"
+            onClick={() => setIsMobileNavOpen(false)}
+            aria-hidden="true"
+          />
+        )}
         
-        {/* PANEL IZQUIERDO PURPURA/INDIGO (CONTENT STUDIO ESQUELETO) */}
-        <aside className="w-full lg:w-64 xl:w-72 shrink-0 bg-[#4f46e5] text-white lg:min-h-screen lg:sticky lg:top-0 self-start flex flex-col justify-between p-4 sm:p-5 z-20 shadow-xl">
+        {/* PANEL IZQUIERDO INDIGO SUAVIZADO (Drawer en < 1024px, scroll independiente en >= 1024px) */}
+        <aside
+          className={`fixed inset-y-0 left-0 z-40 w-[min(86vw,304px)] lg:static lg:w-72 shrink-0 bg-gradient-to-b from-[#4f46e5] to-[#4338ca] text-white h-full lg:h-screen overflow-y-auto flex flex-col justify-between p-4 shadow-xl transition-transform duration-200 ease-out ${
+            isMobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          }`}
+        >
           <div className="space-y-6">
             
             {/* Cabecera del Sidebar con Monograma Q */}
-            <div className="flex items-center gap-3 pb-4 border-b border-white/15">
-              <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-white font-extrabold text-lg shadow-sm border border-white/20 shrink-0">
-                Q
+            <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/15">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-white font-extrabold text-lg shadow-sm border border-white/20 shrink-0">
+                  Q
+                </div>
+                <div className="min-w-0">
+                  <span className="text-xs font-bold text-indigo-200 uppercase tracking-widest block">
+                    QAWAY LAB
+                  </span>
+                  <h1 className="text-base font-extrabold text-white leading-tight tracking-tight truncate">
+                    Agentes Studio
+                  </h1>
+                </div>
               </div>
-              <div>
-                <span className="text-xs font-bold text-indigo-200 uppercase tracking-widest block">
-                  QAWAY LAB
-                </span>
-                <h1 className="text-base font-extrabold text-white leading-tight tracking-tight">
-                  Agentes Studio
-                </h1>
-              </div>
+              <button
+                type="button"
+                onClick={() => setIsMobileNavOpen(false)}
+                className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"
+                aria-label="Cerrar menú lateral"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
 
             {/* Selector de Marca / Cliente (Tenant Workspace) */}
@@ -437,22 +480,18 @@ export default function AgentesHubPage() {
                 </button>
               </div>
 
-              <select
+              <AgentesSelect
                 value={activeWorkspaceId}
-                onChange={e => setActiveWorkspaceId(e.target.value)}
-                className="w-full bg-[#4338ca] text-white border border-white/20 rounded-lg p-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-white/40 cursor-pointer shadow-2xs"
-              >
-                {workspaces.map(w => (
-                  <option key={w.id} value={w.id} className="bg-slate-900 text-white">
-                    {w.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setActiveWorkspaceId}
+                options={workspaces.map(w => ({ value: w.id, label: w.name }))}
+                variant="sidebar"
+                ariaLabel="Seleccionar marca activa"
+              />
             </div>
 
-            {/* Menú de Navegación Vertical */}
+            {/* Menú de Navegación Vertical (1 sola fila por módulo + borde sutil) */}
             <nav className="space-y-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-indigo-200/80 px-3 block mb-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-indigo-100/90 px-2 block mb-2">
                 {AGENTES_NAV_SECTION}
               </span>
 
@@ -463,20 +502,21 @@ export default function AgentesHubPage() {
                     key={item.key}
                     type="button"
                     onClick={() => setActiveTab(item.key)}
-                    className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-[13px] text-left transition-all cursor-pointer ${
+                    title={item.label}
+                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] text-left border transition-all cursor-pointer ${
                       isActive
-                        ? 'bg-white text-[#4f46e5] font-bold shadow-lg shadow-black/10'
-                        : 'text-white/85 font-semibold hover:text-white hover:bg-white/10'
+                        ? 'bg-white border-white text-[#4f46e5] font-bold shadow-md shadow-black/10'
+                        : 'text-white/95 border-white/15 bg-white/[0.06] font-semibold hover:text-white hover:bg-white/15 hover:border-white/30'
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <item.icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#4f46e5]' : 'text-indigo-200'}`} />
-                      <span className="leading-snug">{item.label}</span>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <item.icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#4f46e5]' : 'text-indigo-100'}`} />
+                      <span className="whitespace-nowrap truncate leading-snug">{item.label}</span>
                     </div>
 
                     {item.badge !== undefined && (
                       <span
-                        className={`text-xs px-2 py-0.5 rounded-md font-bold shrink-0 ${
+                        className={`text-xs px-1.5 py-0.5 rounded-md font-bold shrink-0 ${
                           isActive
                             ? 'bg-indigo-50 text-[#4f46e5]'
                             : 'bg-white/20 text-white'
@@ -510,13 +550,22 @@ export default function AgentesHubPage() {
           </div>
         </aside>
 
-        {/* ÁREA PRINCIPAL DE CONTENIDO */}
-        <main className="flex-1 flex flex-col min-w-0">
+        {/* ÁREA PRINCIPAL DE CONTENIDO (scroll independiente del sidebar en >= 1024px) */}
+        <main className="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-y-auto">
           
           {/* BARRA SUPERIOR EJECUTIVA (TOPBAR) */}
           <header className="bg-white border-b border-slate-200/80 px-4 sm:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sticky top-0 z-10 shadow-2xs">
-            <div className="flex items-center gap-3">
-              <div className="space-y-0.5">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setIsMobileNavOpen(true)}
+                className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 shrink-0 cursor-pointer"
+                aria-label="Abrir menú de módulos"
+                aria-expanded={isMobileNavOpen}
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <div className="space-y-0.5 min-w-0">
                 <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
                   <span>Hub</span>
                   <span>/</span>
@@ -597,7 +646,7 @@ export default function AgentesHubPage() {
           )}
 
           {/* VISTAS MODULARES DENTRO DEL SHELL ÚNICO */}
-          <div className="p-4 sm:p-8 flex-1 w-full">
+          <div className="p-4 sm:px-8 sm:pt-4 sm:pb-6 flex-1 w-full">
             <WorkspaceShell
               header={
                 <ModuleHeader

@@ -8,14 +8,21 @@
   --ag-font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --ag-color-primary: #4f46e5;
   --ag-color-primary-dark: #4338ca;
+  --ag-color-primary-soft: #eef2ff;
+  --ag-color-primary-border: #c7d2fe;
+  --ag-sidebar-bg: linear-gradient(180deg, #4338ca 0%, #3730a3 100%);
   --ag-color-ink: #0f172a;
+  --ag-color-ink-secondary: #334155;
   --ag-color-muted: #64748b;
   --ag-color-border: #e2e8f0;
+  --ag-color-border-strong: #cbd5e1;
   --ag-color-surface: #ffffff;
-  --ag-color-canvas: #f8fafc;
+  --ag-color-surface-soft: #f8fafc;
+  --ag-color-canvas: #f5f7fb;
   --ag-radius-lg: 16px;
   --ag-radius-md: 10px;
-  --ag-shadow-workspace: 0 10px 30px rgba(15, 23, 42, 0.06);
+  --ag-radius-sm: 8px;
+  --ag-shadow-workspace: 0 10px 30px rgba(15, 23, 42, 0.05);
 
   width: 100%;
   min-width: 0;
@@ -407,21 +414,29 @@
   font-weight: 700;
 }
 
-/* ---------- Responsive (móvil < 640px) ---------- */
+/* ---------- Responsive (tablet <= 1024px y móvil <= 640px / <= 480px) ---------- */
 
-@media (max-width: 640px) {
+@media (max-width: 1024px) {
   .agentes-v1 .agentes-module-header {
     flex-direction: column;
-    gap: 12px;
-    padding: 14px 16px;
+    gap: 14px;
+    padding: 16px 18px;
   }
 
   .agentes-v1 .agentes-module-actions {
     width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .agentes-v1 .agentes-module-header {
+    gap: 12px;
+    padding: 14px 16px;
   }
 
   .agentes-v1 .agentes-module-actions .agentes-btn {
-    flex: 1 1 auto;
+    min-height: 40px;
   }
 
   .agentes-v1 .agentes-workspace-body {
@@ -439,9 +454,21 @@
 
   .agentes-v1 .agentes-footer .agentes-btn {
     flex: 1 1 auto;
+    min-height: 40px;
   }
 
   .agentes-v1 .agentes-detail-fact dd {
     max-width: 58%;
+  }
+}
+
+@media (max-width: 480px) {
+  .agentes-v1 .agentes-module-icon {
+    width: 38px;
+    height: 38px;
+  }
+
+  .agentes-v1 .agentes-module-title-row h1 {
+    font-size: 20px;
   }
 }

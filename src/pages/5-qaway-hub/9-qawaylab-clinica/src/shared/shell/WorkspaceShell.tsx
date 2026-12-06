@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import { Loader2 } from 'lucide-react'
 import Sidebar from '../../components/Sidebar'
 import Topbar from '../../components/Topbar'
 import SaveHistoryToolbar, { type ViewOption } from './SaveHistoryToolbar'
@@ -35,11 +36,19 @@ export default function WorkspaceShell<TView extends string = string>({
   onChangeView,
   children,
 }: WorkspaceShellProps<TView>) {
-  const { session, showToast } = useClinica()
+  const { session, loading, showToast } = useClinica()
   const { pathname } = useLocation()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const sync = useModoSync()
+
+  if (loading) {
+    return (
+      <div className="qw-clinica-shell min-h-dvh bg-ink flex items-center justify-center">
+        <Loader2 className="w-7 h-7 text-accent animate-spin" />
+      </div>
+    )
+  }
 
   if (!session) {
     return <Navigate to={buildLoginUrl(pathname)} replace />

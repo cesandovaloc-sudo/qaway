@@ -20,7 +20,7 @@ export interface StudentResource {
 export async function getStudentResources(studentId: string): Promise<StudentResource[]> {
   // First get the student's enrolled course IDs
   const { data: enrollments, error: enrollError } = await supabase
-    .from('enrollments')
+    .from('acad_enrollments')
     .select('course_id')
     .eq('student_id', studentId)
     .in('status', ['active', 'completed'])
@@ -32,7 +32,7 @@ export async function getStudentResources(studentId: string): Promise<StudentRes
 
   // Fetch resources with course + module + lesson info
   const { data, error } = await supabase
-    .from('resources')
+    .from('acad_resources')
     .select(`
       id, title, type, file_url, file_size, is_global, created_at,
       lesson:lesson_id (id, title, sort_order, module:module_id (id, title, sort_order)),
@@ -53,7 +53,7 @@ export async function getStudentResources(studentId: string): Promise<StudentRes
  */
 export async function getLessonResources(lessonId: string): Promise<StudentResource[]> {
   const { data, error } = await supabase
-    .from('resources')
+    .from('acad_resources')
     .select('id, title, type, file_url, file_size, created_at')
     .eq('lesson_id', lessonId)
     .order('created_at', { ascending: false })
@@ -129,7 +129,7 @@ async function resolveResourceUrls<T extends { file_url?: string | null }>(resou
   // Batch generate signed URLs (expires in 1 hour)
   try {
     const { data, error } = await supabase.storage
-      .from('resources')
+      .from('acad_resources')
       .createSignedUrls(storagePaths, 3600)
 
     if (error) throw error
@@ -184,7 +184,7 @@ export async function uploadResource({
 
   // 2. Upload to storage (bucket is private — no public URL)
   const { error: uploadError } = await supabase.storage
-    .from('resources')
+    .from('acad_resources')
     .upload(filePath, file, {
       cacheControl: '3600',
       upsert: false,
@@ -196,7 +196,7 @@ export async function uploadResource({
 
   // 3. Insert DB record with the INTERNAL path only
   const { data, error: dbError } = await supabase
-    .from('resources')
+    .from('acad_resources')
     .insert({
       lesson_id: lessonId,
       course_id: courseId,
@@ -210,7 +210,7 @@ export async function uploadResource({
 
   if (dbError) {
     // Rollback: remove the uploaded file
-    await supabase.storage.from('resources').remove([filePath])
+    await supabase.storage.from('acad_resources').remove([filePath])
     throw dbError
   }
 
@@ -246,13 +246,13 @@ export async function deleteResource(resourceId: string, fileUrl?: string | null
 
     // Delete from storage if we got a path
     if (storagePath) {
-      await supabase.storage.from('resources').remove([storagePath])
+      await supabase.storage.from('acad_resources').remove([storagePath])
     }
   }
 
   // Remove DB record
   const { error } = await supabase
-    .from('resources')
+    .from('acad_resources')
     .delete()
     .eq('id', resourceId)
 
@@ -264,7 +264,7 @@ export async function deleteResource(resourceId: string, fileUrl?: string | null
  */
 export async function getCourseResources(courseId: string): Promise<StudentResource[]> {
   const { data, error } = await supabase
-    .from('resources')
+    .from('acad_resources')
     .select(`
       id, title, type, file_url, file_size, created_at,
       lesson:lesson_id (id, title, sort_order)
@@ -282,7 +282,7 @@ export async function getCourseResources(courseId: string): Promise<StudentResou
 async function resolveResourceUrl(filePath: string): Promise<string | null> {
   try {
     const { data, error } = await supabase.storage
-      .from('resources')
+      .from('acad_resources')
       .createSignedUrls([filePath], 3600)
     if (error) throw error
     return data?.[0]?.signedUrl ?? null

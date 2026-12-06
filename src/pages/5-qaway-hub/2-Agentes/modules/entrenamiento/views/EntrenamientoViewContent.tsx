@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { TenantAgentWorkspace, GoldenExample } from '../../../types/agent.types'
+import { AgentesSelect } from '../../../shared/shell/AgentesSelect'
 import {
   Sparkles,
   Plus,
@@ -292,17 +293,18 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
                 <label className="text-xs font-bold text-slate-700">
                   Categoría del Escenario
                 </label>
-                <select
+                <AgentesSelect
                   value={newCategory}
-                  onChange={e => setNewCategory(e.target.value as any)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#4f46e5]"
-                >
-                  <option value="precio">Regateo / Objeción de Precios</option>
-                  <option value="fuera_catalogo">Pregunta Fuera de Catálogo (Anti-alucinación)</option>
-                  <option value="queja_insulto">Queja / Cliente Molesto / Insulto</option>
-                  <option value="tecnica">Consulta Técnica Compleja</option>
-                  <option value="casual">Saludos Casuales / Modismos</option>
-                </select>
+                  onChange={val => setNewCategory(val as any)}
+                  ariaLabel="Categoría del escenario"
+                  options={[
+                    { value: 'precio', label: 'Regateo / Objeción de Precios' },
+                    { value: 'fuera_catalogo', label: 'Pregunta Fuera de Catálogo (Anti-alucinación)' },
+                    { value: 'queja_insulto', label: 'Queja / Cliente Molesto / Insulto' },
+                    { value: 'tecnica', label: 'Consulta Técnica Compleja' },
+                    { value: 'casual', label: 'Saludos Casuales / Modismos' }
+                  ]}
+                />
               </div>
 
               <div className="space-y-1">

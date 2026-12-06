@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { TenantAgentWorkspace, GoldenExample, ChatMessage, CorrectionLogItem } from '../../../types/agent.types'
+import { AgentesSelect } from '../../../shared/shell/AgentesSelect'
 import {
   CheckCircle2,
   XCircle,
@@ -195,16 +196,18 @@ export const EntrenamientoVivoViewContent: React.FC<Props> = ({
           </div>
 
           <Filter className="w-4 h-4 text-slate-400" />
-          <select
+          <AgentesSelect
             value={filterStatus}
-            onChange={e => setFilterStatus(e.target.value as any)}
-            className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#4f46e5] cursor-pointer"
-          >
-            <option value="all">Todos</option>
-            <option value="pending">Pendientes</option>
-            <option value="approved">Aprobadas</option>
-            <option value="needs_review">Requieren corrección</option>
-          </select>
+            onChange={val => setFilterStatus(val as any)}
+            ariaLabel="Filtrar conversaciones por estado"
+            className="min-w-[180px]"
+            options={[
+              { value: 'all', label: 'Todos' },
+              { value: 'pending', label: 'Pendientes' },
+              { value: 'approved', label: 'Aprobadas' },
+              { value: 'needs_review', label: 'Requieren corrección' }
+            ]}
+          />
 
           {workspace.aiSettings.trainingMode && (
             <span className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold animate-pulse">

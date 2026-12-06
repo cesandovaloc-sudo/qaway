@@ -71,15 +71,17 @@ describe('AgentLiveTrainingStudio', () => {
   test('filtra conversaciones por estado seleccionado', async () => {
     render(<EntrenamientoVivoView workspace={createMockWorkspace()} onUpdateWorkspace={mockOnUpdateWorkspace} />)
 
-    const select = screen.getByRole('combobox')
+    const selectTrigger = screen.getByRole('button', { name: 'Filtrar conversaciones por estado' })
 
-    // El select por defecto muestra "all"
-    expect((select as HTMLSelectElement).value).toBe('all')
+    // El select por defecto muestra "Todos"
+    expect(selectTrigger).toHaveTextContent('Todos')
 
-    // Cambiar a "approved": María (todos pending) debe desaparecer
-    fireEvent.change(select, { target: { value: 'approved' } })
+    // Cambiar a "Aprobadas": María (todos pending) debe desaparecer
+    fireEvent.click(selectTrigger)
+    fireEvent.click(screen.getByRole('button', { name: 'Aprobadas' }))
+
     await waitFor(() => {
-      expect((select as HTMLSelectElement).value).toBe('approved')
+      expect(selectTrigger).toHaveTextContent('Aprobadas')
       expect(screen.queryByText('María González')).not.toBeInTheDocument()
       expect(screen.getByText('Carlos Mendoza')).toBeInTheDocument()
     })

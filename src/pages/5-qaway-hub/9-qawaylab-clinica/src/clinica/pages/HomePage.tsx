@@ -2,7 +2,7 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { HeartPulse, ShieldCheck, Bell, PawPrint, Stethoscope, ArrowRight } from 'lucide-react'
 import { VERTICAL_PROFILES, type ClinicaVertical, type VerticalProfile } from '../../config/verticals'
-import { buildHomeUrl, buildLoginUrl, buildPanelUrl, buildVerticalHomeUrl } from '../../config/routes'
+import { buildHomeUrl, buildLoginUrl, buildPanelUrl, buildVerticalHomeUrl, isHubRuntime } from '../../config/routes'
 
 function RecordPreview({ profile }: { profile: VerticalProfile }) {
   const { preview } = profile
@@ -126,6 +126,7 @@ export default function HomePage({ vertical }: { vertical?: ClinicaVertical }) {
   const BadgeIcon = vertical === 'human' ? Stethoscope : PawPrint
   const otherSlug = vertical === 'human' ? 'veterinaria' : 'medica'
   const otherLabel = vertical === 'human' ? 'Ver Veterinaria' : 'Ver Salud Humana'
+  const panelEntryUrl = isHubRuntime() ? buildPanelUrl() : buildLoginUrl(undefined, profile.slug)
 
   return (
     <div className="min-h-[100dvh] bg-ink text-slate-900">
@@ -145,7 +146,7 @@ export default function HomePage({ vertical }: { vertical?: ClinicaVertical }) {
               {otherLabel}
             </Link>
             <Link
-              to={buildLoginUrl(undefined, profile.slug)}
+              to={panelEntryUrl}
               className="text-xs bg-ink-2 hover:bg-ink-3 border border-line rounded-xl px-4 py-2 font-bold transition-colors"
             >
               Entrar al panel
@@ -171,7 +172,7 @@ export default function HomePage({ vertical }: { vertical?: ClinicaVertical }) {
                 {profile.heroDesc}
               </p>
               <Link
-                to={buildLoginUrl(undefined, profile.slug)}
+                to={panelEntryUrl}
                 className="inline-flex items-center gap-2 bg-accent hover:bg-accent-hover active:scale-[0.98] text-white font-display font-bold px-8 py-4 rounded-xl transition-all"
               >
                 {profile.ctaLabel} <ArrowRight className="w-4 h-4" />

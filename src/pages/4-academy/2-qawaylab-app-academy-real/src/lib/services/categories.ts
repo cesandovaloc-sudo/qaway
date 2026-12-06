@@ -15,7 +15,7 @@ export async function getCategories({ activeOnly = false } = {}, forceRefresh = 
   }
 
   let query = supabase
-    .from('categories')
+    .from('acad_categories')
     .select('*')
     .order('sort_order', { ascending: true })
 
@@ -36,7 +36,7 @@ export async function getCategories({ activeOnly = false } = {}, forceRefresh = 
 
 export async function getCategory(slug: string): Promise<Category | null> {
   const { data, error } = await supabase
-    .from('categories')
+    .from('acad_categories')
     .select('*')
     .eq('slug', slug)
     .single()
@@ -57,7 +57,7 @@ export async function createCategory({
   sort_order?: number
 }): Promise<Category> {
   const { data, error } = await supabase
-    .from('categories')
+    .from('acad_categories')
     .insert({ name, slug, description, sort_order })
     .select()
     .single()
@@ -68,7 +68,7 @@ export async function createCategory({
 
 export async function updateCategory(id: string, updates: Partial<Category>): Promise<Category> {
   const { data, error } = await supabase
-    .from('categories')
+    .from('acad_categories')
     .update(updates)
     .eq('id', id)
     .select()
@@ -80,7 +80,7 @@ export async function updateCategory(id: string, updates: Partial<Category>): Pr
 
 export async function deleteCategory(id: string): Promise<void> {
   const { error } = await supabase
-    .from('categories')
+    .from('acad_categories')
     .delete()
     .eq('id', id)
 

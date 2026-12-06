@@ -105,13 +105,13 @@ export default function Checkout() {
         const fileName = `proofs/${user.id}/${Date.now()}.${fileExt}`
 
         const { error: uploadError } = await supabase.storage
-          .from('resources')
+          .from('acad_resources')
           .upload(fileName, proofFile)
 
         if (uploadError) throw new Error('Error al subir el comprobante: ' + uploadError.message)
 
         const { data: urlData } = supabase.storage
-          .from('resources')
+          .from('acad_resources')
           .getPublicUrl(fileName)
 
         proofUrl = urlData?.publicUrl || null

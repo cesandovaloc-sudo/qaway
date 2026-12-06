@@ -3,7 +3,7 @@ import type { CourseProgress } from '@/lib/types'
 
 export async function getLesson(lessonId: string) {
   const { data, error } = await supabase
-    .from('lessons')
+    .from('acad_lessons')
     .select(`
       id, title, content, video_url, duration, sort_order,
       module:module_id (id, title, course_id),
@@ -18,7 +18,7 @@ export async function getLesson(lessonId: string) {
 
 export async function getModuleLessons(moduleId: string) {
   const { data, error } = await supabase
-    .from('lessons')
+    .from('acad_lessons')
     .select('id, title, duration, sort_order, status')
     .eq('module_id', moduleId)
     .eq('status', 'published')
@@ -30,7 +30,7 @@ export async function getModuleLessons(moduleId: string) {
 
 export async function markLessonComplete(studentId: string, lessonId: string) {
   const { data, error } = await supabase
-    .from('progress')
+    .from('acad_progress')
     .upsert({
       student_id: studentId,
       lesson_id: lessonId,
@@ -55,7 +55,7 @@ function parseDurationToSeconds(durationStr: string | null | undefined): number 
 
 export async function getCourseProgress(studentId: string, courseId: string): Promise<CourseProgress> {
   const { data: lessons, error: lessonsError } = await supabase
-    .from('lessons')
+    .from('acad_lessons')
     .select(`
       id,
       duration,
@@ -70,7 +70,7 @@ export async function getCourseProgress(studentId: string, courseId: string): Pr
 
   // Single query for all student progress in this course
   const { data: progressData, error: progressError } = await supabase
-    .from('progress')
+    .from('acad_progress')
     .select('lesson_id, completed, seconds_watched')
     .eq('student_id', studentId)
     .in('lesson_id', lessonIds)

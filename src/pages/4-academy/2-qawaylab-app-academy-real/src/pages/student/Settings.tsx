@@ -36,7 +36,7 @@ export default function Settings() {
 
     try {
       const { error: updateError } = await supabase
-        .from('profiles')
+        .from('acad_profiles')
         .update({
           full_name: editName.trim(),
           bio: editBio.trim(),

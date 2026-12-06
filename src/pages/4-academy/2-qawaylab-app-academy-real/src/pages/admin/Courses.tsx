@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 
 async function loadAllCourses() {
   const { data, error } = await supabase
-    .from('courses')
+    .from('acad_courses')
     .select(`
       id, title, slug, category, level, status, price, is_free,
       instructor:instructor_id (id, full_name)

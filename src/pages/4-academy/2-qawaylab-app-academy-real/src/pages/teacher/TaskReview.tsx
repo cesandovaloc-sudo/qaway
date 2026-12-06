@@ -33,7 +33,7 @@ async function loadSubmissions(teacherId: string | undefined): Promise<Submissio
   if (!teacherId) return []
 
   const { data, error } = await supabase
-    .from('submissions')
+    .from('acad_submissions')
     .select(`
       id, status, grade, file_url, notes, feedback, submitted_at, reviewed_at,
       task:tasks (

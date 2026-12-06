@@ -1,4 +1,4 @@
-﻿import { supabase } from '@/config/supabase'
+﻿import { supabase } from '../config/supabase'
 import type { Session } from '@supabase/supabase-js'
 import type { Clinic, ClinicMembership, Owner, Patient, Consultation, Vaccination, Allergy, Prescription, Reminder } from '../clinica/types'
 import {

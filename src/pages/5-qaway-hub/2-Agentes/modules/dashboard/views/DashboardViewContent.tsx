@@ -28,37 +28,35 @@ export const DashboardViewContent: React.FC<Props> = ({
 }) => {
   return (
     <div className="space-y-6">
-      {/* Banner de Bienvenida y Cumplimiento Normativo Ley 31814 */}
-      <div className="bg-gradient-to-r from-[#4f46e5] to-[#4338ca] rounded-2xl p-6 sm:p-8 text-white shadow-lg relative overflow-hidden">
-        <div className="absolute right-0 top-0 translate-x-8 -translate-y-8 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-        
-        <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      {/* Banner de Bienvenida y Cumplimiento Normativo Ley 31814 (superficie calma Impeccable quieter) */}
+      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-white text-xs font-bold backdrop-blur-xs border border-white/20">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-[#4f46e5] text-xs font-semibold border border-indigo-200/80">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
               Ley Peruana Nº 31814 & Google Responsible AI
             </div>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
               Agente IA: {workspace.agentName}
             </h2>
-            <p className="text-sm text-indigo-100/90 leading-relaxed">
+            <p className="text-[13.5px] text-slate-600 leading-relaxed">
               Configuración y gobernanza de tu consultor autónomo para {workspace.name}. Arquitectura en 3 capas con guardrails inviolables y derivación humana activa.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               onClick={onRunSimulation}
-              className="bg-white text-[#4f46e5] hover:bg-indigo-50 px-5 py-3 rounded-xl font-bold text-xs shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-95"
+              className="bg-[#4f46e5] hover:bg-[#4338ca] text-white px-4 py-2.5 rounded-xl font-semibold text-[13px] shadow-xs transition-all flex items-center gap-2 cursor-pointer"
             >
-              <Zap className="w-4 h-4 text-amber-500 fill-amber-500" />
+              <Zap className="w-4 h-4 text-amber-300 fill-amber-300" />
               Simular en Playground
             </button>
             <button
               onClick={() => onNavigateTab('knowledge')}
-              className="bg-white/15 hover:bg-white/25 text-white border border-white/20 px-4 py-3 rounded-xl font-bold text-xs transition-all flex items-center gap-2 cursor-pointer"
+              className="bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 px-4 py-2.5 rounded-xl font-semibold text-[13px] transition-all flex items-center gap-2 cursor-pointer"
             >
-              <FileCode className="w-4 h-4" />
+              <FileCode className="w-4 h-4 text-slate-500" />
               Entrenar Conocimiento
             </button>
           </div>
@@ -134,7 +132,7 @@ export const DashboardViewContent: React.FC<Props> = ({
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Modelo LLM Activo
             </span>
-            <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
               <Activity className="w-4 h-4" />
             </div>
           </div>

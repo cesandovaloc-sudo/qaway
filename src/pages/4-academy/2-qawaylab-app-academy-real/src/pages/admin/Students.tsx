@@ -15,7 +15,7 @@ const ROLE_COLOR = Object.fromEntries(ROLE_OPTIONS.map(r => [r.value, r.color]))
 
 async function loadUsers() {
   const { data, error } = await supabase
-    .from('profiles')
+    .from('acad_profiles')
     .select('id, full_name, role, created_at')
     .order('created_at', { ascending: false })
 
@@ -42,7 +42,7 @@ export default function Students() {
     setUpdating(userId)
     try {
       const { error } = await supabase
-        .from('profiles')
+        .from('acad_profiles')
         .update({ role: newRole })
         .eq('id', userId)
 

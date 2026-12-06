@@ -31,7 +31,7 @@ export interface Submission {
 
 export async function getLessonTasks(lessonId: string): Promise<TaskItem[]> {
   const { data, error } = await supabase
-    .from('tasks')
+    .from('acad_tasks')
     .select('id, title, description, due_days')
     .eq('lesson_id', lessonId)
 
@@ -44,7 +44,7 @@ export async function getSubmissions(
   options: { status?: string } = {},
 ): Promise<Submission[]> {
   let query = supabase
-    .from('submissions')
+    .from('acad_submissions')
     .select(`
       id, file_url, notes, status, grade, feedback, submitted_at, reviewed_at,
       student:student_id (id, full_name, avatar_url)
@@ -65,7 +65,7 @@ export async function submitTask(
   { file_url, notes }: { file_url?: string | null; notes?: string | null },
 ): Promise<Submission> {
   const { data, error } = await supabase
-    .from('submissions')
+    .from('acad_submissions')
     .insert({ task_id: taskId, student_id: studentId, file_url, notes })
     .select()
     .single()
@@ -79,7 +79,7 @@ export async function reviewSubmission(
   { status, grade, feedback }: { status: string; grade?: number | null; feedback?: string | null },
 ): Promise<Submission> {
   const { data, error } = await supabase
-    .from('submissions')
+    .from('acad_submissions')
     .update({ status, grade, feedback, reviewed_at: new Date().toISOString() })
     .eq('id', submissionId)
     .select()
@@ -91,7 +91,7 @@ export async function reviewSubmission(
 
 export async function getPendingSubmissions(teacherId: string): Promise<Submission[]> {
   const { data, error } = await supabase
-    .from('submissions')
+    .from('acad_submissions')
     .select(`
       id, status, submitted_at,
       task:tasks (
