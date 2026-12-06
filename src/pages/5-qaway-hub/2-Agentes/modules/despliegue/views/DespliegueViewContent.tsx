@@ -222,7 +222,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
   )
 
   const connectedBadge = (
-    <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-white text-emerald-700 border border-slate-200">
+    <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-white text-[#16845B] border border-slate-200">
       <span className="relative flex h-2 w-2">
         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
         <span className="relative inline-flex rounded-full h-2 w-2 bg-white0"></span>
@@ -243,7 +243,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
       {/* Cabecera */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[#4f46e5] text-xs font-bold mb-1">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[#2563EB] text-xs font-bold mb-1">
             <Share2 className="w-3.5 h-3.5" />
             Despliegue Multi-Canal
           </div>
@@ -261,7 +261,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
         <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-5">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2.5">
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${isConnected ? 'bg-white text-emerald-600' : 'bg-slate-100 text-slate-500'}`}>
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${isConnected ? 'bg-white text-[#16845B]' : 'bg-slate-100 text-slate-500'}`}>
                 <Smartphone className="w-5 h-5" />
               </div>
               <div>
@@ -302,7 +302,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                     <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">
                       Business Account ID
                     </span>
-                    <code className="block text-xs font-mono text-emerald-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 truncate">
+                    <code className="block text-xs font-mono text-[#16845B] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 truncate">
                       {workspace.aiSettings.waba_business_account_id || '—'}
                     </code>
                   </div>
@@ -310,7 +310,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                     <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">
                       Phone Number ID
                     </span>
-                    <code className="block text-xs font-mono text-emerald-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 truncate">
+                    <code className="block text-xs font-mono text-[#16845B] bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 truncate">
                       {wabaPhoneId}
                     </code>
                   </div>
@@ -452,7 +452,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                   value={wabaPhoneId || ''}
                   onChange={e => handlePhoneIdChange(e.target.value)}
                   placeholder="Ej. 104589234857211"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#4f46e5]/30"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30"
                 />
                 <p className="text-[13.5px] leading-relaxed text-slate-500">
                   Permite al Webhook de Supabase identificar qué empresa debe responder cuando un cliente escribe a este número.
@@ -492,7 +492,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                 type="button"
                 onClick={handleResetToken}
                 title="Genera un token nuevo; recuerda actualizar WHATSAPP_VERIFY_TOKEN en Supabase Secrets"
-                className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#2563EB] hover:text-indigo-800 transition-colors cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" />
                 Generar
@@ -507,14 +507,14 @@ export const DespliegueViewContent: React.FC<Props> = ({
                 placeholder="Pega el token configurado en Supabase Secrets"
                 spellCheck={false}
                 autoComplete="off"
-                className="flex-1 min-w-0 text-xs text-indigo-600 bg-white px-2.5 py-1.5 rounded-sm border border-slate-200 truncate placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                className="flex-1 min-w-0 text-xs text-[#2563EB] bg-white px-2.5 py-1.5 rounded-sm border border-slate-200 truncate placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-200"
               />
               <button
                 type="button"
                 onClick={handleCopyVerify}
                 disabled={!verifyToken.trim()}
                 title={verifyToken.trim() ? 'Copiar Verify Token' : 'Configura primero el token'}
-                className="p-1.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-400"
+                className="p-1.5 rounded-md text-slate-400 hover:text-[#2563EB] hover:bg-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-400"
               >
                 {copiedVerify ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
@@ -531,7 +531,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
         <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-5">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-white text-[#4f46e5] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-white text-[#2563EB] flex items-center justify-center">
                 <Globe className="w-5 h-5" />
               </div>
               <div>
@@ -544,14 +544,14 @@ export const DespliegueViewContent: React.FC<Props> = ({
               </div>
             </div>
 
-            <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-white text-[#4f46e5] border border-slate-200">
+            <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-white text-[#2563EB] border border-slate-200">
               Listo para Instalar
             </span>
           </div>
 
           <div className="space-y-3">
             <p className="text-[13.5px] leading-relaxed text-slate-600 leading-relaxed">
-              Copia y pega este script justo antes del cierre de la etiqueta <code className="text-indigo-600 bg-slate-100 px-1 py-0.5 rounded-sm font-mono">&lt;/body&gt;</code> de tu sitio web:
+              Copia y pega este script justo antes del cierre de la etiqueta <code className="text-[#2563EB] bg-slate-100 px-1 py-0.5 rounded-sm font-mono">&lt;/body&gt;</code> de tu sitio web:
             </p>
 
             <div className="relative">
@@ -580,10 +580,10 @@ export const DespliegueViewContent: React.FC<Props> = ({
             {isConnected ? (
               <div className="p-3.5 rounded-xl bg-white border border-slate-200 text-xs space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-emerald-600" />
+                  <Sparkles className="w-4 h-4 text-[#16845B]" />
                   <span className="font-bold text-emerald-800">Un canal más disponible</span>
                 </div>
-                <p className="text-[13.5px] leading-relaxed text-emerald-700 leading-relaxed">
+                <p className="text-[13.5px] leading-relaxed text-[#16845B] leading-relaxed">
                   Al conectar la WABA, el widget web puede derivar conversaciones a WhatsApp
                   usando el número vinculado a <code className="font-mono text-emerald-800">{workspace.aiSettings.waba_phone_number_id}</code>.
                 </p>
@@ -697,10 +697,10 @@ export const DespliegueViewContent: React.FC<Props> = ({
                 <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                      <MessageCircle className="w-4 h-4 text-emerald-600" />
-                      +51 999 000 123 <span className="text-xs font-medium text-emerald-700">· Verificado</span>
+                      <MessageCircle className="w-4 h-4 text-[#16845B]" />
+                      +51 999 000 123 <span className="text-xs font-medium text-[#16845B]">· Verificado</span>
                     </span>
-                    <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-bold text-[#16845B] bg-emerald-100 px-2 py-0.5 rounded-full">
                       Seleccionado
                     </span>
                   </div>

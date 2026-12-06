@@ -120,7 +120,14 @@ function LessonExperience({ accessMode, setCourseSidebar }: {
 
         const normalizedCourse = normalizeCourse(courseData)
         const lessons = buildFlatLessons(normalizedCourse)
-        const targetIndex = Math.max(0, Number(lessonId || 1) - 1)
+        const parsedNum = Number(lessonId)
+        const byIdIndex = lessonId ? lessons.findIndex((item) => item.id === lessonId) : -1
+        const targetIndex =
+          byIdIndex >= 0
+            ? byIdIndex
+            : !Number.isNaN(parsedNum) && parsedNum >= 1 && parsedNum <= lessons.length
+              ? parsedNum - 1
+              : 0
         const targetLesson = lessons[targetIndex]
 
         setCourse(normalizedCourse)

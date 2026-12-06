@@ -6,28 +6,31 @@
 
 .agentes-v1 {
   --ag-font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --ag-color-primary: #5525D5;
-  --ag-color-primary-dark: #4815A8;
-  --ag-color-primary-soft: #F0EBFF;
-  --ag-color-primary-border: #DDD2FF;
-  --ag-sidebar-bg: #4815A8;
-  --ag-color-ink: #182033;
+  --ag-color-primary: #2563EB;
+  --ag-color-primary-dark: #1D4ED8;
+  --ag-color-primary-soft: #EFF6FF;
+  --ag-color-primary-border: #BFDBFE;
+  --ag-sidebar-bg: #182235;
+  --ag-color-ink: #0F172A;
   --ag-color-ink-secondary: #334155;
   --ag-color-muted: #64748B;
   --ag-color-success: #16845B;
-  --ag-color-border: #e2e8f0;
-  --ag-color-border-strong: #cbd5e1;
+  --ag-color-border: #E2E8F0;
+  --ag-color-border-strong: #CBD5E1;
   --ag-color-surface: #FFFFFF;
-  --ag-color-surface-soft: #f8fafc;
-  --ag-color-canvas: #F5F6FA;
-  --ag-radius-lg: 16px;
+  --ag-color-surface-soft: #F8FAFC;
+  --ag-color-canvas: #F8FAFC;
+  --ag-radius-lg: 14px;
   --ag-radius-md: 10px;
   --ag-radius-sm: 8px;
-  --ag-shadow-workspace: 0 10px 30px rgba(24, 32, 51, 0.05);
+  --ag-shadow-workspace: 0 1px 3px rgba(15, 23, 42, 0.05);
 
   width: 100%;
   min-width: 0;
   font-family: var(--ag-font-sans);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   color: var(--ag-color-ink);
 }
 
@@ -49,8 +52,8 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 18px;
-  padding: 18px 22px;
+  gap: 20px;
+  padding: 20px 24px;
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
   border-bottom: 1px solid var(--ag-color-border);
 }
@@ -132,7 +135,7 @@
 .agentes-v1 .agentes-module-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex: 0 0 auto;
 }
 
@@ -203,8 +206,8 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 34px;
-  padding: 0 12px;
+  min-height: 36px;
+  padding: 0 14px;
   border-radius: 8px;
   border: 1px solid transparent;
   font-family: var(--ag-font-sans);

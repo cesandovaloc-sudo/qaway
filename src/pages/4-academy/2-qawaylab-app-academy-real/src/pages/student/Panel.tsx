@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
-import { getEnrollments, getCourseProgress, getCertificates } from '@/lib/services'
+import { getEnrollments, getCoursesProgressBatch, getCertificates } from '@/lib/services'
 import type { Enrollment, CourseProgress, Certificate } from '@/lib/types'
 
 interface TabButtonProps {
@@ -125,19 +125,14 @@ export default function StudentPanel() {
     async () => {
       if (!hasEnrollments) return { progressMap: {} as Record<string, CourseProgress | null>, certificates: [] as Certificate[] }
 
-      const [progressResults, certs] = await Promise.all([
-        Promise.all(
-          activeEnrollments.map(e =>
-            getCourseProgress(user?.id as string, e.course?.id as string)
-              .then(progress => ({ courseId: e.course?.id, progress }))
-              .catch(() => ({ courseId: e.course?.id, progress: null }))
-          )
-        ),
+      const activeCourseIds = activeEnrollments
+        .map(e => e.course?.id)
+        .filter((id): id is string => Boolean(id))
+
+      const [progressMap, certs] = await Promise.all([
+        getCoursesProgressBatch(user?.id as string, activeCourseIds).catch(() => ({} as Record<string, CourseProgress | null>)),
         getCertificates(user?.id as string).catch(() => [] as Certificate[]),
       ])
-
-      const progressMap: Record<string, CourseProgress | null> = {}
-      progressResults.forEach(r => { if (r.courseId) progressMap[r.courseId] = r.progress })
 
       return { progressMap, certificates: certs || [] }
     },

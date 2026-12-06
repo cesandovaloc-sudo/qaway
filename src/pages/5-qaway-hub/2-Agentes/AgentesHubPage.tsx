@@ -24,7 +24,7 @@ import {
   AGENTES_MODULE_DESCRIPTIONS,
   AGENTES_MODULE_LABELS,
   AGENTES_NAV_ORDER,
-  AGENTES_NAV_SECTION
+  AGENTES_SIDEBAR_LABELS
 } from './config/navigation'
 import { validateWorkspace } from './validations'
 import { WorkspaceShell } from './shared/shell/WorkspaceShell'
@@ -54,7 +54,10 @@ import {
   User,
   PanelRightOpen,
   Menu,
-  X
+  X,
+  ChevronDown,
+  ChevronRight,
+  LogOut
 } from 'lucide-react'
 
 const STORAGE_KEY_AGENTS = 'qaway_responsible_agents_v2'
@@ -135,7 +138,9 @@ export default function AgentesHubPage() {
   const [newBrandName, setNewBrandName] = useState('')
   const [newBrandIndustry, setNewBrandIndustry] = useState('')
 
-  // 5. Perfil real del usuario autenticado (esquina superior derecha)
+  // 5. Perfil real del usuario autenticado + desplegable (esquina superior derecha)
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false)
+  const profileMenuRef = useRef<HTMLDivElement>(null)
   const [sessionUser, setSessionUser] = useState<{
     name: string
     subtitle: string
@@ -145,6 +150,34 @@ export default function AgentesHubPage() {
     subtitle: 'Sesión activa',
     initials: 'US',
   })
+
+  useEffect(() => {
+    if (!isProfileMenuOpen) return
+    const onPointerDown = (e: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setIsProfileMenuOpen(false)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsProfileMenuOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [isProfileMenuOpen])
+
+  const handleSignOut = async () => {
+    setIsProfileMenuOpen(false)
+    try {
+      await supabase?.auth?.signOut?.()
+    } catch {
+      // continuar redirección
+    }
+    window.location.assign('/login')
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -461,7 +494,7 @@ export default function AgentesHubPage() {
   }))
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#f5f7fb] text-slate-800 selection:bg-[#4f46e5] selection:text-white font-sans flex flex-col">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#F8FAFC] text-[#0F172A] selection:bg-[#2563EB] selection:text-white font-sans flex flex-col">
       <div className="flex-1 flex flex-col lg:flex-row w-full relative lg:h-full lg:overflow-hidden">
 
         {/* Backdrop móvil/tablet (< 1024px) */}
@@ -473,33 +506,37 @@ export default function AgentesHubPage() {
           />
         )}
         
-        {/* PANEL IZQUIERDO INDIGO ACLARADO (Drawer en < 1024px, scroll independiente en >= 1024px) */}
+        {/* PANEL IZQUIERDO ESTILO 13-Gestor_Proyectos (w-60, #182235, scroll independiente) */}
         <aside
-          className={`fixed inset-y-0 left-0 z-40 w-[min(86vw,304px)] lg:static lg:w-72 shrink-0 bg-gradient-to-b from-[#6366f1] to-[#4f46e5] text-white h-full lg:h-screen overflow-y-auto flex flex-col justify-between p-4 shadow-xl transition-transform duration-200 ease-out ${
+          className={`fixed inset-y-0 left-0 z-40 w-[min(82vw,264px)] lg:static lg:w-60 shrink-0 bg-[#182235] text-white h-full lg:h-screen overflow-y-auto flex flex-col justify-between px-4 py-5 border-r border-slate-800/80 transition-transform duration-200 ease-out ${
             isMobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
           }`}
         >
           <div className="space-y-6">
             
-            {/* Cabecera del Sidebar con Monograma Q */}
-            <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/15">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-xs flex items-center justify-center text-white font-extrabold text-lg shadow-sm border border-white/20 shrink-0">
+            {/* Cabecera del Sidebar como botón único de Inicio */}
+            <div className="flex items-center justify-between gap-3 pt-1 pb-4 border-b border-slate-700/60">
+              <button
+                type="button"
+                onClick={() => setActiveTab('training')}
+                className="flex items-center gap-3 min-w-0 text-left cursor-pointer group"
+              >
+                <div className="w-10 h-10 rounded-xl bg-white text-[#182235] flex items-center justify-center font-extrabold text-lg shadow-xs shrink-0">
                   Q
                 </div>
-                <div className="min-w-0">
-                  <span className="text-xs font-bold text-indigo-200 uppercase tracking-widest block">
-                    QAWAY LAB
+                <div className="min-w-0 space-y-0.5">
+                  <span className="text-[14px] font-bold text-white leading-none block">
+                    qaway
                   </span>
-                  <h1 className="text-base font-extrabold text-white leading-tight tracking-tight truncate">
-                    Agentes Studio
-                  </h1>
+                  <span className="text-xs font-semibold text-slate-400 tracking-wider block truncate">
+                    AGENTES STUDIO
+                  </span>
                 </div>
-              </div>
+              </button>
               <button
                 type="button"
                 onClick={() => setIsMobileNavOpen(false)}
-                className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"
+                className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
                 aria-label="Cerrar menú lateral"
               >
                 <X className="w-5 h-5" />
@@ -507,15 +544,15 @@ export default function AgentesHubPage() {
             </div>
 
             {/* Selector de Marca / Cliente (Tenant Workspace) */}
-            <div className="space-y-2 p-3 rounded-xl bg-white/10 backdrop-blur-xs border border-white/15">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-indigo-200 uppercase tracking-wider text-xs">
-                  Marca Activa
+            <div className="space-y-2">
+              <div className="flex items-center justify-between px-1">
+                <span className="font-semibold text-slate-400 uppercase tracking-wider text-xs">
+                  Marca activa
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowNewBrandModal(true)}
-                  className="text-xs font-bold text-white hover:text-indigo-100 flex items-center gap-0.5 cursor-pointer"
+                  className="text-xs font-semibold text-slate-300 hover:text-white flex items-center gap-0.5 cursor-pointer"
                   title="Añadir otra empresa al Hub"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -532,12 +569,8 @@ export default function AgentesHubPage() {
               />
             </div>
 
-            {/* Menú de Navegación Vertical (1 sola fila por módulo + borde sutil) */}
+            {/* Menú de Navegación Vertical limpio */}
             <nav className="space-y-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-indigo-100/90 px-2 block mb-2">
-                {AGENTES_NAV_SECTION}
-              </span>
-
               {navItems.map(item => {
                 const isActive = activeTab === item.key
                 return (
@@ -546,45 +579,38 @@ export default function AgentesHubPage() {
                     type="button"
                     onClick={() => setActiveTab(item.key)}
                     title={item.label}
-                    className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] text-left border transition-all cursor-pointer ${
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] text-left transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-white border-white text-[#4f46e5] font-bold shadow-md shadow-black/10'
-                        : 'text-white border-white/25 bg-white/14 font-semibold hover:bg-white/22 hover:border-white/40'
+                        ? 'bg-[#2563EB] text-white font-semibold shadow-xs'
+                        : 'text-slate-300 font-medium hover:text-white hover:bg-white/[0.07]'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <item.icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#4f46e5]' : 'text-indigo-100'}`} />
-                      <span className="whitespace-nowrap truncate leading-snug">{item.label}</span>
-                    </div>
-
-                    {item.badge !== undefined && (
-                      <span
-                        className={`text-xs px-1.5 py-0.5 rounded-md font-bold shrink-0 ${
-                          isActive
-                            ? 'bg-indigo-50 text-[#4f46e5]'
-                            : 'bg-white/20 text-white'
-                        }`}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
+                    <item.icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                    <span className="whitespace-nowrap truncate leading-snug">{AGENTES_SIDEBAR_LABELS[item.key]}</span>
                   </button>
                 )
               })}
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('dashboard')}
+                title="Dashboard Ejecutivo"
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] text-left transition-colors cursor-pointer ${
+                  activeTab === 'dashboard'
+                    ? 'bg-[#2563EB] text-white font-semibold shadow-xs'
+                    : 'text-slate-300 font-medium hover:text-white hover:bg-white/[0.07]'
+                }`}
+              >
+                <BarChart2 className={`w-4 h-4 shrink-0 ${activeTab === 'dashboard' ? 'text-white' : 'text-slate-400'}`} />
+                <span className="whitespace-nowrap truncate leading-snug">{AGENTES_SIDEBAR_LABELS.dashboard}</span>
+              </button>
             </nav>
 
           </div>
 
           {/* Pie Institucional */}
-          <div className="pt-4 border-t border-white/20 space-y-2">
-            <div className="flex items-center justify-between text-xs text-indigo-100/90">
-              <span>Agentes Studio</span>
-              <span className="bg-white/15 px-2 py-0.5 rounded-sm font-semibold">
-                v4.0
-              </span>
-            </div>
-
-            <p className="text-xs leading-snug text-indigo-100/85 border-t border-white/15 pt-2.5">
+          <div className="pt-4 border-t border-slate-700/60">
+            <p className="text-xs leading-relaxed text-slate-400">
               Sistema creado por Qaway Lab · Derechos reservados
             </p>
           </div>
@@ -593,80 +619,116 @@ export default function AgentesHubPage() {
         {/* ÁREA PRINCIPAL DE CONTENIDO (scroll independiente del sidebar en >= 1024px) */}
         <main className="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-y-auto">
           
-          {/* BARRA SUPERIOR EJECUTIVA (TOPBAR) */}
-          <header className="bg-white border-b border-slate-200/80 px-4 sm:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sticky top-0 z-10 shadow-2xs">
+          {/* BARRA SUPERIOR DE 1 LÍNEA CON AIRE (64px) */}
+          <header className="bg-white border-b border-slate-200 px-4 sm:px-7 min-h-[64px] py-3 flex items-center justify-between gap-4 sticky top-0 z-10">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => setIsMobileNavOpen(true)}
-                className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 shrink-0 cursor-pointer"
+                className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 shrink-0 cursor-pointer"
                 aria-label="Abrir menú de módulos"
                 aria-expanded={isMobileNavOpen}
               >
-                <Menu className="w-5 h-5" />
+                <Menu className="w-4 h-4" />
               </button>
-              <div className="space-y-0.5 min-w-0">
-                <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <span>Hub</span>
-                  <span>/</span>
-                  <span className="text-[#4f46e5]">Agentes de IA Responsable</span>
-                </div>
-                <div className="flex items-center flex-wrap gap-2">
-                  <h2 className="text-[14.5px] font-bold text-slate-800 tracking-tight">
-                    {activeWorkspace.name}
-                  </h2>
-                  <span className="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200">
-                    {activeWorkspace.agentName}
-                  </span>
-                  <span className="text-xs font-semibold text-slate-700 bg-white px-2 py-0.5 rounded-md border border-slate-200">
-                    {(activeWorkspace.goldenExamples || []).length} Ejemplos de Oro
-                  </span>
-                </div>
-              </div>
+              <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] min-w-0 truncate">
+                <span className="text-[#64748B] font-medium hidden sm:inline">Hub</span>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0 hidden sm:inline" />
+                <span className="text-[#64748B] font-medium truncate max-w-[160px] sm:max-w-[220px]">
+                  {activeWorkspace.name}
+                </span>
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <span className="text-[#0F172A] font-semibold truncate">
+                  {AGENTES_MODULE_LABELS[activeTab]}
+                </span>
+              </nav>
             </div>
 
-            {/* Acciones Rápidas + Perfil en Esquina Superior Derecha */}
-            <div className="flex items-center flex-wrap gap-2 sm:gap-3">
-
-              {/* Acceso a Métricas / Dashboard */}
-              <button
-                type="button"
-                onClick={() => setActiveTab(activeTab === 'dashboard' ? 'training' : 'dashboard')}
-                className={`px-3 py-2 rounded-xl text-[13px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer border ${
-                  activeTab === 'dashboard'
-                    ? 'bg-indigo-50 border-indigo-200 text-[#4f46e5]'
-                    : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
-                }`}
-                title="Alternar vista de métricas y dashboard"
-              >
-                <BarChart2 className="w-4 h-4" />
-                <span className="hidden sm:inline">Métricas</span>
-              </button>
-
-              {/* Botón Simular Rápido */}
+            {/* Acciones discretas + Perfil con desplegable */}
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => setActiveTab('playground')}
-                className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-[13px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+                className="bg-white hover:bg-slate-50 text-[#0F172A] border border-slate-200 px-3 py-1.5 rounded-lg text-[13px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+                <Zap className="w-3.5 h-3.5 text-[#2563EB]" />
                 <span className="hidden sm:inline">Simular</span>
               </button>
 
-              {/* Perfil de Usuario en Esquina Superior Derecha */}
-              <div className="hidden sm:block h-7 w-px bg-slate-200" aria-hidden="true" />
-              <div className="flex items-center gap-2.5 pl-1">
-                <div className="w-8 h-8 rounded-full bg-slate-100 text-[#4f46e5] flex items-center justify-center text-xs font-bold border border-slate-200 shrink-0">
-                  {sessionUser.initials}
-                </div>
-                <div className="leading-tight hidden md:block">
-                  <span className="text-[13px] font-bold text-slate-800 block">
-                    {sessionUser.name}
-                  </span>
-                  <span className="text-xs text-slate-500 block">
-                    {sessionUser.subtitle}
-                  </span>
-                </div>
+              <div className="hidden sm:block h-6 w-px bg-slate-200" aria-hidden="true" />
+
+              {/* Perfil de Usuario con menú desplegable */}
+              <div ref={profileMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsProfileMenuOpen(prev => !prev)}
+                  aria-haspopup="menu"
+                  aria-expanded={isProfileMenuOpen}
+                  className="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
+                >
+                  <div className="w-8 h-8 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center text-xs font-bold border border-[#BFDBFE] shrink-0">
+                    {sessionUser.initials}
+                  </div>
+                  <div className="leading-tight hidden md:block text-left">
+                    <span className="text-[13px] font-semibold text-[#0F172A] block">
+                      {sessionUser.name}
+                    </span>
+                    <span className="text-xs text-[#64748B] block">
+                      {sessionUser.subtitle}
+                    </span>
+                  </div>
+                  <ChevronDown className={`w-3.5 h-3.5 text-[#64748B] transition-transform ${isProfileMenuOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {isProfileMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-60 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50"
+                  >
+                    <div className="px-3.5 py-2.5 border-b border-slate-100">
+                      <p className="text-[13px] font-semibold text-[#0F172A] truncate">
+                        {sessionUser.name}
+                      </p>
+                      <p className="text-xs text-[#64748B] truncate">
+                        {sessionUser.subtitle}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setIsProfileMenuOpen(false)
+                        setActiveTab('dashboard')
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[13px] font-medium text-[#0F172A] hover:bg-slate-50 text-left cursor-pointer"
+                    >
+                      <BarChart2 className="w-4 h-4 text-[#64748B]" />
+                      <span>Dashboard Ejecutivo</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setIsProfileMenuOpen(false)
+                        setActiveTab('identity')
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[13px] font-medium text-[#0F172A] hover:bg-slate-50 text-left cursor-pointer"
+                    >
+                      <Bot className="w-4 h-4 text-[#64748B]" />
+                      <span>Identidad & Motor LLM</span>
+                    </button>
+                    <div className="my-1 border-t border-slate-100" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => void handleSignOut()}
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[13px] font-medium text-rose-600 hover:bg-rose-50 text-left cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      <span>Cerrar sesión</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </header>

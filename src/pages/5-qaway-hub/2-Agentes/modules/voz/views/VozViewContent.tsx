@@ -70,7 +70,7 @@ export const VozViewContent: React.FC<Props> = ({
       {/* Cabecera */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[#4f46e5] text-xs font-bold mb-1">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[#2563EB] text-xs font-bold mb-1">
             <Volume2 className="w-3.5 h-3.5" />
             Capa 1 & Estilo Conversacional
           </div>
@@ -103,14 +103,14 @@ export const VozViewContent: React.FC<Props> = ({
                     onClick={() => handleToneChange(t.key)}
                     className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                       isSelected
-                        ? 'bg-white border-[#4f46e5] ring-2 ring-[#4f46e5]/20 shadow-xs'
+                        ? 'bg-white border-[#2563EB] ring-2 ring-[#2563EB]/20 shadow-xs'
                         : 'bg-slate-50/60 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
                         <h4 className="text-xs font-bold text-slate-800">{t.title}</h4>
-                        {isSelected && <CheckCircle2 className="w-4 h-4 text-[#4f46e5]" />}
+                        {isSelected && <CheckCircle2 className="w-4 h-4 text-[#2563EB]" />}
                       </div>
                       <p className="text-[13.5px] leading-relaxed text-slate-500 mb-3">{t.desc}</p>
                     </div>
@@ -128,7 +128,7 @@ export const VozViewContent: React.FC<Props> = ({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
-                  <Sliders className="w-4 h-4 text-[#4f46e5]" />
+                  <Sliders className="w-4 h-4 text-[#2563EB]" />
                   2. Calibración de Temperatura (Anti-Alucinación)
                 </h3>
                 <p className="text-[13.5px] leading-relaxed text-slate-500 mt-0.5">
@@ -138,7 +138,7 @@ export const VozViewContent: React.FC<Props> = ({
 
               <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
                 isTempSafe
-                  ? 'bg-white text-emerald-700 border-slate-200'
+                  ? 'bg-white text-[#16845B] border-slate-200'
                   : 'bg-white text-amber-700 border-slate-200'
               }`}>
                 T° {workspace.aiSettings.temperature.toFixed(2)} {isTempSafe ? '(Zona Segura)' : '(Riesgo de Creatividad)'}
@@ -153,12 +153,12 @@ export const VozViewContent: React.FC<Props> = ({
                 step="0.05"
                 value={workspace.aiSettings.temperature}
                 onChange={e => handleTemperatureChange(parseFloat(e.target.value))}
-                className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#4f46e5]"
+                className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-[#2563EB]"
               />
 
               <div className="flex items-center justify-between text-xs font-bold text-slate-400">
                 <span>0.1 (Determinista / Mínimo error)</span>
-                <span className="text-emerald-600">0.25 - 0.30 (Estándar Qaway Lab)</span>
+                <span className="text-[#16845B]">0.25 - 0.30 (Estándar Qaway Lab)</span>
                 <span>0.8 (Alta Alucinación / Ficción)</span>
               </div>
             </div>
@@ -186,7 +186,7 @@ export const VozViewContent: React.FC<Props> = ({
               value={workspace.handoverMessage}
               onChange={e => onUpdateWorkspace(prev => ({ ...prev, handoverMessage: e.target.value }))}
               placeholder="Comprendo. He registrado tu solicitud para que un asesor especializado tome contacto..."
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#4f46e5]/30 focus:border-[#4f46e5]"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB]"
             />
           </div>
 
@@ -195,7 +195,7 @@ export const VozViewContent: React.FC<Props> = ({
         {/* Columna Derecha: Reglas WhatsApp-First */}
         <div className="space-y-6">
           <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
-            <div className="flex items-center gap-2 text-[#4f46e5]">
+            <div className="flex items-center gap-2 text-[#2563EB]">
               <Smartphone className="w-4 h-4" />
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800">
                 Reglas WhatsApp-First

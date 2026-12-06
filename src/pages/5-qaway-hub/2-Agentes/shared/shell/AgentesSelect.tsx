@@ -62,15 +62,15 @@ export function AgentesSelect({
         onClick={() => setOpen(prev => !prev)}
         className={
           isSidebar
-            ? 'w-full flex items-center justify-between gap-2 bg-white/15 hover:bg-white/20 text-white border border-white/25 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-white/40 transition-colors cursor-pointer'
-            : 'w-full flex items-center justify-between gap-2 bg-slate-50 hover:bg-white text-[#182033] border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#5525D5]/30 focus:border-[#5525D5] transition-colors cursor-pointer'
+            ? 'w-full flex items-center justify-between gap-2 bg-[#1E293B] hover:bg-[#273549] text-white border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#2563EB]/50 transition-colors cursor-pointer'
+            : 'w-full flex items-center justify-between gap-2 bg-[#F8FAFC] hover:bg-white text-[#0F172A] border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB] transition-colors cursor-pointer'
         }
       >
         <span className="truncate text-left">{selected?.label ?? ''}</span>
         <ChevronDown
           className={`w-4 h-4 shrink-0 transition-transform duration-150 ${
             open ? 'rotate-180' : ''
-          } ${isSidebar ? 'text-purple-100' : 'text-[#64748B]'}`}
+          } ${isSidebar ? 'text-slate-400' : 'text-[#64748B]'}`}
         />
       </button>
 
@@ -95,12 +95,12 @@ export function AgentesSelect({
                   }}
                   className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs text-left transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-[#F0EBFF] text-[#5525D5] font-bold'
-                      : 'text-[#182033] font-medium hover:bg-slate-50'
+                      ? 'bg-[#EFF6FF] text-[#2563EB] font-bold'
+                      : 'text-[#0F172A] font-medium hover:bg-slate-50'
                   }`}
                 >
                   <span className="truncate">{opt.label}</span>
-                  {isSelected && <Check className="w-3.5 h-3.5 shrink-0 text-[#5525D5]" />}
+                  {isSelected && <Check className="w-3.5 h-3.5 shrink-0 text-[#2563EB]" />}
                 </button>
               </li>
             )

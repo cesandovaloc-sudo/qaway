@@ -183,9 +183,10 @@ function LessonLayoutContent() {
 
                       {!isCollapsed && (
                         <div className="mt-1 space-y-0.5 border-t border-surface-200/50 pt-1">
-                          {module.lessons?.map((lesson) => {
+                          {module.lessons?.map((lesson, lessonIdx) => {
                             const isCurrent = lesson.id === cs!.currentLessonId
-                            const lessonUrl = `${cs!.coursePath || `/academy/app/cursos/${cs!.slug}`}/leccion/${lesson.number}`
+                            const safeNumber = lesson.number || lessonIdx + 1
+                            const lessonUrl = `${cs!.coursePath || `/academy/app/cursos/${cs!.slug}`}/leccion/${safeNumber}`
                             return (
                               <React.Fragment key={lesson.id}>
                                 <Link

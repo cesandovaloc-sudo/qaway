@@ -22,6 +22,20 @@ export const AGENTES_MODULE_LABELS: Record<AgentesModuleKey, string> = {
   dashboard: 'Dashboard Ejecutivo'
 }
 
+/** Etiquetas cortas para el menú lateral (1 sola fila sin truncar en w-60). */
+export const AGENTES_SIDEBAR_LABELS: Record<AgentesModuleKey, string> = {
+  training: 'Entrenador de Oro',
+  playground: 'Simulador',
+  stresstest: 'Batería de Estrés',
+  corrections: 'Notas de Corrección',
+  knowledge: 'Catálogo & Traspaso',
+  identity: 'Identidad & LLM',
+  voice: 'Voz, Tono & PAIR',
+  deploy: 'Despliegue WABA',
+  livetraining: 'Entrenamiento en Vivo',
+  dashboard: 'Dashboard Ejecutivo'
+}
+
 /** Descripción corta por módulo para el ModuleHeader uniforme. */
 export const AGENTES_MODULE_DESCRIPTIONS: Record<AgentesModuleKey, string> = {
   training:

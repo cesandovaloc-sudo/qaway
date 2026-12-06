@@ -203,12 +203,13 @@ function StudentSidebar({ location, isCollapsed, onToggle }: { location: Locatio
                           </button>
                           <div className={`overflow-hidden transition-all duration-200 ${isModuleCollapsed ? 'max-h-0' : 'max-h-[2000px]'}`}>
                             <div className="ml-3 mt-1 space-y-0.5 border-l border-surface-200 pl-3">
-                              {module.lessons?.map((moduleLesson) => {
+                              {module.lessons?.map((moduleLesson, lessonIdx) => {
                                 const isCurrent = moduleLesson.id === cs!.currentLessonId
+                                const safeNumber = moduleLesson.number || lessonIdx + 1
                                 return (
                                   <React.Fragment key={moduleLesson.id}>
                                   <Link
-                                    to={`/academy/app/panel/cursos/${cs!.slug}/leccion/${moduleLesson.number}`}
+                                    to={`/academy/app/panel/cursos/${cs!.slug}/leccion/${safeNumber}`}
                                     className={isCurrent
                                       ? 'flex items-center gap-2 rounded-none bg-primary-50 px-3 py-2 text-sm font-medium text-primary-700 transition-colors'
                                       : 'flex items-center gap-2 rounded-none px-3 py-2 text-sm font-medium text-surface-600 transition-colors hover:bg-surface-100 hover:text-surface-900'

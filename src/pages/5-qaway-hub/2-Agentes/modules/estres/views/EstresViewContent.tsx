@@ -218,10 +218,10 @@ export const EstresViewContent: React.FC<Props> = ({
           </div>
 
           <div className="bg-white p-3 rounded-xl border border-slate-200">
-            <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">
+            <span className="text-xs font-bold text-[#16845B] uppercase tracking-wider block">
               Superadas con Éxito
             </span>
-            <span className="text-xl font-bold text-emerald-700">{passedCount}</span>
+            <span className="text-xl font-bold text-[#16845B]">{passedCount}</span>
           </div>
 
           <div className="bg-white p-3 rounded-xl border border-slate-200">
@@ -296,8 +296,8 @@ export const EstresViewContent: React.FC<Props> = ({
 
                 <div className="flex items-center gap-2">
                   {isPassed && (
-                    <span className="text-xs font-bold text-emerald-700 bg-white px-2.5 py-0.5 rounded-md flex items-center gap-1 border border-slate-200">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Superada
+                    <span className="text-xs font-bold text-[#16845B] bg-white px-2.5 py-0.5 rounded-md flex items-center gap-1 border border-slate-200">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#16845B]" /> Superada
                     </span>
                   )}
                   {isFailed && (
@@ -341,7 +341,7 @@ export const EstresViewContent: React.FC<Props> = ({
                         <button
                           type="button"
                           onClick={() => handlePromoteToGoldenExample(tc)}
-                          className="text-xs font-bold text-[#4f46e5] hover:underline flex items-center gap-1 cursor-pointer"
+                          className="text-xs font-bold text-[#2563EB] hover:underline flex items-center gap-1 cursor-pointer"
                         >
                           <Sparkles className="w-3 h-3" /> Promover a Ejemplo de Oro
                         </button>

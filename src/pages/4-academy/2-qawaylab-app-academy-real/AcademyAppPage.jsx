@@ -100,18 +100,10 @@ function PageFallback() {
 // Puerta de acceso para la lección de estudiante: mismo layout que la pública,
 // con la protección de roles que antes daba StudentLayout
 function StudentLessonGate() {
-  const { user, profile, loading } = useAuth()
+  const { user, loading } = useAuth()
 
   if (loading) return <PageFallback />
   if (!user) return <Navigate to="/academy/app/acceder" replace />
-
-  const roleRoutes = {
-    teacher: '/academy/app/docente',
-    editor: '/academy/app/docente',
-    admin: '/academy/app/admin',
-    support: '/academy/app/admin',
-  }
-  if (profile && roleRoutes[profile.role || '']) return <Navigate to={roleRoutes[profile.role || '']} replace />
 
   return <Lesson />
 }

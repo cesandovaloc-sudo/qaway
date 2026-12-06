@@ -171,12 +171,12 @@ export const EntrenamientoVivoViewContent: React.FC<Props> = ({
             <span className="text-xl font-bold text-amber-700">{pendingCount}</span>
           </div>
           <div className="bg-white p-3 rounded-xl border border-slate-200">
-            <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">Aprobadas</span>
-            <span className="text-xl font-bold text-emerald-700">{approvedCount}</span>
+            <span className="text-xs font-bold text-[#16845B] uppercase tracking-wider block">Aprobadas</span>
+            <span className="text-xl font-bold text-[#16845B]">{approvedCount}</span>
           </div>
           <div className="bg-white p-3 rounded-xl border border-slate-200">
-            <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider block">Modo entrenamiento</span>
-            <span className="text-xl font-bold text-indigo-700">{workspace.aiSettings.trainingMode ? 'ACTIVO' : 'INACTIVO'}</span>
+            <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider block">Modo entrenamiento</span>
+            <span className="text-xl font-bold text-[#2563EB]">{workspace.aiSettings.trainingMode ? 'ACTIVO' : 'INACTIVO'}</span>
           </div>
         </div>
       </div>
@@ -191,7 +191,7 @@ export const EntrenamientoVivoViewContent: React.FC<Props> = ({
               placeholder="Buscar por usuario, mensaje, tema..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#4f46e5]"
+              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
           </div>
 
@@ -378,7 +378,7 @@ function LiveConversationCard({ conversation, onSelect }: LiveConversationCardPr
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 flex-1 min-w-0">
-          <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm shrink-0">
+          <div className="w-10 h-10 rounded-full bg-indigo-100 text-[#2563EB] flex items-center justify-center font-bold text-sm shrink-0">
             <User className="w-5 h-5" />
           </div>
           <div className="min-w-0">
@@ -388,7 +388,7 @@ function LiveConversationCard({ conversation, onSelect }: LiveConversationCardPr
                 {conversation.channel === 'whatsapp' ? 'WhatsApp' : 'Web'}
               </span>
               {conversation.tags.map(t => (
-                <span key={t} className="text-xs font-bold px-1.5 py-0.5 rounded bg-white text-indigo-700">{t}</span>
+                <span key={t} className="text-xs font-bold px-1.5 py-0.5 rounded bg-white text-[#2563EB]">{t}</span>
               ))}
             </div>
             <p className="text-[13.5px] leading-relaxed text-slate-500 truncate mt-0.5">{lastMsg.text.slice(0, 80)}</p>
@@ -427,7 +427,7 @@ function LiveConversationModal({ conversation, onClose, onApprove, onReject, onC
       <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[85vh] overflow-hidden shadow-2xl flex flex-col">
         <div className="flex items-center justify-between border-b border-slate-100 p-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">
+            <div className="w-10 h-10 rounded-full bg-indigo-100 text-[#2563EB] flex items-center justify-center font-bold text-sm">
               <User className="w-5 h-5" />
             </div>
             <div>
@@ -437,7 +437,7 @@ function LiveConversationModal({ conversation, onClose, onApprove, onReject, onC
                   {conversation.channel === 'whatsapp' ? 'WhatsApp' : 'Web'}
                 </span>
                 {conversation.tags.map(t => (
-                  <span key={t} className="px-1.5 py-0.5 rounded bg-white text-indigo-700 text-xs font-bold">{t}</span>
+                  <span key={t} className="px-1.5 py-0.5 rounded bg-white text-[#2563EB] text-xs font-bold">{t}</span>
                 ))}
               </p>
             </div>
@@ -474,9 +474,9 @@ function LiveMessageBubble({ message, index, onApprove, onReject, onCorrect }: L
   const isAgent = message.sender === 'agent'
   const statusColors: Record<LiveMessage['status'], string> = {
     pending: 'bg-white border-slate-200 text-amber-700',
-    approved: 'bg-white border-slate-200 text-emerald-700',
+    approved: 'bg-white border-slate-200 text-[#16845B]',
     rejected: 'bg-white border-slate-200 text-rose-700',
-    corrected: 'bg-white border-slate-200 text-indigo-700',
+    corrected: 'bg-white border-slate-200 text-[#2563EB]',
     needs_review: 'bg-white border-slate-200 text-sky-700'
   }
   const statusLabels: Record<LiveMessage['status'], string> = {
@@ -509,13 +509,13 @@ function LiveMessageBubble({ message, index, onApprove, onReject, onCorrect }: L
           <span>{message.time}</span>
           {isAgent && message.status === 'pending' && (
             <div className="flex items-center gap-1">
-              <button onClick={onApprove} className="p-1.5 rounded hover:bg-emerald-100 text-emerald-700" title="Aprobar">
+              <button onClick={onApprove} className="p-1.5 rounded hover:bg-emerald-100 text-[#16845B]" title="Aprobar">
                 <CheckCircle2 className="w-3.5 h-3.5" />
               </button>
               <button onClick={onReject} className="p-1.5 rounded hover:bg-rose-100 text-rose-700" title="Rechazar">
                 <XCircle className="w-3.5 h-3.5" />
               </button>
-              <button onClick={onCorrect} className="p-1.5 rounded hover:bg-indigo-100 text-indigo-700" title="Corregir → Golden Example">
+              <button onClick={onCorrect} className="p-1.5 rounded hover:bg-indigo-100 text-[#2563EB]" title="Corregir → Golden Example">
                 <Sparkles className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -554,13 +554,13 @@ function CorrectionModal({ draft, onChange, onSave, onCancel }: any) {
               placeholder="Escribe la respuesta ideal que debería haber dado el agente..."
               value={draft.humanCorrection}
               onChange={e => onChange({ ...draft, humanCorrection: e.target.value })}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#4f46e5]"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
             />
           </div>
 
           <div className="flex gap-2 pt-2">
             <button onClick={onCancel} className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer">Cancelar</button>
-            <button onClick={onSave} disabled={!draft.humanCorrection.trim()} className="flex-1 bg-[#5b52f5] hover:bg-[#4f46e5] text-white py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs disabled:opacity-50">Guardar y Convertir a Golden Example</button>
+            <button onClick={onSave} disabled={!draft.humanCorrection.trim()} className="flex-1 bg-[#2563EB] hover:bg-[#2563EB] text-white py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs disabled:opacity-50">Guardar y Convertir a Golden Example</button>
           </div>
         </div>
       </div>

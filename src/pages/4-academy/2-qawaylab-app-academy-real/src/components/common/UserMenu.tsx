@@ -10,8 +10,8 @@ interface UserMenuProps {
 
 const menuItems = [
   { to: '/academy/app/panel', label: 'Mi Aprendizaje', icon: '📊' },
-  { to: '/academy/app/panel/certificados', label: 'Certificados', icon: '🎓', studentOnly: true },
-  { to: '/academy/app/panel/recursos', label: 'Recursos', icon: '📎', studentOnly: true },
+  { to: '/academy/app/panel/certificados', label: 'Certificados', icon: '🎓' },
+  { to: '/academy/app/panel/recursos', label: 'Recursos', icon: '📎' },
   { to: '/academy/app/panel/compras', label: 'Mis Compras', icon: '🛒' },
   { to: '/academy/app/panel/configuracion', label: 'Configuración', icon: '⚙️' },
 ]
@@ -110,7 +110,7 @@ export default function UserMenu({ user, profile, signOut }: UserMenuProps) {
             )}
           </div>
 
-          {menuItems.filter((item) => !item.studentOnly || isStudent).map((item) => (
+          {menuItems.map((item) => (
             <Link
               key={item.to}
               to={item.to}

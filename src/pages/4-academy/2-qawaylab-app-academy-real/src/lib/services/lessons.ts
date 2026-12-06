@@ -94,3 +94,78 @@ export async function getCourseProgress(studentId: string, courseId: string): Pr
     totalMinutes: Math.round(totalDurationSeconds / 60),
   }
 }
+
+export async function getCoursesProgressBatch(
+  studentId: string,
+  courseIds: string[]
+): Promise<Record<string, CourseProgress>> {
+  if (!studentId || courseIds.length === 0) return {}
+
+  const [lessonsRes, progressRes] = await Promise.all([
+    supabase
+      .from('acad_lessons')
+      .select(`
+        id,
+        duration,
+        module:module_id!inner (course_id)
+      `)
+      .in('module.course_id', courseIds)
+      .eq('status', 'published'),
+    supabase
+      .from('acad_progress')
+      .select('lesson_id, completed, seconds_watched')
+      .eq('student_id', studentId),
+  ])
+
+  if (lessonsRes.error) throw lessonsRes.error
+  if (progressRes.error) throw progressRes.error
+
+  const progressByLesson = new Map<string, { completed: boolean; seconds_watched: number }>()
+  for (const row of progressRes.data || []) {
+    progressByLesson.set(row.lesson_id, {
+      completed: Boolean(row.completed),
+      seconds_watched: row.seconds_watched || 0,
+    })
+  }
+
+  const lessonsByCourse = new Map<string, Array<{ id: string; duration: string | null }>>()
+  for (const courseId of courseIds) {
+    lessonsByCourse.set(courseId, [])
+  }
+  for (const lesson of lessonsRes.data || []) {
+    const mod = Array.isArray(lesson.module) ? lesson.module[0] : lesson.module
+    const cId = (mod as { course_id?: string } | null)?.course_id
+    if (cId && lessonsByCourse.has(cId)) {
+      lessonsByCourse.get(cId)!.push({ id: lesson.id, duration: lesson.duration })
+    }
+  }
+
+  const result: Record<string, CourseProgress> = {}
+  for (const [courseId, lessons] of lessonsByCourse.entries()) {
+    const completedIds: string[] = []
+    let totalSecondsWatched = 0
+    let totalDurationSeconds = 0
+
+    for (const l of lessons) {
+      totalDurationSeconds += parseDurationToSeconds(l.duration)
+      const prog = progressByLesson.get(l.id)
+      if (prog) {
+        if (prog.completed) completedIds.push(l.id)
+        totalSecondsWatched += prog.seconds_watched
+      }
+    }
+
+    result[courseId] = {
+      total: lessons.length,
+      completedIds,
+      completed: completedIds.length,
+      percentage: lessons.length > 0 ? Math.round((completedIds.length / lessons.length) * 100) : 0,
+      totalSecondsWatched,
+      totalDurationSeconds,
+      minutesWatched: Math.round(totalSecondsWatched / 60),
+      totalMinutes: Math.round(totalDurationSeconds / 60),
+    }
+  }
+
+  return result
+}

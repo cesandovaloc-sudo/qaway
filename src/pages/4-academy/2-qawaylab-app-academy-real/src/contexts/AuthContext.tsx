@@ -3,6 +3,11 @@ import { supabase } from '@/lib/supabase'
 import type { Session, User } from '@supabase/supabase-js'
 import type { Profile } from '@/lib/types'
 import { isSuperAdmin, logoutUser } from '../../../../../config/auth'
+import {
+  getSesionCompartida,
+  consultaCacheada,
+  invalidarCacheAcceso,
+} from '../../../../../router/sessionCache'
 
 interface AuthContextValue {
   user: User | null
@@ -25,13 +30,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    supabase.auth
-      .getSession()
-      .then(({ data: { session } }) => {
-        if (session?.user) {
-          setSession(session)
-          setUser(session.user)
-          fetchProfile(session.user.id, session.user.email)
+    let active = true
+
+    getSesionCompartida()
+      .then(({ data: { session: nextSession } }) => {
+        if (!active) return
+        if (nextSession?.user) {
+          setSession(nextSession)
+          setUser(nextSession.user)
+          fetchProfile(nextSession.user.id, nextSession.user.email)
         } else {
           setSession(null)
           setUser(null)
@@ -40,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       })
       .catch((error) => {
+        if (!active) return
         console.error('No se pudo leer la sesión de Academy:', error)
         setSession(null)
         setUser(null)
@@ -49,7 +57,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!active || event === 'INITIAL_SESSION') return
+      if (event === 'SIGNED_OUT') {
+        invalidarCacheAcceso()
+      }
       setSession(nextSession)
       setUser(nextSession?.user ?? null)
       if (nextSession?.user) {
@@ -60,65 +72,71 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     })
 
-    return () => subscription.unsubscribe()
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   async function fetchProfile(userId: string, userEmail?: string) {
     try {
       const emailToCheck = userEmail || user?.email || ''
-      const [acadRes, centralRes] = await Promise.all([
-        supabase.from('acad_profiles').select('*').eq('id', userId).maybeSingle(),
-        supabase
-          .from('users')
-          .select('id, email, full_name, avatar_url, role, is_platform_admin')
-          .eq('id', userId)
-          .maybeSingle(),
-      ])
+      const resolved = await consultaCacheada(`acad_profile:${userId}`, async () => {
+        const [acadRes, centralRes] = await Promise.all([
+          supabase.from('acad_profiles').select('*').eq('id', userId).maybeSingle(),
+          supabase
+            .from('users')
+            .select('id, email, full_name, avatar_url, role, is_platform_admin')
+            .eq('id', userId)
+            .maybeSingle(),
+        ])
 
-      const centralUser = centralRes.data as {
-        id: string
-        email?: string
-        full_name?: string
-        avatar_url?: string | null
-        role?: string
-        is_platform_admin?: boolean
-      } | null
+        const centralUser = centralRes.data as {
+          id: string
+          email?: string
+          full_name?: string
+          avatar_url?: string | null
+          role?: string
+          is_platform_admin?: boolean
+        } | null
 
-      const platformAdmin =
-        Boolean(centralUser?.is_platform_admin) || isSuperAdmin(emailToCheck)
+        const platformAdmin =
+          Boolean(centralUser?.is_platform_admin) || isSuperAdmin(emailToCheck)
 
-      if (acadRes.data) {
-        const existing = acadRes.data as Profile
-        setProfile({
-          ...existing,
-          email: existing.email || centralUser?.email || emailToCheck,
-          full_name: existing.full_name || centralUser?.full_name || emailToCheck,
-          avatar_url: existing.avatar_url ?? centralUser?.avatar_url ?? null,
-          role: platformAdmin ? 'admin' : existing.role,
-        })
-        return
-      }
+        if (acadRes.data) {
+          const existing = acadRes.data as Profile
+          return {
+            ...existing,
+            email: existing.email || centralUser?.email || emailToCheck,
+            full_name: existing.full_name || centralUser?.full_name || emailToCheck,
+            avatar_url: existing.avatar_url ?? centralUser?.avatar_url ?? null,
+            role: platformAdmin ? 'admin' : existing.role,
+          } satisfies Profile
+        }
 
-      // Auto-aprovisiona acad_profiles para usuarios ya autenticados en Supabase Central
-      const derivedRole: Profile['role'] = platformAdmin ? 'admin' : 'student'
-      const newProfilePayload = {
-        id: userId,
-        email: centralUser?.email || emailToCheck,
-        full_name:
-          centralUser?.full_name ||
-          (emailToCheck ? emailToCheck.split('@')[0] : 'Usuario Qaway'),
-        avatar_url: centralUser?.avatar_url ?? null,
-        role: derivedRole,
-      }
+        // Auto-aprovisiona acad_profiles para usuarios ya autenticados en Supabase Central
+        const derivedRole: Profile['role'] = platformAdmin ? 'admin' : 'student'
+        const newProfilePayload = {
+          id: userId,
+          email: centralUser?.email || emailToCheck,
+          full_name:
+            centralUser?.full_name ||
+            (emailToCheck ? emailToCheck.split('@')[0] : 'Usuario Qaway'),
+          avatar_url: centralUser?.avatar_url ?? null,
+          role: derivedRole,
+        }
 
-      const { data: created } = await supabase
-        .from('acad_profiles')
-        .upsert(newProfilePayload, { onConflict: 'id' })
-        .select('*')
-        .maybeSingle()
+        const { data: created } = await supabase
+          .from('acad_profiles')
+          .upsert(newProfilePayload, { onConflict: 'id' })
+          .select('*')
+          .maybeSingle()
 
-      setProfile((created as Profile) || { ...newProfilePayload, created_at: new Date().toISOString() })
+        return (created as Profile) || { ...newProfilePayload, created_at: new Date().toISOString() }
+      })
+
+      setProfile(resolved)
     } catch {
       const emailToCheck = userEmail || user?.email || ''
       if (isSuperAdmin(emailToCheck)) {
@@ -177,6 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    invalidarCacheAcceso()
     try {
       await supabase.auth.signOut()
     } catch (_) {}
