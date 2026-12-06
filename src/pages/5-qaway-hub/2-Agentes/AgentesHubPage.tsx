@@ -12,6 +12,7 @@ import { VozView } from './modules/voz/VozView'
 import { DespliegueView } from './modules/despliegue/DespliegueView'
 import { DashboardView } from './modules/dashboard/DashboardView'
 import { EntrenamientoVivoView } from './modules/entrenamiento-vivo/EntrenamientoVivoView'
+import { InicioView } from './modules/inicio/InicioView'
 import { assembleCompleteSystemPrompt } from './services/promptEngine'
 import {
   DEFAULT_AGENTES_MODULE,
@@ -57,12 +58,14 @@ import {
   X,
   ChevronDown,
   ChevronRight,
-  LogOut
+  LogOut,
+  Home
 } from 'lucide-react'
 
 const STORAGE_KEY_AGENTS = 'qaway_responsible_agents_v2'
 
 const NAV_ICONS: Record<AgentesModuleKey, LucideIcon> = {
+  home: Home,
   training: Sparkles,
   playground: Zap,
   stresstest: ShieldAlert,
@@ -518,7 +521,7 @@ export default function AgentesHubPage() {
             <div className="flex items-center justify-between gap-3 pt-1 pb-4 border-b border-slate-700/60">
               <button
                 type="button"
-                onClick={() => setActiveTab('training')}
+                onClick={() => setActiveTab('home')}
                 className="flex items-center gap-3 min-w-0 text-left cursor-pointer group"
               >
                 <div className="w-10 h-10 rounded-xl bg-white text-[#182235] flex items-center justify-center font-extrabold text-lg shadow-xs shrink-0">
@@ -787,6 +790,13 @@ export default function AgentesHubPage() {
                 />
               }
             >
+            {activeTab === 'home' && (
+              <InicioView
+                workspace={activeWorkspace}
+                onNavigateTab={setActiveTab}
+              />
+            )}
+
             {activeTab === 'training' && (
               <EntrenamientoView
                 workspace={activeWorkspace}

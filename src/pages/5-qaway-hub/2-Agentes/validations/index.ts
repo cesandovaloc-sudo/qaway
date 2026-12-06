@@ -11,9 +11,11 @@ import { validateVoz } from './voz.schema'
 import { validateDespliegue } from './despliegue.schema'
 import { validateEntrenamientoVivo } from './entrenamiento-vivo.schema'
 import { validateDashboard } from './dashboard.schema'
+import { validateInicio } from './inicio.schema'
 
 /** Candado de cobertura: todo modulo real debe estar registrado aqui. */
 export const MODULE_VALIDATORS: Record<AgentesModuleKey, WorkspaceValidator> = {
+  home: validateInicio,
   training: validateEntrenamiento,
   playground: validateSimulador,
   stresstest: validateEstres,

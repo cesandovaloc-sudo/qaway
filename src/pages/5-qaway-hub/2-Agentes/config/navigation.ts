@@ -10,6 +10,7 @@ import type { AgentesModuleKey } from './routes'
 export const AGENTES_NAV_SECTION = 'Entrenamiento & Calibración'
 
 export const AGENTES_MODULE_LABELS: Record<AgentesModuleKey, string> = {
+  home: 'Inicio',
   training: 'Entrenador de Oro (Few-Shot)',
   playground: 'Simulador WhatsApp & Web',
   stresstest: 'Batería de Estrés (Red Teaming)',
@@ -24,6 +25,7 @@ export const AGENTES_MODULE_LABELS: Record<AgentesModuleKey, string> = {
 
 /** Etiquetas cortas para el menú lateral (1 sola fila sin truncar en w-60). */
 export const AGENTES_SIDEBAR_LABELS: Record<AgentesModuleKey, string> = {
+  home: 'Inicio',
   training: 'Entrenador de Oro',
   playground: 'Simulador',
   stresstest: 'Batería de Estrés',
@@ -38,6 +40,8 @@ export const AGENTES_SIDEBAR_LABELS: Record<AgentesModuleKey, string> = {
 
 /** Descripción corta por módulo para el ModuleHeader uniforme. */
 export const AGENTES_MODULE_DESCRIPTIONS: Record<AgentesModuleKey, string> = {
+  home:
+    'Vista general de tu agente consultivo: métricas clave, configuración rápida y acceso directo a todos los módulos del Hub.',
   training:
     'Inyecta pares pregunta difícil ➔ respuesta ideal aprobada para que el agente aprenda el criterio comercial de la marca sin re-entrenamientos.',
   playground:
@@ -62,6 +66,7 @@ export const AGENTES_MODULE_DESCRIPTIONS: Record<AgentesModuleKey, string> = {
 
 /** Orden visible del menú lateral (dashboard se abre desde el acceso de métricas). */
 export const AGENTES_NAV_ORDER: AgentesModuleKey[] = [
+  'home',
   'training',
   'playground',
   'stresstest',

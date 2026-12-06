@@ -8,6 +8,7 @@
 export const AGENTES_BASE_PATH = '/hub/agentes'
 
 export type AgentesModuleKey =
+  | 'home'
   | 'training'
   | 'playground'
   | 'stresstest'
@@ -20,6 +21,7 @@ export type AgentesModuleKey =
   | 'dashboard'
 
 export type AgentesModuleSlug =
+  | 'inicio'
   | 'entrenamiento'
   | 'simulador'
   | 'estres'
@@ -33,6 +35,7 @@ export type AgentesModuleSlug =
 
 /** Slug canónico de cada módulo (interno -> URL). */
 export const AGENTES_MODULE_SLUGS: Record<AgentesModuleKey, AgentesModuleSlug> = {
+  home: 'inicio',
   training: 'entrenamiento',
   playground: 'simulador',
   stresstest: 'estres',
@@ -47,6 +50,7 @@ export const AGENTES_MODULE_SLUGS: Record<AgentesModuleKey, AgentesModuleSlug> =
 
 /** Reverso del mapa anterior (URL -> interno). */
 export const AGENTES_SLUG_MODULES: Record<AgentesModuleSlug, AgentesModuleKey> = {
+  inicio: 'home',
   entrenamiento: 'training',
   simulador: 'playground',
   estres: 'stresstest',
@@ -60,7 +64,7 @@ export const AGENTES_SLUG_MODULES: Record<AgentesModuleSlug, AgentesModuleKey> =
 }
 
 /** Módulo que se muestra en /hub/agentes sin slug. */
-export const DEFAULT_AGENTES_MODULE: AgentesModuleKey = 'training'
+export const DEFAULT_AGENTES_MODULE: AgentesModuleKey = 'home'
 
 export function isAgentesModuleKey(value: unknown): value is AgentesModuleKey {
   return typeof value === 'string' && value in AGENTES_MODULE_SLUGS

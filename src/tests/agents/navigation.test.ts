@@ -22,7 +22,7 @@ describe('Agentes Studio - rutas por módulo', () => {
   test('cada módulo tiene un slug único, de dominio y sin sufijos técnicos', () => {
     const slugs = ALL_MODULES.map(moduleToSlug)
 
-    expect(ALL_MODULES).toHaveLength(10)
+    expect(ALL_MODULES).toHaveLength(11)
     expect(new Set(slugs).size).toBe(slugs.length)
     expect(slugs.every(slug => /^[a-z0-9-]+$/.test(slug))).toBe(true)
     expect(slugs.every(slug => !/(v2|gantt|2)$/.test(slug))).toBe(true)

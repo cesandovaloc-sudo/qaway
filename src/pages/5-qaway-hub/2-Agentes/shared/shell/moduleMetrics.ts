@@ -23,6 +23,12 @@ export function getModuleRecordCount(
   workspace: TenantAgentWorkspace
 ): ModuleRecordCount {
   switch (module) {
+    case 'home':
+      return {
+        total: 8,
+        unit: 'módulos disponibles',
+        unitSingular: 'módulo disponible'
+      }
     case 'training':
       return {
         total: workspace.goldenExamples.length,
@@ -104,6 +110,13 @@ export function getModuleDetailFacts(
   let moduleFacts: ModuleDetailFact[] = []
 
   switch (module) {
+    case 'home':
+      moduleFacts = [
+        { label: 'Estado del agente', value: settings.enabled ? 'Activo' : 'Pausado' },
+        { label: 'Ejemplos de oro', value: String(workspace.goldenExamples.length) },
+        { label: 'Conversaciones', value: String(workspace.metrics.totalConversations) }
+      ]
+      break
     case 'training':
       moduleFacts = [
         { label: 'Ejemplos de oro', value: String(workspace.goldenExamples.length) },

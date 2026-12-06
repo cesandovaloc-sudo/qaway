@@ -10,6 +10,7 @@ const legacyComponents = import.meta.glob('../components/*')
 const sharedShell = import.meta.glob('../shared/shell/*.tsx')
 
 const PASCAL: Record<AgentesModuleKey, string> = {
+  home: 'Inicio',
   training: 'Entrenamiento',
   playground: 'Simulador',
   stresstest: 'Estres',
