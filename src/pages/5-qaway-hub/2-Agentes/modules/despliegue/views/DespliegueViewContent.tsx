@@ -222,10 +222,10 @@ export const DespliegueViewContent: React.FC<Props> = ({
   )
 
   const connectedBadge = (
-    <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+    <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-white text-emerald-700 border border-slate-200">
       <span className="relative flex h-2 w-2">
         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+        <span className="relative inline-flex rounded-full h-2 w-2 bg-white0"></span>
       </span>
       Conectado
     </span>
@@ -243,14 +243,14 @@ export const DespliegueViewContent: React.FC<Props> = ({
       {/* Cabecera */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#4f46e5] text-xs font-bold mb-1">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[#4f46e5] text-xs font-bold mb-1">
             <Share2 className="w-3.5 h-3.5" />
             Despliegue Multi-Canal
           </div>
           <h2 className="text-xl font-bold text-slate-800 tracking-tight">
             Canales de Despliegue: WhatsApp Cloud API & Widget Web
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-[13.5px] leading-relaxed text-slate-500">
             Conecta tu agente directamente al número oficial de WhatsApp Business (WABA) o incrusta el widget interactivo en tu sitio web.
           </p>
         </div>
@@ -261,7 +261,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
         <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-5">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2.5">
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${isConnected ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-500'}`}>
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${isConnected ? 'bg-white text-emerald-600' : 'bg-slate-100 text-slate-500'}`}>
                 <Smartphone className="w-5 h-5" />
               </div>
               <div>
@@ -279,10 +279,10 @@ export const DespliegueViewContent: React.FC<Props> = ({
 
           {isConnected ? (
             <div className="space-y-4">
-              <div className="rounded-xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 to-white p-4 space-y-3">
+              <div className="rounded-xl border border-slate-200 bg-gradient-to-br from-emerald-50/70 to-white p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-sm" />
+                    <span className="w-2 h-2 rounded-full bg-white0 shadow-sm" />
                     <span className="text-xs font-bold text-emerald-800">
                       Cuenta configurada
                     </span>
@@ -302,7 +302,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                     <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">
                       Business Account ID
                     </span>
-                    <code className="block text-xs font-mono text-emerald-700 bg-white border border-emerald-200 rounded-lg px-2.5 py-1.5 truncate">
+                    <code className="block text-xs font-mono text-emerald-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 truncate">
                       {workspace.aiSettings.waba_business_account_id || '—'}
                     </code>
                   </div>
@@ -310,7 +310,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                     <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">
                       Phone Number ID
                     </span>
-                    <code className="block text-xs font-mono text-emerald-700 bg-white border border-emerald-200 rounded-lg px-2.5 py-1.5 truncate">
+                    <code className="block text-xs font-mono text-emerald-700 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 truncate">
                       {wabaPhoneId}
                     </code>
                   </div>
@@ -323,7 +323,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                       Token almacenado en Vault
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-white text-amber-700 border border-slate-200">
                       <AlertCircle className="w-3.5 h-3.5" />
                       Modo manual — token aún no en Vault
                     </span>
@@ -335,14 +335,14 @@ export const DespliegueViewContent: React.FC<Props> = ({
                 </div>
 
                 {!workspace.aiSettings.waba_connected && (
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 space-y-2">
+                  <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
                     <div className="flex items-center gap-2">
                       <Fingerprint className="w-4 h-4 text-[#1877F2] shrink-0" />
-                      <p className="text-xs font-bold text-slate-800">
+                      <p className="text-[13.5px] leading-relaxed font-bold text-slate-800">
                         Completa la conexión oficial
                       </p>
                     </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
+                    <p className="text-[13.5px] leading-relaxed text-slate-600 leading-relaxed">
                       Conecta via Embedded Signup para guardar el token en Vault y activar el
                       webhook de forma automática sin claves manuales.
                     </p>
@@ -406,7 +406,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
               </div>
 
               {testPing === 'fail' && (
-                <div className="flex items-start gap-2.5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white border border-slate-200 text-xs text-rose-700">
                   <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
                     No se recibió respuesta del <code className="font-mono">whatsapp-webhook</code>.
@@ -417,15 +417,15 @@ export const DespliegueViewContent: React.FC<Props> = ({
             </div>
           ) : (
             <div className="space-y-3">
-              <div className="rounded-xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 p-5 text-center space-y-3">
-                <div className="mx-auto w-14 h-14 rounded-2xl bg-white border border-indigo-100 shadow-sm flex items-center justify-center">
+              <div className="rounded-xl border-2 border-dashed border-slate-200 bg-white p-5 text-center space-y-3">
+                <div className="mx-auto w-14 h-14 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center">
                   <Wallet className="w-7 h-7 text-[#1877F2]" />
                 </div>
                 <div className="space-y-0.5">
                   <p className="text-sm font-bold text-slate-800">
                     Conecta tu WhatsApp Business
                   </p>
-                  <p className="text-xs text-slate-500 max-w-[280px] mx-auto leading-relaxed">
+                  <p className="text-[13.5px] leading-relaxed text-slate-500 max-w-[280px] mx-auto leading-relaxed">
                     Vincula tu cuenta WABA con el botón oficial de Meta. Sin tokens manuales: todo queda guardado de forma segura.
                   </p>
                 </div>
@@ -438,7 +438,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                   Conectar con Meta
                   <ArrowRight className="w-4 h-4" />
                 </button>
-                <p className="text-xs text-slate-400">
+                <p className="text-[13.5px] leading-relaxed text-slate-400">
                   Embedded Signup: autorización OAuth segura con Meta.
                 </p>
               </div>
@@ -454,7 +454,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                   placeholder="Ej. 104589234857211"
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#4f46e5]/30"
                 />
-                <p className="text-xs text-slate-500">
+                <p className="text-[13.5px] leading-relaxed text-slate-500">
                   Permite al Webhook de Supabase identificar qué empresa debe responder cuando un cliente escribe a este número.
                 </p>
               </div>
@@ -514,13 +514,13 @@ export const DespliegueViewContent: React.FC<Props> = ({
                 onClick={handleCopyVerify}
                 disabled={!verifyToken.trim()}
                 title={verifyToken.trim() ? 'Copiar Verify Token' : 'Configura primero el token'}
-                className="p-1.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-400"
+                className="p-1.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-400"
               >
                 {copiedVerify ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
             </div>
             {!verifyToken.trim() && (
-              <p className="text-xs leading-snug text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1.5">
+              <p className="text-[13.5px] leading-relaxed leading-snug text-amber-700 bg-white border border-slate-200 rounded-md px-2 py-1.5">
                 Sin token local. Configúralo en Supabase Edge Function secrets como <span className=" font-bold">WHATSAPP_VERIFY_TOKEN</span> y pégalo aquí para copiarlo al panel de Meta.
               </p>
             )}
@@ -531,7 +531,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
         <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-5">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-indigo-50 text-[#4f46e5] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-white text-[#4f46e5] flex items-center justify-center">
                 <Globe className="w-5 h-5" />
               </div>
               <div>
@@ -544,13 +544,13 @@ export const DespliegueViewContent: React.FC<Props> = ({
               </div>
             </div>
 
-            <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-[#4f46e5] border border-indigo-200">
+            <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-white text-[#4f46e5] border border-slate-200">
               Listo para Instalar
             </span>
           </div>
 
           <div className="space-y-3">
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-[13.5px] leading-relaxed text-slate-600 leading-relaxed">
               Copia y pega este script justo antes del cierre de la etiqueta <code className="text-indigo-600 bg-slate-100 px-1 py-0.5 rounded-sm font-mono">&lt;/body&gt;</code> de tu sitio web:
             </p>
 
@@ -578,23 +578,23 @@ export const DespliegueViewContent: React.FC<Props> = ({
             </div>
 
             {isConnected ? (
-              <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80 text-xs space-y-1.5">
+              <div className="p-3.5 rounded-xl bg-white border border-slate-200 text-xs space-y-1.5">
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-emerald-600" />
                   <span className="font-bold text-emerald-800">Un canal más disponible</span>
                 </div>
-                <p className="text-xs text-emerald-700 leading-relaxed">
+                <p className="text-[13.5px] leading-relaxed text-emerald-700 leading-relaxed">
                   Al conectar la WABA, el widget web puede derivar conversaciones a WhatsApp
                   usando el número vinculado a <code className="font-mono text-emerald-800">{workspace.aiSettings.waba_phone_number_id}</code>.
                 </p>
               </div>
             ) : (
-              <div className="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100 text-xs space-y-1.5">
+              <div className="p-3.5 rounded-xl bg-white border border-slate-200 text-xs space-y-1.5">
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-indigo-500" />
                   <span className="font-bold text-indigo-900">Acción sugerida</span>
                 </div>
-                <p className="text-xs text-indigo-800 leading-relaxed">
+                <p className="text-[13.5px] leading-relaxed text-indigo-800 leading-relaxed">
                   Conecta tu WhatsApp Business para habilitar la omnicanalidad (web luego WhatsApp)
                   y el entrenamiento con conversaciones reales.
                 </p>
@@ -629,7 +629,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                   </div>
                   <div>
                     <p className="text-white font-bold text-sm">Conectar tu WhatsApp Business</p>
-                    <p className="text-white/80 text-xs font-medium">
+                    <p className="text-white/80 text-[13.5px] leading-relaxed font-medium">
                       Embedded Signup — autorización segura con Meta
                     </p>
                   </div>
@@ -653,7 +653,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                   <p className={`text-xs font-bold ${signupStep >= 1 ? 'text-slate-800' : 'text-slate-400'}`}>
                     Autenticación con Meta
                   </p>
-                  <p className="text-xs text-slate-500">Inicia sesión con tu cuenta de Facebook Business.</p>
+                  <p className="text-[13.5px] leading-relaxed text-slate-500">Inicia sesión con tu cuenta de Facebook Business.</p>
                 </div>
               </div>
 
@@ -663,7 +663,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                   <p className={`text-xs font-bold ${signupStep >= 2 ? 'text-slate-800' : 'text-slate-400'}`}>
                     Selección de número WABA
                   </p>
-                  <p className="text-xs text-slate-500">Elige el número oficial que atenderá el agente.</p>
+                  <p className="text-[13.5px] leading-relaxed text-slate-500">Elige el número oficial que atenderá el agente.</p>
                 </div>
               </div>
 
@@ -673,13 +673,13 @@ export const DespliegueViewContent: React.FC<Props> = ({
                   <p className={`text-xs font-bold ${signupStep >= 3 ? 'text-slate-800' : 'text-slate-400'}`}>
                     Verificación del webhook
                   </p>
-                  <p className="text-xs text-slate-500">Meta valida el endpoint y activa las suscripciones.</p>
+                  <p className="text-[13.5px] leading-relaxed text-slate-500">Meta valida el endpoint y activa las suscripciones.</p>
                 </div>
               </div>
 
               {signupStep === 1 && (
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-                  <p className="text-xs text-slate-600 leading-relaxed">
+                  <p className="text-[13.5px] leading-relaxed text-slate-600 leading-relaxed">
                     Al continuar, <span className="font-bold text-slate-800">Qaway Lab</span> solicitará a Meta:
                   </p>
                   <ul className="text-xs text-slate-500 list-disc list-inside space-y-0.5">
@@ -687,14 +687,14 @@ export const DespliegueViewContent: React.FC<Props> = ({
                     <li>Envío y recepción de mensajes</li>
                     <li>Gestión de plantillas aprobadas</li>
                   </ul>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-[13.5px] leading-relaxed text-slate-400 leading-relaxed">
                     Los tokens de acceso se guardan cifrados en Supabase Vault. Solo la Edge Function <code className="font-mono">whatsapp-webhook</code> los utiliza. Ninguna clave sale del proveedor hacia el navegador.
                   </p>
                 </div>
               )}
 
               {signupStep === 2 && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-2.5">
+                <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
                       <MessageCircle className="w-4 h-4 text-emerald-600" />
@@ -713,19 +713,19 @@ export const DespliegueViewContent: React.FC<Props> = ({
                       Disponible
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-[13.5px] leading-relaxed text-slate-500">
                     Este número identificará a la empresa ante el webhook. Guardado en <code className="font-mono">tenants.ai_settings.waba_phone_number_id</code>.
                   </p>
                 </div>
               )}
 
               {signupStep === 3 && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-1.5">
+                <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-1.5">
                   <div className="flex items-center gap-2">
                     <Loader2 className="w-4 h-4 text-amber-500 animate-spin" />
                     <span className="text-xs font-bold text-amber-800">Solicitando verificación del webhook…</span>
                   </div>
-                  <p className="text-xs text-amber-700">
+                  <p className="text-[13.5px] leading-relaxed text-amber-700">
                     Meta está validando el Verify Token contra la Edge Function. Este paso tarda unos segundos.
                   </p>
                 </div>
@@ -766,7 +766,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                   <button
                     type="button"
                     disabled
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-500 text-white text-xs font-bold opacity-90 cursor-not-allowed"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white0 text-white text-xs font-bold opacity-90 cursor-not-allowed"
                   >
                     <Loader2 className="w-4 h-4 animate-spin" />
                     {signupStep === 2 ? 'Autorizando…' : 'Conectando…'}
@@ -785,7 +785,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                 )}
               </div>
 
-              <p className="text-xs text-slate-400 flex items-center gap-1">
+              <p className="text-[13.5px] leading-relaxed text-slate-400 flex items-center gap-1">
                 <ExternalLink className="w-3 h-3" />
                 Flujo Embedded Signup de Meta. Se solicita el permiso <code className="font-mono">business_management</code>.
               </p>

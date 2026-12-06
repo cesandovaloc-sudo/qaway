@@ -137,14 +137,14 @@ export const EntrenamientoVivoViewContent: React.FC<Props> = ({
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-xs font-bold mb-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-amber-800 text-xs font-bold mb-1">
               <Sparkles className="w-3.5 h-3.5" />
               Entrenamiento en Vivo • Human-in-the-Loop
             </div>
             <h2 className="text-xl font-bold text-slate-800 tracking-tight">
               Supervisión de Conversaciones en Tiempo Real
             </h2>
-            <p className="text-xs text-slate-500 max-w-2xl">
+            <p className="text-[13.5px] leading-relaxed text-slate-500 max-w-2xl">
               Revisa, aprueba o corrige cada respuesta del agente. Cada corrección se convierte automáticamente en Ejemplo de Oro.
             </p>
           </div>
@@ -166,15 +166,15 @@ export const EntrenamientoVivoViewContent: React.FC<Props> = ({
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Conversaciones activas</span>
             <span className="text-xl font-bold text-slate-800">{liveConversations.length}</span>
           </div>
-          <div className="bg-amber-50/60 p-3 rounded-xl border border-amber-100">
+          <div className="bg-white p-3 rounded-xl border border-slate-200">
             <span className="text-xs font-bold text-amber-600 uppercase tracking-wider block">Pendientes de revisión</span>
             <span className="text-xl font-bold text-amber-700">{pendingCount}</span>
           </div>
-          <div className="bg-emerald-50/60 p-3 rounded-xl border border-emerald-100">
+          <div className="bg-white p-3 rounded-xl border border-slate-200">
             <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">Aprobadas</span>
             <span className="text-xl font-bold text-emerald-700">{approvedCount}</span>
           </div>
-          <div className="bg-indigo-50/60 p-3 rounded-xl border border-indigo-100">
+          <div className="bg-white p-3 rounded-xl border border-slate-200">
             <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider block">Modo entrenamiento</span>
             <span className="text-xl font-bold text-indigo-700">{workspace.aiSettings.trainingMode ? 'ACTIVO' : 'INACTIVO'}</span>
           </div>
@@ -210,8 +210,8 @@ export const EntrenamientoVivoViewContent: React.FC<Props> = ({
           />
 
           {workspace.aiSettings.trainingMode && (
-            <span className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold animate-pulse">
-              <span className="w-2 h-2 rounded-full bg-amber-500" />
+            <span className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-amber-700 text-xs font-bold animate-pulse">
+              <span className="w-2 h-2 rounded-full bg-white0" />
               MODO ENTRENAMIENTO ACTIVO — Supervisión obligatoria
             </span>
           )}
@@ -224,7 +224,7 @@ export const EntrenamientoVivoViewContent: React.FC<Props> = ({
           <div className="bg-white rounded-2xl p-10 text-center border border-slate-200/80 space-y-3">
             <MessageSquare className="w-12 h-12 text-slate-300 mx-auto" />
             <h3 className="text-sm font-bold text-slate-700">No hay conversaciones con este filtro</h3>
-            <p className="text-xs text-slate-500 max-w-md mx-auto">Prueba cambiar los filtros o simular nuevas conversaciones.</p>
+            <p className="text-[13.5px] leading-relaxed text-slate-500 max-w-md mx-auto">Prueba cambiar los filtros o simular nuevas conversaciones.</p>
           </div>
         ) : (
           filteredConversations.map(conv => (
@@ -388,10 +388,10 @@ function LiveConversationCard({ conversation, onSelect }: LiveConversationCardPr
                 {conversation.channel === 'whatsapp' ? 'WhatsApp' : 'Web'}
               </span>
               {conversation.tags.map(t => (
-                <span key={t} className="text-xs font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">{t}</span>
+                <span key={t} className="text-xs font-bold px-1.5 py-0.5 rounded bg-white text-indigo-700">{t}</span>
               ))}
             </div>
-            <p className="text-xs text-slate-500 truncate mt-0.5">{lastMsg.text.slice(0, 80)}</p>
+            <p className="text-[13.5px] leading-relaxed text-slate-500 truncate mt-0.5">{lastMsg.text.slice(0, 80)}</p>
             <div className="flex items-center gap-2 mt-1 text-xs text-slate-400">
               <Clock className="w-3 h-3" />
               <span>{new Date(conversation.lastActivity).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
@@ -402,7 +402,7 @@ function LiveConversationCard({ conversation, onSelect }: LiveConversationCardPr
 
         <div className="flex items-center gap-1.5 shrink-0">
           {pendingMsgs > 0 && (
-            <span className="bg-amber-50 text-amber-700 text-xs font-bold px-2 py-0.5 rounded-full border border-amber-200 flex items-center gap-1">
+            <span className="bg-white text-amber-700 text-xs font-bold px-2 py-0.5 rounded-full border border-slate-200 flex items-center gap-1">
               <AlertCircle className="w-3 h-3" /> {pendingMsgs} pendientes
             </span>
           )}
@@ -432,12 +432,12 @@ function LiveConversationModal({ conversation, onClose, onApprove, onReject, onC
             </div>
             <div>
               <h3 className="font-bold text-slate-800">{conversation.userName}</h3>
-              <p className="text-xs text-slate-500 flex items-center gap-2">
+              <p className="text-[13.5px] leading-relaxed text-slate-500 flex items-center gap-2">
                 <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">
                   {conversation.channel === 'whatsapp' ? 'WhatsApp' : 'Web'}
                 </span>
                 {conversation.tags.map(t => (
-                  <span key={t} className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-xs font-bold">{t}</span>
+                  <span key={t} className="px-1.5 py-0.5 rounded bg-white text-indigo-700 text-xs font-bold">{t}</span>
                 ))}
               </p>
             </div>
@@ -473,11 +473,11 @@ interface LiveMessageBubbleProps {
 function LiveMessageBubble({ message, index, onApprove, onReject, onCorrect }: LiveMessageBubbleProps) {
   const isAgent = message.sender === 'agent'
   const statusColors: Record<LiveMessage['status'], string> = {
-    pending: 'bg-amber-50 border-amber-200 text-amber-700',
-    approved: 'bg-emerald-50 border-emerald-200 text-emerald-700',
-    rejected: 'bg-rose-50 border-rose-200 text-rose-700',
-    corrected: 'bg-indigo-50 border-indigo-200 text-indigo-700',
-    needs_review: 'bg-sky-50 border-sky-200 text-sky-700'
+    pending: 'bg-white border-slate-200 text-amber-700',
+    approved: 'bg-white border-slate-200 text-emerald-700',
+    rejected: 'bg-white border-slate-200 text-rose-700',
+    corrected: 'bg-white border-slate-200 text-indigo-700',
+    needs_review: 'bg-white border-slate-200 text-sky-700'
   }
   const statusLabels: Record<LiveMessage['status'], string> = {
     pending: 'Pendiente',
@@ -538,12 +538,12 @@ function CorrectionModal({ draft, onChange, onSave, onCancel }: any) {
         <div className="space-y-3">
           <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/70 space-y-1">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Consulta del Cliente</span>
-            <p className="font-bold text-slate-800 text-xs sm:text-sm">"{draft.userQuery}"</p>
+            <p className="font-bold text-slate-800 text-[13.5px] leading-relaxed sm:text-sm">"{draft.userQuery}"</p>
           </div>
 
-          <div className="bg-rose-50/50 p-3 rounded-xl border border-rose-200/70 space-y-1">
+          <div className="bg-white p-3 rounded-xl border border-slate-200 space-y-1">
             <span className="text-xs font-bold text-rose-800 uppercase tracking-wider">Respuesta Incorrecta del Agente</span>
-            <p className="text-slate-800 leading-relaxed whitespace-pre-wrap text-xs">{draft.badReply}</p>
+            <p className="text-slate-800 leading-relaxed whitespace-pre-wrap text-[13.5px] leading-relaxed">{draft.badReply}</p>
           </div>
 
           <div className="space-y-1">
@@ -560,7 +560,7 @@ function CorrectionModal({ draft, onChange, onSave, onCancel }: any) {
 
           <div className="flex gap-2 pt-2">
             <button onClick={onCancel} className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer">Cancelar</button>
-            <button onClick={onSave} disabled={!draft.humanCorrection.trim()} className="flex-1 bg-[#4f46e5] hover:bg-[#4338ca] text-white py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs disabled:opacity-50">Guardar y Convertir a Golden Example</button>
+            <button onClick={onSave} disabled={!draft.humanCorrection.trim()} className="flex-1 bg-[#5b52f5] hover:bg-[#4f46e5] text-white py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs disabled:opacity-50">Guardar y Convertir a Golden Example</button>
           </div>
         </div>
       </div>

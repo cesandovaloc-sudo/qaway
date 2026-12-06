@@ -83,11 +83,11 @@ async function loadTeacherData(teacherId: string | undefined): Promise<TeacherDa
     .from('acad_submissions')
     .select(`
       id, status, grade, submitted_at,
-      task:tasks (
+      task:acad_tasks (
         id, title,
-        lesson:lessons (
-          module:modules (
-            course:courses (id, title, instructor_id)
+        lesson:acad_lessons (
+          module:acad_modules (
+            course:acad_courses (id, title, instructor_id)
           )
         )
       ),

@@ -17,15 +17,7 @@ const sidebarLinks = [
 ]
 
 export default function StudentLayout() {
-  const { user, profile, loading } = useAuth()
-
-  // Redirigir según rol si no es student
-  const roleRoutes: Record<string, string> = {
-    teacher: '/academy/app/docente',
-    editor: '/academy/app/docente',
-    admin: '/academy/app/admin',
-    support: '/academy/app/admin',
-  }
+  const { user, loading } = useAuth()
 
   if (loading) {
     return (
@@ -36,7 +28,6 @@ export default function StudentLayout() {
   }
 
   if (!user) return <Navigate to="/academy/app/acceder" replace />
-  if (profile?.role && roleRoutes[profile.role]) return <Navigate to={roleRoutes[profile.role]} replace />
 
   return (
     <CourseSidebarProvider>
@@ -162,7 +153,7 @@ function StudentSidebar({ location, isCollapsed, onToggle }: { location: Locatio
                   {!isCollapsed && <span>{link.label}</span>}
                 </Link>
 
-                {!isCollapsed && link.to === '/panel/cursos' && showEnrollments && (enrollments || []).length > 0 && (
+                {!isCollapsed && link.to === '/academy/app/panel/cursos' && showEnrollments && (enrollments || []).length > 0 && (
                   <div className="mt-1 ml-3 border-l border-surface-200 pl-3">
                     {(enrollments || []).map((enrollment) => {
                       const course = enrollment.course
@@ -184,7 +175,7 @@ function StudentSidebar({ location, isCollapsed, onToggle }: { location: Locatio
                   </div>
                 )}
 
-                {!isCollapsed && link.to === '/panel/cursos' && showCourseSidebar && courseSidebar && (
+                {!isCollapsed && link.to === '/academy/app/panel/cursos' && showCourseSidebar && courseSidebar && (
                   <div className="mt-1 ml-3 border-l border-surface-200 pl-3 space-y-3">
                     <Link
                       to={`/academy/app/panel/cursos/${cs!.slug}`}

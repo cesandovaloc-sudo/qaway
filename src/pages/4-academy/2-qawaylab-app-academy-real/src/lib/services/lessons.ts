@@ -7,7 +7,7 @@ export async function getLesson(lessonId: string) {
     .select(`
       id, title, content, video_url, duration, sort_order,
       module:module_id (id, title, course_id),
-      resources:resources (id, title, type, file_url, file_size)
+      resources:acad_resources (id, title, type, file_url, file_size)
     `)
     .eq('id', lessonId)
     .single()

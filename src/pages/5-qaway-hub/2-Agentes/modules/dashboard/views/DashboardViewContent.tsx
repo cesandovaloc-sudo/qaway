@@ -32,7 +32,7 @@ export const DashboardViewContent: React.FC<Props> = ({
       <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-[#4f46e5] text-xs font-semibold border border-indigo-200/80">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white text-[#4f46e5] text-xs font-semibold border border-slate-200">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
               Ley Peruana Nº 31814 & Google Responsible AI
             </div>
@@ -47,7 +47,7 @@ export const DashboardViewContent: React.FC<Props> = ({
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               onClick={onRunSimulation}
-              className="bg-[#4f46e5] hover:bg-[#4338ca] text-white px-4 py-2.5 rounded-xl font-semibold text-[13px] shadow-xs transition-all flex items-center gap-2 cursor-pointer"
+              className="bg-[#5b52f5] hover:bg-[#4f46e5] text-white px-4 py-2.5 rounded-xl font-semibold text-[13px] shadow-xs transition-all flex items-center gap-2 cursor-pointer"
             >
               <Zap className="w-4 h-4 text-amber-300 fill-amber-300" />
               Simular en Playground
@@ -70,7 +70,7 @@ export const DashboardViewContent: React.FC<Props> = ({
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Score Ético Legal
             </span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-white text-emerald-600 flex items-center justify-center">
               <Award className="w-4 h-4" />
             </div>
           </div>
@@ -82,7 +82,7 @@ export const DashboardViewContent: React.FC<Props> = ({
               <CheckCircle2 className="w-3.5 h-3.5" /> Óptimo
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-2">
+          <p className="text-[13.5px] leading-relaxed text-slate-500 mt-2">
             D.S. 066-2024-PCM y PAIR al día
           </p>
         </div>
@@ -92,7 +92,7 @@ export const DashboardViewContent: React.FC<Props> = ({
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Consultas Totales
             </span>
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 text-[#4f46e5] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-white text-[#4f46e5] flex items-center justify-center">
               <Bot className="w-4 h-4" />
             </div>
           </div>
@@ -102,7 +102,7 @@ export const DashboardViewContent: React.FC<Props> = ({
             </span>
             <span className="text-xs font-bold text-indigo-600">Canal WABA / Web</span>
           </div>
-          <p className="text-xs text-slate-500 mt-2">
+          <p className="text-[13.5px] leading-relaxed text-slate-500 mt-2">
             Atención 24/7 sin latencia humana
           </p>
         </div>
@@ -112,7 +112,7 @@ export const DashboardViewContent: React.FC<Props> = ({
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Traspaso a Humanos
             </span>
-            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-white text-amber-600 flex items-center justify-center">
               <PhoneCall className="w-4 h-4" />
             </div>
           </div>
@@ -122,7 +122,7 @@ export const DashboardViewContent: React.FC<Props> = ({
             </span>
             <span className="text-xs font-bold text-amber-600">Derivados</span>
           </div>
-          <p className="text-xs text-slate-500 mt-2">
+          <p className="text-[13.5px] leading-relaxed text-slate-500 mt-2">
             {workspace.aiSettings.human_handoff_keywords.length} disparadores activos
           </p>
         </div>
@@ -132,7 +132,7 @@ export const DashboardViewContent: React.FC<Props> = ({
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Modelo LLM Activo
             </span>
-            <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-white text-sky-700 flex items-center justify-center">
               <Activity className="w-4 h-4" />
             </div>
           </div>
@@ -141,7 +141,7 @@ export const DashboardViewContent: React.FC<Props> = ({
               {workspace.aiSettings.model}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-2 uppercase font-semibold">
+          <p className="text-[13.5px] leading-relaxed text-slate-500 mt-2 uppercase font-semibold">
             Modo {workspace.aiSettings.mode} • T° {workspace.aiSettings.temperature}
           </p>
         </div>
@@ -157,11 +157,11 @@ export const DashboardViewContent: React.FC<Props> = ({
               <h3 className="text-base font-bold text-slate-800">
                 Arquitectura de Gobernanza en 3 Capas
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-[13.5px] leading-relaxed text-slate-500">
                 Jerarquía de seguridad estricta para {workspace.name}
               </p>
             </div>
-            <span className="text-xs font-bold bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full border border-emerald-200">
+            <span className="text-xs font-bold bg-white text-emerald-700 px-3 py-1 rounded-full border border-slate-200">
               100% Blindado
             </span>
           </div>
@@ -176,18 +176,18 @@ export const DashboardViewContent: React.FC<Props> = ({
                   <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
                     Capa 0: Core Ético & Legal Inviolable
                   </h4>
-                  <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-sm">
+                  <span className="text-xs font-bold text-emerald-600 bg-white px-2 py-0.5 rounded-sm">
                     Inmutable
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 mt-1">
+                <p className="text-[13.5px] leading-relaxed text-slate-600 mt-1">
                   Transparencia de IA obligatoria, Human Handoff sin bucles, protección de datos (Ley 29733) y blindaje anti-prompt injection.
                 </p>
               </div>
             </div>
 
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 flex items-start gap-3.5">
-              <div className="w-7 h-7 rounded-lg bg-indigo-500 text-white flex items-center justify-center text-xs font-bold shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-white0 text-white flex items-center justify-center text-xs font-bold shrink-0">
                 1
               </div>
               <div className="flex-1">
@@ -195,11 +195,11 @@ export const DashboardViewContent: React.FC<Props> = ({
                   <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
                     Capa 1: Personalidad & Voz de Marca
                   </h4>
-                  <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-sm">
+                  <span className="text-xs font-bold text-indigo-600 bg-white px-2 py-0.5 rounded-sm">
                     {workspace.tone.replace(/_/g, ' ')}
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 mt-1">
+                <p className="text-[13.5px] leading-relaxed text-slate-600 mt-1">
                   Nombre: <strong className="text-slate-700">{workspace.agentName}</strong>. Redacción ergonómica WhatsApp-First (máx 3-4 líneas), tono consultivo y empatía natural.
                 </p>
               </div>
@@ -218,7 +218,7 @@ export const DashboardViewContent: React.FC<Props> = ({
                     {workspace.knowledgeBase.length} servicios • {workspace.faqs.length} FAQs
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 mt-1">
+                <p className="text-[13.5px] leading-relaxed text-slate-600 mt-1">
                   Catálogo autorizado, rangos de inversión orientativos y directivas de degradación elegante ante dudas fuera de base.
                 </p>
               </div>
@@ -232,7 +232,7 @@ export const DashboardViewContent: React.FC<Props> = ({
             <h3 className="text-base font-bold text-slate-800 mb-1">
               Checklist de Gobernanza
             </h3>
-            <p className="text-xs text-slate-500 mb-4">
+            <p className="text-[13.5px] leading-relaxed text-slate-500 mb-4">
               Verificaciones del marco regulatorio
             </p>
 

@@ -89,7 +89,7 @@ export default function Purchases() {
                   </div>
                 </div>
                 {p.status === 'completed' && course?.slug && (
-                  <Link to={`/panel/cursos/${course.slug}`} className="btn-ghost text-sm shrink-0">
+                  <Link to={`/academy/app/panel/cursos/${course.slug}`} className="btn-ghost text-sm shrink-0">
                     Ir al curso →
                   </Link>
                 )}

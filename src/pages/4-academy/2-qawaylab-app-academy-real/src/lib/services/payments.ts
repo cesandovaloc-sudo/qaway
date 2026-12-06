@@ -289,7 +289,7 @@ export async function getPayments(studentId: string): Promise<PaymentRecord[]> {
     .from('acad_payments')
     .select(`
       id, amount, currency, status, provider, created_at, proof_url, notes,
-      course:courses (id, title, slug)
+      course:acad_courses (id, title, slug)
     `)
     .eq('student_id', studentId)
     .order('created_at', { ascending: false })
@@ -307,7 +307,7 @@ export async function getPendingPayments(): Promise<PaymentRecord[]> {
     .select(`
       id, amount, currency, status, provider, created_at, proof_url, notes,
       student:student_id (id, full_name, avatar_url),
-      course:courses (id, title, slug)
+      course:acad_courses (id, title, slug)
     `)
     .eq('provider', 'manual')
     .eq('status', 'pending')
@@ -326,7 +326,7 @@ export async function getAllPayments({ status, provider, limit = 50 }: { status?
     .select(`
       id, amount, currency, status, provider, created_at, proof_url, notes,
       student:student_id (id, full_name, avatar_url),
-      course:courses (id, title, slug)
+      course:acad_courses (id, title, slug)
     `)
     .order('created_at', { ascending: false })
     .limit(limit)

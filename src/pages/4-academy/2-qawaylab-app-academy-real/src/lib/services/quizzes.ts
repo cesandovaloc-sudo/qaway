@@ -23,7 +23,7 @@ export async function getLessonQuiz(lessonId: string): Promise<Quiz | null> {
     .from('acad_quizzes')
     .select(`
       id, lesson_id, title, passing_score, max_attempts, created_at,
-      questions:quiz_questions (
+      questions:acad_quiz_questions (
         id, question, options, correct_index, explanation, sort_order
       )
     `)

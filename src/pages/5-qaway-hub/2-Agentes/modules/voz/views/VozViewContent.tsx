@@ -70,14 +70,14 @@ export const VozViewContent: React.FC<Props> = ({
       {/* Cabecera */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#4f46e5] text-xs font-bold mb-1">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[#4f46e5] text-xs font-bold mb-1">
             <Volume2 className="w-3.5 h-3.5" />
             Capa 1 & Estilo Conversacional
           </div>
           <h2 className="text-xl font-bold text-slate-800 tracking-tight">
             Voz de Marca, Tono y Calibración Anti-Alucinación
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-[13.5px] leading-relaxed text-slate-500">
             Define la personalidad del agente y calibra la temperatura estocástica para evitar respuestas inventadas.
           </p>
         </div>
@@ -103,7 +103,7 @@ export const VozViewContent: React.FC<Props> = ({
                     onClick={() => handleToneChange(t.key)}
                     className={`p-4 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                       isSelected
-                        ? 'bg-indigo-50/70 border-[#4f46e5] ring-2 ring-[#4f46e5]/20 shadow-xs'
+                        ? 'bg-white border-[#4f46e5] ring-2 ring-[#4f46e5]/20 shadow-xs'
                         : 'bg-slate-50/60 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
@@ -112,7 +112,7 @@ export const VozViewContent: React.FC<Props> = ({
                         <h4 className="text-xs font-bold text-slate-800">{t.title}</h4>
                         {isSelected && <CheckCircle2 className="w-4 h-4 text-[#4f46e5]" />}
                       </div>
-                      <p className="text-xs text-slate-500 mb-3">{t.desc}</p>
+                      <p className="text-[13.5px] leading-relaxed text-slate-500 mb-3">{t.desc}</p>
                     </div>
                     <div className="p-2.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-700 italic">
                       "{t.sample}"
@@ -131,15 +131,15 @@ export const VozViewContent: React.FC<Props> = ({
                   <Sliders className="w-4 h-4 text-[#4f46e5]" />
                   2. Calibración de Temperatura (Anti-Alucinación)
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-[13.5px] leading-relaxed text-slate-500 mt-0.5">
                   Recomendado por Google Responsible AI: entre 0.2 y 0.35 para agentes consultivos precisos.
                 </p>
               </div>
 
               <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
                 isTempSafe
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                  ? 'bg-white text-emerald-700 border-slate-200'
+                  : 'bg-white text-amber-700 border-slate-200'
               }`}>
                 T° {workspace.aiSettings.temperature.toFixed(2)} {isTempSafe ? '(Zona Segura)' : '(Riesgo de Creatividad)'}
               </span>
@@ -164,7 +164,7 @@ export const VozViewContent: React.FC<Props> = ({
             </div>
 
             {!isTempSafe && (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-start gap-2">
+              <div className="p-3 rounded-xl bg-white border border-slate-200 text-amber-800 text-xs flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                 <span>
                   Una temperatura mayor a 0.35 aumenta el riesgo de que el modelo invente precios, servicios inexistentes o políticas no autorizadas.
@@ -178,7 +178,7 @@ export const VozViewContent: React.FC<Props> = ({
             <h3 className="text-sm font-bold uppercase tracking-wider text-slate-600">
               3. Mensaje de Traspaso Humano (Human Handover)
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-[13.5px] leading-relaxed text-slate-500">
               Mensaje emitido automáticamente cuando el usuario solicita hablar con un asesor o formula una queja.
             </p>
             <textarea
@@ -202,7 +202,7 @@ export const VozViewContent: React.FC<Props> = ({
               </h3>
             </div>
 
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-[13.5px] leading-relaxed text-slate-600 leading-relaxed">
               Para optimizar la tasa de respuesta en canales móviles, el motor inyecta estas directrices ergonómicas:
             </p>
 

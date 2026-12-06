@@ -88,15 +88,15 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
       {/* Cabecera Metodológica */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 text-xs font-bold mb-1">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200 text-xs font-semibold mb-1">
               <Sparkles className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
               Entrenamiento de Precisión • Few-Shot Learning
             </div>
             <h2 className="text-xl font-bold text-slate-800 tracking-tight">
               Entrenador de "Ejemplos de Oro" (Golden Answers)
             </h2>
-            <p className="text-xs text-slate-500 max-w-2xl">
+            <p className="text-[13.5px] leading-relaxed text-slate-600 max-w-2xl">
               El método estándar de la industria (Google Brain & OpenAI) para entrenar un agente: inyectar pares de <strong className="text-slate-700">Pregunta Difícil ➔ Respuesta Ideal Aprobada</strong>. El LLM aprende el criterio comercial de tu marca y supera el 95% de precisión sin necesidad de costosos re-entrenamientos.
             </p>
           </div>
@@ -104,7 +104,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="bg-[#4f46e5] hover:bg-[#4338ca] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-xs flex items-center gap-2 cursor-pointer self-start sm:self-auto"
+            className="bg-[#5b52f5] hover:bg-[#4f46e5] text-white text-[13px] font-semibold px-4 py-2.5 rounded-xl transition-all shadow-xs flex items-center gap-2 cursor-pointer self-start sm:self-auto shrink-0"
           >
             <Plus className="w-4 h-4" />
             Nuevo Ejemplo de Oro
@@ -120,14 +120,14 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
             <span className="text-xl font-bold text-slate-800">{examples.length}</span>
           </div>
 
-          <div className="bg-emerald-50/60 p-3 rounded-xl border border-emerald-100">
+          <div className="bg-white p-3 rounded-xl border border-slate-200">
             <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">
               Activos en Prompt
             </span>
             <span className="text-xl font-bold text-emerald-700">{approvedCount}</span>
           </div>
 
-          <div className="bg-indigo-50/60 p-3 rounded-xl border border-indigo-100">
+          <div className="bg-white p-3 rounded-xl border border-slate-200">
             <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider block">
               Precisión Estimada
             </span>
@@ -177,7 +177,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
             <h3 className="text-sm font-bold text-slate-700">
               No hay ejemplos en esta categoría aún
             </h3>
-            <p className="text-xs text-slate-500 max-w-md mx-auto">
+            <p className="text-[13.5px] leading-relaxed text-slate-500 max-w-md mx-auto">
               Agrega preguntas difíciles o situaciones incómodas que tus clientes suelen hacer para enseñarle al agente exactamente cómo responder.
             </p>
             <button
@@ -206,7 +206,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
                     {ex.category.replace(/_/g, ' ')}
                   </span>
                   {ex.isApproved ? (
-                    <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-sm flex items-center gap-1">
+                    <span className="text-xs font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-sm flex items-center gap-1">
                       <Check className="w-3 h-3" /> Inyectado en Prompt
                     </span>
                   ) : (
@@ -241,12 +241,12 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
                   <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">
                     Pregunta Difícil del Cliente:
                   </span>
-                  <p className="font-bold text-slate-800 text-xs sm:text-sm">
+                  <p className="font-bold text-slate-800 text-[13.5px] leading-relaxed sm:text-sm">
                     "{ex.userQuestion}"
                   </p>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-emerald-50/50 border border-emerald-200/70">
+                <div className="p-3.5 rounded-xl bg-white border border-slate-200">
                   <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider block mb-1">
                     Respuesta de Oro Aprobada (Golden Answer):
                   </span>
@@ -256,7 +256,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
                 </div>
 
                 {ex.rationale && (
-                  <p className="text-xs text-slate-500 italic pl-1">
+                  <p className="text-[13.5px] leading-relaxed text-slate-500 italic pl-1">
                     <strong className="font-bold text-slate-600 not-italic">Criterio de Marca:</strong> {ex.rationale}
                   </p>
                 )}
@@ -275,7 +275,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
                 <h3 className="text-sm font-bold text-slate-800">
                   Registrar Nuevo Ejemplo de Oro
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-[13.5px] leading-relaxed text-slate-500">
                   Enseña al agente cómo reaccionar ante una situación comercial específica.
                 </p>
               </div>
@@ -358,7 +358,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 bg-[#4f46e5] hover:bg-[#4338ca] text-white py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs"
+                  className="flex-1 bg-[#5b52f5] hover:bg-[#4f46e5] text-white py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs"
                 >
                   Guardar e Inyectar en Prompt
                 </button>

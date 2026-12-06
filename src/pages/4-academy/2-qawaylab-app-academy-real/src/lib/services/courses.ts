@@ -175,12 +175,12 @@ export async function getCourseBySlug(slug: string) {
       duration, price, is_free, image_url, status, featured, free_preview_lessons,
       what_you_learn, requirements, target_audience,
       instructor:instructor_id (id, full_name, avatar_url),
-      modules:modules (
+      modules:acad_modules (
         id, title, description, sort_order,
-        lessons:lessons (
+        lessons:acad_lessons (
           id, title, content, duration, video_url, sort_order, status,
           transcript, transcript_status,
-          resources:resources (id, title, type, file_url, file_size)
+          resources:acad_resources (id, title, type, file_url, file_size)
         )
       )
     `)

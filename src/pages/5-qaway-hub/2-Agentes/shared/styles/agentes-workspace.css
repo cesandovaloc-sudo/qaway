@@ -6,23 +6,24 @@
 
 .agentes-v1 {
   --ag-font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --ag-color-primary: #4f46e5;
-  --ag-color-primary-dark: #4338ca;
-  --ag-color-primary-soft: #eef2ff;
-  --ag-color-primary-border: #c7d2fe;
-  --ag-sidebar-bg: linear-gradient(180deg, #4338ca 0%, #3730a3 100%);
-  --ag-color-ink: #0f172a;
+  --ag-color-primary: #5525D5;
+  --ag-color-primary-dark: #4815A8;
+  --ag-color-primary-soft: #F0EBFF;
+  --ag-color-primary-border: #DDD2FF;
+  --ag-sidebar-bg: #4815A8;
+  --ag-color-ink: #182033;
   --ag-color-ink-secondary: #334155;
-  --ag-color-muted: #64748b;
+  --ag-color-muted: #64748B;
+  --ag-color-success: #16845B;
   --ag-color-border: #e2e8f0;
   --ag-color-border-strong: #cbd5e1;
-  --ag-color-surface: #ffffff;
+  --ag-color-surface: #FFFFFF;
   --ag-color-surface-soft: #f8fafc;
-  --ag-color-canvas: #f5f7fb;
+  --ag-color-canvas: #F5F6FA;
   --ag-radius-lg: 16px;
   --ag-radius-md: 10px;
   --ag-radius-sm: 8px;
-  --ag-shadow-workspace: 0 10px 30px rgba(15, 23, 42, 0.05);
+  --ag-shadow-workspace: 0 10px 30px rgba(24, 32, 51, 0.05);
 
   width: 100%;
   min-width: 0;
@@ -69,8 +70,8 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: #eef2ff;
-  border: 1px solid #e0e7ff;
+  background: var(--ag-color-primary-soft);
+  border: 1px solid var(--ag-color-primary-border);
   color: var(--ag-color-primary);
 }
 
@@ -110,8 +111,8 @@
   align-items: center;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #eef2ff;
-  border: 1px solid #e0e7ff;
+  background: var(--ag-color-primary-soft);
+  border: 1px solid var(--ag-color-primary-border);
   color: var(--ag-color-primary);
   font-family: var(--ag-font-sans);
   font-size: 12px;
@@ -140,7 +141,7 @@
 .agentes-v1 .agentes-workspace-body {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 18px 20px;
+  padding: 20px 22px;
   background: var(--ag-color-canvas);
 }
 
@@ -148,7 +149,7 @@
 
 .agentes-v1 .agentes-workspace-body h2 {
   font-family: var(--ag-font-sans);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1.35;
   color: var(--ag-color-ink);
@@ -159,6 +160,10 @@
   font-size: 14px;
   font-weight: 700;
   line-height: 1.35;
+}
+
+.agentes-v1 .agentes-workspace-body p {
+  line-height: 1.55;
 }
 
 .agentes-v1 .agentes-workspace-body table th {

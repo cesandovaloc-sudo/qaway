@@ -89,14 +89,14 @@ export const CorreccionesViewContent: React.FC<Props> = ({
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#4f46e5] text-xs font-bold mb-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[#4f46e5] text-xs font-bold mb-1">
               <FileEdit className="w-3.5 h-3.5" />
               Alineación Humana Continua (RLHF)
             </div>
             <h2 className="text-xl font-bold text-slate-800 tracking-tight">
               Bitácora de Notas de Corrección (Feedback Loop)
             </h2>
-            <p className="text-xs text-slate-500 max-w-2xl">
+            <p className="text-[13.5px] leading-relaxed text-slate-500 max-w-2xl">
               Registra las respuestas insatisfactorias detectadas en tus pruebas con el cliente y anota la corrección ideal. Con 1 clic, conviértelas en Ejemplos de Oro para que el agente aprenda permanentemente.
             </p>
           </div>
@@ -104,7 +104,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="bg-[#4f46e5] hover:bg-[#4338ca] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-xs flex items-center gap-2 cursor-pointer self-start sm:self-auto"
+            className="bg-[#5b52f5] hover:bg-[#4f46e5] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-xs flex items-center gap-2 cursor-pointer self-start sm:self-auto"
           >
             <Plus className="w-4 h-4" />
             Nueva Nota de Corrección
@@ -120,7 +120,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
             <h3 className="text-sm font-bold text-slate-700">
               No hay correcciones pendientes
             </h3>
-            <p className="text-xs text-slate-500 max-w-md mx-auto">
+            <p className="text-[13.5px] leading-relaxed text-slate-500 max-w-md mx-auto">
               Cada vez que pruebes al agente y detectes una respuesta mejorable, regístrala aquí para perfeccionar su vocabulario y argumentos.
             </p>
             <button
@@ -138,7 +138,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
               <div
                 key={log.id}
                 className={`bg-white rounded-2xl p-5 border transition-all shadow-xs space-y-3.5 ${
-                  isApplied ? 'border-slate-200/80' : 'border-amber-200 bg-amber-50/20'
+                  isApplied ? 'border-slate-200/80' : 'border-slate-200 bg-white'
                 }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-100">
@@ -147,7 +147,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
                       <Clock className="w-3 h-3" /> {log.dateString}
                     </span>
                     {isApplied ? (
-                      <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-sm border border-emerald-200 flex items-center gap-1">
+                      <span className="text-xs font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-sm border border-slate-200 flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Inyectado en Prompt
                       </span>
                     ) : (
@@ -161,7 +161,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => handleApplyAsGoldenExample(log)}
-                      className="bg-[#4f46e5] hover:bg-[#4338ca] text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                      className="bg-[#5b52f5] hover:bg-[#4f46e5] text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       Inyectar como Ejemplo de Oro
@@ -181,7 +181,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
                   </div>
 
                   {/* Lo que dijo el bot (malo) */}
-                  <div className="p-3 rounded-xl bg-rose-50/50 border border-rose-100">
+                  <div className="p-3 rounded-xl bg-white border border-slate-200">
                     <span className="text-xs font-bold text-rose-700 uppercase tracking-wider block mb-1 flex items-center gap-1">
                       <XCircle className="w-3 h-3" /> Respuesta Insatisfactoria del Bot:
                     </span>
@@ -191,7 +191,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
                   </div>
 
                   {/* Corrección humana */}
-                  <div className="p-3 rounded-xl bg-emerald-50/50 border border-emerald-200">
+                  <div className="p-3 rounded-xl bg-white border border-slate-200">
                     <span className="text-xs font-bold text-emerald-800 uppercase tracking-wider block mb-1 flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Corrección Humana Ideal:
                     </span>
@@ -215,7 +215,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
                 <h3 className="text-sm font-bold text-slate-800">
                   Registrar Nota de Corrección
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="text-[13.5px] leading-relaxed text-slate-500">
                   Corrige una respuesta real del agente para perfeccionar su criterio.
                 </p>
               </div>
@@ -280,7 +280,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 bg-[#4f46e5] hover:bg-[#4338ca] text-white py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs"
+                  className="flex-1 bg-[#5b52f5] hover:bg-[#4f46e5] text-white py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs"
                 >
                   Guardar en Bitácora
                 </button>

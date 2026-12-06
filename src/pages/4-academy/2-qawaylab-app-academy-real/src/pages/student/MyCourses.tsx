@@ -38,7 +38,7 @@ export default function MyCourses() {
             return (
               <Link
                 key={enrollment.id}
-                to={`/panel/cursos/${course.slug}`}
+                to={`/academy/app/panel/cursos/${course.slug}`}
                 className="card-hover overflow-hidden group"
               >
                 {/* Course image */}

@@ -6,7 +6,7 @@ export async function getEnrollments(studentId: string): Promise<Enrollment[]> {
     .from('acad_enrollments')
     .select(`
       id, status, enrolled_at, completed_at,
-      course:courses (
+      course:acad_courses (
         id, title, slug, image_url, category, level, duration, price, is_free,
         instructor:instructor_id (full_name)
       )

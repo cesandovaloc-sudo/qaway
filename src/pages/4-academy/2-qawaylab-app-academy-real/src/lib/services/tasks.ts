@@ -94,11 +94,11 @@ export async function getPendingSubmissions(teacherId: string): Promise<Submissi
     .from('acad_submissions')
     .select(`
       id, status, submitted_at,
-      task:tasks (
+      task:acad_tasks (
         id, title,
-        lesson:lessons (
-          module:modules (
-            course:courses (
+        lesson:acad_lessons (
+          module:acad_modules (
+            course:acad_courses (
               id, title, instructor_id
             )
           )

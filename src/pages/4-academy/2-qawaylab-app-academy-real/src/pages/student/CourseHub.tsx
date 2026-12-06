@@ -98,7 +98,7 @@ export default function CourseHub() {
             </p>
           </div>
           <Link
-            to={`/panel/cursos/${slug}/leccion/${firstUncompleted}`}
+            to={`/academy/app/panel/cursos/${slug}/leccion/${firstUncompleted}`}
             className="btn-primary shrink-0 ml-4"
           >
             {hasProgress ? 'Continuar →' : 'Comenzar →'}
@@ -179,7 +179,7 @@ export default function CourseHub() {
                     return (
                       <Link
                         key={lesson.id || `${moduleIndex}-${lessonIndex}`}
-                        to={`/panel/cursos/${slug}/leccion/${info?.index || 1}`}
+                        to={`/academy/app/panel/cursos/${slug}/leccion/${info?.index || 1}`}
                         className={`flex items-center justify-between px-6 py-4 transition-colors group ${
                           isCompleted
                             ? 'hover:bg-emerald-50/50'

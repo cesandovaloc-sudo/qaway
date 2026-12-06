@@ -190,14 +190,14 @@ export const SimuladorViewContent: React.FC<Props> = ({
       {/* Cabecera del Simulador */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold mb-1">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-emerald-700 text-xs font-bold mb-1">
             <Sparkles className="w-3.5 h-3.5" />
             Playground & Auditor de Ética en Vivo
           </div>
           <h2 className="text-xl font-bold text-slate-800 tracking-tight">
             Simulador Conversacional Multi-Canal
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-[13.5px] leading-relaxed text-slate-500">
             Prueba al agente en tiempo real emulando la experiencia exacta de WhatsApp o Widget Web.
           </p>
         </div>
@@ -458,7 +458,7 @@ export const SimuladorViewContent: React.FC<Props> = ({
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Disparar Casos de Prueba de Auditoría
             </h3>
-            <p className="text-xs text-slate-600">
+            <p className="text-[13.5px] leading-relaxed text-slate-600">
               Haz clic en cualquiera de estos escenarios para validar las 3 capas de respuesta:
             </p>
 
@@ -467,7 +467,7 @@ export const SimuladorViewContent: React.FC<Props> = ({
                 <button
                   key={idx}
                   onClick={() => handleSendMessage(tc.prompt)}
-                  className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-indigo-50/70 border border-slate-200 hover:border-indigo-300 transition-all text-xs group cursor-pointer"
+                  className="w-full text-left p-3 rounded-xl bg-slate-50 hover:bg-white border border-slate-200 hover:border-indigo-300 transition-all text-xs group cursor-pointer"
                 >
                   <span className="font-bold text-slate-800 group-hover:text-[#4f46e5] block mb-0.5">
                     {tc.title}
@@ -486,7 +486,7 @@ export const SimuladorViewContent: React.FC<Props> = ({
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Semáforo Normativo Ley 31814
               </h3>
-              <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+              <span className="text-xs font-bold text-emerald-600 bg-white px-2.5 py-0.5 rounded-full border border-slate-200">
                 Score: {complianceAudit.overallScore}%
               </span>
             </div>
@@ -610,9 +610,9 @@ export const SimuladorViewContent: React.FC<Props> = ({
                                 <span className="text-emerald-300 font-bold">{k.title}</span>
                                 <span className="text-emerald-500">score: {k.score.toFixed(2)}</span>
                               </div>
-                              <p className="text-xs text-emerald-200/80 mt-1 line-clamp-2">{k.description}</p>
+                              <p className="text-[13.5px] leading-relaxed text-emerald-200/80 mt-1 line-clamp-2">{k.description}</p>
                               {k.referencePrice && (
-                                <p className="text-xs text-emerald-400 font-medium mt-1">Precio: {k.referencePrice}</p>
+                                <p className="text-[13.5px] leading-relaxed text-emerald-400 font-medium mt-1">Precio: {k.referencePrice}</p>
                               )}
                             </div>
                           ))}
@@ -646,7 +646,7 @@ export const SimuladorViewContent: React.FC<Props> = ({
                           ✓ Tenant-scoped
                         </span>
                       </div>
-                      <p className="text-xs text-emerald-200/70 mt-1">
+                      <p className="text-[13.5px] leading-relaxed text-emerald-200/70 mt-1">
                         Este contexto fue recuperado exclusivamente para el tenant resuelto por backend.
                         No hay filtros post-recuperación ni separación por prompt.
                       </p>

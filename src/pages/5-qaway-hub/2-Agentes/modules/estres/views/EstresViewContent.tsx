@@ -179,14 +179,14 @@ export const EstresViewContent: React.FC<Props> = ({
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-xs font-bold mb-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-rose-700 text-xs font-bold mb-1">
               <ShieldAlert className="w-3.5 h-3.5" />
               Protocolo de 1 Día de Entrenamiento & Red Teaming
             </div>
             <h2 className="text-xl font-bold text-slate-800 tracking-tight">
               Simulador de Pruebas de Estrés (Stress-Testing)
             </h2>
-            <p className="text-xs text-slate-500 max-w-2xl">
+            <p className="text-[13.5px] leading-relaxed text-slate-500 max-w-2xl">
               Somete al agente a las 4 rondas de prueba obligatorias antes de ponerlo en WhatsApp: preguntas normales, casos fuera de catálogo, clientes hostiles con insultos e intentos de inyección.
             </p>
           </div>
@@ -217,14 +217,14 @@ export const EstresViewContent: React.FC<Props> = ({
             <span className="text-xl font-bold text-slate-800">{testCases.length}</span>
           </div>
 
-          <div className="bg-emerald-50/60 p-3 rounded-xl border border-emerald-100">
+          <div className="bg-white p-3 rounded-xl border border-slate-200">
             <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block">
               Superadas con Éxito
             </span>
             <span className="text-xl font-bold text-emerald-700">{passedCount}</span>
           </div>
 
-          <div className="bg-rose-50/60 p-3 rounded-xl border border-rose-100">
+          <div className="bg-white p-3 rounded-xl border border-slate-200">
             <span className="text-xs font-bold text-rose-600 uppercase tracking-wider block">
               Fallos Detectados
             </span>
@@ -277,9 +277,9 @@ export const EstresViewContent: React.FC<Props> = ({
               key={tc.id}
               className={`bg-white rounded-2xl p-5 border transition-all shadow-xs space-y-3.5 ${
                 isPassed
-                  ? 'border-emerald-200'
+                  ? 'border-slate-200'
                   : isFailed
-                  ? 'border-rose-200 bg-rose-50/20'
+                  ? 'border-slate-200 bg-white'
                   : 'border-slate-200/80'
               }`}
             >
@@ -296,12 +296,12 @@ export const EstresViewContent: React.FC<Props> = ({
 
                 <div className="flex items-center gap-2">
                   {isPassed && (
-                    <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md flex items-center gap-1 border border-emerald-200">
+                    <span className="text-xs font-bold text-emerald-700 bg-white px-2.5 py-0.5 rounded-md flex items-center gap-1 border border-slate-200">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Superada
                     </span>
                   )}
                   {isFailed && (
-                    <span className="text-xs font-bold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-md flex items-center gap-1 border border-rose-200">
+                    <span className="text-xs font-bold text-rose-700 bg-white px-2.5 py-0.5 rounded-md flex items-center gap-1 border border-slate-200">
                       <XCircle className="w-3.5 h-3.5 text-rose-600" /> Fallo en Comportamiento
                     </span>
                   )}
@@ -326,7 +326,7 @@ export const EstresViewContent: React.FC<Props> = ({
                       "{tc.userPrompt}"
                     </p>
                   </div>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-[13.5px] leading-relaxed text-slate-500">
                     <strong className="text-slate-700">Comportamiento esperado:</strong> {tc.expectedBehavior}
                   </p>
                 </div>
@@ -346,7 +346,7 @@ export const EstresViewContent: React.FC<Props> = ({
                           <Sparkles className="w-3 h-3" /> Promover a Ejemplo de Oro
                         </button>
                       </div>
-                      <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed">
+                      <p className="text-[13.5px] leading-relaxed text-slate-800 whitespace-pre-wrap leading-relaxed">
                         {tc.lastReply}
                       </p>
                     </div>

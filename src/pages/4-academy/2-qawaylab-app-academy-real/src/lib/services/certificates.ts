@@ -6,7 +6,7 @@ export async function getCertificates(studentId: string): Promise<Certificate[]>
     .from('acad_certificates')
     .select(`
       id, certificate_url, issued_at,
-      course:courses (id, title, slug, duration, instructor:instructor_id (full_name))
+      course:acad_courses (id, title, slug, duration, instructor:instructor_id (full_name))
     `)
     .eq('student_id', studentId)
     .order('issued_at', { ascending: false })
@@ -32,7 +32,7 @@ export async function verifyCertificate(certificateId: string): Promise<Certific
     .select(`
       id, issued_at,
       student:student_id (full_name),
-      course:courses (title, duration)
+      course:acad_courses (title, duration)
     `)
     .eq('id', certificateId)
     .single()

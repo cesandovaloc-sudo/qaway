@@ -129,14 +129,14 @@ export const CatalogoViewContent: React.FC<Props> = ({
       {/* Cabecera */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-[#4f46e5] text-xs font-bold mb-1">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[#4f46e5] text-xs font-bold mb-1">
             <Database className="w-3.5 h-3.5" />
             Capa 2 & Memoria de Negocio
           </div>
           <h2 className="text-xl font-bold text-slate-800 tracking-tight">
             Base de Conocimiento y Disparadores de Traspaso Humano
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-[13.5px] leading-relaxed text-slate-500">
             Alimenta el catálogo de servicios, precios de referencia y las palabras que activan el Handover inmediato conforme a la Ley 31814.
           </p>
         </div>
@@ -155,7 +155,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
                   <BookOpen className="w-4 h-4 text-[#4f46e5]" />
                   1. Portafolio de Productos y Servicios Autorizados
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-[13.5px] leading-relaxed text-slate-500 mt-0.5">
                   La IA solo ofrecerá y hablará de los ítems registrados en esta base oficial.
                 </p>
               </div>
@@ -163,7 +163,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setShowAddKbModal(true)}
-                className="bg-[#4f46e5] hover:bg-[#4338ca] text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                className="bg-[#5b52f5] hover:bg-[#4f46e5] text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Añadir Ítem
@@ -236,14 +236,14 @@ export const CatalogoViewContent: React.FC<Props> = ({
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-sm border border-indigo-100">
+                      <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-white px-2 py-0.5 rounded-sm border border-slate-200">
                         {item.category}
                       </span>
                       <h4 className="text-xs font-bold text-slate-800">{item.title}</h4>
                     </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">{item.description}</p>
+                    <p className="text-[13.5px] leading-relaxed text-slate-600 leading-relaxed">{item.description}</p>
                     {item.referencePrice && (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-sm mt-1">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-white px-2 py-0.5 rounded-sm mt-1">
                         <DollarSign className="w-3 h-3" /> {item.referencePrice}
                       </span>
                     )}
@@ -270,7 +270,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
                   <HelpCircle className="w-4 h-4 text-[#4f46e5]" />
                   2. Preguntas Frecuentes y Políticas
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-[13.5px] leading-relaxed text-slate-500 mt-0.5">
                   Respuestas inmediatas a objeciones y consultas recurrentes.
                 </p>
               </div>
@@ -278,7 +278,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setShowAddFaqModal(true)}
-                className="bg-[#4f46e5] hover:bg-[#4338ca] text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                className="bg-[#5b52f5] hover:bg-[#4f46e5] text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Añadir FAQ
@@ -334,7 +334,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
                 >
                   <div className="space-y-1">
                     <h4 className="text-xs font-bold text-slate-800">P: {faq.question}</h4>
-                    <p className="text-xs text-slate-600 leading-relaxed">R: {faq.answer}</p>
+                    <p className="text-[13.5px] leading-relaxed text-slate-600 leading-relaxed">R: {faq.answer}</p>
                   </div>
 
                   <button
@@ -362,7 +362,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
               </h3>
             </div>
 
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-[13.5px] leading-relaxed text-slate-600 leading-relaxed">
               Si el cliente escribe cualquiera de estos términos en el chat, el agente congelará su auto-respuesta y activará la derivación inmediata.
             </p>
 
@@ -402,7 +402,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
               ))}
             </div>
 
-            <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 text-xs text-amber-900 flex items-start gap-2 mt-4">
+            <div className="p-3 rounded-xl bg-white border border-slate-200 text-xs text-amber-900 flex items-start gap-2 mt-4">
               <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <span>
                 El Reglamento D.S. 066-2024-PCM sanciona el encierro del consumidor en bucles automatizados sin opción a atención con personas.

@@ -135,6 +135,49 @@ export default function AgentesHubPage() {
   const [newBrandName, setNewBrandName] = useState('')
   const [newBrandIndustry, setNewBrandIndustry] = useState('')
 
+  // 5. Perfil real del usuario autenticado (esquina superior derecha)
+  const [sessionUser, setSessionUser] = useState<{
+    name: string
+    subtitle: string
+    initials: string
+  }>({
+    name: 'Usuario',
+    subtitle: 'Sesión activa',
+    initials: 'US',
+  })
+
+  useEffect(() => {
+    let cancelled = false
+    async function loadSessionProfile() {
+      try {
+        if (!supabase?.auth?.getUser) return
+        const { data } = await supabase.auth.getUser()
+        const user = data?.user
+        if (!user || cancelled) return
+        const rawName =
+          (typeof user.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()) ||
+          (typeof user.user_metadata?.name === 'string' && user.user_metadata.name.trim()) ||
+          (user.email ? user.email.split('@')[0] : 'Usuario')
+        const words = rawName.split(/\s+/).filter(Boolean)
+        const initials =
+          words.length >= 2
+            ? `${words[0][0]}${words[1][0]}`.toUpperCase()
+            : rawName.slice(0, 2).toUpperCase()
+        setSessionUser({
+          name: rawName,
+          subtitle: user.email || 'Sesión activa',
+          initials: initials || 'US',
+        })
+      } catch {
+        // mantener fallback neutro si no hay sesión
+      }
+    }
+    void loadSessionProfile()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   const activeWorkspace = workspaces.find(w => w.id === activeWorkspaceId) || workspaces[0]
 
   // La ficha de detalle pertenece al módulo activo: se cierra al cambiar de módulo.
@@ -430,9 +473,9 @@ export default function AgentesHubPage() {
           />
         )}
         
-        {/* PANEL IZQUIERDO INDIGO SUAVIZADO (Drawer en < 1024px, scroll independiente en >= 1024px) */}
+        {/* PANEL IZQUIERDO INDIGO ACLARADO (Drawer en < 1024px, scroll independiente en >= 1024px) */}
         <aside
-          className={`fixed inset-y-0 left-0 z-40 w-[min(86vw,304px)] lg:static lg:w-72 shrink-0 bg-gradient-to-b from-[#4f46e5] to-[#4338ca] text-white h-full lg:h-screen overflow-y-auto flex flex-col justify-between p-4 shadow-xl transition-transform duration-200 ease-out ${
+          className={`fixed inset-y-0 left-0 z-40 w-[min(86vw,304px)] lg:static lg:w-72 shrink-0 bg-gradient-to-b from-[#6366f1] to-[#4f46e5] text-white h-full lg:h-screen overflow-y-auto flex flex-col justify-between p-4 shadow-xl transition-transform duration-200 ease-out ${
             isMobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
           }`}
         >
@@ -506,7 +549,7 @@ export default function AgentesHubPage() {
                     className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] text-left border transition-all cursor-pointer ${
                       isActive
                         ? 'bg-white border-white text-[#4f46e5] font-bold shadow-md shadow-black/10'
-                        : 'text-white/95 border-white/15 bg-white/[0.06] font-semibold hover:text-white hover:bg-white/15 hover:border-white/30'
+                        : 'text-white border-white/25 bg-white/14 font-semibold hover:bg-white/22 hover:border-white/40'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -532,19 +575,16 @@ export default function AgentesHubPage() {
 
           </div>
 
-          {/* Pie Institucional y Gobernanza */}
-          <div className="pt-4 border-t border-white/15 space-y-2.5">
-            <div className="flex items-center justify-between text-xs text-indigo-200/90 pt-1">
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-                Ley 31814 Activa
-              </span>
+          {/* Pie Institucional */}
+          <div className="pt-4 border-t border-white/20 space-y-2">
+            <div className="flex items-center justify-between text-xs text-indigo-100/90">
+              <span>Agentes Studio</span>
               <span className="bg-white/15 px-2 py-0.5 rounded-sm font-semibold">
                 v4.0
               </span>
             </div>
 
-            <p className="text-xs leading-snug text-indigo-200/80 border-t border-white/10 pt-3">
+            <p className="text-xs leading-snug text-indigo-100/85 border-t border-white/15 pt-2.5">
               Sistema creado por Qaway Lab · Derechos reservados
             </p>
           </div>
@@ -578,7 +618,7 @@ export default function AgentesHubPage() {
                   <span className="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200">
                     {activeWorkspace.agentName}
                   </span>
-                  <span className="text-xs font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
+                  <span className="text-xs font-semibold text-slate-700 bg-white px-2 py-0.5 rounded-md border border-slate-200">
                     {(activeWorkspace.goldenExamples || []).length} Ejemplos de Oro
                   </span>
                 </div>
@@ -587,12 +627,6 @@ export default function AgentesHubPage() {
 
             {/* Acciones Rápidas + Perfil en Esquina Superior Derecha */}
             <div className="flex items-center flex-wrap gap-2 sm:gap-3">
-              
-              {/* Píldora de Gobernanza Ley 31814 */}
-              <div className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Guardrails Ley 31814 Activos</span>
-              </div>
 
               {/* Acceso a Métricas / Dashboard */}
               <button
@@ -622,15 +656,15 @@ export default function AgentesHubPage() {
               {/* Perfil de Usuario en Esquina Superior Derecha */}
               <div className="hidden sm:block h-7 w-px bg-slate-200" aria-hidden="true" />
               <div className="flex items-center gap-2.5 pl-1">
-                <div className="w-8 h-8 rounded-full bg-indigo-50 text-[#4f46e5] flex items-center justify-center text-xs font-bold border border-indigo-200 shrink-0">
-                  LS
+                <div className="w-8 h-8 rounded-full bg-slate-100 text-[#4f46e5] flex items-center justify-center text-xs font-bold border border-slate-200 shrink-0">
+                  {sessionUser.initials}
                 </div>
                 <div className="leading-tight hidden md:block">
                   <span className="text-[13px] font-bold text-slate-800 block">
-                    Leo Sandoval
+                    {sessionUser.name}
                   </span>
                   <span className="text-xs text-slate-500 block">
-                    Architect & Prompt Engineer
+                    {sessionUser.subtitle}
                   </span>
                 </div>
               </div>

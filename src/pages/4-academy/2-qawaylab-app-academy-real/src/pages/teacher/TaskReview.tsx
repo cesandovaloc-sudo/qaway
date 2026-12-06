@@ -36,11 +36,11 @@ async function loadSubmissions(teacherId: string | undefined): Promise<Submissio
     .from('acad_submissions')
     .select(`
       id, status, grade, file_url, notes, feedback, submitted_at, reviewed_at,
-      task:tasks (
+      task:acad_tasks (
         id, title,
-        lesson:lessons (
-          module:modules (
-            course:courses (id, title, instructor_id)
+        lesson:acad_lessons (
+          module:acad_modules (
+            course:acad_courses (id, title, instructor_id)
           )
         )
       ),

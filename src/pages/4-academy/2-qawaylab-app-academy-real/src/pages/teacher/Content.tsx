@@ -81,9 +81,9 @@ async function loadContentDashboard(teacherId: string | undefined): Promise<Cont
     .from('acad_courses')
     .select(`
       id, title, slug, status,
-      modules:modules (
+      modules:acad_modules (
         id, title, sort_order,
-        lessons:lessons (
+        lessons:acad_lessons (
           id, title, sort_order, status, duration, video_url,
           transcript_status
         )

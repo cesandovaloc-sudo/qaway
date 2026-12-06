@@ -40,8 +40,8 @@ async function loadTeachers(): Promise<TeacherRow[]> {
     .from('acad_profiles')
     .select(`
       id, full_name, role, created_at,
-      courses:courses!instructor_id (id, title, status,
-        students:enrollments (id)
+      courses:acad_courses!instructor_id (id, title, status,
+        students:acad_enrollments (id)
       )
     `)
     .in('role', ['teacher', 'editor'])
