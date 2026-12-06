@@ -45,6 +45,8 @@ export type AllergyInput = Omit<Partial<Allergy>, 'severity'> & { severity?: str
 interface ClinicaContextValue {
   session: Session | null
   clinic: Clinic | null
+  availableClinics: Clinic[]
+  switchClinic: (clinicId: string) => void
   membership: ClinicMembership | null
   loading: boolean
   toast: Toast | null
@@ -74,6 +76,7 @@ interface ClinicaContextValue {
 export function ClinicaProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [clinic, setClinic] = useState<Clinic | null>(null)
+  const [availableClinics, setAvailableClinics] = useState<Clinic[]>([])
   const [membership, setMembership] = useState<ClinicMembership | null>(null)
   const [patients, setPatients] = useState<Patient[]>([])
   const [owners, setOwners] = useState<Owner[]>([])
@@ -114,7 +117,11 @@ export function ClinicaProvider({ children }: { children: ReactNode }) {
   const loadClinicData = useCallback(async () => {
     if (!session?.user) return
     setLoading(true)
-    const { membership, clinic } = await clinicaService.getMembership(session.user.id)
+    const [{ membership, clinic }, clinicsList] = await Promise.all([
+      clinicaService.getMembership(session.user.id),
+      clinicaService.listClinics(session.user.id),
+    ])
+    setAvailableClinics(clinicsList)
     if (!membership) {
       // Auto-crear clinica al primer login (RPC security definer, respeta RLS)
       const name = 'Mi ClÃ­nica'
@@ -127,12 +134,19 @@ export function ClinicaProvider({ children }: { children: ReactNode }) {
       }
       setClinic(data.clinic)
       setMembership(data.membership)
+      setAvailableClinics((prev) => (prev.length > 0 ? prev : [data.clinic]))
     } else {
       setClinic(clinic)
       setMembership(membership)
     }
     setLoading(false)
   }, [session?.user])
+
+  const switchClinic = useCallback((clinicId: string) => {
+    const next = availableClinics.find((c) => c.id === clinicId)
+    if (!next) return
+    setClinic(next)
+  }, [availableClinics])
 
   // Efecto: al tener sesiÃ³n, cargar todos los datos
   useEffect(() => {
@@ -269,14 +283,14 @@ export function ClinicaProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<ClinicaContextValue>(() => ({
-    session, clinic, membership, loading, toast,
+    session, clinic, availableClinics, switchClinic, membership, loading, toast,
     patients, owners, consultations, vaccinations, allergies, prescriptions, reminders,
     upcomingVaccines, patientName,
     signIn, signOut, showToast,
     saveOwner, savePatient, saveConsultation, saveVaccination, saveAllergy, deleteAllergy, savePrescription,
     createShareLink, getPublicRecord,
   }), [
-    session, clinic, membership, loading, toast,
+    session, clinic, availableClinics, switchClinic, membership, loading, toast,
     patients, owners, consultations, vaccinations, allergies, prescriptions, reminders,
     upcomingVaccines, patientName,
     signIn, signOut, showToast,

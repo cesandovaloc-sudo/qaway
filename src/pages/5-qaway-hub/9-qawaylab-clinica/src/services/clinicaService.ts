@@ -19,6 +19,7 @@ export interface ClinicaService {
   onAuthStateChange(cb: (session: Session | null) => void): () => void
   signInWithPassword(email: string, password: string): Promise<{ error: { message: string } | null }>
   signOut(): Promise<void>
+  listClinics(userId: string): Promise<Clinic[]>
   getMembership(userId: string): Promise<{ membership: ClinicMembership | null; clinic: Clinic | null }>
   createClinicAndMembership(name: string, slug: string): Promise<{ data: { clinic: Clinic; membership: ClinicMembership } | null; error: ServiceError }>
   fetchAll(clinicId: string): Promise<{ patients: Patient[]; owners: Owner[]; consultations: Consultation[]; vaccinations: Vaccination[]; allergies: Allergy[]; prescriptions: Prescription[]; reminders: Reminder[] }>
@@ -103,6 +104,52 @@ export const clinicaService: ClinicaService = {
 
   async signOut() {
     await supabase.auth.signOut()
+  },
+
+  async listClinics(userId) {
+    if (isHubRuntime()) {
+      const { data: tenants } = await supabase
+        .from('tenants')
+        .select('id, name, slug, created_at')
+        .eq('status', 'active')
+        .is('deleted_at', null)
+        .order('created_at', { ascending: true })
+
+      const rows = (tenants as Record<string, unknown>[] | null) ?? []
+      if (rows.length === 0) return []
+
+      const { data: cfgs } = await supabase
+        .from('cli_configuracion')
+        .select('empresa_id, clinic_type, timezone, branding')
+        .in('empresa_id', rows.map((r) => String(r.id)))
+        .eq('is_deleted', false)
+
+      const cfgMap = new Map<string, Record<string, unknown>>()
+      for (const c of (cfgs as Record<string, unknown>[] | null) ?? []) {
+        cfgMap.set(String(c.empresa_id), c)
+      }
+
+      return rows.map((t) => {
+        const cfg = cfgMap.get(String(t.id))
+        return {
+          id: String(t.id),
+          name: String(t.name ?? 'Clínica'),
+          slug: String(t.slug ?? ''),
+          clinic_type: (cfg?.clinic_type as Clinic['clinic_type']) ?? 'veterinary',
+          timezone: (cfg?.timezone as string) ?? 'America/Lima',
+          branding: (cfg?.branding as Record<string, unknown>) ?? {},
+          ...(typeof t.created_at === 'string' ? { created_at: t.created_at } : {}),
+        }
+      })
+    }
+
+    const { data } = await supabase
+      .from('clinic_memberships')
+      .select('clinics(*)')
+      .eq('user_id', userId)
+    return ((data as Array<{ clinics?: Clinic | null }> | null) ?? [])
+      .map((r) => r.clinics)
+      .filter((c): c is Clinic => Boolean(c))
   },
 
   async getMembership(userId) {
