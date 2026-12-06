@@ -62,8 +62,8 @@ export function AgentesSelect({
         onClick={() => setOpen(prev => !prev)}
         className={
           isSidebar
-            ? 'w-full flex items-center justify-between gap-2 bg-[#1E293B] hover:bg-[#273549] text-white border border-slate-700/80 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#2563EB]/50 transition-colors cursor-pointer'
-            : 'w-full flex items-center justify-between gap-2 bg-[#F8FAFC] hover:bg-white text-[#0F172A] border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 focus:border-[#2563EB] transition-colors cursor-pointer'
+            ? 'w-full flex items-center justify-between gap-2 bg-[#29265E] hover:bg-[#322E70] text-white border border-indigo-800/60 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#3B49DF]/50 transition-colors cursor-pointer'
+            : 'w-full flex items-center justify-between gap-2 bg-[#F8FAFC] hover:bg-white text-[#0F172A] border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#3B49DF]/30 focus:border-[#3B49DF] transition-colors cursor-pointer'
         }
       >
         <span className="truncate text-left">{selected?.label ?? ''}</span>
@@ -95,12 +95,12 @@ export function AgentesSelect({
                   }}
                   className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs text-left transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-[#EFF6FF] text-[#2563EB] font-bold'
+                      ? 'bg-[#EEF2FF] text-[#3B49DF] font-bold'
                       : 'text-[#0F172A] font-medium hover:bg-slate-50'
                   }`}
                 >
                   <span className="truncate">{opt.label}</span>
-                  {isSelected && <Check className="w-3.5 h-3.5 shrink-0 text-[#2563EB]" />}
+                  {isSelected && <Check className="w-3.5 h-3.5 shrink-0 text-[#3B49DF]" />}
                 </button>
               </li>
             )

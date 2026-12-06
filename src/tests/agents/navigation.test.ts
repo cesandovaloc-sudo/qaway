@@ -10,11 +10,11 @@ import {
   resolveAgentesModuleFromPath,
   slugToModule,
   type AgentesModuleKey
-} from '@/pages/5-qaway-hub/2-Agentes/config/routes'
+} from '@/pages/5-qaway-hub/2-agentes/config/routes'
 import {
   AGENTES_MODULE_LABELS,
   AGENTES_NAV_ORDER
-} from '@/pages/5-qaway-hub/2-Agentes/config/navigation'
+} from '@/pages/5-qaway-hub/2-agentes/config/navigation'
 
 const ALL_MODULES = Object.keys(AGENTES_MODULE_SLUGS) as AgentesModuleKey[]
 

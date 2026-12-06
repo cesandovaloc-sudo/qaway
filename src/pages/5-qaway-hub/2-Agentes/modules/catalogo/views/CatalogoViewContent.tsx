@@ -129,7 +129,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
       {/* Cabecera */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[#2563EB] text-xs font-bold mb-1">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[#3B49DF] text-xs font-bold mb-1">
             <Database className="w-3.5 h-3.5" />
             Capa 2 & Memoria de Negocio
           </div>
@@ -152,7 +152,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-[#2563EB]" />
+                  <BookOpen className="w-4 h-4 text-[#3B49DF]" />
                   1. Portafolio de Productos y Servicios Autorizados
                 </h3>
                 <p className="text-[13.5px] leading-relaxed text-slate-500 mt-0.5">
@@ -163,7 +163,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setShowAddKbModal(true)}
-                className="bg-[#2563EB] hover:bg-[#2563EB] text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                className="bg-[#3B49DF] hover:bg-[#3B49DF] text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Añadir Ítem
@@ -191,14 +191,14 @@ export const CatalogoViewContent: React.FC<Props> = ({
                     placeholder="Título del Servicio / Producto *"
                     value={newTitle}
                     onChange={e => setNewTitle(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
                   />
                   <input
                     type="text"
                     placeholder="Categoría (ej. Desarrollo, Salud, Proyectos)"
                     value={newCategory}
                     onChange={e => setNewCategory(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                    className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
                   />
                 </div>
 
@@ -208,7 +208,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
                   placeholder="Descripción detallada de la solución o características *"
                   value={newDesc}
                   onChange={e => setNewDesc(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
                 />
 
                 <input
@@ -216,12 +216,12 @@ export const CatalogoViewContent: React.FC<Props> = ({
                   placeholder="Precio o rango orientativo (ej. Desde $49 USD, Consulta S/ 45)"
                   value={newPrice}
                   onChange={e => setNewPrice(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
                 />
 
                 <button
                   type="submit"
-                  className="w-full bg-[#2563EB] text-white py-2 rounded-lg text-xs font-bold hover:bg-[#1D4ED8] transition-all cursor-pointer"
+                  className="w-full bg-[#3B49DF] text-white py-2 rounded-lg text-xs font-bold hover:bg-[#2E3AC4] transition-all cursor-pointer"
                 >
                   Guardar en Base de Conocimiento
                 </button>
@@ -236,7 +236,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB] bg-white px-2 py-0.5 rounded-sm border border-slate-200">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#3B49DF] bg-white px-2 py-0.5 rounded-sm border border-slate-200">
                         {item.category}
                       </span>
                       <h4 className="text-xs font-bold text-slate-800">{item.title}</h4>
@@ -267,7 +267,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
-                  <HelpCircle className="w-4 h-4 text-[#2563EB]" />
+                  <HelpCircle className="w-4 h-4 text-[#3B49DF]" />
                   2. Preguntas Frecuentes y Políticas
                 </h3>
                 <p className="text-[13.5px] leading-relaxed text-slate-500 mt-0.5">
@@ -278,7 +278,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setShowAddFaqModal(true)}
-                className="bg-[#2563EB] hover:bg-[#2563EB] text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+                className="bg-[#3B49DF] hover:bg-[#3B49DF] text-white text-xs font-bold px-3.5 py-2 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Añadir FAQ
@@ -305,7 +305,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
                   placeholder="Pregunta formulada por el cliente *"
                   value={newFaqQ}
                   onChange={e => setNewFaqQ(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
                 />
 
                 <textarea
@@ -314,12 +314,12 @@ export const CatalogoViewContent: React.FC<Props> = ({
                   placeholder="Respuesta oficial autorizada por la empresa *"
                   value={newFaqA}
                   onChange={e => setNewFaqA(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
                 />
 
                 <button
                   type="submit"
-                  className="w-full bg-[#2563EB] text-white py-2 rounded-lg text-xs font-bold hover:bg-[#1D4ED8] transition-all cursor-pointer"
+                  className="w-full bg-[#3B49DF] text-white py-2 rounded-lg text-xs font-bold hover:bg-[#2E3AC4] transition-all cursor-pointer"
                 >
                   Guardar Pregunta Frecuente
                 </button>
@@ -373,7 +373,7 @@ export const CatalogoViewContent: React.FC<Props> = ({
                 placeholder="Nueva palabra clave..."
                 value={newKeyword}
                 onChange={e => setNewKeyword(e.target.value)}
-                className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
               />
               <button
                 type="submit"

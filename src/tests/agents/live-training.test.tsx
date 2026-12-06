@@ -1,7 +1,7 @@
 import { describe, test, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { EntrenamientoVivoView } from '@/pages/5-qaway-hub/2-Agentes/modules/entrenamiento-vivo/EntrenamientoVivoView'
-import type { TenantAgentWorkspace } from '@/pages/5-qaway-hub/2-Agentes/types/agent.types'
+import { EntrenamientoVivoView } from '@/pages/5-qaway-hub/2-agentes/modules/entrenamiento-vivo/EntrenamientoVivoView'
+import type { TenantAgentWorkspace } from '@/pages/5-qaway-hub/2-agentes/types/agent.types'
 
 const QAWAY_UUID = '00000000-0000-0000-0000-000000000001'
 

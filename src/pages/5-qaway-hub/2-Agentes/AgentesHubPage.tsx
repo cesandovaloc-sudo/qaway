@@ -59,7 +59,9 @@ import {
   ChevronDown,
   ChevronRight,
   LogOut,
-  Home
+  Home,
+  PanelLeftClose,
+  PanelLeftOpen
 } from 'lucide-react'
 
 const STORAGE_KEY_AGENTS = 'qaway_responsible_agents_v2'
@@ -104,6 +106,7 @@ export default function AgentesHubPage() {
   const activeTab = slugToModule(moduleSlug)
 
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
 
   const setActiveTab = (tab: AgentesModuleKey) => {
     setIsMobileNavOpen(false)
@@ -497,7 +500,7 @@ export default function AgentesHubPage() {
   }))
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#F8FAFC] text-[#0F172A] selection:bg-[#2563EB] selection:text-white font-sans flex flex-col">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#F8FAFC] text-[#0F172A] selection:bg-[#3B49DF] selection:text-white font-sans flex flex-col">
       <div className="flex-1 flex flex-col lg:flex-row w-full relative lg:h-full lg:overflow-hidden">
 
         {/* Backdrop móvil/tablet (< 1024px) */}
@@ -509,32 +512,48 @@ export default function AgentesHubPage() {
           />
         )}
         
-        {/* PANEL IZQUIERDO ESTILO 13-Gestor_Proyectos (w-60, #182235, scroll independiente) */}
+        {/* PANEL IZQUIERDO ESTILO 13-Gestor_Proyectos (colapsable en >= 1024px, scroll independiente) */}
         <aside
-          className={`fixed inset-y-0 left-0 z-40 w-[min(82vw,264px)] lg:static lg:w-60 shrink-0 bg-[#182235] text-white h-full lg:h-screen overflow-y-auto flex flex-col justify-between px-4 py-5 border-r border-slate-800/80 transition-transform duration-200 ease-out ${
+          className={`fixed inset-y-0 left-0 z-40 w-[min(82vw,264px)] lg:static ${
+            isSidebarCollapsed ? 'lg:w-[72px]' : 'lg:w-60'
+          } shrink-0 bg-[#1E1B4B] text-white h-full lg:h-screen overflow-y-auto flex flex-col justify-between ${
+            isSidebarCollapsed ? 'px-2.5 py-5' : 'px-4 py-5'
+          } border-r border-indigo-950/80 transition-all duration-200 ease-out ${
             isMobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
           }`}
         >
           <div className="space-y-6">
             
-            {/* Cabecera del Sidebar como botón único de Inicio */}
-            <div className="flex items-center justify-between gap-3 pt-1 pb-4 border-b border-slate-700/60">
+            {/* Cabecera del Sidebar como botón único de Inicio + colapsar */}
+            <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center flex-col gap-2.5' : 'justify-between gap-2'} pt-1 pb-4 border-b border-slate-700/60`}>
               <button
                 type="button"
                 onClick={() => setActiveTab('home')}
                 className="flex items-center gap-3 min-w-0 text-left cursor-pointer group"
+                title="Ir a Inicio"
               >
-                <div className="w-10 h-10 rounded-xl bg-white text-[#182235] flex items-center justify-center font-extrabold text-lg shadow-xs shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-white text-[#1E1B4B] flex items-center justify-center font-extrabold text-lg shadow-xs shrink-0">
                   Q
                 </div>
-                <div className="min-w-0 space-y-0.5">
-                  <span className="text-[14px] font-bold text-white leading-none block">
-                    qaway
-                  </span>
-                  <span className="text-xs font-semibold text-slate-400 tracking-wider block truncate">
-                    AGENTES STUDIO
-                  </span>
-                </div>
+                {!isSidebarCollapsed && (
+                  <div className="min-w-0 space-y-0.5">
+                    <span className="text-[14px] font-bold text-white leading-none block">
+                      qaway
+                    </span>
+                    <span className="text-xs font-semibold text-indigo-200/80 tracking-normal block whitespace-nowrap">
+                      AGENTES STUDIO
+                    </span>
+                  </div>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsSidebarCollapsed(prev => !prev)}
+                className="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                aria-label={isSidebarCollapsed ? 'Expandir panel izquierdo' : 'Colapsar panel izquierdo'}
+                title={isSidebarCollapsed ? 'Expandir menú' : 'Colapsar menú'}
+              >
+                {isSidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
               </button>
               <button
                 type="button"
@@ -546,31 +565,33 @@ export default function AgentesHubPage() {
               </button>
             </div>
 
-            {/* Selector de Marca / Cliente (Tenant Workspace) */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between px-1">
-                <span className="font-semibold text-slate-400 uppercase tracking-wider text-xs">
-                  Marca activa
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowNewBrandModal(true)}
-                  className="text-xs font-semibold text-slate-300 hover:text-white flex items-center gap-0.5 cursor-pointer"
-                  title="Añadir otra empresa al Hub"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Nueva
-                </button>
-              </div>
+            {/* Selector de Marca / Cliente (oculto en modo colapsado) */}
+            {!isSidebarCollapsed && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between px-1">
+                  <span className="font-semibold text-slate-400 uppercase tracking-wider text-xs">
+                    Marca activa
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowNewBrandModal(true)}
+                    className="text-xs font-semibold text-slate-300 hover:text-white flex items-center gap-0.5 cursor-pointer"
+                    title="Añadir otra empresa al Hub"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Nueva
+                  </button>
+                </div>
 
-              <AgentesSelect
-                value={activeWorkspaceId}
-                onChange={setActiveWorkspaceId}
-                options={workspaces.map(w => ({ value: w.id, label: w.name }))}
-                variant="sidebar"
-                ariaLabel="Seleccionar marca activa"
-              />
-            </div>
+                <AgentesSelect
+                  value={activeWorkspaceId}
+                  onChange={setActiveWorkspaceId}
+                  options={workspaces.map(w => ({ value: w.id, label: w.name }))}
+                  variant="sidebar"
+                  ariaLabel="Seleccionar marca activa"
+                />
+              </div>
+            )}
 
             {/* Menú de Navegación Vertical limpio */}
             <nav className="space-y-1.5">
@@ -581,15 +602,17 @@ export default function AgentesHubPage() {
                     key={item.key}
                     type="button"
                     onClick={() => setActiveTab(item.key)}
-                    title={item.label}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] text-left transition-colors cursor-pointer ${
+                    title={AGENTES_SIDEBAR_LABELS[item.key]}
+                    className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'gap-3 px-3'} py-2.5 rounded-lg text-[13px] text-left transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-[#2563EB] text-white font-semibold shadow-xs'
+                        ? 'bg-[#3B49DF] text-white font-semibold shadow-xs'
                         : 'text-slate-300 font-medium hover:text-white hover:bg-white/[0.07]'
                     }`}
                   >
                     <item.icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}`} />
-                    <span className="whitespace-nowrap truncate leading-snug">{AGENTES_SIDEBAR_LABELS[item.key]}</span>
+                    {!isSidebarCollapsed && (
+                      <span className="whitespace-nowrap truncate leading-snug">{AGENTES_SIDEBAR_LABELS[item.key]}</span>
+                    )}
                   </button>
                 )
               })}
@@ -597,26 +620,30 @@ export default function AgentesHubPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('dashboard')}
-                title="Dashboard Ejecutivo"
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] text-left transition-colors cursor-pointer ${
+                title={AGENTES_SIDEBAR_LABELS.dashboard}
+                className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'gap-3 px-3'} py-2.5 rounded-lg text-[13px] text-left transition-colors cursor-pointer ${
                   activeTab === 'dashboard'
-                    ? 'bg-[#2563EB] text-white font-semibold shadow-xs'
+                    ? 'bg-[#3B49DF] text-white font-semibold shadow-xs'
                     : 'text-slate-300 font-medium hover:text-white hover:bg-white/[0.07]'
                 }`}
               >
                 <BarChart2 className={`w-4 h-4 shrink-0 ${activeTab === 'dashboard' ? 'text-white' : 'text-slate-400'}`} />
-                <span className="whitespace-nowrap truncate leading-snug">{AGENTES_SIDEBAR_LABELS.dashboard}</span>
+                {!isSidebarCollapsed && (
+                  <span className="whitespace-nowrap truncate leading-snug">{AGENTES_SIDEBAR_LABELS.dashboard}</span>
+                )}
               </button>
             </nav>
 
           </div>
 
           {/* Pie Institucional */}
-          <div className="pt-4 border-t border-slate-700/60">
-            <p className="text-xs leading-relaxed text-slate-400">
-              Sistema creado por Qaway Lab · Derechos reservados
-            </p>
-          </div>
+          {!isSidebarCollapsed && (
+            <div className="pt-4 border-t border-slate-700/60">
+              <p className="text-xs leading-relaxed text-slate-400">
+                Sistema creado por Qaway Lab · Derechos reservados
+              </p>
+            </div>
+          )}
         </aside>
 
         {/* ÁREA PRINCIPAL DE CONTENIDO (scroll independiente del sidebar en >= 1024px) */}
@@ -652,9 +679,9 @@ export default function AgentesHubPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('playground')}
-                className="bg-white hover:bg-slate-50 text-[#0F172A] border border-slate-200 px-3 py-1.5 rounded-lg text-[13px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="bg-[#3B49DF] hover:bg-[#2E3AC4] text-white px-3.5 py-2 rounded-lg text-[13px] font-semibold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
               >
-                <Zap className="w-3.5 h-3.5 text-[#2563EB]" />
+                <Zap className="w-3.5 h-3.5 text-white" />
                 <span className="hidden sm:inline">Simular</span>
               </button>
 
@@ -669,7 +696,7 @@ export default function AgentesHubPage() {
                   aria-expanded={isProfileMenuOpen}
                   className="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
                 >
-                  <div className="w-8 h-8 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center text-xs font-bold border border-[#BFDBFE] shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center text-xs font-bold border border-[#C7D2FE] shrink-0">
                     {sessionUser.initials}
                   </div>
                   <div className="leading-tight hidden md:block text-left">
@@ -748,36 +775,38 @@ export default function AgentesHubPage() {
           <div className="p-4 sm:px-8 sm:pt-4 sm:pb-6 flex-1 w-full">
             <WorkspaceShell
               header={
-                <ModuleHeader
-                  eyebrow={`Hub / Agentes / ${AGENTES_MODULE_LABELS[activeTab]}`}
-                  title={AGENTES_MODULE_LABELS[activeTab]}
-                  description={AGENTES_MODULE_DESCRIPTIONS[activeTab]}
-                  icon={NAV_ICONS[activeTab]}
-                  badge={moduleRecordCount.total}
-                  actions={
-                    <>
-                      <SaveHistoryToolbar
-                        canUndo={canUndo}
-                        canRedo={canRedo}
-                        onUndo={undo}
-                        onRedo={redo}
-                        mode={syncMode}
-                        onModeChange={setSyncMode}
-                        onSave={() => void handleSaveAll()}
-                        pendingCount={isDirty ? 1 : 0}
-                        isSaving={isSaving}
-                      />
-                      <button
-                        type="button"
-                        className="agentes-btn agentes-btn-primary"
-                        onClick={() => setShowModuleDetail(true)}
-                      >
-                        <PanelRightOpen size={14} />
-                        <span>Ver ficha</span>
-                      </button>
-                    </>
-                  }
-                />
+                activeTab === 'home' ? undefined : (
+                  <ModuleHeader
+                    eyebrow={`Hub / Agentes / ${AGENTES_MODULE_LABELS[activeTab]}`}
+                    title={AGENTES_MODULE_LABELS[activeTab]}
+                    description={AGENTES_MODULE_DESCRIPTIONS[activeTab]}
+                    icon={NAV_ICONS[activeTab]}
+                    badge={moduleRecordCount.total}
+                    actions={
+                      <>
+                        <SaveHistoryToolbar
+                          canUndo={canUndo}
+                          canRedo={canRedo}
+                          onUndo={undo}
+                          onRedo={redo}
+                          mode={syncMode}
+                          onModeChange={setSyncMode}
+                          onSave={() => void handleSaveAll()}
+                          pendingCount={isDirty ? 1 : 0}
+                          isSaving={isSaving}
+                        />
+                        <button
+                          type="button"
+                          className="agentes-btn agentes-btn-primary"
+                          onClick={() => setShowModuleDetail(true)}
+                        >
+                          <PanelRightOpen size={14} />
+                          <span>Ver ficha</span>
+                        </button>
+                      </>
+                    }
+                  />
+                )
               }
               footer={
                 <ModuleFooter

@@ -1,8 +1,8 @@
 import { describe, test, expect, beforeAll, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
-import { SimuladorView } from '@/pages/5-qaway-hub/2-Agentes/modules/simulador/SimuladorView'
-import { buildTenantContext, DEMO_VECTOR_768 } from '@/pages/5-qaway-hub/2-Agentes/services/contextEngine'
-import type { TenantAgentWorkspace, ChatMessage } from '@/pages/5-qaway-hub/2-Agentes/types/agent.types'
+import { SimuladorView } from '@/pages/5-qaway-hub/2-agentes/modules/simulador/SimuladorView'
+import { buildTenantContext, DEMO_VECTOR_768 } from '@/pages/5-qaway-hub/2-agentes/services/contextEngine'
+import type { TenantAgentWorkspace, ChatMessage } from '@/pages/5-qaway-hub/2-agentes/types/agent.types'
 
 // Mock supabase
 vi.mock('@/config/supabase', () => ({

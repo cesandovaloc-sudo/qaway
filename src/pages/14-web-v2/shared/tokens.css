@@ -1,0 +1,36 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+/*
+ * Sistema de Tokens Qaway Lab v2 (CSS Scoped bajo .qw-v2)
+ * Fuente única de verdad para paleta azul corporativa, superficies y tipografía.
+ * Cero selectores globales sueltos (body, html, *, h1) para no contaminar la web actual ni el Hub.
+ */
+.qw-v2 {
+  --qw2-primary: #0057ff;
+  --qw2-primary-hover: #0046d5;
+  --qw2-primary-dark: #0038a8;
+  --qw2-primary-soft: #eef4ff;
+  --qw2-primary-ring: rgba(0, 87, 255, 0.16);
+  --qw2-surface-ice: #f5f9ff;
+
+  --qw2-bg-dark: #0f172a;
+  --qw2-card-dark: #1e293b;
+
+  --qw2-text-primary: #0f172a;
+  --qw2-text-secondary: #475569;
+  --qw2-text-muted: #64748b;
+
+  --qw2-success: #00b090;
+  --qw2-border-light: #e2e8f0;
+  --qw2-border-subtle: #f1f5f9;
+  --qw2-bg-light: #f8fafc;
+
+  --qw2-font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --qw2-font-display: 'Inter', system-ui, -apple-system, sans-serif;
+  --qw2-font-mono: 'JetBrains Mono', monospace;
+
+  font-family: var(--qw2-font-sans);
+  color: var(--qw2-text-primary);
+  background-color: #ffffff;
+  -webkit-font-smoothing: antialiased;
+}

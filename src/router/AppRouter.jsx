@@ -1,7 +1,7 @@
 ﻿import { lazy, useEffect, useState } from 'react'
 import { RouteSuspense, RouteLoading } from './RouteSuspense'
 import { GestorRouteLoading } from './GestorRouteLoading'
-import { getSupabaseClient } from '@/pages/5-qaway-hub/blog-editor/services/supabaseClient'
+import { getSupabaseClient } from '@/pages/5-qaway-hub/14-blog/services/supabaseClient'
 import { getSesionCompartida } from './sessionCache'
 import { Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom'
 import Layout from '@/components/layout/Layout'
@@ -40,7 +40,7 @@ import NotFoundPage from '@/pages/NotFoundPage'
 
 // Code-splitting para herramientas administrativas del Hub y páginas secundarias
 const AcademyPage = lazy(() => import('@/pages/4-academy/AcademyPage'))
-const AcademyRealAppPage = lazy(() => import('@/pages/4-academy/2-qawaylab-app-academy-real/AcademyAppPage'))
+const AcademyRealAppPage = lazy(() => import('@/pages/5-qaway-hub/3-academy/AcademyAppPage'))
 // Bootcamp "Cero a Despliegue": app autocontenida (diseño oscuro propio).
 const BootcampLayout = lazy(() => import('@/pages/4-academy/3-bootcamp/BootcampLayout'))
 const BootcampHomePage = lazy(() => import('@/pages/4-academy/3-bootcamp/BootcampHomePage'))
@@ -52,40 +52,40 @@ const BootcampLinksPage = lazy(() => import('@/pages/4-academy/3-bootcamp/links/
 const BootcampChecklistPage = lazy(() => import('@/pages/4-academy/3-bootcamp/checklist/ChecklistPage'))
 const BootcampDashboardPage = lazy(() => import('@/pages/4-academy/3-bootcamp/dashboard/DashboardPage'))
 const HubPage = lazy(() => import('@/pages/5-qaway-hub/HubPage'))
-const HubPanelPage = lazy(() => import('@/pages/5-qaway-hub/HubPanelPage'))
-const BlogEditorPage = lazy(() => import('@/pages/5-qaway-hub/blog-editor/BlogEditorPage'))
-const CRMPage = lazy(() => import('@/pages/5-qaway-hub/1-qawayLab-CRM/CRMPage'))
-const ModuloModeloShellPage = lazy(() => import('@/pages/5-qaway-hub/1-qawayLab-CRM/src/modules/modulo/ModuloModeloView'))
-const WabaCrmConsolePage = lazy(() => import('@/pages/5-qaway-hub/waba-crm/WabaCrmConsolePage'))
-const AnalyticsStudioPage = lazy(() => import('@/pages/5-qaway-hub/analytics/AnalyticsStudioPage'))
-const OptimizadorWebpHubPage = lazy(() => import('@/pages/5-qaway-hub/4-herramientas-publicas/2-optimizador-webp/OptimizadorWebpHubPage'))
-const InstagramExtractorPage = lazy(() => import('@/pages/5-qaway-hub/4-herramientas-publicas/1-descargador-ig/InstagramExtractorPage'))
-const ThemeStudioPreviewPage = lazy(() => import('@/pages/5-qaway-hub/14-Librerías/3-qawaylab-theme/src/App'))
-const ClinicaAppPage = lazy(() => import('@/pages/5-qaway-hub/9-qawaylab-clinica/src/App'))
-const MarketingStudioPage = lazy(() => import('@/pages/5-qaway-hub/8-Creador de Contenido/3-marketing-studio/MarketingStudioPage'))
-const CreadorContenidoPage = lazy(() => import('@/pages/5-qaway-hub/8-Creador de Contenido/2-creador-modular/CreadorContenidoPage'))
-const CreativeStudioPage = lazy(() => import('@/pages/5-qaway-hub/8-Creador de Contenido/1-creative-studio/CreativeStudioPage'))
-const AgentesHubPage = lazy(() => import('@/pages/5-qaway-hub/2-Agentes/AgentesHubPage'))
+const HubPanelPage = lazy(() => import('@/pages/5-qaway-hub/0-panel/HubPanelPage'))
+const BlogEditorPage = lazy(() => import('@/pages/5-qaway-hub/14-blog/BlogEditorPage'))
+const CRMPage = lazy(() => import('@/pages/5-qaway-hub/1-crm/CRMPage'))
+const ModuloModeloShellPage = lazy(() => import('@/pages/5-qaway-hub/1-crm/src/modules/modulo/ModuloModeloView'))
+const OptimizadorWebpHubPage = lazy(() => import('@/pages/5-qaway-hub/y-herramientas-publicas/2-optimizador-webp/OptimizadorWebpHubPage'))
+const InstagramExtractorPage = lazy(() => import('@/pages/5-qaway-hub/y-herramientas-publicas/1-descargador-ig/InstagramExtractorPage'))
+const ThemeStudioPreviewPage = lazy(() => import('@/pages/5-qaway-hub/y-librerías/3-qawaylab-theme/src/App'))
+const ClinicaAppPage = lazy(() => import('@/pages/5-qaway-hub/6-clinicas/src/App'))
+const MarketingStudioPage = lazy(() => import('@/pages/5-qaway-hub/7-creador de Contenido/3-marketing-studio/MarketingStudioPage'))
+const CreadorContenidoPage = lazy(() => import('@/pages/5-qaway-hub/7-creador de Contenido/2-creador-modular/CreadorContenidoPage'))
+const CreativeStudioPage = lazy(() => import('@/pages/5-qaway-hub/7-creador de Contenido/1-creative-studio/CreativeStudioPage'))
+const AgentesHubPage = lazy(() => import('@/pages/5-qaway-hub/2-agentes/AgentesHubPage'))
 const MascotaPage = lazy(() => import('@/pages/5-qaway-hub/0-Estructuras SaaS/3- Tutorial/qaway-mascota-react/MascotaPage'))
 const TutorialOnboardingPage = lazy(() => import('@/pages/5-qaway-hub/0-Estructuras SaaS/3- Tutorial/TutorialOnboardingPage'))
-const AgendaAppPage = lazy(() => import('@/pages/5-qaway-hub/8-qawaylab-agenda/AgendaAppPage'))
-// PagosAppPage archivado como backup — checkout vive 100% en 10-qawaylab-inventario
-const InventarioAppPage = lazy(() => import('@/pages/5-qaway-hub/10-qawaylab-inventario/InventarioAppPage'))
+const AgendaAppPage = lazy(() => import('@/pages/5-qaway-hub/5-agendas/AgendaAppPage'))
+// PagosAppPage archivado como backup — checkout vive 100% en 8-inventario
+const InventarioAppPage = lazy(() => import('@/pages/5-qaway-hub/8-inventario/InventarioAppPage'))
 // Gestor de Proyectos (app consolidada y oficial)
-const loadGestorProyectosApp = () => import('@/pages/5-qaway-hub/13-Gestor_Proyectos/GestorProyectosAppPage')
+const loadGestorProyectosApp = () => import('@/pages/5-qaway-hub/4-gestor_proyectos/GestorProyectosAppPage')
 const GestorProyectosAppPage = lazy(loadGestorProyectosApp)
-const CriteriosAppPage = lazy(() => import('@/pages/5-qaway-hub/12-rag-hub/CriteriosAppPage'))
-const PreguntasFrecuentesAppPage = lazy(() => import('@/pages/5-qaway-hub/17-banco-casuisticas/PreguntasFrecuentesAppPage'))
-const PreguntasFrecuentesAdminAppPage = lazy(() => import('@/pages/5-qaway-hub/17-banco-casuisticas/PreguntasFrecuentesAdminAppPage'))
+const CriteriosAppPage = lazy(() => import('@/pages/5-qaway-hub/10-rag-hub/CriteriosAppPage'))
+const PreguntasFrecuentesAppPage = lazy(() => import('@/pages/5-qaway-hub/11-banco-casuisticas/PreguntasFrecuentesAppPage'))
+const PreguntasFrecuentesAdminAppPage = lazy(() => import('@/pages/5-qaway-hub/11-banco-casuisticas/PreguntasFrecuentesAdminAppPage'))
 // Centro de Notificaciones y Perfiles (núcleo compartido del Hub)
-const NotificacionesAppPage = lazy(() => import('@/pages/5-qaway-hub/14-Librerías/1-Notificaciones/NotificacionesAppPage'))
+const NotificacionesAppPage = lazy(() => import('@/pages/5-qaway-hub/y-librerías/1-Notificaciones/NotificacionesAppPage'))
 // Tienda de cliente: las páginas viven en inventario y se sirven aquí, dentro
 // del Layout, para que lleven el navbar oficial de Qaway Lab.
-const TiendaClientePage = lazy(() => import('@/pages/5-qaway-hub/10-qawaylab-inventario/TiendaClientePage'))
-const TiendaCarritoPage = lazy(() => import('@/pages/5-qaway-hub/10-qawaylab-inventario/src/pages/CartPage'))
-const TiendaCheckoutPage = lazy(() => import('@/pages/5-qaway-hub/10-qawaylab-inventario/src/pages/CheckoutPage'))
-const TiendaComprasPage = lazy(() => import('@/pages/5-qaway-hub/10-qawaylab-inventario/src/pages/PurchasesPage'))
-const QawayTiendaApp = lazy(() => import('@/pages/5-qaway-hub/15-qaway-tienda/src/TiendaApp'))
+const TiendaClientePage = lazy(() => import('@/pages/5-qaway-hub/8-inventario/TiendaClientePage'))
+const TiendaCarritoPage = lazy(() => import('@/pages/5-qaway-hub/8-inventario/src/pages/CartPage'))
+const TiendaCheckoutPage = lazy(() => import('@/pages/5-qaway-hub/8-inventario/src/pages/CheckoutPage'))
+const TiendaComprasPage = lazy(() => import('@/pages/5-qaway-hub/8-inventario/src/pages/PurchasesPage'))
+const QawayTiendaApp = lazy(() => import('@/pages/5-qaway-hub/9-qaway-tienda/src/TiendaApp'))
+const CreadorActasAppPage = lazy(() => import('@/pages/5-qaway-hub/13-Creador Actas/src/CreadorActasAppPage'))
+const CreativeStudioReactAppPage = lazy(() => import('@/pages/5-qaway-hub/7-creador de Contenido/qaway-creative-studio-react/qaway-creative-studio-react/src/CreativeStudioReactAppPage'))
 
 // Recursos y Landings secundarias
 const EbookDigitalPage = lazy(() => import('@/pages/6-recursos/EbookDigitalPage'))
@@ -102,14 +102,17 @@ const RestauracionFotografica2Page = lazy(() => import('@/pages/8-landings/6-res
 const DesarrolloWebQawayPage = lazy(() => import('@/pages/8-landings/8-desarollo web/DesarrolloWebQawayPage.jsx'))
 const StaticLandingFrame = lazy(() => import('@/pages/8-landings/StaticLandingFrame.jsx'))
 const MondayInventarioLandingPage = lazy(() => import('@/pages/8-landings/0-hub/3-inventario/MondayInventarioLandingPage.jsx'))
+// Web v2 (pruebas locales encapsuladas bajo .qw-v2; no expuestas en siteVisibility.js)
+const InventarioLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/inventario/InventarioLandingV2Page.jsx'))
+const DesarrolloWebV2Page = lazy(() => import('@/pages/14-web-v2/landings/desarrollo-web/DesarrolloWebV2Page.jsx'))
+const HubV2Page = lazy(() => import('@/pages/14-web-v2/hub/HubV2Page.jsx'))
+const ProyectosV2Page = lazy(() => import('@/pages/14-web-v2/proyectos/ProyectosV2Page.jsx'))
 const BriefBrandingPage = lazy(() => import('@/pages/10-briefs/BriefBrandingPage.jsx'))
 // RutasPage se usa directo en <Route> (sin RouteSuspense): se deja estático.
 import RutasPage from '@/pages/12-rutas/RutasPage.jsx'
-const BibliotecaPage = lazy(() => import('@/pages/5-qaway-hub/biblioteca/BibliotecaPage.jsx'))
-const UsuariosPage = lazy(() => import('@/pages/5-qaway-hub/usuarios/UsuariosPage.jsx'))
-const InvitarPage = lazy(() => import('@/pages/5-qaway-hub/16-Alta_y_acceso/invitar/InvitarPage.jsx'))
-const EmpresasPage = lazy(() => import('@/pages/5-qaway-hub/empresas/EmpresasPage.jsx'))
-const HubOnboardingPage = lazy(() => import('@/pages/5-qaway-hub/16-Alta_y_acceso/onboarding/HubOnboardingPage.jsx'))
+const BibliotecaPage = lazy(() => import('@/pages/5-qaway-hub/y-herramientas-publicas/biblioteca/BibliotecaPage.jsx'))
+const InvitarPage = lazy(() => import('@/pages/5-qaway-hub/y-Alta_y_acceso/invitar/InvitarPage.jsx'))
+const HubOnboardingPage = lazy(() => import('@/pages/5-qaway-hub/y-Alta_y_acceso/onboarding/HubOnboardingPage.jsx'))
 // Perfil de empresa con la carátula de UpdatePasswordPage: se carga solo al abrirlo.
 const CompletarPerfilPage = lazy(() => import('@/pages/auth/CompletarPerfilPage.jsx'))
 
@@ -333,6 +336,22 @@ export default function AppRouter() {
         <Route
           path="/hub/landings/inventario"
           element={<RouteSuspense><MondayInventarioLandingPage /></RouteSuspense>}
+        />
+        <Route
+          path="/v2/landings/inventario"
+          element={<RouteSuspense><InventarioLandingV2Page /></RouteSuspense>}
+        />
+        <Route
+          path="/v2/landings/desarrollo-web"
+          element={<RouteSuspense><DesarrolloWebV2Page /></RouteSuspense>}
+        />
+        <Route
+          path="/v2/hub"
+          element={<RouteSuspense><HubV2Page /></RouteSuspense>}
+        />
+        <Route
+          path="/v2/proyectos"
+          element={<RouteSuspense><ProyectosV2Page /></RouteSuspense>}
         />
         <Route
           path="/inicio-v3"
@@ -640,6 +659,14 @@ export default function AppRouter() {
             element={renderRoute('hub', <CreadorContenidoPage />)}
           />
           <Route
+            path="hub/creador-actas/*"
+            element={renderRoute('hub', <HubAccessGuard><CreadorActasAppPage /></HubAccessGuard>)}
+          />
+          <Route
+            path="hub/creative-studio-react"
+            element={renderRoute('hub', <HubAccessGuard><CreativeStudioReactAppPage /></HubAccessGuard>)}
+          />
+          <Route
             path="hub/creative-studio"
             element={renderRoute('hub', <CreativeStudioPage />)}
           />
@@ -652,16 +679,8 @@ export default function AppRouter() {
             element={renderRoute('academy', <AcademyRealAppPage />)}
           />
           <Route
-            path="hub/usuarios"
-            element={renderRoute('hub', <ProtectedRoute><UsuariosPage /></ProtectedRoute>)}
-          />
-          <Route
             path="hub/invitar"
             element={renderRoute('hub', <ProtectedRoute><InvitarPage /></ProtectedRoute>)}
-          />
-          <Route
-            path="hub/empresas"
-            element={renderRoute('hub', <ProtectedRoute><EmpresasPage /></ProtectedRoute>)}
           />
           {/* Onboarding canónico ÚNICO (2026-09-23): /onboarding es el wizard del Hub
               (HubOnboardingPage). /hub/bienvenida redirige ahí (conserva query) y no duplica flujos. */}
@@ -755,20 +774,12 @@ export default function AppRouter() {
             element={renderRoute('hub', <HubPage />)}
           />
           <Route
-            path="hub/waba-crm"
-            element={renderRoute('hub', <HubAccessGuard><WabaCrmConsolePage /></HubAccessGuard>)}
-          />
-          <Route
             path="hub/gestor-proyectos"
             element={<Navigate to="/hub/gestor_proyectos" replace />}
           />
           <Route
             path="/hub/gestor-proyectos"
             element={<Navigate to="/hub/gestor_proyectos" replace />}
-          />
-          <Route
-            path="hub/analytics"
-            element={renderRoute('hub', <HubAccessGuard><AnalyticsStudioPage /></HubAccessGuard>)}
           />
           <Route
             path="hub/optimizador-webp"
@@ -782,10 +793,6 @@ export default function AppRouter() {
           path="hub/theme-studio"
           element={renderRoute('hub', <HubAccessGuard><ThemeStudioPreviewPage /></HubAccessGuard>)}
         />
-          <Route
-            path="hub/dashboards"
-            element={renderRoute('hub', <HubAccessGuard><AnalyticsStudioPage /></HubAccessGuard>)}
-          />
 
           <Route path="estudio" element={renderRoute('estudio', <EstudioLayout />)}>
             <Route index element={<EstudioPage />} />

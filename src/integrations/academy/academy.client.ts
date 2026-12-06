@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { getSupabaseClient } from '../../pages/5-qaway-hub/blog-editor/services/supabaseClient'
+import { getSupabaseClient } from '../../pages/5-qaway-hub/14-blog/services/supabaseClient'
 
 /**
  * Cliente unificado de Academy sobre Supabase Central (qrusdsqgygfolxfrafyd).

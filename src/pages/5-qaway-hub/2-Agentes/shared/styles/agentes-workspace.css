@@ -6,11 +6,11 @@
 
 .agentes-v1 {
   --ag-font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-  --ag-color-primary: #2563EB;
-  --ag-color-primary-dark: #1D4ED8;
-  --ag-color-primary-soft: #EFF6FF;
-  --ag-color-primary-border: #BFDBFE;
-  --ag-sidebar-bg: #182235;
+  --ag-color-primary: #3B49DF;
+  --ag-color-primary-dark: #2E3AC4;
+  --ag-color-primary-soft: #EEF2FF;
+  --ag-color-primary-border: #C7D2FE;
+  --ag-sidebar-bg: #1E1B4B;
   --ag-color-ink: #0F172A;
   --ag-color-ink-secondary: #334155;
   --ag-color-muted: #64748B;
@@ -150,11 +150,20 @@
 
 /* ---------- Escala tipográfica unificada en contenido (Estándar Hub) ---------- */
 
-.agentes-v1 .agentes-workspace-body h2 {
+.agentes-v1 .agentes-workspace-body h2:not(.agentes-hero-title) {
   font-family: var(--ag-font-sans);
   font-size: 15px;
   font-weight: 700;
   line-height: 1.35;
+  color: var(--ag-color-ink);
+}
+
+.agentes-v1 .agentes-workspace-body h2.agentes-hero-title {
+  font-family: var(--ag-font-sans);
+  font-size: clamp(26px, 2.5vw, 34px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
   color: var(--ag-color-ink);
 }
 

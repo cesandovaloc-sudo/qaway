@@ -8,10 +8,10 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
-    // El submódulo 10-qawaylab-inventario es un proyecto standalone con su propio
+    // El submódulo 8-inventario es un proyecto standalone con su propio
     // vitest.config, node_modules y paquete file: @qawaylab/pago: se valida con su
     // propio `npm test`. El runner raíz NO debe absorber sus tests.
-    exclude: ['src/pages/5-qaway-hub/10-qawaylab-inventario/**', 'src/pages/5-qaway-hub/11-gestor-de-proyectos/**', 'node_modules', 'dist'],
+    exclude: ['src/pages/5-qaway-hub/8-inventario/**', 'src/pages/5-qaway-hub/z-gestor-proyectos-eliminar/**', 'node_modules', 'dist'],
     setupFiles: ['./src/test/setup.ts'],
     globals: true,
   },
@@ -21,16 +21,16 @@ export default defineConfig({
         find: /^@\/(.*)/,
         replacement: '$1',
         async customResolver(source, importer, options) {
-          if (importer && importer.replace(/\\/g, '/').includes('2-qawaylab-app-academy-real')) {
-            const target = path.resolve(__dirname, 'src/pages/4-academy/2-qawaylab-app-academy-real/src', source)
+          if (importer && importer.replace(/\\/g, '/').includes('3-academy')) {
+            const target = path.resolve(__dirname, 'src/pages/5-qaway-hub/3-academy/src', source)
             return this.resolve(target, importer, { skipSelf: true, ...options })
           }
-          if (importer && importer.replace(/\\/g, '/').includes('10-qawaylab-inventario')) {
-            const target = path.resolve(__dirname, 'src/pages/5-qaway-hub/10-qawaylab-inventario/src', source)
+          if (importer && importer.replace(/\\/g, '/').includes('8-inventario')) {
+            const target = path.resolve(__dirname, 'src/pages/5-qaway-hub/8-inventario/src', source)
             return this.resolve(target, importer, { skipSelf: true, ...options })
           }
-          if (importer && importer.replace(/\\/g, '/').includes('11-gestor-de-proyectos')) {
-            const target = path.resolve(__dirname, 'src/pages/5-qaway-hub/11-gestor-de-proyectos/src', source)
+          if (importer && importer.replace(/\\/g, '/').includes('z-gestor-proyectos-eliminar')) {
+            const target = path.resolve(__dirname, 'src/pages/5-qaway-hub/z-gestor-proyectos-eliminar/src', source)
             return this.resolve(target, importer, { skipSelf: true, ...options })
           }
           const mainTarget = path.resolve(__dirname, 'src', source)

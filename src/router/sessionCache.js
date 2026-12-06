@@ -7,7 +7,7 @@
  * por un TTL corto (15 s). Nunca sustituye la autorización: las consultas
  * siguen pasando por RLS y se invalidan ante cualquier cambio de identidad.
  */
-import { getSupabaseClient } from '@/pages/5-qaway-hub/blog-editor/services/supabaseClient'
+import { getSupabaseClient } from '@/pages/5-qaway-hub/14-blog/services/supabaseClient'
 import { invalidarAppCatalog } from '@/config/appCatalogCache'
 
 const TTL_MS = 15000

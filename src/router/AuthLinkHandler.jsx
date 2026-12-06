@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { getSupabaseClient } from '@/pages/5-qaway-hub/blog-editor/services/supabaseClient'
+import { getSupabaseClient } from '@/pages/5-qaway-hub/14-blog/services/supabaseClient'
 
 // Procesa los callbacks que GoTrue/Supabase dejan en el URL de la app:
 //  - #...&type=recovery -> SIEMPRE redirige a /update-password (jamás a /onboarding ni /hub/panel)

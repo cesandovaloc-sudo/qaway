@@ -17,7 +17,7 @@ export type {
   ContextInspection,
   ComplianceAuditResult,
   TenantAgentWorkspace as AgentWorkspace,
-} from '../../pages/5-qaway-hub/2-Agentes/types/agent.types'
+} from '../../pages/5-qaway-hub/2-agentes/types/agent.types'
 
 export type {
   ModelProvider,
@@ -32,7 +32,7 @@ export type {
   VectorSearchResult,
   ToolDefinition,
   ConversationMemory,
-} from '../../pages/5-qaway-hub/2-Agentes/types/agent.types'
+} from '../../pages/5-qaway-hub/2-agentes/types/agent.types'
 
 /** Identificador de tenant para resolver el agente correcto */
 export type TenantId = string

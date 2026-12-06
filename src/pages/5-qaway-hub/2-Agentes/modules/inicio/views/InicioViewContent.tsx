@@ -16,7 +16,9 @@ import {
   ChevronRight,
   Plus,
   Play,
-  LayoutGrid
+  LayoutGrid,
+  ArrowUpRight,
+  ArrowDownRight
 } from 'lucide-react'
 
 interface Props {
@@ -87,25 +89,25 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
       : '0.0'
 
   return (
-    <div className="space-y-6">
-      {/* Hero de Bienvenida */}
-      <div className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-2xs">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-          <div className="space-y-3 max-w-2xl">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#2563EB] block">
+    <div className="space-y-7">
+      {/* Hero de Bienvenida (balanceado entre texto y tarjeta de chat) */}
+      <div className="py-2 sm:py-4 relative">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 lg:pr-6 xl:pr-12 relative z-10">
+          <div className="space-y-3.5 max-w-2xl">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#3B49DF] block">
               AGENTES STUDIO
             </span>
-            <h2 className="text-2xl sm:text-[26px] font-bold text-[#0F172A] leading-tight tracking-tight">
+            <h2 className="agentes-hero-title">
               Tu hub para crear, entrenar y desplegar agentes de IA consultivos
             </h2>
-            <p className="text-[13.5px] leading-relaxed text-[#64748B]">
+            <p className="text-[15px] leading-relaxed text-[#64748B]">
               Gestiona el conocimiento de <strong className="text-[#0F172A]">{workspace.name}</strong>, valida el comportamiento de <strong className="text-[#0F172A]">{workspace.agentName}</strong> y despliega en WhatsApp Business y tu sitio web.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => onNavigateTab('identity')}
-                className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white px-4 py-2.5 rounded-xl text-[13px] font-semibold flex items-center gap-2 transition-colors shadow-xs cursor-pointer"
+                className="bg-[#3B49DF] hover:bg-[#2E3AC4] text-white px-5 py-3 rounded-xl text-[13.5px] font-semibold flex items-center gap-2 transition-colors shadow-xs cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Crear / Configurar Agente
@@ -113,41 +115,42 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
               <button
                 type="button"
                 onClick={() => onNavigateTab('playground')}
-                className="bg-white hover:bg-slate-50 text-[#0F172A] border border-slate-200 px-4 py-2.5 rounded-xl text-[13px] font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+                className="bg-white hover:bg-slate-50 text-[#0F172A] border border-slate-200 px-5 py-3 rounded-xl text-[13.5px] font-semibold flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <Play className="w-4 h-4 text-[#2563EB]" />
+                <Play className="w-4 h-4 text-[#3B49DF]" />
                 Probar en Simulador
               </button>
             </div>
           </div>
 
-          {/* Tarjeta visual de vista previa del Agente */}
-          <div className="w-full lg:w-[320px] shrink-0">
-            <div className="bg-[#F8FAFC] rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-              <div className="bg-[#182235] px-4 py-2.5 flex items-center justify-between">
+          {/* Tarjeta visual de vista previa del Agente con halo sutil */}
+          <div className="w-full lg:w-[340px] shrink-0 relative">
+            <div className="absolute -inset-4 rounded-full bg-[#EEF2FF] blur-2xl opacity-80 pointer-events-none" aria-hidden="true" />
+            <div className="relative bg-[#F8FAFC] rounded-2xl border border-slate-200 overflow-hidden shadow-lg lg:-rotate-1 hover:rotate-0 transition-transform duration-300 ease-out">
+              <div className="bg-[#1E1B4B] px-4 py-3 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
                 </div>
-                <span className="text-xs font-medium text-slate-300 truncate max-w-[170px]">
+                <span className="text-xs font-medium text-slate-300 truncate max-w-[180px]">
                   {workspace.agentName}
                 </span>
               </div>
-              <div className="p-4 space-y-3">
+              <div className="p-5 space-y-3.5">
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-xl bg-[#EEF2FF] border border-[#C7D2FE] text-[#3B49DF] flex items-center justify-center shrink-0">
                     <Bot className="w-5 h-5" />
                   </div>
-                  <div className="bg-white border border-slate-200 rounded-xl rounded-tl-xs px-3.5 py-2.5 text-[13px] text-[#0F172A] leading-snug shadow-2xs">
+                  <div className="bg-white border border-slate-200 rounded-xl rounded-tl-xs px-4 py-3 text-[13.5px] text-[#0F172A] leading-snug shadow-2xs">
                     Hola, ¿en qué podemos ayudarte hoy?
                   </div>
                 </div>
                 <div className="flex justify-end">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#2563EB] text-white">
-                    <span className="w-1.5 h-1.5 rounded-full bg-white/80" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-white/80" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-white/80" />
+                  <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#3B49DF] text-white shadow-xs">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/85" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/85" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-white/85" />
                   </div>
                 </div>
               </div>
@@ -156,59 +159,77 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
         </div>
       </div>
 
-      {/* 4 KPIs Principales */}
+      {/* 4 KPIs Principales con indicadores de variación limpios (sin colores lavados) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl p-4 border border-slate-200 flex items-center gap-3.5 shadow-2xs">
-          <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+        <div className="bg-white rounded-xl p-5 border border-slate-200 flex items-center gap-4 shadow-2xs">
+          <div className="w-11 h-11 rounded-xl bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center shrink-0">
             <MessageSquare className="w-5 h-5" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <span className="text-xs font-medium text-[#64748B] block truncate">
               Conversaciones (30 días)
             </span>
-            <span className="text-xl font-bold text-[#0F172A]">
-              {workspace.metrics.totalConversations}
-            </span>
+            <div className="flex items-center justify-between gap-2 mt-0.5">
+              <span className="text-2xl font-extrabold text-[#0F172A]">
+                {workspace.metrics.totalConversations}
+              </span>
+              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[#16845B] text-xs font-semibold shrink-0">
+                <ArrowUpRight className="w-3.5 h-3.5" />
+                +18%
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-slate-200 flex items-center gap-3.5 shadow-2xs">
-          <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+        <div className="bg-white rounded-xl p-5 border border-slate-200 flex items-center gap-4 shadow-2xs">
+          <div className="w-11 h-11 rounded-xl bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center shrink-0">
             <PhoneCall className="w-5 h-5" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <span className="text-xs font-medium text-[#64748B] block truncate">
               Derivación humana
             </span>
-            <span className="text-xl font-bold text-[#0F172A]">
-              {handoffPercent}%
-            </span>
+            <div className="flex items-center justify-between gap-2 mt-0.5">
+              <span className="text-2xl font-extrabold text-[#0F172A]">
+                {handoffPercent}%
+              </span>
+              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[#16845B] text-xs font-semibold shrink-0">
+                <ArrowDownRight className="w-3.5 h-3.5" />
+                -2.1 pp
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-slate-200 flex items-center gap-3.5 shadow-2xs">
-          <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+        <div className="bg-white rounded-xl p-5 border border-slate-200 flex items-center gap-4 shadow-2xs">
+          <div className="w-11 h-11 rounded-xl bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center shrink-0">
             <Layers className="w-5 h-5" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <span className="text-xs font-medium text-[#64748B] block truncate">
               Ejemplos de Oro
             </span>
-            <span className="text-xl font-bold text-[#0F172A]">
-              {workspace.goldenExamples.length}
-            </span>
+            <div className="flex items-center justify-between gap-2 mt-0.5">
+              <span className="text-2xl font-extrabold text-[#0F172A]">
+                {workspace.goldenExamples.length}
+              </span>
+              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[#3B49DF] text-xs font-semibold shrink-0">
+                <ArrowUpRight className="w-3.5 h-3.5" />
+                +{workspace.goldenExamples.length}
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl p-4 border border-slate-200 flex items-center gap-3.5 shadow-2xs">
-          <div className="w-10 h-10 rounded-xl bg-[#EFF6FF] text-[#16845B] flex items-center justify-center shrink-0">
+        <div className="bg-white rounded-xl p-5 border border-slate-200 flex items-center gap-4 shadow-2xs">
+          <div className="w-11 h-11 rounded-xl bg-[#EEF2FF] text-[#16845B] flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <span className="text-xs font-medium text-[#64748B] block truncate">
               Estado del agente
             </span>
-            <span className="text-xl font-bold text-[#16845B]">
+            <span className="text-2xl font-extrabold text-[#16845B] mt-0.5 block">
               {workspace.aiSettings.enabled ? 'Activo' : 'Pausado'}
             </span>
           </div>
@@ -218,12 +239,12 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
       {/* Módulos del Hub (Grilla 4x2) */}
       <div className="space-y-4">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center shrink-0">
             <LayoutGrid className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-[#0F172A]">Módulos del Hub</h3>
-            <p className="text-[13px] text-[#64748B]">
+            <h3 className="text-[18px] font-bold text-[#0F172A] leading-tight">Módulos del Hub</h3>
+            <p className="text-[13.5px] text-[#64748B]">
               Gestiona tu agente de forma integral, desde el entrenamiento hasta el despliegue.
             </p>
           </div>
@@ -237,14 +258,14 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
                 key={mod.key}
                 type="button"
                 onClick={() => onNavigateTab(mod.key)}
-                className="bg-white hover:bg-[#F8FAFC] border border-slate-200 hover:border-[#BFDBFE] rounded-xl p-4 text-left flex items-center justify-between gap-3 transition-colors shadow-2xs cursor-pointer group"
+                className="bg-white hover:bg-[#F8FAFC] border border-slate-200 hover:border-[#C7D2FE] rounded-xl p-4 text-left flex items-center justify-between gap-3 transition-colors shadow-2xs cursor-pointer group"
               >
                 <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-lg bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0 mt-0.5">
-                    <Icon className="w-4 h-4" />
+                  <div className="w-10 h-10 rounded-lg bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-[13.5px] font-bold text-[#0F172A] group-hover:text-[#2563EB] block truncate transition-colors">
+                    <span className="text-[14.5px] font-bold text-[#0F172A] group-hover:text-[#3B49DF] block truncate transition-colors">
                       {mod.title}
                     </span>
                     <p className="text-xs text-[#64748B] leading-snug mt-0.5">
@@ -252,7 +273,7 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#2563EB] shrink-0 transition-colors" />
+                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#3B49DF] shrink-0 transition-colors" />
               </button>
             )
           })}

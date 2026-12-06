@@ -1,7 +1,7 @@
 import { describe, test, expect, beforeAll, vi } from 'vitest'
-import { buildTenantContext } from '@/pages/5-qaway-hub/2-Agentes/services/contextEngine'
-import { DEMO_VECTOR_768 } from '@/pages/5-qaway-hub/2-Agentes/services/contextEngine'
-import type { TenantAgentWorkspace } from '@/pages/5-qaway-hub/2-Agentes/types/agent.types'
+import { buildTenantContext } from '@/pages/5-qaway-hub/2-agentes/services/contextEngine'
+import { DEMO_VECTOR_768 } from '@/pages/5-qaway-hub/2-agentes/services/contextEngine'
+import type { TenantAgentWorkspace } from '@/pages/5-qaway-hub/2-agentes/types/agent.types'
 
 // Mock supabase para tests unitarios (no requiere BD real)
 vi.mock('@/config/supabase', () => ({

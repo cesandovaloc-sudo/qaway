@@ -1,0 +1,418 @@
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Link, useLocation } from 'react-router-dom'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Menu, ChevronDown } from 'lucide-react'
+import { WHATSAPP_LINK } from '@/data/navigation'
+import { useRecordingMode } from '@/config/recordingMode'
+
+export const V2_NAV_LINKS = [
+  { key: 'hub', label: 'Qaway Hub', path: '/v2/hub', items: [] },
+  { key: 'proyectos', label: 'Proyectos', path: '/v2/proyectos', items: [] },
+  { key: 'inventario', label: 'Inventario', path: '/v2/landings/inventario', items: [] },
+  { key: 'desarrollo-web', label: 'Desarrollo Web', path: '/v2/landings/desarrollo-web', items: [] },
+]
+
+const NavbarVariantContext = createContext('light')
+const NavbarSetVariantContext = createContext(() => { })
+
+export function NavbarProvider({ children }) {
+  const [variant, setVariant] = useState('light')
+  return (
+    <NavbarVariantContext.Provider value={variant}>
+      <NavbarSetVariantContext.Provider value={setVariant}>
+        {children}
+      </NavbarSetVariantContext.Provider>
+    </NavbarVariantContext.Provider>
+  )
+}
+
+export function useSetNavbarVariant(variant) {
+  const setVariant = useContext(NavbarSetVariantContext)
+  useEffect(() => {
+    setVariant(variant)
+    return () => setVariant('light')
+  }, [variant, setVariant])
+}
+
+const variantStyles = {
+  light: {
+    headerScrolled: 'bg-white/95 border-[#20201f]/10 backdrop-blur-md',
+    headerInitial: 'bg-white border-transparent',
+    link: 'text-[#292927]/80 hover:text-[#292927]',
+    linkActive: 'text-[var(--qw2-primary)]',
+    logo: 'text-[#20201f]',
+    cta: 'bg-[var(--qw2-primary)] text-white shadow-[0_14px_36px_rgba(0,87,255,0.22)] hover:bg-[var(--qw2-primary-hover)] rounded-[10px]',
+    menuBtn: 'text-[#292927]',
+    mobileBg: 'bg-white border-[#20201f]/10',
+    mobileLink: 'text-[#292927]',
+  },
+  dark: {
+    headerScrolled: 'bg-[#111]/95 border-white/10 backdrop-blur-md',
+    headerInitial: 'bg-[#111] border-transparent',
+    link: 'text-gray-300 hover:text-white',
+    linkActive: 'text-[var(--qw2-primary)]',
+    logo: 'text-white',
+    cta: 'bg-white text-black shadow-[0_14px_36px_rgba(0,0,0,0.2)] hover:bg-[var(--qw2-primary)] hover:text-white rounded-[10px]',
+    menuBtn: 'text-white',
+    mobileBg: 'bg-[#111] border-white/10',
+    mobileLink: 'text-white/72',
+  },
+  transparent: {
+    headerScrolled: 'bg-white/95 border-[#20201f]/10 backdrop-blur-md',
+    headerInitial: 'bg-transparent border-transparent',
+    link: 'text-[#292927]/80 hover:text-[#292927]',
+    linkActive: 'text-[var(--qw2-primary)]',
+    logo: 'text-[#20201f]',
+    cta: 'bg-[var(--qw2-primary)] text-white shadow-[0_14px_36px_rgba(0,87,255,0.22)] hover:bg-[var(--qw2-primary-hover)] rounded-[10px]',
+    menuBtn: 'text-[#292927]',
+    mobileBg: 'bg-white border-[#20201f]/10',
+    mobileLink: 'text-[#292927]',
+  },
+  brand: {
+    headerScrolled: 'bg-white/95 border-[#20201f]/10 backdrop-blur-md',
+    headerInitial: 'bg-white border-[#20201f]/10',
+    link: 'text-[#292927]/80 hover:text-[#292927]',
+    linkActive: 'text-[var(--qw2-primary)]',
+    logo: 'text-[#20201f]',
+    cta: 'bg-[var(--qw2-primary)] text-white shadow-[0_14px_36px_rgba(0,87,255,0.22)] hover:bg-[var(--qw2-primary-hover)] rounded-[10px]',
+    menuBtn: 'text-[#292927]',
+    mobileBg: 'bg-white border-[#20201f]/10',
+    mobileLink: 'text-[#292927]',
+  },
+}
+
+export default function NavbarV2({ variant: explicitVariant, links = V2_NAV_LINKS }) {
+  const contextVariant = useContext(NavbarVariantContext)
+  const location = useLocation()
+  
+  // Resolución síncrona inmediata en el primer render frame (evita destello blanco en /v2/proyectos y /v2/hub)
+  const isTransparentHero =
+    location.pathname === '/proyectos' ||
+    location.pathname === '/proyectos/' ||
+    location.pathname === '/hub' ||
+    location.pathname === '/hub/' ||
+    location.pathname === '/v2/proyectos' ||
+    location.pathname === '/v2/proyectos/' ||
+    location.pathname === '/v2/hub' ||
+    location.pathname === '/v2/hub/'
+  const variant = explicitVariant || (isTransparentHero ? 'transparent' : contextVariant)
+
+  // Visor / reader pages hide the global Navbar for immersive experience
+  // Rutas de auth Academy sin navbar (evita el salto visual entre acceder/registro).
+  const isAccederRoute =
+    location.pathname === '/academy/app/acceder' ||
+    location.pathname === '/academy/app/acceder/' ||
+    location.pathname === '/academy/app/registro' ||
+    location.pathname === '/academy/app/registro/' ||
+    location.pathname === '/academy/app/recuperar' ||
+    location.pathname === '/academy/app/recuperar/'
+
+  if (isAccederRoute || variant === 'hidden') return null
+
+  const isProjectDock = variant === 'project-dock'
+  const styles = variantStyles[variant] || variantStyles.light
+  const navLinks = links
+
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [expandedMobileKey, setExpandedMobileKey] = useState(null)
+  const [headerVisible, setHeaderVisible] = useState(!isProjectDock)
+  const [scrolled, setScrolled] = useState(false)
+  const menuContainerRef = useRef(null)
+  const lastScrollY = useRef(0)
+  const isNavigatingRef = useRef(isProjectDock)
+  const { hideBackLinks } = useRecordingMode()
+
+  useEffect(() => {
+    if (isProjectDock) {
+      isNavigatingRef.current = true
+      setHeaderVisible(false)
+      setScrolled(false)
+      lastScrollY.current = 0
+      const timer = setTimeout(() => {
+        isNavigatingRef.current = false
+        lastScrollY.current = window.scrollY
+      }, 120)
+      return () => clearTimeout(timer)
+    }
+  }, [location.pathname, isProjectDock])
+
+  useEffect(() => {
+    let ticking = false
+    const handleScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          const currentY = window.scrollY
+          const threshold = isProjectDock ? 80 : 20
+          setScrolled(currentY > threshold)
+
+          if (isProjectDock) {
+            if (isNavigatingRef.current) {
+              setHeaderVisible(false)
+              setScrolled(false)
+              lastScrollY.current = window.scrollY
+              ticking = false
+              return
+            }
+            // Solo se muestra al hacer scroll HACIA ABAJO y superando el threshold
+            // Al hacer scroll hacia arriba o al retornar al inicio, se oculta inmediatamente
+            if (currentY > lastScrollY.current && currentY > threshold) {
+              setHeaderVisible(true)
+            } else if (currentY < lastScrollY.current || currentY <= threshold) {
+              setHeaderVisible(false)
+            }
+          } else {
+            if (currentY > lastScrollY.current && currentY > 50) {
+              setHeaderVisible(false) // Ocultar al bajar
+            } else {
+              setHeaderVisible(true)  // Mostrar al subir
+            }
+          }
+
+          lastScrollY.current = currentY
+          ticking = false
+        })
+        ticking = true
+      }
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    handleScroll()
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [isProjectDock])
+
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [location.pathname])
+
+  // Cerrar menú al hacer clic o toque en cualquier parte fuera del menú
+  useEffect(() => {
+    if (!menuOpen) return
+    const handleOutsideClick = (event) => {
+      if (menuContainerRef.current && !menuContainerRef.current.contains(event.target)) {
+        setMenuOpen(false)
+      }
+    }
+    document.addEventListener('pointerdown', handleOutsideClick)
+    return () => document.removeEventListener('pointerdown', handleOutsideClick)
+  }, [menuOpen])
+
+  const isActive = (path) => {
+    if (path === '/blog') return location.pathname.startsWith('/blog')
+    return location.pathname === path || location.pathname.startsWith(path + '/')
+  }
+
+  const isTransparentInitial = variant === 'transparent' && !scrolled
+
+  const logoClass = isTransparentInitial ? 'text-white' : styles.logo
+  const logoAccentClass = isTransparentInitial ? 'text-white' : 'text-[var(--qw2-primary)]'
+  const linkClass = isTransparentInitial ? 'text-white/85 hover:text-white' : styles.link
+  const linkActiveClass = isTransparentInitial ? 'text-white font-bold' : styles.linkActive
+  const activeLineBg = isTransparentInitial ? 'after:bg-white' : 'after:bg-[var(--qw2-primary)]'
+  const ctaClass = isTransparentInitial ? 'bg-white text-[var(--qw2-primary)] shadow-[0_12px_28px_rgba(0,0,0,0.14)] hover:bg-zinc-100' : styles.cta
+  const menuBtnClass = isTransparentInitial ? 'text-white' : styles.menuBtn
+
+  const isHeaderShown = isProjectDock ? (scrolled && headerVisible) : headerVisible
+
+  // Ocultar barra superior 'project-dock' para no tapar el navbar de los proyectos
+  if (isProjectDock) return null
+
+  return (
+    <>
+      <header
+        ref={menuContainerRef}
+        className={`fixed inset-x-0 top-0 z-50 h-20 border-b transition-[transform,background-color,border-color] duration-300 ${isHeaderShown ? 'translate-y-0' : '-translate-y-full'
+          } ${scrolled ? styles.headerScrolled : styles.headerInitial} ${scrolled ? 'backdrop-blur-md' : 'backdrop-blur-none'
+          }`}
+      >
+        {isProjectDock ? (
+          <div className="mx-auto flex h-full max-w-[96rem] items-center justify-between px-6 sm:px-10 lg:px-14">
+            <Link
+              to="/proyectos"
+              className="qw-dock-shimmer-btn"
+              aria-label="Volver a Proyectos"
+            >
+              <span>← Volver a Proyectos</span>
+            </Link>
+          </div>
+        ) : (
+          <div className="mx-auto flex h-full max-w-[96rem] items-center justify-between px-6 sm:px-10 lg:px-14">
+            <div className="flex items-center gap-4 sm:gap-6">
+              <Link to="/v2/hub" className={`text-xl font-semibold tracking-[-0.055em] transition-colors duration-200 ${logoClass}`}>
+                Qaway <span className={`transition-colors duration-200 ${logoAccentClass}`}>Lab</span>
+              </Link>
+            </div>
+
+            <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 lg:flex xl:gap-10">
+              {navLinks.map((link) => (
+                <div key={link.key} className="group relative flex h-full items-center">
+                  <Link
+                    to={link.path}
+                    className={`relative py-2 text-[10px] font-bold uppercase tracking-widest transition-colors duration-200 after:absolute after:left-1/2 after:-translate-x-1/2 after:w-[calc(100%-0.5rem)] after:-bottom-[28px] after:h-[1.5px] after:origin-center after:scale-x-0 after:transition-transform after:duration-200 ${isActive(link.path)
+                        ? `${linkActiveClass} after:scale-x-100 ${activeLineBg}`
+                        : `${linkClass} hover:after:scale-x-100 ${activeLineBg}`
+                      }`}
+                  >
+                    {link.label}
+                  </Link>
+                  {link.items && link.items.length > 0 && (
+                    <div className="absolute left-1/2 top-[calc(100%+12px)] -translate-x-1/2 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+                      <div className={`flex flex-col min-w-[200px] rounded-[10px] p-3 shadow-xl ${styles.mobileBg}`}>
+                        {link.items.map(subItem => (
+                          subItem.external ? (
+                            <a
+                              key={subItem.label}
+                              href={subItem.path}
+                              className={`block px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider rounded-[6px] transition-colors ${styles.link}`}
+                            >
+                              {subItem.label}
+                            </a>
+                          ) : (
+                            <Link
+                              key={subItem.label}
+                              to={subItem.path}
+                              target={subItem.newTab ? '_blank' : undefined}
+                              rel={subItem.newTab ? 'noopener noreferrer' : undefined}
+                              className={`block px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider rounded-[6px] transition-colors ${isActive(subItem.path) ? styles.linkActive : styles.link}`}
+                            >
+                              {subItem.label}
+                            </Link>
+                          )
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </nav>
+
+            <div className="flex items-center gap-4">
+              <a
+                href={WHATSAPP_LINK}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`hidden min-h-12 rounded-[10px] px-5 py-3 text-[0.84rem] font-semibold transition-all duration-200 active:translate-y-px sm:inline-flex ${ctaClass}`}
+              >
+                Cuéntanos tu proyecto
+              </a>
+
+              <button
+                type="button"
+                aria-label={menuOpen ? 'Cerrar navegacion' : 'Abrir navegacion'}
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((current) => !current)}
+                className={`lg:hidden transition-colors duration-200 ${menuBtnClass}`}
+              >
+                <Menu size={22} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!isProjectDock && (
+          <AnimatePresence>
+            {menuOpen && (
+              <motion.nav
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2 }}
+                className={`relative z-30 border-b ${styles.mobileBg} px-6 py-5 lg:hidden`}
+              >
+              <div className="flex flex-col">
+                {navLinks.map((link) => {
+                  const hasItems = link.items && link.items.length > 0
+                  const isExpanded = expandedMobileKey === link.key
+                  return (
+                    <div key={link.key} className="border-b border-[#20201f]/10 last:border-b-0">
+                      <div className="flex items-center justify-between">
+                        <Link
+                          to={link.path}
+                          onClick={() => {
+                            if (!hasItems) setMenuOpen(false)
+                          }}
+                          className={`block py-3 text-xs font-bold uppercase tracking-[0.14em] flex-1 ${styles.mobileLink}`}
+                        >
+                          {link.label}
+                        </Link>
+                        {hasItems && (
+                          <button
+                            type="button"
+                            aria-label={isExpanded ? `Colapsar submenú de ${link.label}` : `Expandir submenú de ${link.label}`}
+                            aria-expanded={isExpanded}
+                            onClick={() => setExpandedMobileKey(isExpanded ? null : link.key)}
+                            className="p-3 -mr-2 text-zinc-400 hover:text-zinc-900 transition-colors"
+                          >
+                            <ChevronDown
+                              size={15}
+                              className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+                            />
+                          </button>
+                        )}
+                      </div>
+                      {hasItems && isExpanded && (
+                        <div className="flex flex-col pl-4 pb-2">
+                          {link.items.map(subItem => (
+                            subItem.external ? (
+                              <a
+                                key={subItem.label}
+                                href={subItem.path}
+                                onClick={() => setMenuOpen(false)}
+                                className={`block py-2 text-[10px] font-bold uppercase tracking-wider opacity-60 hover:opacity-100 ${styles.mobileLink}`}
+                              >
+                                {subItem.label}
+                              </a>
+                            ) : (
+                              <Link
+                                key={subItem.label}
+                                to={subItem.path}
+                                target={subItem.newTab ? '_blank' : undefined}
+                                rel={subItem.newTab ? 'noopener noreferrer' : undefined}
+                                onClick={() => setMenuOpen(false)}
+                                className={`block py-2 text-[10px] font-bold uppercase tracking-wider ${isActive(subItem.path) ? styles.linkActive : `opacity-60 hover:opacity-100 ${styles.mobileLink}`}`}
+                              >
+                                {subItem.label}
+                              </Link>
+                            )
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+                <a
+                  href={WHATSAPP_LINK}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex justify-center rounded-[6px] bg-[var(--qw2-primary)] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white"
+                >
+                  Cuentanos tu proyecto
+                </a>
+              </div>
+            </motion.nav>
+          )}
+        </AnimatePresence>
+      )}
+      </header>
+
+      {/* Backdrop blur independiente de pantalla completa vía Portal */}
+      {menuOpen &&
+        createPortal(
+          <div
+            onClick={() => setMenuOpen(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 40,
+              width: '100vw',
+              height: '100vh',
+              backdropFilter: 'blur(5px)',
+              WebkitBackdropFilter: 'blur(5px)',
+              backgroundColor: 'rgba(0, 0, 0, 0.25)',
+            }}
+            className="lg:hidden"
+          />,
+          document.body
+        )}
+    </>
+  )
+}

@@ -165,12 +165,6 @@ const baseHierarchicalRoutes = [
         tag: 'Agentes IA',
       },
       {
-        title: 'WABA CRM (WhatsApp Console)',
-        path: '/hub/waba-crm',
-        description: 'Bandeja centralizada de mensajería empresarial vía WhatsApp Cloud API.',
-        tag: 'WhatsApp API',
-      },
-      {
         title: 'Gestor de Proyectos & Timelines',
         path: '/hub/gestor-proyectos',
         description: 'Panel de control de hitos, fases operativas y cronogramas de entrega.',
@@ -187,12 +181,6 @@ const baseHierarchicalRoutes = [
         path: '/proyectos/recorrido/:slug',
         description: 'Visualizador interactivo de hitos, entregables y avances del proyecto.',
         tag: 'Recorrido',
-      },
-      {
-        title: 'Analytics Studio & Dashboards',
-        path: '/hub/analytics',
-        description: 'Métricas de navegación, fuentes de tráfico, interacción y tasas de conversión.',
-        tag: 'Analítica',
       },
       {
         title: 'Optimizador de Imágenes WebP',
@@ -730,16 +718,16 @@ function buildDynamicHierarchicalRoutes(baseRoutes) {
       // Shell del Hub, módulos internos del panel y onboarding: se registran a
       // mano en AppRouter; no deben generar tarjetas "Auto-detectado".
       '!/src/pages/5-qaway-hub/*.{jsx,tsx}',
-      '!/src/pages/5-qaway-hub/panel/**',
+      '!/src/pages/5-qaway-hub/0-panel/**',
       // Alta y acceso (onboarding, invitación y plantillas): son flujos de
       // usuario que se registran a mano en AppRouter; no generan tarjetas.
-      '!/src/pages/5-qaway-hub/16-Alta_y_acceso/**',
+      '!/src/pages/5-qaway-hub/y-Alta_y_acceso/**',
       // Bootcamp "Cero a Despliegue": suite registrada a mano en la tarjeta
       // Academy; sus páginas no deben generar tarjetas "Auto-detectado".
       '!/src/pages/4-academy/3-bootcamp/**',
       // Agentes de IA Responsable: la entrada /hub/agentes se registra a mano
       // en la tarjeta Qaway Hub; no debe generar duplicados "Auto-detectado".
-      '!/src/pages/5-qaway-hub/2-Agentes/**',
+      '!/src/pages/5-qaway-hub/2-agentes/**',
       // La portada pública de Agentes IA ya está registrada en la tarjeta
       // Sistemas Digitales; el escáner la duplicaba como /agentesia.
       '!/src/pages/3-sistemas-digitales/5-agentes-ia/AgentesIAPage.jsx',

@@ -26,14 +26,14 @@ export {
   compileFewShotGoldenExamples,
   auditPromptCompliance,
   simulateAgentResponse,
-} from '../../pages/5-qaway-hub/2-Agentes/services/promptEngine'
+} from '../../pages/5-qaway-hub/2-agentes/services/promptEngine'
 
 export {
   buildTenantContext,
   buildContextForTurn,
   createContextInspection,
   formatContextForPrompt,
-} from '../../pages/5-qaway-hub/2-Agentes/services/contextEngine'
+} from '../../pages/5-qaway-hub/2-agentes/services/contextEngine'
 
 // ==============================================================
 // HELPERS DE CONSUMO COMPARTIDO

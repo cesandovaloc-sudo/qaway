@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { getSupabaseClient } from '@/pages/5-qaway-hub/blog-editor/services/supabaseClient'
+import { getSupabaseClient } from '@/pages/5-qaway-hub/14-blog/services/supabaseClient'
 import { getSesionCompartida, consultaCacheada, invalidarCacheAcceso } from './sessionCache'
 import { getAppIdCacheado } from '@/config/appCatalogCache'
 import { logoutUser } from '@/config/auth'
@@ -14,8 +14,6 @@ function resolveHubAccessRule(pathname) {
     path === '/hub/panel' || path.startsWith('/hub/panel/') ||
     path === '/hub/gestor_proyecto_eliminar' || path.startsWith('/hub/gestor_proyecto_eliminar/') ||
     path === '/hub/proyectos' || path.startsWith('/hub/proyectos/') ||
-    path === '/hub/analytics' || path.startsWith('/hub/analytics/') ||
-    path === '/hub/dashboards' || path.startsWith('/hub/dashboards/') ||
     path === '/hub/descargador-ig' || path.startsWith('/hub/descargador-ig/')
   ) {
     return { type: 'platform_only', moduleKey: path.includes('/hub/panel') ? 'panel' : null }
@@ -35,7 +33,7 @@ function resolveHubAccessRule(pathname) {
   if (path === '/hub/inventario' || path.startsWith('/hub/inventario/')) {
     return { type: 'app', appSlug: 'inventario', moduleKey: 'inventario' }
   }
-  if (path === '/hub/crm' || path.startsWith('/hub/crm/') || path === '/hub/waba-crm' || path.startsWith('/hub/waba-crm/')) {
+  if (path === '/hub/crm' || path.startsWith('/hub/crm/')) {
     return { type: 'app', appSlug: 'crm', moduleKey: 'crm' }
   }
   // Agentes de IA Responsable: exige sesión válida. Todavía no existe su fila

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, Lock } from 'lucide-react'
-import { getSupabaseClient } from '@/pages/5-qaway-hub/blog-editor/services/supabaseClient'
+import { getSupabaseClient } from '@/pages/5-qaway-hub/14-blog/services/supabaseClient'
 import UpdatePasswordCard from '@/components/auth/UpdatePasswordCard'
 
 const APP_ROUTE_BY_SLUG = {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AlertCircle } from 'lucide-react'
-import { getSupabaseClient } from '@/pages/5-qaway-hub/blog-editor/services/supabaseClient'
+import { getSupabaseClient } from '@/pages/5-qaway-hub/14-blog/services/supabaseClient'
 import { getSesionCompartida } from '@/router/sessionCache'
 import { getAppIdCacheado } from '@/config/appCatalogCache'
 import { AUTO_APP_PROVISIONING_ENABLED, TRIAL_DAYS } from '@/config/appAccessPolicy'

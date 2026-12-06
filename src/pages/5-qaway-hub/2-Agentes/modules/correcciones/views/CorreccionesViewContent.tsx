@@ -89,7 +89,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[#2563EB] text-xs font-bold mb-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[#3B49DF] text-xs font-bold mb-1">
               <FileEdit className="w-3.5 h-3.5" />
               Alineación Humana Continua (RLHF)
             </div>
@@ -104,7 +104,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="bg-[#2563EB] hover:bg-[#2563EB] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-xs flex items-center gap-2 cursor-pointer self-start sm:self-auto"
+            className="bg-[#3B49DF] hover:bg-[#3B49DF] text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-xs flex items-center gap-2 cursor-pointer self-start sm:self-auto"
           >
             <Plus className="w-4 h-4" />
             Nueva Nota de Corrección
@@ -125,7 +125,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
             </p>
             <button
               onClick={() => setShowAddModal(true)}
-              className="bg-[#2563EB] text-white text-xs font-bold px-4 py-2 rounded-xl"
+              className="bg-[#3B49DF] text-white text-xs font-bold px-4 py-2 rounded-xl"
             >
               Registrar primera nota
             </button>
@@ -161,7 +161,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => handleApplyAsGoldenExample(log)}
-                      className="bg-[#2563EB] hover:bg-[#2563EB] text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                      className="bg-[#3B49DF] hover:bg-[#3B49DF] text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       Inyectar como Ejemplo de Oro
@@ -239,7 +239,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
                   placeholder="Ej. ¿Tienen sucursal en Arequipa?"
                   value={userQuery}
                   onChange={e => setUserQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
                 />
               </div>
 
@@ -252,7 +252,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
                   placeholder="Ej. Sí, atendemos en todo el Perú (Respuesta falsa / alucinada)"
                   value={badReply}
                   onChange={e => setBadReply(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
                 />
               </div>
 
@@ -266,7 +266,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
                   placeholder="Ej. Actualmente atendemos presencialmente en Lima, pero realizamos consultoría y proyectos 100% remotos para Arequipa y todo el país..."
                   value={humanCorrection}
                   onChange={e => setHumanCorrection(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#2563EB]"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
                 />
               </div>
 
@@ -280,7 +280,7 @@ export const CorreccionesViewContent: React.FC<Props> = ({
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 bg-[#2563EB] hover:bg-[#2563EB] text-white py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs"
+                  className="flex-1 bg-[#3B49DF] hover:bg-[#3B49DF] text-white py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs"
                 >
                   Guardar en Bitácora
                 </button>

@@ -1,0 +1,814 @@
+.qw-v2 .qaway-landing-root {
+  --qw-primary: var(--qw2-primary);
+  --qw-hover: var(--qw2-primary-hover);
+  --qw-dark: var(--qw2-primary-dark);
+  --qw-card-dark: var(--qw2-card-dark);
+  --qw-light-accent: var(--qw2-primary-soft);
+  --qw-bg-dark: var(--qw2-bg-dark);
+  --qw-text-primary: var(--qw2-text-primary);
+  --qw-text-secondary: var(--qw2-text-secondary);
+  --qw-text-muted: var(--qw2-text-muted);
+  --qw-green-success: var(--qw2-success);
+  --qw-border-light: var(--qw2-border-light);
+  --qw-border-subtle: var(--qw2-border-subtle);
+  --qw-bg-light: var(--qw2-bg-light);
+  --qw-font-sans: var(--qw2-font-sans);
+  --qw-font-display: var(--qw2-font-display);
+  --qw-font-mono: var(--qw2-font-mono);
+  background-color: #ffffff;
+  color: var(--qw-text-primary);
+  font-family: var(--qw-font-sans);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+.qw-v2 .qaway-landing-root * {
+  box-sizing: border-box;
+}
+
+/* Tipografía de Marca Qaway Lab */
+.qw-v2 .qaway-landing-root h1,
+.qw-v2 .qaway-landing-root h2,
+.qw-v2 .qaway-landing-root h3,
+.qw-v2 .qaway-landing-root h4,
+.qw-v2 .qaway-landing-root .h-hero-title-real,
+.qw-v2 .qaway-landing-root .h-hero-overline-real,
+.qw-v2 .qaway-landing-root .h-canvas-heading-box h2,
+.qw-v2 .qaway-landing-root .h-plan-price-num,
+.qw-v2 .qaway-landing-root .h-brand-logo {
+  font-family: var(--qw-font-display) !important;
+  letter-spacing: -0.035em !important;
+}
+
+/* Títulos de Sección Unificados (Mismo peso 600 que Hero, 1 punto menos de tamaño) */
+.qw-v2 .qaway-landing-root h2 {
+  font-family: var(--qw-font-display) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+  line-height: 1.15 !important;
+}
+
+/* Kickers Unificados Estilo Cápsula Gris Claro Minimalista */
+.qw-v2 .qaway-landing-root .qw-kicker-capsule {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 9999px;
+  border: 1px solid #e4e4e7;
+  background: transparent;
+  color: #71717a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  line-height: 1.4;
+}
+
+.qw-v2 .qaway-landing-root .qw-kicker-capsule-light {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  line-height: 1.4;
+}
+
+.qw-v2 .qaway-landing-root h2 {
+  font-size: clamp(1.9rem, 3vw, 2.4rem) !important;
+  color: var(--qw-text-primary);
+}
+
+.qw-v2 .qaway-landing-root .h-dark-banner-migration h2,
+.qw-v2 .qaway-landing-root .h-ecommerce-banner h2,
+.qw-v2 .qaway-landing-root .h-footer h2 {
+  color: #ffffff !important;
+}
+
+.qw-v2 .qaway-landing-root p,
+.qw-v2 .qaway-landing-root ul,
+.qw-v2 .qaway-landing-root li,
+.qw-v2 .qaway-landing-root span,
+.qw-v2 .qaway-landing-root button,
+.qw-v2 .qaway-landing-root .h-accordion-header-custom {
+  font-family: var(--qw-font-sans);
+}
+
+.qw-v2 .qaway-landing-root .h-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Header & Nav */
+.qw-v2 .qaway-landing-root .h-header-nav {
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  border-bottom: 1px solid #f4f4f5;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.qw-v2 .qaway-landing-root .h-btn-cta-purple {
+  background: #24262e !important;
+  color: #ffffff !important;
+  padding: 13px 32px;
+  border-radius: 9999px !important;
+  font-size: 15px;
+  font-weight: 700;
+  border: 1px solid #2e313a !important;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(30, 32, 38, 0.2);
+}
+
+.qw-v2 .qaway-landing-root .h-btn-cta-purple:hover {
+  background: #2f323c !important;
+  color: #ffffff !important;
+  border-color: #3d414d !important;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(30, 32, 38, 0.28);
+}
+
+.qw-v2 .qaway-landing-root .h-btn-cta-orange {
+  background: var(--qw2-primary) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--qw2-primary) !important;
+  box-shadow: 0 4px 16px rgba(0, 87, 255, 0.25) !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.qw-v2 .qaway-landing-root .h-btn-cta-orange:hover {
+  background: var(--qw2-primary-hover) !important;
+  border-color: var(--qw2-primary-hover) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(0, 87, 255, 0.32) !important;
+}
+
+.qw-v2 .qaway-landing-root .h-btn-outline-black {
+  background: #ffffff !important;
+  color: #24262e !important;
+  border: 1.5px solid #24262e !important;
+  padding: 13px 32px;
+  border-radius: 9999px !important;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.qw-v2 .qaway-landing-root .h-btn-outline-black:hover {
+  background: #f4f4f5 !important;
+  transform: translateY(-1px);
+}
+
+/* Hero Section */
+.qw-v2 .qaway-landing-root .h-hero-section-real {
+  padding: 112px 0 65px;
+  background: #ffffff;
+}
+
+.qw-v2 .qaway-landing-root .h-hero-grid-real {
+  display: grid;
+  grid-template-columns: 1.05fr 1.2fr;
+  gap: 48px;
+  align-items: center;
+}
+
+.qw-v2 .qaway-landing-root .h-hero-overline-real {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111111;
+  line-height: 1.4;
+  margin-bottom: 16px;
+  max-width: 440px;
+}
+
+.qw-v2 .qaway-landing-root .h-hero-title-real {
+  font-size: clamp(2.4rem, 4vw, 3.4rem);
+  font-weight: 700;
+  line-height: 1.12;
+  color: #111111;
+  margin: 0 0 24px;
+}
+
+.qw-v2 .qaway-landing-root .h-hero-checks-real {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.qw-v2 .qaway-landing-root .h-hero-check-item-real {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #111111;
+}
+
+.qw-v2 .qaway-landing-root .h-hero-check-item-real svg {
+  color: var(--qw-green-success);
+  flex-shrink: 0;
+}
+
+/* Hero Mockup Builder Window */
+.qw-v2 .qaway-landing-root .h-mockup-wrapper-real {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.qw-v2 .qaway-landing-root .h-mockup-sidebar-real {
+  width: 48px;
+  background: #18181b;
+  border-radius: 12px 0 0 12px;
+  padding: 16px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  color: #a1a1aa;
+  z-index: 2;
+  box-shadow: 4px 0 16px rgba(0,0,0,0.1);
+}
+
+.qw-v2 .qaway-landing-root .h-mockup-sidebar-icon.active {
+  color: var(--qw-primary);
+  background: #27272a;
+  padding: 6px;
+  border-radius: 6px;
+}
+
+.qw-v2 .qaway-landing-root .h-mockup-window-real {
+  flex-grow: 1;
+  background: #f4f4f5;
+  border: 1px solid #e4e4e7;
+  border-radius: 0 16px 16px 0;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.08);
+  position: relative;
+}
+
+.qw-v2 .qaway-landing-root .h-mockup-topbar-real {
+  background: #ffffff;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e4e4e7;
+  font-size: 12px;
+  color: #52525b;
+}
+
+.qw-v2 .qaway-landing-root .h-mockup-canvas-real {
+  background: #fafafa;
+  padding: 24px 32px;
+  min-height: 380px;
+  position: relative;
+}
+
+.qw-v2 .qaway-landing-root .h-canvas-nav {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #3f3f46;
+  letter-spacing: 0.05em;
+  margin-bottom: 24px;
+}
+
+.qw-v2 .qaway-landing-root .h-canvas-floating-bubble {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  margin-bottom: 12px;
+}
+
+.qw-v2 .qaway-landing-root .h-canvas-heading-box {
+  border: 1.5px solid var(--qw-primary);
+  padding: 8px 16px;
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.6);
+  margin-bottom: 20px;
+}
+
+.qw-v2 .qaway-landing-root .h-canvas-heading-box h2 {
+  font-size: 36px;
+  font-weight: 700;
+  color: #111111;
+  margin: 0;
+}
+
+/* Floating Card on Hero Right */
+.qw-v2 .qaway-landing-root .h-floating-hero-card {
+  position: absolute;
+  right: -24px;
+  bottom: 20px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
+  width: 210px;
+  z-index: 10;
+  border: 1px solid #e4e4e7;
+}
+
+.qw-v2 .qaway-landing-root .h-floating-ai-pill {
+  position: absolute;
+  left: -40px;
+  bottom: 20px;
+  background: #ffffff;
+  border: 1px solid var(--qw-primary);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--qw-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 8px 24px rgba(0, 87, 255, 0.2);
+}
+
+/* Trust Bar */
+.qw-v2 .qaway-landing-root .h-trust-bar-real {
+  padding: 30px 0;
+  border-top: 1px solid #f4f4f5;
+  border-bottom: 1px solid #f4f4f5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  font-size: 14.5px;
+  color: #111111;
+  flex-wrap: wrap;
+}
+
+/* 3 Cards Section */
+.qw-v2 .qaway-landing-root .h-ai-three-cards-section {
+  padding: 80px 0 90px;
+  text-align: center;
+}
+
+.qw-v2 .qaway-landing-root .h-ai-three-cards-section .h-container {
+  max-width: 1280px;
+}
+
+.qw-v2 .qaway-landing-root .h-three-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+  margin: 48px 0 40px;
+  align-items: stretch;
+}
+
+.qw-v2 .qaway-landing-root .h-ai-feature-card {
+  background: #fafafa;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+  overflow: hidden;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.qw-v2 .qaway-landing-root .h-ai-feature-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.06);
+}
+
+.qw-v2 .qaway-landing-root .h-ai-feature-card-media {
+  background: #f8f9fc;
+  padding: 20px;
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.qw-v2 .qaway-landing-root .h-ai-feature-card-media > div {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.qw-v2 .qaway-landing-root .h-ai-feature-card-body {
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.qw-v2 .qaway-landing-root .h-ai-feature-card-body h3 {
+  font-size: 19px;
+  font-weight: 700;
+  color: #111111;
+  margin: 0 0 10px;
+  font-family: var(--qw-font-display);
+  letter-spacing: -0.02em;
+}
+
+.qw-v2 .qaway-landing-root .h-ai-feature-card-body p {
+  font-size: 14px;
+  color: var(--qw-text-secondary);
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* Showcase de Pilares de Diseño */
+.qw-v2 .qaway-landing-root .qaway-pillars-grid {
+  grid-template-columns: 1.05fr 1.15fr;
+}
+
+@media (max-width: 960px) {
+  .qw-v2 .qaway-landing-root .qaway-pillars-grid {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+}
+
+/* Split Section */
+.qw-v2 .qaway-landing-root .h-split-section {
+  padding: 110px 0 120px;
+}
+
+.qw-v2 .qaway-landing-root .h-split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+}
+
+/* Accordion Component */
+.qw-v2 .qaway-landing-root .h-accordion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.qw-v2 .qaway-landing-root .h-accordion-item-custom {
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.qw-v2 .qaway-landing-root .h-accordion-header-custom {
+  width: 100%;
+  padding: 18px 22px;
+  background: transparent;
+  border: none;
+  font-size: 16px;
+  font-weight: 700;
+  color: #111111;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  text-align: left;
+}
+
+.qw-v2 .qaway-landing-root .h-accordion-body-custom {
+  padding: 0 22px 18px;
+  font-size: 14px;
+  color: var(--qw-text-secondary);
+  line-height: 1.6;
+}
+
+/* Dark Migration Banner */
+.qw-v2 .qaway-landing-root .h-dark-banner-migration {
+  background: #1e2026;
+  color: #ffffff;
+  padding: 70px 0;
+  margin: 60px 0;
+}
+
+/* Pricing Section */
+.qw-v2 .qaway-landing-root .h-real-pricing-section {
+  padding: 80px 0;
+  background: #ffffff;
+}
+
+.qw-v2 .qaway-landing-root .h-real-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  align-items: stretch;
+  margin-top: 48px;
+}
+
+.qw-v2 .qaway-landing-root .h-real-plan-card {
+  background: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+  padding: 36px 28px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.qw-v2 .qaway-landing-root .h-real-plan-card.unlimited-popular {
+  background: #24262e;
+  color: #ffffff;
+  border: 2px solid var(--qw-primary);
+  box-shadow: 0 20px 50px rgba(0, 87, 255, 0.15);
+}
+
+.qw-v2 .qaway-landing-root .h-real-plan-card.unlimited-popular h3,
+.qw-v2 .qaway-landing-root .h-real-plan-card.unlimited-popular .h-plan-price-num {
+  color: #ffffff !important;
+}
+
+.qw-v2 .qaway-landing-root .h-real-plan-card.unlimited-popular p,
+.qw-v2 .qaway-landing-root .h-real-plan-card.unlimited-popular small {
+  color: #a1a1aa !important;
+}
+
+.qw-v2 .qaway-landing-root .h-real-plan-card.unlimited-popular .h-feature-check-text {
+  color: #ffffff !important;
+}
+
+/* Hero Showcase Desktop */
+.qw-v2 .qaway-landing-root .h-hero-showcase-container {
+  position: relative;
+  min-height: 520px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.qw-v2 .qaway-landing-root .h-hero-layer-back {
+  position: absolute;
+  top: -15px;
+  right: 10px;
+  width: 88%;
+  max-width: 480px;
+  z-index: 2;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 25px 50px -10px rgba(0, 0, 0, 0.2), 0 10px 20px -5px rgba(0,0,0,0.1);
+  background: #ffffff;
+}
+
+.qw-v2 .qaway-landing-root .h-hero-layer-front {
+  position: relative;
+  width: 90%;
+  max-width: 490px;
+  z-index: 10;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 35px 70px -15px rgba(0, 0, 0, 0.32), 0 15px 30px -8px rgba(0, 0, 0, 0.15);
+  background: #ffffff;
+}
+
+.qw-v2 .qaway-landing-root .h-hero-layer-img {
+  width: 100%;
+  border-radius: 12px;
+  height: 450px;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.qw-v2 .qaway-landing-root .h-security-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+/* Footer Styles */
+.qw-v2 .qaway-landing-root .h-footer {
+  background-color: #1e2026;
+  color: #ffffff;
+  padding: 80px 0 32px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Pilares de Diseño */
+.qw-v2 .qaway-landing-root .qw-pillars-section {
+  padding: 90px 0 95px;
+}
+
+.qw-v2 .qaway-landing-root .qw-services-section {
+  padding: 85px 0 95px;
+}
+
+.qw-v2 .qaway-landing-root .qw-pillars-text-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 340px;
+}
+
+.qw-v2 .qaway-landing-root .qw-pillars-text-box {
+  min-height: 220px;
+}
+
+.qw-v2 .qaway-landing-root .qw-pillars-text-box h3 {
+  min-height: 88px;
+  margin-bottom: 22px;
+}
+
+.qw-v2 .qaway-landing-root .qw-pillars-split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 64px;
+  align-items: center;
+}
+
+.qw-v2 .qaway-landing-root .qw-pillars-controls-desktop {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-top: 20px;
+}
+
+.qw-v2 .qaway-landing-root .qw-pillars-controls-mobile {
+  display: none;
+}
+
+.qw-v2 .qaway-landing-root .qw-footer-col-plans {
+  display: block;
+}
+
+/* Responsive Breakpoints Profesionales */
+@media (max-width: 1100px) {
+  .qw-v2 .qaway-landing-root .h-hero-grid-real {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+}
+
+@media (max-width: 900px) {
+  .qw-v2 .qaway-landing-root .h-hero-section-real {
+    padding: 105px 0 72px;
+  }
+  .qw-v2 .qaway-landing-root .h-hero-showcase-container {
+    min-height: auto;
+  }
+  .qw-v2 .qaway-landing-root .h-hero-layer-img {
+    height: 280px;
+  }
+  .qw-v2 .qaway-landing-root .h-ai-three-cards-section,
+  .qw-v2 .qaway-landing-root .qw-services-section,
+  .qw-v2 .qaway-landing-root .qw-pillars-section,
+  .qw-v2 .qaway-landing-root #testimonios,
+  .qw-v2 .qaway-landing-root #canales-de-venta,
+  .qw-v2 .qaway-landing-root .h-real-pricing-section,
+  .qw-v2 .qaway-landing-root #faq,
+  .qw-v2 .qaway-landing-root #contacto {
+    padding: 72px 0 80px !important;
+  }
+  .qw-v2 .qaway-landing-root .h-three-cards-grid {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+  }
+  .qw-v2 .qaway-landing-root .h-split-grid,
+  .qw-v2 .qaway-landing-root .h-real-pricing-grid,
+  .qw-v2 .qaway-landing-root .h-security-grid,
+  .qw-v2 .qaway-landing-root .qw-pillars-split-grid {
+    grid-template-columns: 1fr !important;
+    gap: 40px !important;
+  }
+  .qw-v2 .qaway-landing-root .qw-pillars-text-col {
+    min-height: auto !important;
+  }
+  .qw-v2 .qaway-landing-root .qw-pillars-text-box {
+    min-height: auto !important;
+    margin-bottom: 36px !important;
+  }
+  .qw-v2 .qaway-landing-root .qw-pillars-text-box h3 {
+    height: auto !important;
+    min-height: auto !important;
+    margin-bottom: 12px !important;
+  }
+  .qw-v2 .qaway-landing-root .qw-pricing-plan-popular {
+    order: -1 !important;
+  }
+  .qw-v2 .qaway-landing-root .qw-pillars-controls-desktop {
+    display: none !important;
+  }
+  .qw-v2 .qaway-landing-root .qw-pillars-controls-mobile {
+    display: flex !important;
+    justify-content: center;
+    align-items: center;
+    gap: 18px;
+    margin-top: 28px;
+  }
+  .qw-v2 .qaway-landing-root .qw-footer-col-plans {
+    display: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .qw-v2 .qaway-landing-root .h-hero-section-real {
+    padding: 96px 0 72px;
+  }
+  .qw-v2 .qaway-landing-root .h-hero-showcase-container {
+    min-height: auto;
+    margin-top: 14px;
+  }
+  .qw-v2 .qaway-landing-root .h-hero-layer-img {
+    height: 240px;
+  }
+  .qw-v2 .qaway-landing-root .h-three-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .qw-v2 .qaway-landing-root .h-hero-title-real {
+    font-size: 2.1rem;
+  }
+  .qw-v2 .qaway-landing-root .h-ai-three-cards-section,
+  .qw-v2 .qaway-landing-root .qw-services-section,
+  .qw-v2 .qaway-landing-root .qw-pillars-section,
+  .qw-v2 .qaway-landing-root #testimonios,
+  .qw-v2 .qaway-landing-root #canales-de-venta,
+  .qw-v2 .qaway-landing-root .h-real-pricing-section,
+  .qw-v2 .qaway-landing-root #faq,
+  .qw-v2 .qaway-landing-root #contacto {
+    padding: 68px 0 76px !important;
+  }
+  .qw-v2 .qaway-landing-root .qw-pillars-text-box {
+    margin-bottom: 32px !important;
+  }
+  .qw-v2 .qaway-landing-root .h-container,
+  .qw-v2 .qaway-landing-root #faq .h-container {
+    padding: 0 22px !important;
+  }
+}
+
+/* Marquesina Dual Infinita */
+@keyframes qawayMarqueeLeft {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes qawayMarqueeRight {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.qw-v2 .qaway-landing-root .qaway-marquee-row {
+  display: flex;
+  width: max-content;
+  gap: 24px;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+
+.qw-v2 .qaway-landing-root .qaway-marquee-left {
+  animation: qawayMarqueeLeft 95s linear infinite;
+}
+
+.qw-v2 .qaway-landing-root .qaway-marquee-right {
+  animation: qawayMarqueeRight 95s linear infinite;
+}
+
+.qw-v2 .qaway-landing-root .qaway-marquee-wrapper:hover .qaway-marquee-row {
+  animation-play-state: paused !important;
+}

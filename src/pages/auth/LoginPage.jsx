@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Lock, Mail, ArrowRight, Eye, EyeOff } from 'lucide-react'
-import { getSupabaseClient, APP_BASE_URL } from '@/pages/5-qaway-hub/blog-editor/services/supabaseClient'
+import { getSupabaseClient, APP_BASE_URL } from '@/pages/5-qaway-hub/14-blog/services/supabaseClient'
 import { isSuperAdmin, logoutUser } from '@/config/auth'
 import { hasPendingPasswordChange } from '@/components/auth/UpdatePasswordCard'
 import QawayCleanLoader from '@/components/ui/QawayCleanLoader'
