@@ -62,11 +62,15 @@
   --qw2-font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --qw2-font-display: 'Inter', system-ui, -apple-system, sans-serif;
   --qw2-font-mono: 'JetBrains Mono', monospace;
-  --qw2-h1-size: clamp(3rem, 5vw, 4.5rem);
-  --qw2-h1-weight: 800;
+  --qw2-h1-size: clamp(2.4rem, 4vw, 3.4rem);
+  --qw2-h1-weight: 750;
   --qw2-h1-tracking: -0.025em;
-  --qw2-h1-leading: 1.06;
+  --qw2-h1-leading: 1.12;
+  --qw2-h2-size: clamp(1.9rem, 3.2vw, 2.6rem);
+  --qw2-h2-weight: 750;
+  --qw2-h2-leading: 1.15;
   --qw2-lead-size: clamp(1.125rem, 1.3vw, 1.25rem);
+  --qw2-section-lead-size: 1.125rem;
 
   font-family: var(--qw2-font-sans);
   color: var(--qw2-text-primary);
@@ -97,6 +101,42 @@
 .qw-v2 h1 {
   font-weight: var(--qw2-h1-weight);
   line-height: var(--qw2-h1-leading);
+}
+
+/* Clases tipográficas únicas de shared/ (única fuente de verdad para títulos y bajadas hero) */
+.qw-v2 .qw2-h1 {
+  font-family: var(--qw2-font-sans);
+  font-size: var(--qw2-h1-size);
+  font-weight: var(--qw2-h1-weight);
+  letter-spacing: var(--qw2-h1-tracking);
+  line-height: var(--qw2-h1-leading);
+}
+
+.qw-v2 .qw2-h1--compact {
+  font-size: clamp(2.4rem, 4vw, 3.4rem);
+  font-weight: var(--qw2-h1-weight);
+}
+
+.qw-v2 .qw2-h2 {
+  font-family: var(--qw2-font-sans);
+  font-size: var(--qw2-h2-size);
+  font-weight: var(--qw2-h2-weight);
+  letter-spacing: var(--qw2-h1-tracking);
+  line-height: var(--qw2-h2-leading);
+}
+
+.qw-v2 .qw2-lead {
+  font-family: var(--qw2-font-sans);
+  font-size: var(--qw2-lead-size);
+  line-height: 1.6;
+  font-weight: 400;
+}
+
+.qw-v2 .qw2-section-lead {
+  font-family: var(--qw2-font-sans);
+  font-size: var(--qw2-section-lead-size);
+  line-height: 1.6;
+  font-weight: 400;
 }
 
 /*

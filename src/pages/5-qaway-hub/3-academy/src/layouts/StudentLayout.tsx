@@ -5,7 +5,9 @@ import {
   BookOpen,
   ChevronDown,
   FolderOpen,
-  LayoutDashboard,
+  Home,
+  Layers,
+  LayoutGrid,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/hooks/useData'
@@ -41,7 +43,8 @@ function StudentLayoutContent() {
 
   const showCourseSidebar = Boolean(courseSidebar?.visible && courseSidebar?.modules?.length)
   const cs = courseSidebar
-  const showEnrollments = location.pathname.startsWith('/academy/app/panel/cursos') && !showCourseSidebar
+  // Mantener "Mis Cursos" colapsado en el sidebar salvo cuando se está dentro de un curso concreto
+  const showEnrollments = false
 
   const { data: enrollments } = useData(
     () => (user?.id && showEnrollments ? getEnrollments(user.id) : Promise.resolve(null)),
@@ -178,14 +181,16 @@ function StudentLayoutContent() {
   }
 
   const navItems: AcademyNavItem[] = [
-    { to: '/academy/app/panel', label: 'Panel', icon: LayoutDashboard },
+    { to: '/academy/app/panel', label: 'Inicio', icon: Home },
     {
       to: '/academy/app/panel/cursos',
       label: 'Mis Cursos',
       icon: BookOpen,
       renderExtra: renderCoursesTree,
     },
-    { to: '/academy/app/panel/certificados', label: 'Certificados', icon: Award, separator: true },
+    { to: '/academy/app/panel/explorar', label: 'Explorar Cursos', icon: LayoutGrid },
+    { to: '/academy/app/panel/rutas', label: 'Rutas de Aprendizaje', icon: Layers },
+    { to: '/academy/app/panel/certificados', label: 'Certificaciones', icon: Award, separator: true },
     { to: '/academy/app/panel/recursos', label: 'Recursos', icon: FolderOpen },
   ]
 

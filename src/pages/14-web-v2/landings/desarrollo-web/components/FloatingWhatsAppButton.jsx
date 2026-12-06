@@ -49,8 +49,7 @@ export function FloatingWhatsAppButton() {
             zIndex: 99,
             display: "flex",
             alignItems: "center",
-            gap: "12px",
-          }}
+            gap: "12px" }}
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
         >
@@ -71,8 +70,7 @@ export function FloatingWhatsAppButton() {
                   fontWeight: "600",
                   boxShadow: "0 8px 24px rgba(0,0,0,0.18)",
                   whiteSpace: "nowrap",
-                  pointerEvents: "none",
-                }}
+                  pointerEvents: "none" }}
               >
                 <span>¿Hablamos por WhatsApp?</span>
               </motion.div>
@@ -97,8 +95,7 @@ export function FloatingWhatsAppButton() {
               boxShadow: "0 8px 24px rgba(0, 0, 0, 0.16)",
               textDecoration: "none",
               transition: "transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, box-shadow 0.2s ease",
-              transform: hovered ? "scale(1.06)" : "scale(1)",
-            }}
+              transform: hovered ? "scale(1.06)" : "scale(1)" }}
             onMouseEnter={(e) => {
               e.currentTarget.style.backgroundColor = "#1ea952";
             }}

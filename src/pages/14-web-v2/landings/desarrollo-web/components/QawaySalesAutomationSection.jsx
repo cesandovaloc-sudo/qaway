@@ -9,8 +9,7 @@ export function QawaySalesAutomationSection() {
         padding: "95px 0 105px",
         background: "var(--qw2-primary)",
         position: "relative",
-        overflow: "hidden",
-      }}
+        overflow: "hidden" }}
     >
       <div className="h-container" style={{ maxWidth: "1240px", position: "relative", zIndex: 2 }}>
         
@@ -28,13 +27,10 @@ export function QawaySalesAutomationSection() {
 
           <h2
             style={{
-              fontSize: "clamp(2.1rem, 3.8vw, 3.1rem)",
-              fontWeight: "700",
               color: "#ffffff",
               margin: "0 0 16px",
               lineHeight: "1.15",
-              letterSpacing: "-0.02em",
-            }}
+              letterSpacing: "-0.02em" }}
           >
             Conecta tu web y recibe clientes en automático.
           </h2>
@@ -47,8 +43,7 @@ export function QawaySalesAutomationSection() {
               margin: 0,
               maxWidth: "680px",
               marginLeft: "auto",
-              marginRight: "auto",
-            }}
+              marginRight: "auto" }}
           >
             Integramos tu sitio con las herramientas esenciales para que cada visitante se convierta en una consulta o una venta directa.
           </p>
@@ -59,8 +54,7 @@ export function QawaySalesAutomationSection() {
           style={{
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: "24px",
-          }}
+            gap: "24px" }}
         >
           {/* Tarjeta 1: WhatsApp Business */}
           <motion.div
@@ -76,8 +70,7 @@ export function QawaySalesAutomationSection() {
               flexDirection: "column",
               boxShadow: "0 12px 32px rgba(0, 0, 0, 0.08)",
               transition: "transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease",
-              cursor: "default",
-            }}
+              cursor: "default" }}
             onMouseEnter={(e) => {
               e.currentTarget.style.transform = "translateY(-8px)";
               e.currentTarget.style.boxShadow = "0 22px 48px rgba(0, 0, 0, 0.16)";
@@ -109,8 +102,7 @@ export function QawaySalesAutomationSection() {
                 alignItems: "center",
                 justifyContent: "center",
                 marginBottom: "22px",
-                transition: "background-color 0.25s ease, color 0.25s ease",
-              }}
+                transition: "background-color 0.25s ease, color 0.25s ease" }}
             >
               <MessageSquare size={24} strokeWidth={2} />
             </div>
@@ -145,8 +137,7 @@ export function QawaySalesAutomationSection() {
               flexDirection: "column",
               boxShadow: "0 12px 32px rgba(0, 0, 0, 0.08)",
               transition: "transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease",
-              cursor: "default",
-            }}
+              cursor: "default" }}
             onMouseEnter={(e) => {
               e.currentTarget.style.transform = "translateY(-8px)";
               e.currentTarget.style.boxShadow = "0 22px 48px rgba(0, 0, 0, 0.16)";
@@ -178,8 +169,7 @@ export function QawaySalesAutomationSection() {
                 alignItems: "center",
                 justifyContent: "center",
                 marginBottom: "22px",
-                transition: "background-color 0.25s ease, color 0.25s ease",
-              }}
+                transition: "background-color 0.25s ease, color 0.25s ease" }}
             >
               <CreditCard size={24} strokeWidth={2} />
             </div>
@@ -214,8 +204,7 @@ export function QawaySalesAutomationSection() {
               flexDirection: "column",
               boxShadow: "0 12px 32px rgba(0, 0, 0, 0.08)",
               transition: "transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease",
-              cursor: "default",
-            }}
+              cursor: "default" }}
             onMouseEnter={(e) => {
               e.currentTarget.style.transform = "translateY(-8px)";
               e.currentTarget.style.boxShadow = "0 22px 48px rgba(0, 0, 0, 0.16)";
@@ -247,8 +236,7 @@ export function QawaySalesAutomationSection() {
                 alignItems: "center",
                 justifyContent: "center",
                 marginBottom: "22px",
-                transition: "background-color 0.25s ease, color 0.25s ease",
-              }}
+                transition: "background-color 0.25s ease, color 0.25s ease" }}
             >
               <Mail size={24} strokeWidth={2} />
             </div>
@@ -283,8 +271,7 @@ export function QawaySalesAutomationSection() {
               flexDirection: "column",
               boxShadow: "0 12px 32px rgba(0, 0, 0, 0.08)",
               transition: "transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease",
-              cursor: "default",
-            }}
+              cursor: "default" }}
             onMouseEnter={(e) => {
               e.currentTarget.style.transform = "translateY(-8px)";
               e.currentTarget.style.boxShadow = "0 22px 48px rgba(0, 0, 0, 0.16)";
@@ -316,8 +303,7 @@ export function QawaySalesAutomationSection() {
                 alignItems: "center",
                 justifyContent: "center",
                 marginBottom: "22px",
-                transition: "background-color 0.25s ease, color 0.25s ease",
-              }}
+                transition: "background-color 0.25s ease, color 0.25s ease" }}
             >
               <BarChart3 size={24} strokeWidth={2} />
             </div>
@@ -357,8 +343,7 @@ export function QawaySalesAutomationSection() {
               fontWeight: "700",
               textDecoration: "none",
               boxShadow: "0 8px 24px rgba(0, 0, 0, 0.15)",
-              transition: "transform 0.2s ease, box-shadow 0.2s ease",
-            }}
+              transition: "transform 0.2s ease, box-shadow 0.2s ease" }}
           >
             <span>Automatizar mi proyecto</span>
             <span>→</span>

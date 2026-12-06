@@ -16,21 +16,18 @@ function RouletteDigit({ digit, delay = 0, isParentInView = false }) {
         borderRadius: "6px",
         overflow: "hidden",
         position: "relative",
-        boxShadow: "0 1px 3px rgba(0, 0, 0, 0.15)",
-      }}
+        boxShadow: "0 1px 3px rgba(0, 0, 0, 0.15)" }}
     >
       <motion.div
         initial={{ y: 0 }}
         animate={isParentInView ? { y: targetOffset } : { y: 0 }}
         transition={{
           duration: 1.4 + delay * 0.15,
-          ease: [0.12, 0.8, 0.25, 1],
-        }}
+          ease: [0.12, 0.8, 0.25, 1] }}
         style={{
           display: "flex",
           flexDirection: "column",
-          width: "100%",
-        }}
+          width: "100%" }}
       >
         {reel.map((num, i) => (
           <div
@@ -47,8 +44,7 @@ function RouletteDigit({ digit, delay = 0, isParentInView = false }) {
               fontWeight: "700",
               color: "#ffffff",
               fontFamily: "var(--font-mono, monospace)",
-              lineHeight: 1,
-            }}
+              lineHeight: 1 }}
           >
             {num}
           </div>
@@ -75,8 +71,7 @@ function DigitPair({ value, label, isParentInView, baseDelay }) {
           fontWeight: "600",
           color: "#71717a",
           textTransform: "capitalize",
-          fontFamily: "var(--font-sans, system-ui)",
-        }}
+          fontFamily: "var(--font-sans, system-ui)" }}
       >
         {label}
       </span>
@@ -116,8 +111,7 @@ export function DigitalCountdown({ targetDays = 6 }) {
         alignItems: "center",
         justifyContent: "center",
         gap: "10px",
-        flexWrap: "nowrap",
-      }}
+        flexWrap: "nowrap" }}
     >
       <DigitPair value={timeLeft.days} label="Días" isParentInView={isInView} baseDelay={0} />
       <span style={{ fontSize: "18px", fontWeight: "700", color: "#a1a1aa", marginTop: "-18px" }}>:</span>

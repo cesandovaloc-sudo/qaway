@@ -88,8 +88,7 @@ export function QawayFooter() {
                 fontSize: "13.5px",
                 fontWeight: "700",
                 textDecoration: "none",
-                transition: "background 0.2s ease, transform 0.2s ease",
-              }}
+                transition: "background 0.2s ease, transform 0.2s ease" }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = "var(--qw2-primary-hover)";
                 e.currentTarget.style.transform = "translateY(-1px)";

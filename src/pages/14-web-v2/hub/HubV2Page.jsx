@@ -30,6 +30,7 @@ import { WHATSAPP_LINK } from '@/data/navigation'
 import { isPublicSiteMode } from '@/config/siteVisibility'
 import '../shared/proyectos-v2.css'
 import WebV2Layout from '../shared/WebV2Layout'
+import { WebH1, WebLead } from '../shared/WebTypography'
 
 const routes = [
   {
@@ -533,16 +534,13 @@ function HubV2Content() {
               <span>/ Hub</span>
             </div>
 
-            <h1
-              className="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-white leading-[1.06] tracking-[-0.025em] mb-4 text-balance"
-              style={{ fontWeight: 800 }}
-            >
+            <WebH1 className="text-white mb-4 text-balance">
               Qaway Hub<span className="text-white/70">.</span>
-            </h1>
+            </WebH1>
 
-            <p className="text-white/90 text-lg sm:text-xl max-w-2xl leading-relaxed mb-7 text-balance font-normal">
+            <WebLead className="text-white/90 max-w-2xl mb-7 text-balance">
               Accede a rutas, paneles y herramientas internas para organizar la operacion digital de Qaway.
-            </p>
+            </WebLead>
 
             {/* Buscador: unificado a rounded-lg (estilo Blog) */}
             <div className="w-full max-w-xl">

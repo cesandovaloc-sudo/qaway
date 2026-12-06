@@ -15,6 +15,7 @@ import showcaseDental from '@/pages/11-Proyectos/2-Sistemas-digitales/3-Webs-y-l
 import mockupEpc from '@/pages/11-Proyectos/2-Sistemas-digitales/3-Webs-y-landings/10-EPC estudio contable/epc(iPhone 14 Pro Max).webp'
 import '../shared/proyectos-v2.css'
 import WebV2Layout from '../shared/WebV2Layout'
+import { WebH1, WebH2, WebLead, WebSectionLead } from '../shared/WebTypography'
 
 const estudioAssets = '/assets/pages/2-estudio/'
 const sistemasAssets = '/assets/pages/3-sistemas-digitales/'
@@ -341,18 +342,15 @@ function ProyectosV2Content() {
               <span>/ Proyectos</span>
             </div>
             
-            {/* Título Principal Centrado con misma escala unificada */}
-            <h1
-              className="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-white leading-[1.06] tracking-[-0.025em] mb-4 text-balance"
-              style={{ fontWeight: 800 }}
-            >
+            {/* Título Principal Centrado con componente único shared/ */}
+            <WebH1 className="text-white mb-4 text-balance">
               Proyectos<span className="text-white/70">.</span>
-            </h1>
+            </WebH1>
 
             {/* Bajada Centrada */}
-            <p className="text-white/90 text-lg sm:text-xl max-w-2xl leading-relaxed mb-7 text-balance font-normal">
+            <WebLead className="text-white/90 max-w-2xl mb-7 text-balance">
               Una selección de trabajos donde combinamos dirección de arte, desarrollo web y sistemas de automatización con IA aplicados a marcas reales.
-            </p>
+            </WebLead>
 
             {/* Buscador Integrado Centrado */}
             <div className="w-full max-w-xl">
@@ -537,12 +535,12 @@ function ProyectosV2Content() {
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.55, ease: [0.21, 0.47, 0.32, 0.98] }}
             >
-              <h2 className="text-[clamp(1.9rem,3.2vw,2.6rem)] font-bold text-[#111111] tracking-[-0.03em] leading-[1.18] mb-3.5">
+              <WebH2 className="text-[#111111] mb-3.5">
                 Proyectos en funcionamiento
-              </h2>
-              <p className="text-[#71717a] text-[15px] sm:text-[16px] leading-[1.55] max-w-[620px] mx-auto">
+              </WebH2>
+              <WebSectionLead className="text-[#71717a] max-w-[620px] mx-auto">
                 Plataformas vivas, interacción en tiempo real y sistemas desplegados para marcas en producción.
-              </p>
+              </WebSectionLead>
             </motion.div>
 
             {/* Grilla de 2 columnas para videos amplios */}
@@ -570,12 +568,12 @@ function ProyectosV2Content() {
             viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.55, ease: [0.21, 0.47, 0.32, 0.98] }}
           >
-            <h2 className="text-[clamp(1.9rem,3.2vw,2.6rem)] font-bold text-[#111111] tracking-[-0.03em] leading-[1.18] mb-3.5">
+            <WebH2 className="text-[#111111] mb-3.5">
               Diseño pensado para conversión móvil
-            </h2>
-            <p className="text-[#71717a] text-[15px] sm:text-[16px] leading-[1.55] max-w-[620px] mx-auto">
+            </WebH2>
+            <WebSectionLead className="text-[#71717a] max-w-[620px] mx-auto">
               Más del 70% del tráfico interactúa desde un smartphone. Optimizamos cada pantalla para respuesta táctil inmediata.
-            </p>
+            </WebSectionLead>
           </motion.div>
 
           {/* Grilla de 3 Columnas: Mockups de Teléfono Celular Vertical */}

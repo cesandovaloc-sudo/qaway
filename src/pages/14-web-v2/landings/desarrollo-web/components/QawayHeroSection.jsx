@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
+import { WebH1 } from "../../../shared/WebTypography.jsx";
 import { Check, MessageCircle, Star, StarHalf } from "lucide-react";
 import heroFrontImg from "../assets/Hero-1.webp";
 import heroBackImg from "../assets/Hero-2.webp";
@@ -36,9 +37,9 @@ export function QawayHeroSection() {
               CREACIÓN DE WEBS & TIENDAS DIGITALES
             </span>
 
-            <h1 className="h-hero-title-real">
+            <WebH1 compact className="mb-6 text-[var(--qw2-text-primary)]">
               Diseñamos tu sitio web profesional listo para captar clientes
-            </h1>
+            </WebH1>
 
             <ul className="h-hero-checks-real">
               <li className="h-hero-check-item-real">
@@ -80,8 +81,7 @@ export function QawayHeroSection() {
                   fontWeight: "700",
                   textDecoration: "none",
                   transition: "all 0.2s ease",
-                  cursor: "pointer",
-                }}
+                  cursor: "pointer" }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.background = "#191918";
                   e.currentTarget.style.color = "#ffffff";
@@ -103,8 +103,7 @@ export function QawayHeroSection() {
                 gap: "16px",
                 paddingTop: "20px",
                 borderTop: "1px solid #f4f4f5",
-                marginTop: "10px",
-              }}
+                marginTop: "10px" }}
             >
               <div style={{ display: "flex", alignItems: "center" }}>
                 {trustAvatars.map((av, index) => (
@@ -121,8 +120,7 @@ export function QawayHeroSection() {
                       overflow: "hidden",
                       boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
                       cursor: "pointer",
-                      position: "relative",
-                    }}
+                      position: "relative" }}
                     title={av.name}
                   >
                     <img
@@ -151,8 +149,7 @@ export function QawayHeroSection() {
                     justifyContent: "center",
                     boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
                     cursor: "pointer",
-                    position: "relative",
-                  }}
+                    position: "relative" }}
                 >
                   +40
                 </motion.div>
@@ -186,8 +183,7 @@ export function QawayHeroSection() {
                 y: frontIndex === 0 ? 30 : 0,
                 scale: frontIndex === 0 ? 1 : 0.94,
                 zIndex: frontIndex === 0 ? 10 : 2,
-                opacity: 1,
-              }}
+                opacity: 1 }}
               transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
               style={{
                 position: frontIndex === 0 ? "relative" : "absolute",
@@ -202,8 +198,7 @@ export function QawayHeroSection() {
                 boxShadow: frontIndex === 0 
                   ? "0 30px 65px -15px rgba(0, 0, 0, 0.32), 0 15px 30px -8px rgba(0, 0, 0, 0.15)" 
                   : "0 15px 35px -8px rgba(0, 0, 0, 0.16)",
-                cursor: "pointer",
-              }}
+                cursor: "pointer" }}
               onClick={() => setFrontIndex(0)}
             >
               <img
@@ -220,8 +215,7 @@ export function QawayHeroSection() {
                 y: frontIndex === 1 ? 30 : 0,
                 scale: frontIndex === 1 ? 1 : 0.94,
                 zIndex: frontIndex === 1 ? 10 : 2,
-                opacity: 1,
-              }}
+                opacity: 1 }}
               transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
               style={{
                 position: frontIndex === 1 ? "relative" : "absolute",
@@ -236,8 +230,7 @@ export function QawayHeroSection() {
                 boxShadow: frontIndex === 1 
                   ? "0 30px 65px -15px rgba(0, 0, 0, 0.32), 0 15px 30px -8px rgba(0, 0, 0, 0.15)" 
                   : "0 15px 35px -8px rgba(0, 0, 0, 0.16)",
-                cursor: "pointer",
-              }}
+                cursor: "pointer" }}
               onClick={() => setFrontIndex(1)}
             >
               <img

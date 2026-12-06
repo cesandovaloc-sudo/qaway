@@ -79,7 +79,7 @@ export function QawayDesignPillarsSection() {
             IDENTIDAD VISUAL & EXPERIENCIA DIGITAL
           </span>
 
-          <h2 style={{ fontSize: "clamp(1.9rem, 3vw, 2.4rem)", fontWeight: "600", color: "#111111", margin: 0, lineHeight: "1.2" }}>
+          <h2 style={{ color: "#111111", margin: 0, lineHeight: "1.2" }}>
             Diseño web profesional <span style={{ color: "var(--qw2-primary)" }}>adaptado a tu marca</span>
           </h2>
         </motion.div>
@@ -105,8 +105,7 @@ export function QawayDesignPillarsSection() {
                   letterSpacing: "0.1em",
                   textTransform: "uppercase",
                   display: "block",
-                  marginBottom: "12px",
-                }}
+                  marginBottom: "12px" }}
               >
                 {current.tag}
               </span>
@@ -124,8 +123,7 @@ export function QawayDesignPillarsSection() {
                   minHeight: "88px",
                   display: "flex",
                   alignItems: "flex-start",
-                  maxWidth: "440px",
-                }}
+                  maxWidth: "440px" }}
               >
                 {current.title}
               </h3>
@@ -152,8 +150,7 @@ export function QawayDesignPillarsSection() {
                   justifyContent: "center",
                   cursor: "pointer",
                   boxShadow: "0 2px 6px rgba(0,0,0,0.04)",
-                  transition: "all 0.2s ease",
-                }}
+                  transition: "all 0.2s ease" }}
                 onMouseEnter={(e) => (e.currentTarget.style.background = "#f4f4f5")}
                 onMouseLeave={(e) => (e.currentTarget.style.background = "#ffffff")}
               >
@@ -173,8 +170,7 @@ export function QawayDesignPillarsSection() {
                       background: currentIdx === i ? "var(--qw2-primary)" : "#d4d4d8",
                       border: "none",
                       cursor: "pointer",
-                      transition: "all 0.25s ease",
-                    }}
+                      transition: "all 0.25s ease" }}
                   />
                 ))}
               </div>
@@ -194,8 +190,7 @@ export function QawayDesignPillarsSection() {
                   justifyContent: "center",
                   cursor: "pointer",
                   boxShadow: "0 4px 14px rgba(0, 87, 255, 0.3)",
-                  transition: "opacity 0.2s ease",
-                }}
+                  transition: "opacity 0.2s ease" }}
                 onMouseEnter={(e) => (e.currentTarget.style.opacity = "0.88")}
                 onMouseLeave={(e) => (e.currentTarget.style.opacity = "1")}
               >
@@ -219,8 +214,7 @@ export function QawayDesignPillarsSection() {
                   fontSize: "14px",
                   fontWeight: "700",
                   textDecoration: "none",
-                  transition: "all 0.2s ease",
-                }}
+                  transition: "all 0.2s ease" }}
               >
                 <span>Explorar proyectos</span>
                 <span>→</span>
@@ -254,8 +248,7 @@ export function QawayDesignPillarsSection() {
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "space-between",
-                  boxSizing: "border-box",
-                }}
+                  boxSizing: "border-box" }}
               >
                 <div style={{ height: "340px", minHeight: "340px", maxHeight: "340px", overflow: "hidden", position: "relative", background: "#f1f3f7" }}>
                   <img
@@ -279,8 +272,7 @@ export function QawayDesignPillarsSection() {
                       color: "#18181b",
                       fontSize: "11px",
                       fontWeight: "700",
-                      boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
-                    }}
+                      boxShadow: "0 2px 8px rgba(0,0,0,0.06)" }}
                   >
                     <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "var(--qw2-primary)" }} />
                     <span>{current.featureTag}</span>
@@ -307,8 +299,7 @@ export function QawayDesignPillarsSection() {
                           padding: "4px 10px",
                           borderRadius: "6px",
                           fontSize: "11px",
-                          fontWeight: "600",
-                        }}
+                          fontWeight: "600" }}
                       >
                         {badge}
                       </span>
@@ -335,8 +326,7 @@ export function QawayDesignPillarsSection() {
                 alignItems: "center",
                 justifyContent: "center",
                 cursor: "pointer",
-                boxShadow: "0 2px 6px rgba(0,0,0,0.04)",
-              }}
+                boxShadow: "0 2px 6px rgba(0,0,0,0.04)" }}
             >
               <ChevronLeft size={20} />
             </button>
@@ -354,8 +344,7 @@ export function QawayDesignPillarsSection() {
                     background: currentIdx === i ? "var(--qw2-primary)" : "#d4d4d8",
                     border: "none",
                     cursor: "pointer",
-                    transition: "all 0.25s ease",
-                  }}
+                    transition: "all 0.25s ease" }}
                 />
               ))}
             </div>
@@ -374,8 +363,7 @@ export function QawayDesignPillarsSection() {
                 alignItems: "center",
                 justifyContent: "center",
                 cursor: "pointer",
-                boxShadow: "0 4px 14px rgba(0, 87, 255, 0.3)",
-              }}
+                boxShadow: "0 4px 14px rgba(0, 87, 255, 0.3)" }}
             >
               <ChevronRight size={20} />
             </button>
@@ -404,8 +392,7 @@ export function QawayDesignPillarsSection() {
               fontSize: "14.5px",
               fontWeight: 600,
               textDecoration: "none",
-              transition: "all 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
-            }}
+              transition: "all 0.25s cubic-bezier(0.16, 1, 0.3, 1)" }}
             onMouseEnter={(e) => {
               e.currentTarget.style.background = "var(--qw2-primary)";
               e.currentTarget.style.color = "#ffffff";

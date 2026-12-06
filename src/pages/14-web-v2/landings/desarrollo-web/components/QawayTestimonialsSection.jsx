@@ -63,7 +63,7 @@ export function QawayTestimonialsSection() {
         <span className="qw-kicker-capsule" style={{ fontSize: "12px", fontWeight: "800", color: "var(--qw2-primary)", letterSpacing: "0.15em", textTransform: "uppercase" }}>
           HISTORIAS DE ÉXITO & MARCAS QUE CONFÍAN
         </span>
-        <h2 style={{ fontSize: "clamp(1.9rem, 3vw, 2.4rem)", fontWeight: "600", color: "#111111", margin: "16px 0 0", lineHeight: "1.2" }}>
+        <h2 style={{ color: "#111111", margin: "16px 0 0", lineHeight: "1.2" }}>
           Empresas y marcas que confían en <span style={{ color: "var(--qw2-primary)" }}>Qaway Lab</span>
         </h2>
       </div>
@@ -86,8 +86,7 @@ export function QawayTestimonialsSection() {
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "space-between",
-                position: "relative",
-              }}
+                position: "relative" }}
             >
               <div>
                 <div style={{ display: "flex", alignItems: "center", marginBottom: "18px" }}>
@@ -113,8 +112,7 @@ export function QawayTestimonialsSection() {
                       objectFit: "cover",
                       border: "2px solid #ffffff",
                       boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-                      flexShrink: 0,
-                    }}
+                      flexShrink: 0 }}
                     loading="lazy"
                   />
                 ) : (

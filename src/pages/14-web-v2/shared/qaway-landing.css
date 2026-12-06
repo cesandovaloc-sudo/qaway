@@ -46,9 +46,10 @@
 /* Títulos de Sección Unificados (Mismo peso 600 que Hero, 1 punto menos de tamaño) */
 .qw-v2 .qaway-landing-root h2 {
   font-family: var(--qw2-font-sans);
-  font-weight: 700;
+  font-weight: var(--qw2-h2-weight);
+  font-size: var(--qw2-h2-size);
   letter-spacing: var(--qw2-h1-tracking);
-  line-height: 1.15;
+  line-height: var(--qw2-h2-leading);
 }
 
 /* Kickers Unificados Estilo Cápsula Gris Claro Minimalista */

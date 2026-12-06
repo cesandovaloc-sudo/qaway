@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Award,
@@ -6,17 +6,23 @@ import {
   BookOpen,
   Calendar,
   CheckCircle2,
+  ChevronRight,
   ClipboardList,
+  Clock,
   GraduationCap,
+  Layers,
+  Megaphone,
+  Play,
   Rocket,
+  Search,
   Target,
   X,
   type LucideIcon,
 } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
-import { getEnrollments, getCoursesProgressBatch, getCertificates } from '@/lib/services'
-import type { Enrollment, CourseProgress, Certificate } from '@/lib/types'
+import { getEnrollments, getCoursesProgressBatch, getCertificates, getCourses } from '@/lib/services'
+import type { Enrollment, CourseProgress, Certificate, Course } from '@/lib/types'
 
 interface TabButtonProps {
   active: boolean
@@ -212,6 +218,39 @@ export default function StudentPanel() {
   const displayName = formatShortName(rawName)
   const firstName = displayName
 
+  const { data: publishedCourses } = useData(
+    () => getCourses({ status: 'published' }).catch(() => [] as Course[]),
+    []
+  )
+
+  const recommendedPaths = useMemo(() => {
+    const groups = new Map<string, number>()
+    for (const c of publishedCourses || []) {
+      const cat = c.category?.trim() || 'Ruta General'
+      groups.set(cat, (groups.get(cat) || 0) + 1)
+    }
+    return Array.from(groups.entries())
+      .slice(0, 3)
+      .map(([name, count]) => ({ name, count }))
+  }, [publishedCourses])
+
+  const latestCourses = useMemo(() => {
+    return [...(publishedCourses || [])]
+      .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
+      .slice(0, 3)
+  }, [publishedCourses])
+
+  const totalEnrolledAll = (enrollments || []).length
+  const globalPct = useMemo(() => {
+    if (!totalEnrolledAll) return 0
+    const sum = (enrollments || []).reduce((acc, e) => {
+      if (e.status === 'completed') return acc + 100
+      const p = e.course?.id ? progressMap[e.course.id] : null
+      return acc + (p?.percentage || 0)
+    }, 0)
+    return Math.round(sum / totalEnrolledAll)
+  }, [enrollments, totalEnrolledAll, progressMap])
+
   // ---------- RENDER ----------
 
   if (loading && !hasEnrollments) {
@@ -226,143 +265,305 @@ export default function StudentPanel() {
   }
 
   return (
-    <div className="space-y-8">
-      {/* ===== HEADER ===== */}
-      <div>
-        <div className="flex items-start justify-between flex-wrap gap-4">
-          <div>
-            <h1 className="section-title">{getGreeting()}, {firstName}</h1>
-            <p className="section-subtitle mt-1">
-              {hasEnrollments
-                ? 'Este es tu centro de aprendizaje. Retoma donde lo dejaste.'
-                : 'Comienza tu viaje de aprendizaje hoy.'}
-            </p>
-          </div>
+    <div className="space-y-6">
+      {/* ===== BANNER SUPERIOR DE BIENVENIDA ===== */}
+      <section className="relative overflow-hidden rounded-[10px] border border-primary-200/80 bg-[#dbeafe] p-6">
+        <img
+          src="/assets/pages/4-academy/banner-mis-cursos.jpg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 h-full w-full sm:w-2/3 object-cover object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#dbeafe] via-[#eff6ff]/92 to-transparent"
+        />
 
-          {/* Search bar */}
-          {hasEnrollments && (
-            <div className="relative w-full sm:w-72">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar curso..."
-                className="input-field pl-3 pr-9 h-10 text-sm"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute inset-y-0 right-0 flex items-center pr-3 text-surface-400 hover:text-surface-600 cursor-pointer"
-                  aria-label="Limpiar búsqueda"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Quick stats pills */}
-        {hasEnrollments && (
+        <div className="relative z-10 max-w-2xl">
+          <span className="text-xs font-bold tracking-wider text-primary-700 uppercase">
+            QAWAY ACADEMY · {getGreeting()}, {firstName}
+          </span>
+          <h1 className="section-title mt-1">
+            Aprende, implementa y genera resultados
+          </h1>
+          <p className="section-subtitle mt-1.5 text-surface-700">
+            {hasEnrollments
+              ? 'Cursos prácticos, herramientas y rutas diseñadas para profesionales y equipos.'
+              : 'Comienza tu viaje de aprendizaje hoy.'}
+          </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-surface-100 px-3 py-1.5 text-[13px] font-medium text-surface-700">
-              <BookOpen className="h-4 w-4 text-primary-600" />
-              {totalActiveAll} en curso
-            </span>
-            {totalCompletedAll > 0 && (
-              <span className="inline-flex items-center gap-1.5 badge-success">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {totalCompletedAll} completados
-              </span>
-            )}
-            {totalCerts > 0 && (
-              <span className="inline-flex items-center gap-1.5 badge-warning">
-                <Award className="h-3.5 w-3.5" />
-                {totalCerts} certificado{totalCerts !== 1 ? 's' : ''}
-              </span>
-            )}
-            {daysLearning > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-surface-100 px-3 py-1.5 text-[13px] font-medium text-surface-700">
-                <Calendar className="h-4 w-4 text-surface-500" />
-                {daysLearning} día{daysLearning !== 1 ? 's' : ''} aprendiendo
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* ===== NEXT STEP BANNER ===== */}
-      {nextStepCourse && (
-        <div className="relative overflow-hidden rounded-[10px] bg-gradient-to-br from-primary-600 to-primary-800 p-6">
-          <div className="absolute right-0 top-0 h-full w-1/3 opacity-10">
-            <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white" />
-            <div className="absolute -bottom-4 -right-4 h-24 w-24 rounded-full bg-white" />
-          </div>
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="text-white">
-              <div className="flex items-center gap-2 mb-1">
-                <Target className="h-4 w-4 text-primary-200" />
-                <span className="text-xs font-semibold text-primary-200 uppercase tracking-wider">Tu próximo paso</span>
-              </div>
-              <h3 className="text-lg font-bold text-white">{nextStepCourse.enrollment.course?.title}</h3>
-              <p className="mt-1 text-sm text-primary-100">
-                {nextStepCourse.progress
-                  ? `Llevas ${nextStepCourse.progress.percentage}% completado — ${nextStepCourse.progress.completed} de ${nextStepCourse.progress.total} lecciones`
-                  : 'Comienza con este curso'}
-              </p>
-              {/* Mini progress bar */}
-              {nextStepCourse.progress && (
-                <div className="mt-3 max-w-xs">
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/20">
-                    <div
-                      className="h-full rounded-full bg-white transition-all duration-700"
-                      style={{ width: `${nextStepCourse.progress.percentage}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-            <Link
-              to={`/academy/app/panel/cursos/${nextStepCourse.enrollment.course?.slug}`}
-              className="btn-secondary shrink-0 text-primary-700"
-            >
-              Continuar →
+            <Link to="/academy/app/panel/explorar" className="btn-primary">
+              <Play className="h-3.5 w-3.5 fill-current" />
+              Explorar cursos
+            </Link>
+            <Link to="/academy/app/panel/rutas" className="btn-secondary">
+              <Layers className="h-4 w-4" />
+              Ver rutas
             </Link>
           </div>
         </div>
+      </section>
+
+      {/* ===== 4 KPI CARDS REALES ===== */}
+      {hasEnrollments && (
+        <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="card p-4 flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+              <BookOpen className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-2xl font-extrabold text-surface-900 tabular-nums leading-tight">{totalEnrolledAll}</p>
+              <p className="text-xs font-medium text-surface-500">Cursos inscritos</p>
+            </div>
+          </div>
+          <div className="card p-4 flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+              <Play className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-2xl font-extrabold text-surface-900 tabular-nums leading-tight">{totalActiveAll}</p>
+              <p className="text-xs font-medium text-surface-500">En curso</p>
+            </div>
+          </div>
+          <div className="card p-4 flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <CheckCircle2 className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-2xl font-extrabold text-surface-900 tabular-nums leading-tight">{totalCompletedAll}</p>
+              <p className="text-xs font-medium text-surface-500">Completados</p>
+            </div>
+          </div>
+          <div className="card p-4 flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-100 text-surface-700">
+              <Clock className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-2xl font-extrabold text-surface-900 tabular-nums leading-tight">
+                {totalMinutesWatched >= 60
+                  ? `${Math.round(totalMinutesWatched / 60)} h`
+                  : totalMinutesWatched > 0
+                    ? `${totalMinutesWatched} min`
+                    : totalLessonsCompleted}
+              </p>
+              <p className="text-xs font-medium text-surface-500">
+                {totalMinutesWatched > 0 ? 'Tiempo aprendido' : 'Lecciones hechas'}
+              </p>
+            </div>
+          </div>
+        </section>
       )}
 
-      {/* ===== TABS ===== */}
+      {/* ===== BLOQUE 2 COLUMNAS: CONTINÚA + RUTAS / META + NOVEDADES ===== */}
       {hasEnrollments && (
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-surface-200 pb-2" role="tablist">
-          <TabButton
-            active={activeTab === 'todos'}
-            onClick={() => setActiveTab('todos')}
-            icon={ClipboardList}
-            label="Todos"
-            count={totalActive + totalCompleted}
-          />
-          <TabButton
-            active={activeTab === 'en-curso'}
-            onClick={() => setActiveTab('en-curso')}
-            icon={BookOpen}
-            label="En curso"
-            count={totalActive}
-          />
-          <TabButton
-            active={activeTab === 'completados'}
-            onClick={() => setActiveTab('completados')}
-            icon={CheckCircle2}
-            label="Completados"
-            count={totalCompleted}
-          />
-          <TabButton
-            active={activeTab === 'certificados'}
-            onClick={() => setActiveTab('certificados')}
-            icon={Award}
-            label="Certificados"
-            count={totalCerts}
-          />
+        <section className="grid gap-5 lg:grid-cols-[1fr_320px]">
+          {/* Columna izquierda */}
+          <div className="space-y-5 min-w-0">
+            {nextStepCourse && (
+              <div className="card p-5 space-y-3">
+                <h2 className="text-[16px] font-bold text-surface-900">Continúa aprendiendo</h2>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 rounded-xl border border-surface-200 bg-surface-50 p-3.5">
+                  <div className="h-24 w-full sm:w-40 shrink-0 overflow-hidden rounded-lg bg-primary-50">
+                    {nextStepCourse.enrollment.course?.image_url ? (
+                      <img
+                        src={nextStepCourse.enrollment.course.image_url}
+                        alt={nextStepCourse.enrollment.course.title}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-primary-600">
+                        <BookOpen className="h-8 w-8" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="card-title truncate">{nextStepCourse.enrollment.course?.title}</h3>
+                    <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-surface-500">
+                      {nextStepCourse.progress && (
+                        <span className="inline-flex items-center gap-1">
+                          <BookOpen className="h-3.5 w-3.5 text-surface-400" />
+                          {nextStepCourse.progress.completed}/{nextStepCourse.progress.total} lecciones
+                        </span>
+                      )}
+                      {nextStepCourse.enrollment.course?.duration && (
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5 text-surface-400" />
+                          {nextStepCourse.enrollment.course.duration}
+                        </span>
+                      )}
+                    </div>
+                    {nextStepCourse.progress && (
+                      <div className="mt-3 flex items-center gap-3">
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-200">
+                          <div
+                            className="h-full rounded-full bg-primary-600 transition-all duration-500"
+                            style={{ width: `${nextStepCourse.progress.percentage}%` }}
+                          />
+                        </div>
+                        <span className="text-xs font-bold text-surface-700 tabular-nums">
+                          {nextStepCourse.progress.percentage}%
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <Link
+                    to={`/academy/app/panel/cursos/${nextStepCourse.enrollment.course?.slug}`}
+                    className="btn-primary shrink-0"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" />
+                    Continuar
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {recommendedPaths.length > 0 && (
+              <div className="card p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Layers className="h-4 w-4 text-primary-600" />
+                    <div>
+                      <h2 className="card-title">Rutas recomendadas</h2>
+                      <p className="card-subtitle">Programas de aprendizaje por especialidad</p>
+                    </div>
+                  </div>
+                  <Link to="/academy/app/panel/rutas" className="text-[13px] font-semibold text-primary-600 hover:underline shrink-0">
+                    Ver todas →
+                  </Link>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {recommendedPaths.map((p) => (
+                    <Link
+                      key={p.name}
+                      to="/academy/app/panel/rutas"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-surface-200 bg-surface-50 p-3.5 transition-colors hover:border-primary-300 hover:bg-white"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
+                          <Layers className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-[13px] font-semibold text-surface-900 truncate">{p.name}</p>
+                          <p className="text-xs text-surface-500">{p.count} curso{p.count !== 1 ? 's' : ''}</p>
+                        </div>
+                      </div>
+                      <ChevronRight className="h-4 w-4 text-surface-400 shrink-0" />
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Columna derecha */}
+          <div className="space-y-5">
+            <div className="card p-5 space-y-3">
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
+                  <Target className="h-4 w-4" />
+                </div>
+                <h2 className="card-title">Tu próxima meta</h2>
+              </div>
+              <p className="text-[13px] text-surface-600 leading-relaxed">
+                {totalActiveAll > 0
+                  ? `Tienes ${totalActiveAll} curso${totalActiveAll !== 1 ? 's' : ''} en progreso. Completa un curso para obtener tu siguiente certificado.`
+                  : 'Explora el catálogo y elige tu próximo objetivo de aprendizaje.'}
+              </p>
+              <div className="flex items-center gap-3">
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-200">
+                  <div
+                    className="h-full rounded-full bg-primary-600 transition-all duration-500"
+                    style={{ width: `${globalPct}%` }}
+                  />
+                </div>
+                <span className="text-xs font-bold text-surface-700 tabular-nums">{globalPct}%</span>
+              </div>
+            </div>
+
+            {latestCourses.length > 0 && (
+              <div className="card p-5 space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
+                    <Megaphone className="h-4 w-4" />
+                  </div>
+                  <h2 className="card-title">Novedades</h2>
+                </div>
+                <ul className="space-y-2.5">
+                  {latestCourses.map((c) => (
+                    <li key={c.id}>
+                      <Link
+                        to={`/academy/app/panel/explorar/${c.slug}`}
+                        className="flex items-start gap-2.5 rounded-lg p-1.5 -mx-1.5 hover:bg-surface-50 transition-colors"
+                      >
+                        <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary-600 shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-[13px] font-semibold text-surface-900 truncate">{c.title}</p>
+                          <p className="text-xs text-surface-500">{c.category || 'Qaway Academy'}</p>
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* ===== BUSCADOR + TABS + LISTADO ESTILIZADO DE CURSOS (CONSERVADO) ===== */}
+      {hasEnrollments && (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-surface-200 pb-2">
+          <div className="flex flex-wrap items-center gap-1.5" role="tablist">
+            <TabButton
+              active={activeTab === 'todos'}
+              onClick={() => setActiveTab('todos')}
+              icon={ClipboardList}
+              label="Todos"
+              count={totalActive + totalCompleted}
+            />
+            <TabButton
+              active={activeTab === 'en-curso'}
+              onClick={() => setActiveTab('en-curso')}
+              icon={BookOpen}
+              label="En curso"
+              count={totalActive}
+            />
+            <TabButton
+              active={activeTab === 'completados'}
+              onClick={() => setActiveTab('completados')}
+              icon={CheckCircle2}
+              label="Completados"
+              count={totalCompleted}
+            />
+            <TabButton
+              active={activeTab === 'certificados'}
+              onClick={() => setActiveTab('certificados')}
+              icon={Award}
+              label="Certificados"
+              count={totalCerts}
+            />
+          </div>
+
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-surface-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Buscar curso..."
+              className="h-9 w-full rounded-lg border border-surface-300 bg-white pl-9 pr-8 text-[13px] text-surface-900 placeholder:text-surface-400 focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/15"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => setSearchQuery('')}
+                className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-surface-400 hover:text-surface-600 cursor-pointer"
+                aria-label="Limpiar búsqueda"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -727,7 +928,7 @@ export default function StudentPanel() {
             Este es tu espacio de aprendizaje. Aquí verás tus cursos, seguirás tu progreso
             y accederás a tus certificados. ¡Empieza explorando nuestro catálogo!
           </p>
-          <Link to="/academy/app/cursos" className="btn-primary text-base px-8 py-3">
+          <Link to="/academy/app/panel/explorar" className="btn-primary text-base px-8 py-3">
             Explorar Cursos
           </Link>
         </div>

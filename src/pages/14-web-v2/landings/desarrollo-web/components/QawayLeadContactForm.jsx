@@ -163,13 +163,10 @@ export function QawayLeadContactForm() {
 
             <h2
               style={{
-                fontSize: "clamp(2.1rem, 3.4vw, 3rem)",
-                fontWeight: "700",
                 color: "#111111",
                 margin: "0 0 18px",
                 lineHeight: "1.18",
-                letterSpacing: "-0.02em",
-              }}
+                letterSpacing: "-0.02em" }}
             >
               Cuéntanos tu proyecto y te enviamos una propuesta.
             </h2>
@@ -211,8 +208,7 @@ export function QawayLeadContactForm() {
               border: "1px solid #e4e4e7",
               borderRadius: "24px",
               padding: "48px 42px",
-              boxShadow: "0 14px 40px rgba(0,0,0,0.05)",
-            }}
+              boxShadow: "0 14px 40px rgba(0,0,0,0.05)" }}
           >
             {submitted ? (
               <div style={{ textAlign: "center", padding: "40px 10px" }}>
@@ -308,8 +304,7 @@ export function QawayLeadContactForm() {
                     fontSize: "15px",
                     fontWeight: "700",
                     cursor: submitting ? "wait" : "pointer",
-                    boxShadow: "0 8px 22px rgba(0, 87, 255, 0.28)",
-                  }}
+                    boxShadow: "0 8px 22px rgba(0, 87, 255, 0.28)" }}
                 >
                   {submitting ? (
                     <>

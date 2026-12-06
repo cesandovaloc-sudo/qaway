@@ -57,8 +57,7 @@ export function ExitIntentModal() {
             padding: "20px",
             backgroundColor: "rgba(0, 0, 0, 0.45)",
             backdropFilter: "blur(10px)",
-            WebkitBackdropFilter: "blur(10px)",
-          }}
+            WebkitBackdropFilter: "blur(10px)" }}
           onClick={close}
         >
           <motion.div
@@ -75,8 +74,7 @@ export function ExitIntentModal() {
               padding: "36px 28px 30px",
               boxShadow: "0 20px 48px rgba(0, 0, 0, 0.12)",
               textAlign: "center",
-              border: "1px solid rgba(0, 0, 0, 0.08)",
-            }}
+              border: "1px solid rgba(0, 0, 0, 0.08)" }}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Botón Cerrar */}
@@ -98,8 +96,7 @@ export function ExitIntentModal() {
                 justifyContent: "center",
                 cursor: "pointer",
                 color: "#71717a",
-                transition: "all 0.15s ease",
-              }}
+                transition: "all 0.15s ease" }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.background = "#e4e4e7";
                 e.currentTarget.style.color = "#18181b";
@@ -127,8 +124,7 @@ export function ExitIntentModal() {
                 padding: "4px 12px",
                 borderRadius: "9999px",
                 marginBottom: "16px",
-                textTransform: "uppercase",
-              }}
+                textTransform: "uppercase" }}
             >
               <Sparkles size={12} color="var(--qw2-primary)" />
               <span>OFERTA DE LANZAMIENTO</span>
@@ -142,8 +138,7 @@ export function ExitIntentModal() {
                 color: "#111111",
                 margin: "0 0 8px",
                 letterSpacing: "-0.03em",
-                lineHeight: "1.2",
-              }}
+                lineHeight: "1.2" }}
             >
               Asegura tu web profesional a precio de lanzamiento
             </h3>
@@ -176,8 +171,7 @@ export function ExitIntentModal() {
                 fontWeight: "600",
                 cursor: "pointer",
                 boxShadow: "0 4px 14px rgba(0, 87, 255, 0.25)",
-                transition: "all 0.15s ease",
-              }}
+                transition: "all 0.15s ease" }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.background = "var(--qw2-primary-hover)";
                 e.currentTarget.style.transform = "translateY(-1px)";

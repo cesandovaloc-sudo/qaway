@@ -55,7 +55,7 @@ export function QawayFAQSection() {
           <span className="qw-kicker-capsule">
             PREGUNTAS FRECUENTES
           </span>
-          <h2 style={{ marginBottom: "12px", fontSize: "clamp(2rem, 3.4vw, 2.7rem)", fontWeight: "700", color: "#111111", letterSpacing: "-0.02em" }}>
+          <h2 style={{ marginBottom: "12px", color: "#111111", letterSpacing: "-0.02em" }}>
             Resolvemos tus dudas antes de empezar
           </h2>
           <p style={{ color: "#71717a", fontSize: "15.5px", margin: 0, lineHeight: "1.5" }}>
@@ -72,8 +72,7 @@ export function QawayFAQSection() {
                 style={{
                   borderBottom: "1px solid #e2e5e9",
                   paddingBottom: "14px",
-                  transition: "border-color 0.2s ease",
-                }}
+                  transition: "border-color 0.2s ease" }}
               >
                 <button
                   onClick={() => toggle(idx)}
@@ -90,8 +89,7 @@ export function QawayFAQSection() {
                     justifyContent: "space-between",
                     alignItems: "center",
                     cursor: "pointer",
-                    transition: "color 0.2s ease",
-                  }}
+                    transition: "color 0.2s ease" }}
                   onMouseEnter={(e) => {
                     if (!isOpen) e.currentTarget.style.color = "var(--qw2-primary)";
                   }}

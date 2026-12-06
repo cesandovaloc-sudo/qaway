@@ -99,7 +99,7 @@ export function QawayPricingSection() {
             TARIFARIO & PRECIOS
           </span>
 
-          <h2 style={{ fontSize: "clamp(2rem, 3.4vw, 2.7rem)", fontWeight: "700", color: "#111111", margin: "0 0 20px", lineHeight: "1.15", letterSpacing: "-0.03em" }}>
+          <h2 style={{ color: "#111111", margin: "0 0 20px", lineHeight: "1.15", letterSpacing: "-0.03em" }}>
             Planes transparentes con descuento de lanzamiento
           </h2>
 
@@ -136,8 +136,7 @@ export function QawayPricingSection() {
                   flexDirection: "column",
                   justifyContent: "space-between",
                   position: "relative",
-                  cursor: "default",
-                }}
+                  cursor: "default" }}
               >
                 <div>
                   {/* Top Row: Nombre del Plan y Badges */}
@@ -213,8 +212,7 @@ export function QawayPricingSection() {
                     transition: "all 0.2s ease",
                     background: isEmpresarial ? "var(--qw2-primary)" : "#18181b",
                     color: "#ffffff",
-                    boxShadow: isEmpresarial ? "0 6px 18px rgba(0, 87, 255, 0.35)" : "none",
-                  }}
+                    boxShadow: isEmpresarial ? "0 6px 18px rgba(0, 87, 255, 0.35)" : "none" }}
                   onMouseEnter={(e) => {
                     if (isEmpresarial) {
                       e.currentTarget.style.background = "var(--qw2-primary-hover)";

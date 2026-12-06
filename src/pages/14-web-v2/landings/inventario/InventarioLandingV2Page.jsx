@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import WebV2Shell from '../../shared/WebV2Shell.jsx';
+import { WebH1, WebH2, WebLead, WebSectionLead } from '../../shared/WebTypography.jsx';
 import { 
   ArrowRight, 
   Check, 
@@ -304,17 +305,17 @@ export default function InventarioLandingV2Page() {
           </div>
 
           {/* Main H1 */}
-          <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-[-0.025em] text-neutral-900 leading-[1.06] max-w-4xl mx-auto mb-6">
+          <WebH1 className="text-neutral-900 max-w-4xl mx-auto mb-6">
             Tu stock bajo control.<br />
             <span className="bg-gradient-to-r from-neutral-900 via-[var(--qw2-primary)] to-[var(--qw2-primary-dark)] bg-clip-text text-transparent">
               Tus ventas en automático.
             </span>
-          </h1>
+          </WebH1>
 
           {/* Subtitle */}
-          <p className="text-lg sm:text-xl text-neutral-600 max-w-3xl mx-auto mb-10 leading-relaxed font-normal">
+          <WebLead className="text-neutral-600 max-w-3xl mx-auto mb-10">
             El sistema integral para gestionar inventarios multisede, digitalizar productos por foto con IA, emitir facturación electrónica SUNAT y liquidar stock en canales digitales.
-          </p>
+          </WebLead>
 
           {/* CTA & Microcopy */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-4">
@@ -491,12 +492,12 @@ export default function InventarioLandingV2Page() {
       <section id="modulos" className="py-20 lg:py-32 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-neutral-900 tracking-tight mb-4">
+            <WebH2 className="text-neutral-900 mb-4">
               Conoce las herramientas que impulsan tu almacén
-            </h2>
-            <p className="text-lg text-neutral-600">
+            </WebH2>
+            <WebSectionLead className="text-neutral-600">
               Módulos diseñados para erradicar las pérdidas por descontrol de inventario y acelerar el ciclo de ventas de tu negocio.
-            </p>
+            </WebSectionLead>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -595,12 +596,12 @@ export default function InventarioLandingV2Page() {
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--qw2-primary)] bg-[var(--qw2-primary)]/10 px-3 py-1 rounded-full border border-[var(--qw2-primary)]/20">
               Especialización por Área
             </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mt-4 mb-4">
+            <WebH2 className="mt-4 mb-4">
               Un sistema adaptado a cada área de tu empresa
-            </h2>
-            <p className="text-base sm:text-lg text-neutral-400">
+            </WebH2>
+            <WebSectionLead className="text-neutral-400">
               Desde el operario de almacén que recepciona insumos hasta el gerente que audita la rentabilidad fiscal.
-            </p>
+            </WebSectionLead>
           </div>
 
           <div className="flex items-center justify-start lg:justify-center gap-2 overflow-x-auto pb-4 mb-10 no-scrollbar">
@@ -726,12 +727,12 @@ export default function InventarioLandingV2Page() {
               <span className="text-xs font-bold uppercase tracking-wider text-[var(--qw2-primary)] bg-[var(--qw2-primary)]/10 px-3 py-1 rounded-full">
                 Seguridad & Control Operativo
               </span>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-neutral-900 tracking-tight leading-tight">
+              <WebH2 className="text-neutral-900">
                 Obtenga control total sobre su operación
-              </h2>
-              <p className="text-base sm:text-lg text-neutral-600 leading-relaxed">
+              </WebH2>
+              <WebSectionLead className="text-neutral-600">
                 Supervise almacenes, limite accesos y audite cada movimiento comercial. Su empresa mantiene en todo momento el orden absoluto de sus existencias.
-              </p>
+              </WebSectionLead>
 
               <div className="pt-6">
                 <a 
@@ -827,12 +828,12 @@ export default function InventarioLandingV2Page() {
         <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-[#00d2d2]/15 rounded-full blur-3xl -z-0"></div>
 
         <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl sm:text-4xl lg:text-6xl font-extrabold tracking-tight mb-6 leading-tight">
+          <WebH2 className="mb-6">
             Toma el control de tu stock y acelera tus ventas hoy mismo
-          </h2>
-          <p className="text-base sm:text-xl text-neutral-300 max-w-3xl mx-auto mb-10 leading-relaxed font-normal">
+          </WebH2>
+          <WebSectionLead className="text-neutral-300 max-w-3xl mx-auto mb-10">
             Deja atrás las hojas de cálculo desactualizadas y las pérdidas por descontrol en almacén. Empieza a operar con un sistema moderno, multisede y conectado a tus canales de venta.
-          </p>
+          </WebSectionLead>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <a 

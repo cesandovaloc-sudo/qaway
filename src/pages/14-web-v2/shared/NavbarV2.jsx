@@ -5,13 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Menu, ChevronDown } from 'lucide-react'
 import { WHATSAPP_LINK } from '@/data/navigation'
 import { useRecordingMode } from '@/config/recordingMode'
-
-export const V2_NAV_LINKS = [
-  { key: 'hub', label: 'Qaway Hub', path: '/v2/hub', items: [] },
-  { key: 'proyectos', label: 'Proyectos', path: '/v2/proyectos', items: [] },
-  { key: 'inventario', label: 'Inventario', path: '/v2/landings/inventario', items: [] },
-  { key: 'desarrollo-web', label: 'Desarrollo Web', path: '/v2/landings/desarrollo-web', items: [] },
-]
+import { V2_NAV_LINKS, V2_ROUTES } from '../config/routes'
 
 const NavbarVariantContext = createContext('light')
 const NavbarSetVariantContext = createContext(() => { })
@@ -237,7 +231,7 @@ export default function NavbarV2({ variant: explicitVariant, links = V2_NAV_LINK
         ) : (
           <div className="mx-auto flex h-full max-w-[96rem] items-center justify-between px-6 sm:px-10 lg:px-14">
             <div className="flex items-center gap-4 sm:gap-6">
-              <Link to="/v2/hub" className={`text-xl font-semibold tracking-[-0.055em] transition-colors duration-200 ${logoClass}`}>
+              <Link to={V2_ROUTES.hub} className={`text-xl font-semibold tracking-[-0.055em] transition-colors duration-200 ${logoClass}`}>
                 Qaway <span className={`transition-colors duration-200 ${logoAccentClass}`}>Lab</span>
               </Link>
             </div>

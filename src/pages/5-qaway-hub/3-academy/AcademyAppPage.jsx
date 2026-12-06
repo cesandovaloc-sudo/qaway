@@ -22,6 +22,8 @@ const Certificates = lazy(() => import('./src/pages/student/Certificates'))
 const Settings = lazy(() => import('./src/pages/student/Settings'))
 const Purchases = lazy(() => import('./src/pages/student/Purchases'))
 const MyCourses = lazy(() => import('./src/pages/student/MyCourses'))
+const ExploreCourses = lazy(() => import('./src/pages/student/ExploreCourses'))
+const LearningPaths = lazy(() => import('./src/pages/student/LearningPaths'))
 const Checkout = lazy(() => import('./src/pages/Checkout'))
 
 // Lazy-loaded teacher pages
@@ -148,6 +150,9 @@ export default function AcademyAppPage() {
             <Route index element={<StudentPanel />} />
             <Route path="cursos" element={<MyCourses />} />
             <Route path="cursos/:slug" element={<CourseHub />} />
+            <Route path="explorar" element={<ExploreCourses />} />
+            <Route path="explorar/:slug" element={<CourseDetail />} />
+            <Route path="rutas" element={<LearningPaths />} />
             <Route path="recursos" element={<Resources />} />
             <Route path="certificados" element={<Certificates />} />
             <Route path="configuracion" element={<Settings />} />

@@ -139,14 +139,11 @@ export function QawayWebTypesSection() {
 
             <h2
               style={{
-                fontSize: "clamp(1.9rem, 3.2vw, 2.5rem)",
-                fontWeight: "700",
                 color: "#111111",
                 lineHeight: "1.2",
                 maxWidth: "680px",
                 margin: "0 0 44px 0",
-                textAlign: "left",
-              }}
+                textAlign: "left" }}
             >
               Todo lo que tu presencia digital necesita, en un solo equipo.
             </h2>
@@ -162,16 +159,14 @@ export function QawayWebTypesSection() {
                 border: "1px solid rgba(0, 87, 255, 0.16)",
                 borderRadius: "20px",
                 overflow: "hidden",
-                boxShadow: "0 6px 24px rgba(0, 87, 255, 0.05)",
-              }}
+                boxShadow: "0 6px 24px rgba(0, 87, 255, 0.05)" }}
             >
               {/* Fila 1 */}
               <div
                 style={{
                   display: "grid",
                   gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-                  borderBottom: "1px solid rgba(0, 87, 255, 0.14)",
-                }}
+                  borderBottom: "1px solid rgba(0, 87, 255, 0.14)" }}
               >
                 {/* Celda 1: Webs corporativas */}
                 <div
@@ -180,8 +175,7 @@ export function QawayWebTypesSection() {
                     borderRight: "1px solid rgba(0, 87, 255, 0.14)",
                     backgroundColor: "#ffffff",
                     transition: "background-color 0.25s ease, transform 0.25s ease",
-                    cursor: "default",
-                  }}
+                    cursor: "default" }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.backgroundColor = "var(--qw2-primary-soft)";
                   }}
@@ -207,8 +201,7 @@ export function QawayWebTypesSection() {
                     borderRight: "1px solid rgba(0, 87, 255, 0.14)",
                     backgroundColor: "#ffffff",
                     transition: "background-color 0.25s ease, transform 0.25s ease",
-                    cursor: "default",
-                  }}
+                    cursor: "default" }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.backgroundColor = "var(--qw2-primary-soft)";
                   }}
@@ -233,8 +226,7 @@ export function QawayWebTypesSection() {
                     padding: "38px 34px",
                     backgroundColor: "#ffffff",
                     transition: "background-color 0.25s ease, transform 0.25s ease",
-                    cursor: "default",
-                  }}
+                    cursor: "default" }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.backgroundColor = "var(--qw2-primary-soft)";
                   }}
@@ -258,8 +250,7 @@ export function QawayWebTypesSection() {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-                }}
+                  gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))" }}
               >
                 {/* Celda 4: Performance */}
                 <div
@@ -268,8 +259,7 @@ export function QawayWebTypesSection() {
                     borderRight: "1px solid rgba(0, 87, 255, 0.14)",
                     backgroundColor: "#ffffff",
                     transition: "background-color 0.25s ease, transform 0.25s ease",
-                    cursor: "default",
-                  }}
+                    cursor: "default" }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.backgroundColor = "var(--qw2-primary-soft)";
                   }}
@@ -295,8 +285,7 @@ export function QawayWebTypesSection() {
                     borderRight: "1px solid rgba(0, 87, 255, 0.14)",
                     backgroundColor: "#ffffff",
                     transition: "background-color 0.25s ease, transform 0.25s ease",
-                    cursor: "default",
-                  }}
+                    cursor: "default" }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.backgroundColor = "var(--qw2-primary-soft)";
                   }}
@@ -321,8 +310,7 @@ export function QawayWebTypesSection() {
                     padding: "38px 34px",
                     backgroundColor: "#ffffff",
                     transition: "background-color 0.25s ease, transform 0.25s ease",
-                    cursor: "default",
-                  }}
+                    cursor: "default" }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.backgroundColor = "var(--qw2-primary-soft)";
                   }}
