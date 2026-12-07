@@ -3,7 +3,7 @@ import React from 'react'
 /**
  * Componentes tipográficos únicos de Web v2 (shared/).
  * Garantizan que todas las páginas consuman exactamente la misma fuente,
- * peso (750), tracking (-0.025em) y line-height desde tokens.css.
+ * pesos, tracking y line-height desde tokens.css.
  */
 export function WebH1({ compact = false, className = '', children }) {
   return (
@@ -18,6 +18,23 @@ export function WebH2({ className = '', style, children }) {
     <h2 className={`qw2-h2 ${className}`.trim()} style={style}>
       {children}
     </h2>
+  )
+}
+
+export function WebH3({ className = '', style, children }) {
+  return (
+    <h3 className={`qw2-h3 ${className}`.trim()} style={style}>
+      {children}
+    </h3>
+  )
+}
+
+export function WebCardTitle({ as = 'h3', className = '', style, children }) {
+  const Tag = as === 'h4' ? 'h4' : 'h3'
+  return (
+    <Tag className={`qw2-card-title ${className}`.trim()} style={style}>
+      {children}
+    </Tag>
   )
 }
 

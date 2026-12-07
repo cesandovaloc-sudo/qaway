@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { WebH3, WebCardTitle } from "../../../shared/WebTypography.jsx";
 import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import pilar1Img from "../assets/Pilar-1.webp";
 import pilar2Img from "../assets/Pilar-3.webp";
@@ -111,13 +112,8 @@ export function QawayDesignPillarsSection() {
               </span>
 
               {/* Título de Pilar */}
-              <h3
+              <WebH3
                 style={{
-                  fontFamily: "var(--qw-font-display)",
-                  fontSize: "clamp(1.75rem, 2.5vw, 2.2rem)",
-                  fontWeight: "600",
-                  letterSpacing: "-0.03em",
-                  lineHeight: "1.18",
                   color: "#111111",
                   margin: "0 0 22px",
                   minHeight: "88px",
@@ -126,7 +122,7 @@ export function QawayDesignPillarsSection() {
                   maxWidth: "440px" }}
               >
                 {current.title}
-              </h3>
+              </WebH3>
 
               <p style={{ color: "#52525b", fontSize: "15.5px", lineHeight: "1.65", margin: 0, maxWidth: "440px" }}>
                 {current.desc}
@@ -281,9 +277,9 @@ export function QawayDesignPillarsSection() {
 
                 <div style={{ padding: "20px 24px 22px", height: "190px", minHeight: "190px", maxHeight: "190px", flexGrow: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", boxSizing: "border-box" }}>
                   <div>
-                    <h4 style={{ fontSize: "19px", fontWeight: "700", color: "#111111", margin: "0 0 6px", height: "48px", minHeight: "48px", display: "flex", alignItems: "flex-start", lineHeight: "1.25", fontFamily: "var(--qw-font-display)" }}>
+                    <WebCardTitle as="h4" style={{ color: "#111111", margin: "0 0 6px", height: "48px", minHeight: "48px", display: "flex", alignItems: "flex-start" }}>
                       {current.highlight}
-                    </h4>
+                    </WebCardTitle>
                     <span style={{ fontSize: "13px", color: "#71717a", display: "block", marginBottom: "12px" }}>
                       {current.subHighlight}
                     </span>

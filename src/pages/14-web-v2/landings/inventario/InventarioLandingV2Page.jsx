@@ -305,7 +305,7 @@ export default function InventarioLandingV2Page() {
           </div>
 
           {/* Main H1 */}
-          <WebH1 className="text-neutral-900 max-w-4xl mx-auto mb-6">
+          <WebH1 className="text-neutral-900 max-w-4xl mx-auto">
             Tu stock bajo control.<br />
             <span className="bg-gradient-to-r from-neutral-900 via-[var(--qw2-primary)] to-[var(--qw2-primary-dark)] bg-clip-text text-transparent">
               Tus ventas en automático.
@@ -596,7 +596,7 @@ export default function InventarioLandingV2Page() {
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--qw2-primary)] bg-[var(--qw2-primary)]/10 px-3 py-1 rounded-full border border-[var(--qw2-primary)]/20">
               Especialización por Área
             </span>
-            <WebH2 className="mt-4 mb-4">
+            <WebH2 className="text-white mt-4 mb-4">
               Un sistema adaptado a cada área de tu empresa
             </WebH2>
             <WebSectionLead className="text-neutral-400">
@@ -828,7 +828,7 @@ export default function InventarioLandingV2Page() {
         <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-[#00d2d2]/15 rounded-full blur-3xl -z-0"></div>
 
         <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <WebH2 className="mb-6">
+          <WebH2 className="text-white mb-6">
             Toma el control de tu stock y acelera tus ventas hoy mismo
           </WebH2>
           <WebSectionLead className="text-neutral-300 max-w-3xl mx-auto mb-10">

@@ -514,10 +514,16 @@
 
 /* Dark Migration Banner */
 .qw-v2 .qaway-landing-root .h-dark-banner-migration {
-  background: #1e2026;
+  background: var(--qw-bg-dark);
   color: #ffffff;
   padding: 70px 0;
   margin: 60px 0;
+}
+
+.qw-v2 .qaway-landing-root .h-dark-banner-migration h2,
+.qw-v2 .qaway-landing-root .h-dark-banner-migration h3,
+.qw-v2 .qaway-landing-root .h-ecommerce-banner h2 {
+  color: #ffffff;
 }
 
 /* Pricing Section */

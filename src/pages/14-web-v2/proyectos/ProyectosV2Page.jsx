@@ -15,7 +15,7 @@ import showcaseDental from '@/pages/11-Proyectos/2-Sistemas-digitales/3-Webs-y-l
 import mockupEpc from '@/pages/11-Proyectos/2-Sistemas-digitales/3-Webs-y-landings/10-EPC estudio contable/epc(iPhone 14 Pro Max).webp'
 import '../shared/proyectos-v2.css'
 import WebV2Layout from '../shared/WebV2Layout'
-import { WebH1, WebH2, WebLead, WebSectionLead } from '../shared/WebTypography'
+import { WebH1, WebH2, WebCardTitle, WebLead, WebSectionLead } from '../shared/WebTypography'
 
 const estudioAssets = '/assets/pages/2-estudio/'
 const sistemasAssets = '/assets/pages/3-sistemas-digitales/'
@@ -191,9 +191,9 @@ function ProjectCard({ project, index }) {
 
       {/* Textos Editoriales Debajo (Estilo Benchmark / Desarrollo Web) */}
       <div className="pt-6 pb-2">
-        <h3 className="text-[22px] sm:text-[24px] font-bold text-[#111111] tracking-[-0.03em] mb-2 leading-[1.25] group-hover:text-[#0057ff] transition-colors">
+        <WebCardTitle as="h3" className="text-[#111111] mb-2 group-hover:text-[#0057ff] transition-colors">
           {project.title}
-        </h3>
+        </WebCardTitle>
         <p className="text-[14px] sm:text-[14.5px] leading-[1.55] text-[#71717a] mb-4 max-w-xl">
           {project.subtitle}
         </p>
@@ -247,9 +247,9 @@ function StaticProjectCard({ to, image, tag, title, desc, delay = 0, isMockup = 
       )}
       <div className="flex flex-1 flex-col justify-between p-[24px] sm:p-[26px]">
         <div>
-          <h3 className="mb-2.5 text-[19px] font-bold text-[#111111] tracking-[-0.02em] leading-[1.25] transition-colors group-hover:text-[#0057ff]">
+          <WebCardTitle as="h3" className="mb-2.5 text-[#111111] transition-colors group-hover:text-[#0057ff]">
             {title}
-          </h3>
+          </WebCardTitle>
           <p className="text-[14px] leading-[1.55] text-[#71717a]">
             {desc}
           </p>
@@ -343,7 +343,7 @@ function ProyectosV2Content() {
             </div>
             
             {/* Título Principal Centrado con componente único shared/ */}
-            <WebH1 className="text-white mb-4 text-balance">
+            <WebH1 className="text-white text-balance">
               Proyectos<span className="text-white/70">.</span>
             </WebH1>
 
@@ -657,9 +657,9 @@ function ProyectosV2Content() {
                   <span className="mb-2 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-600">
                     {mockup.tag}
                   </span>
-                  <h3 className="text-[17px] font-bold text-[#111111] tracking-[-0.02em] leading-[1.25] group-hover:text-[#0057ff] transition-colors mb-2">
+                  <WebCardTitle as="h3" className="text-[#111111] group-hover:text-[#0057ff] transition-colors mb-2">
                     {mockup.title}
-                  </h3>
+                  </WebCardTitle>
                   <p className="text-[13.5px] text-[#71717a] leading-[1.5] max-w-[260px] mb-3.5">
                     {mockup.desc}
                   </p>

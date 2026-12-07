@@ -30,7 +30,7 @@ import { WHATSAPP_LINK } from '@/data/navigation'
 import { isPublicSiteMode } from '@/config/siteVisibility'
 import '../shared/proyectos-v2.css'
 import WebV2Layout from '../shared/WebV2Layout'
-import { WebH1, WebLead } from '../shared/WebTypography'
+import { WebH1, WebCardTitle, WebLead } from '../shared/WebTypography'
 
 const routes = [
   {
@@ -436,9 +436,9 @@ function HubV2Content() {
                   </span>
                   <span className="text-[11px] font-semibold text-[#191918]/65 truncate">{route.category}</span>
                 </div>
-                <h3 className="text-[clamp(1.1rem,1.8vw,1.35rem)] font-bold leading-[1.22] text-[#191918] break-words">
+                <WebCardTitle as="h3" className="text-[#191918] break-words">
                   {route.title}
-                </h3>
+                </WebCardTitle>
                 <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#191918]/70">
                   {route.description}
                 </p>
@@ -502,9 +502,9 @@ function HubV2Content() {
               </span>
             </div>
 
-            <h3 className="text-[clamp(1.15rem,2vw,1.4rem)] font-bold leading-[1.22] text-[#191918] break-words">
+            <WebCardTitle as="h3" className="text-[#191918] break-words">
               {route.title}
-            </h3>
+            </WebCardTitle>
             <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-[#191918]/70">
               {route.description}
             </p>
@@ -534,7 +534,7 @@ function HubV2Content() {
               <span>/ Hub</span>
             </div>
 
-            <WebH1 className="text-white mb-4 text-balance">
+            <WebH1 className="text-white text-balance">
               Qaway Hub<span className="text-white/70">.</span>
             </WebH1>
 

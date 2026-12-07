@@ -64,11 +64,17 @@
   --qw2-font-mono: 'JetBrains Mono', monospace;
   --qw2-h1-size: clamp(2.4rem, 4vw, 3.4rem);
   --qw2-h1-weight: 750;
-  --qw2-h1-tracking: -0.025em;
+  --qw2-h1-tracking: -0.015em;
   --qw2-h1-leading: 1.12;
   --qw2-h2-size: clamp(1.9rem, 3.2vw, 2.6rem);
   --qw2-h2-weight: 750;
   --qw2-h2-leading: 1.15;
+  --qw2-h3-size: clamp(1.75rem, 2.5vw, 2.2rem);
+  --qw2-h3-weight: 700;
+  --qw2-h3-leading: 1.18;
+  --qw2-card-title-size: clamp(1.15rem, 1.4vw, 1.3rem);
+  --qw2-card-title-weight: 700;
+  --qw2-card-title-leading: 1.25;
   --qw2-lead-size: clamp(1.125rem, 1.3vw, 1.25rem);
   --qw2-section-lead-size: 1.125rem;
 
@@ -110,6 +116,7 @@
   font-weight: var(--qw2-h1-weight);
   letter-spacing: var(--qw2-h1-tracking);
   line-height: var(--qw2-h1-leading);
+  margin: 0 0 24px;
 }
 
 .qw-v2 .qw2-h1--compact {
@@ -123,6 +130,22 @@
   font-weight: var(--qw2-h2-weight);
   letter-spacing: var(--qw2-h1-tracking);
   line-height: var(--qw2-h2-leading);
+}
+
+.qw-v2 .qw2-h3 {
+  font-family: var(--qw2-font-sans);
+  font-size: var(--qw2-h3-size);
+  font-weight: var(--qw2-h3-weight);
+  letter-spacing: var(--qw2-h1-tracking);
+  line-height: var(--qw2-h3-leading);
+}
+
+.qw-v2 .qw2-card-title {
+  font-family: var(--qw2-font-sans);
+  font-size: var(--qw2-card-title-size);
+  font-weight: var(--qw2-card-title-weight);
+  letter-spacing: -0.02em;
+  line-height: var(--qw2-card-title-leading);
 }
 
 .qw-v2 .qw2-lead {

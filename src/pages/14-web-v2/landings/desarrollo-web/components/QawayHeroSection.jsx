@@ -37,7 +37,7 @@ export function QawayHeroSection() {
               CREACIÓN DE WEBS & TIENDAS DIGITALES
             </span>
 
-            <WebH1 compact className="mb-6 text-[var(--qw2-text-primary)]">
+            <WebH1 compact className="text-[var(--qw2-text-primary)]">
               Diseñamos tu sitio web profesional listo para captar clientes
             </WebH1>
 
