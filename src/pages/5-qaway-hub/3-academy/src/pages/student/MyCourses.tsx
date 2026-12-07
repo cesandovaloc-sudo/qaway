@@ -325,7 +325,7 @@ export default function MyCourses() {
                       <img
                         src={course.image_url}
                         alt={course.title}
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        className="h-full w-full object-cover transition-transform duration-[600ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.025]"
                         loading="lazy"
                       />
                     ) : (

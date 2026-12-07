@@ -388,11 +388,72 @@ function HubV2Content() {
     return matchPillar && matchSearch
   })
 
-  // Tarjeta estilo SaaS Moderno: soporta 3 variantes para comparación ('original' | 'opcion-a' | 'opcion-b')
-  const FeaturedCard = ({ route, layout = 'original' }) => {
+  // Tarjeta estilo SaaS Moderno: soporta 'opcion-a' (destacadas 2x) y 'showcase' (resto)
+  const FeaturedCard = ({ route, layout = 'showcase', index = 0 }) => {
     const Icon = route.icon
     const gradient = PILLAR_GRADIENTS[route.pillar] || PILLAR_GRADIENTS['Herramientas']
     const hasPreview = Boolean(route.preview)
+
+    if (layout === 'showcase') {
+      return (
+        <Link to={route.path} className="group block h-full">
+          <motion.article
+            className={`flex h-full flex-col overflow-hidden rounded-2xl border border-[#e4e4e7] shadow-[0_12px_36px_rgba(0,0,0,0.06)] transition-colors ${gradient}`}
+            initial={false}
+            whileHover={{ y: -6, boxShadow: '0 18px 45px rgba(0,0,0,0.1)', transition: { duration: 0.2, ease: 'easeOut' } }}
+          >
+            <div className="flex items-end justify-center overflow-hidden bg-gradient-to-b from-[#edf0f5]/80 to-transparent p-5 pb-0">
+              <div className="aspect-[16/10] w-full overflow-hidden rounded-t-[8px] border border-b-0 border-black/6 bg-white shadow-[0_4px_16px_rgba(0,0,0,0.08)]">
+                {hasPreview ? (
+                  <img
+                    src={route.preview}
+                    alt={route.title}
+                    className="h-full w-full object-contain object-top bg-white transition-transform duration-300 ease-out"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-[var(--qw2-surface-ice)] text-[var(--qw2-primary)]/40">
+                    <Icon className="h-16 w-16" strokeWidth={1.4} />
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-1 flex-col justify-between p-[24px] sm:p-[26px]">
+              <div>
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#191918]/[0.07] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#191918]">
+                    {route.access === 'free' ? (
+                      <>
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--qw2-primary)]" />
+                        <span>Gratis</span>
+                      </>
+                    ) : (
+                      <>
+                        <Star size={11} strokeWidth={2.8} className="text-[var(--qw2-primary)]" />
+                        <span>{route.badge || 'Pro'}</span>
+                      </>
+                    )}
+                  </span>
+                  <span className="text-[11px] font-semibold text-[#191918]/65 truncate">{route.category}</span>
+                </div>
+                <WebCardTitle as="h3" className="mb-2.5 text-[#111111] transition-colors group-hover:text-[var(--qw2-primary)]">
+                  {route.title}
+                </WebCardTitle>
+                <p className="text-[14px] leading-[1.55] text-[#71717a] line-clamp-3">
+                  {route.description}
+                </p>
+              </div>
+              <div className="pt-4 flex items-center">
+                <span className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--qw2-primary)] transition-colors">
+                  <span>Explorar</span>
+                  <ArrowRight className="w-4 h-4 transition-transform duration-300 ease-out group-hover:translate-x-1" />
+                </span>
+              </div>
+            </div>
+          </motion.article>
+        </Link>
+      )
+    }
 
     if (layout === 'opcion-b') {
       return (
@@ -454,12 +515,16 @@ function HubV2Content() {
     }
 
     const isWide = layout === 'opcion-a'
+    const slideX = isWide ? (index % 2 === 0 ? -24 : 24) : 0
 
     return (
       <Link to={route.path} className="group block h-full">
         <motion.article
           className={`relative flex h-full ${isWide ? 'min-h-[280px]' : 'min-h-[300px]'} flex-col justify-end overflow-hidden rounded-[14px] border border-slate-200/90 p-7 sm:p-9 shadow-[0_4px_20px_rgba(0,0,0,0.03)] ${gradient}`}
-          initial={false}
+          initial={isWide ? { opacity: 0, x: slideX } : false}
+          whileInView={isWide ? { opacity: 1, x: 0 } : undefined}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           whileHover={{ y: -4, boxShadow: '0 20px 40px rgba(15,23,42,0.08)', transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] } }}
         >
           {/* Mockup lateral */}
@@ -563,10 +628,14 @@ function HubV2Content() {
                   </button>
                 )}
               </div>
-              <p className="mt-3 text-sm text-white/70">
+              <p className="mt-3 text-sm text-white/80">
                 ¿Ya tienes una cuenta?{' '}
-                <Link to="/login?redirect=/hub/panel" className="font-bold text-white underline underline-offset-2 hover:text-white">
-                  Acceder al Hub →
+                <Link
+                  to="/login?redirect=/hub/panel"
+                  className="group inline-flex items-center gap-1 font-bold text-white underline underline-offset-4 transition-all duration-200 hover:text-white/95 hover:underline-offset-[6px]"
+                >
+                  <span>Acceder al Hub</span>
+                  <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-1" />
                 </Link>
               </p>
             </div>
@@ -639,8 +708,8 @@ function HubV2Content() {
 
                     {/* Grid del Eje */}
                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-                      {routesInPillar.map((route, idx) => (
-                        <FeaturedCard key={route.title} route={route} idx={idx} />
+                      {routesInPillar.map((route) => (
+                        <FeaturedCard key={route.title} route={route} layout="showcase" />
                       ))}
                     </div>
                   </div>
@@ -648,54 +717,27 @@ function HubV2Content() {
               })}
             </div>
           ) : pillarFilter === 'Todas' && !searchQuery ? (
-            /* COMPARATIVA DE 3 FILAS (Original / Opción A 2xfila / Opción B vertical) */
-            <div className="mb-16 space-y-10">
-              <div>
-                <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-slate-400">
-                  Fila 1 · Diseño actual (3 por fila, horizontal)
-                </p>
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-                  {filteredRoutes.slice(0, 3).map((route) => (
-                    <FeaturedCard key={route.title} route={route} layout="original" />
-                  ))}
-                </div>
+            /* PRIMERA FILA DESTACADA (2x horizontal) + TODAS LAS DEMÁS EN SHOWCASE */
+            <div className="mb-16 space-y-8">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                {filteredRoutes.slice(0, 2).map((route, idx) => (
+                  <FeaturedCard key={route.title} route={route} layout="opcion-a" index={idx} />
+                ))}
               </div>
 
-              <div>
-                <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-[var(--qw2-primary)]">
-                  Fila 2 · Opción A (2 por fila, horizontal con captura completa)
-                </p>
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                  {filteredRoutes.slice(3, 5).map((route) => (
-                    <FeaturedCard key={route.title} route={route} layout="opcion-a" />
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <p className="mb-3 text-[11px] font-bold uppercase tracking-widest text-[var(--qw2-primary)]">
-                  Fila 3 · Opción B (3 por fila, vertical imagen arriba + texto abajo)
-                </p>
+              {filteredRoutes.length > 2 && (
                 <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-                  {filteredRoutes.slice(5, 8).map((route) => (
-                    <FeaturedCard key={route.title} route={route} layout="opcion-b" />
-                  ))}
-                </div>
-              </div>
-
-              {filteredRoutes.length > 8 && (
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-                  {filteredRoutes.slice(8).map((route) => (
-                    <FeaturedCard key={route.title} route={route} layout="original" />
+                  {filteredRoutes.slice(2).map((route) => (
+                    <FeaturedCard key={route.title} route={route} layout="showcase" />
                   ))}
                 </div>
               )}
             </div>
           ) : (
-            /* VISTA FILTRADA DIRECTA */
+            /* VISTA FILTRADA: TODAS EN SHOWCASE */
             <div className="mb-16 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-              {filteredRoutes.map((route, idx) => (
-                <FeaturedCard key={route.title} route={route} idx={idx} />
+              {filteredRoutes.map((route) => (
+                <FeaturedCard key={route.title} route={route} layout="showcase" />
               ))}
             </div>
           )}

@@ -34,6 +34,7 @@ interface AcademyShellProps {
   signOut: () => Promise<void>
   showNotifications?: boolean
   headerExtra?: React.ReactNode
+  sidebarWidget?: React.ReactNode
   rightPanel?: React.ReactNode
   rightOffsetClass?: string
   forceCollapsed?: boolean
@@ -49,6 +50,7 @@ export default function AcademyShell({
   signOut,
   showNotifications = false,
   headerExtra,
+  sidebarWidget,
   rightPanel,
   rightOffsetClass = '',
   forceCollapsed = false,
@@ -145,6 +147,12 @@ export default function AcademyShell({
               </div>
             )
           })}
+
+          {!collapsed && sidebarWidget && (
+            <div className="pt-4">
+              {sidebarWidget}
+            </div>
+          )}
         </nav>
 
         {/* Pie obligatorio del Sidebar (estilo GP oscuro) */}

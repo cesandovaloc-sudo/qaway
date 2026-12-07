@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { Link, useLocation, Navigate } from 'react-router-dom'
 import {
   Award,
@@ -11,7 +11,8 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/hooks/useData'
-import { getEnrollments } from '@/lib/services'
+import { getEnrollments, getCoursesProgressBatch } from '@/lib/services'
+import type { CourseProgress, Enrollment } from '@/lib/types'
 import { CourseSidebarProvider, useCourseSidebar } from '@/contexts/CourseSidebarContext'
 import AcademyShell, { type AcademyNavItem } from '@/shared/shell/AcademyShell'
 
@@ -50,6 +51,37 @@ function StudentLayoutContent() {
     () => (user?.id && showEnrollments ? getEnrollments(user.id) : Promise.resolve(null)),
     [user?.id, showEnrollments]
   )
+
+  const { data: sidebarEnrollments } = useData(
+    () => (user?.id ? getEnrollments(user.id).catch(() => [] as Enrollment[]) : Promise.resolve<Enrollment[]>([])),
+    [user?.id]
+  )
+
+  const sidebarCourseIds = useMemo(
+    () => (sidebarEnrollments || []).map((e) => e.course?.id).filter((id): id is string => Boolean(id)),
+    [sidebarEnrollments]
+  )
+
+  const { data: sidebarProgressMap } = useData(
+    () =>
+      user?.id && sidebarCourseIds.length > 0
+        ? getCoursesProgressBatch(user.id, sidebarCourseIds).catch(() => ({} as Record<string, CourseProgress | null>))
+        : Promise.resolve({} as Record<string, CourseProgress | null>),
+    [user?.id, sidebarCourseIds.join(',')]
+  )
+
+  const progressSummary = useMemo(() => {
+    const list = sidebarEnrollments || []
+    const total = list.length
+    const completed = list.filter((e) => e.status === 'completed').length
+    if (!total) return { total: 0, completed: 0, pct: 0 }
+    const sum = list.reduce((acc, e) => {
+      if (e.status === 'completed') return acc + 100
+      const p = e.course?.id ? sidebarProgressMap?.[e.course.id] : null
+      return acc + (p?.percentage || 0)
+    }, 0)
+    return { total, completed, pct: Math.round(sum / total) }
+  }, [sidebarEnrollments, sidebarProgressMap])
 
   useEffect(() => {
     if (courseSidebar?.modules) {
@@ -194,6 +226,49 @@ function StudentLayoutContent() {
     { to: '/academy/app/panel/recursos', label: 'Recursos', icon: FolderOpen },
   ]
 
+  const ringRadius = 22
+  const ringCircumference = 2 * Math.PI * ringRadius
+  const ringOffset = ringCircumference - (progressSummary.pct / 100) * ringCircumference
+
+  const progressWidget = (
+    <div className="rounded-[10px] border border-white/10 bg-white/[0.04] p-3.5">
+      <p className="text-[12.5px] font-semibold text-white mb-2.5">Mi progreso</p>
+      <div className="flex items-center gap-3">
+        <div className="relative h-14 w-14 shrink-0">
+          <svg className="h-14 w-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
+            <circle
+              cx="28"
+              cy="28"
+              r={ringRadius}
+              fill="none"
+              stroke="rgba(255,255,255,0.12)"
+              strokeWidth="5"
+            />
+            <circle
+              cx="28"
+              cy="28"
+              r={ringRadius}
+              fill="none"
+              stroke="#0066ff"
+              strokeWidth="5"
+              strokeLinecap="round"
+              strokeDasharray={ringCircumference}
+              strokeDashoffset={ringOffset}
+              style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+            />
+          </svg>
+          <span className="absolute inset-0 flex items-center justify-center text-xs font-extrabold text-white tabular-nums">
+            {progressSummary.pct}%
+          </span>
+        </div>
+        <p className="text-xs leading-snug text-[#d1dbe6]">
+          <strong className="font-bold text-white tabular-nums">{progressSummary.completed}</strong> de{' '}
+          <strong className="font-bold text-white tabular-nums">{progressSummary.total}</strong> cursos completados
+        </p>
+      </div>
+    </div>
+  )
+
   return (
     <AcademyShell
       roleLabel="Estudiante"
@@ -203,6 +278,7 @@ function StudentLayoutContent() {
       profile={profile}
       signOut={signOut}
       showNotifications
+      sidebarWidget={progressWidget}
       forceCollapsed={Boolean(courseSidebar?.forceCollapse)}
     />
   )
