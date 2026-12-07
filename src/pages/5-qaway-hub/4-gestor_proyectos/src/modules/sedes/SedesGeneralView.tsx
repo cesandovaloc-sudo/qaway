@@ -108,6 +108,7 @@ export default function SedesGeneralView({
   const geoContainerRef = useRef<HTMLDivElement>(null);
   const geoMapRef = useRef<any>(null);
   const [activeMacro, setActiveMacro] = useState<string>('todas');
+  const [forceMapView, setForceMapView] = useState(false);
   const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null);
   const [expandedDreKey, setExpandedDreKey] = useState<string | null>(null);
   const [editingProgressId, setEditingProgressId] = useState<string | null>(null);
@@ -278,6 +279,85 @@ export default function SedesGeneralView({
       avg,
     };
   }, [entidadesAsignadas]);
+
+  // Detección automática de Sede Única (ej. solo Sede Central, sin despliegue territorial nacional)
+  const singleSedeInfo = useMemo(() => {
+    if (!unidades || unidades.length === 0) {
+      return { isSingle: false, central: null as any, areas: [] as any[] };
+    }
+    const rootUnits = unidades.filter((u: any) => !u.parentUnitId);
+    const distinctRegions = new Set(
+      unidades.map((u: any) => toGeoDepKey(u.region || '')).filter(Boolean)
+    );
+    const isSingle =
+      rootUnits.length === 1 || (unidades.length === 1 && distinctRegions.size <= 1);
+    if (!isSingle) {
+      return { isSingle: false, central: null as any, areas: [] as any[] };
+    }
+
+    const centralRaw = rootUnits[0] || unidades[0];
+    const centralEnt =
+      entidadesAsignadas.find((e) => e.id === centralRaw?.id) || entidadesAsignadas[0];
+
+    // 1. Sub-unidades / áreas registradas dentro de la Sede Central
+    const childUnits = unidades.filter(
+      (u: any) => u.parentUnitId && u.parentUnitId === centralRaw?.id
+    );
+    const areasFromUnits = childUnits.map((u: any, idx: number) => {
+      const ent = entidadesAsignadas.find((e) => e.id === u.id);
+      const pct = ent?.progress ?? (typeof u.progress === 'number' ? Math.round(u.progress) : 0);
+      return {
+        id: u.id || `area-${idx}`,
+        code: u.code || `A-${idx + 1}`,
+        name: u.name || 'Área',
+        responsable: u.gestor || 'Sin responsable',
+        countLabel: 'Área operativa',
+        progress: pct,
+        estado: pct >= 80 ? 'Cumple' : pct > 0 ? 'En proceso' : 'Pendiente',
+        raw: u,
+      };
+    });
+
+    if (areasFromUnits.length > 0) {
+      return { isSingle: true, central: centralEnt, areas: areasFromUnits };
+    }
+
+    // 2. Si la Sede Central aún no tiene sub-áreas en gp_sedes, agrupar por componentes/ítems raíz reales
+    const rootItems = Array.isArray(items)
+      ? items.filter((it: any) => !it.parentId && it.id !== centralRaw?.id)
+      : [];
+    const areasFromItems = rootItems.slice(0, 12).map((it: any, idx: number) => {
+      const childCount = Array.isArray(items)
+        ? items.filter((c: any) => c.parentId === it.id).length
+        : 0;
+      const pct = typeof it.progress === 'number' ? Math.round(it.progress) : 0;
+      const resp =
+        (Array.isArray(it.gestores) && it.gestores.length > 0 ? it.gestores[0] : it.gestor) ||
+        centralRaw?.gestor ||
+        'Equipo Central';
+      return {
+        id: it.id || `comp-${idx}`,
+        code: it.code || `${idx + 1}`,
+        name: it.name || 'Componente',
+        responsable: resp,
+        countLabel: childCount > 0 ? `${childCount} entregable(s)` : 'Bloque principal',
+        progress: pct,
+        estado:
+          it.status === 'Con retraso'
+            ? 'Con retraso'
+            : pct >= 80
+              ? 'Cumple'
+              : pct > 0
+                ? 'En proceso'
+                : 'Pendiente',
+        raw: it,
+      };
+    });
+
+    return { isSingle: true, central: centralEnt, areas: areasFromItems };
+  }, [unidades, entidadesAsignadas, items]);
+
+  const showSingleAreasLayout = singleSedeInfo.isSingle && !forceMapView;
 
   // 3. Inicialización del Mapa de Leaflet con fitBounds centrado en Perú
   useEffect(() => {
@@ -613,7 +693,9 @@ export default function SedesGeneralView({
       className="sd-caratula-wrapper"
       style={{
         display: 'grid',
-        gridTemplateColumns: `minmax(280px, 1fr) 10px ${col2Width}px 10px ${col3Width ? `${col3Width}px` : 'minmax(260px, 0.62fr)'}`,
+        gridTemplateColumns: showSingleAreasLayout
+          ? `minmax(360px, 1.15fr) 10px ${col3Width ? `${col3Width}px` : 'minmax(320px, 1fr)'}`
+          : `minmax(280px, 1fr) 10px ${col2Width}px 10px ${col3Width ? `${col3Width}px` : 'minmax(260px, 0.62fr)'}`,
         gap: 0,
         padding: '10px 14px',
         flex: '1 1 0%',
@@ -633,7 +715,7 @@ export default function SedesGeneralView({
         background: '#ffffff',
         border: '1px solid #e2e8f0',
         borderRadius: '14px',
-        padding: '8px',
+        padding: showSingleAreasLayout ? '16px' : '8px',
         boxShadow: '0 1px 3px rgba(15,23,42,0.04)',
         display: 'flex',
         flexDirection: 'column',
@@ -642,9 +724,213 @@ export default function SedesGeneralView({
         boxSizing: 'border-box',
         overflow: 'hidden',
       }}>
+        {showSingleAreasLayout && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', height: '100%', minHeight: 0 }}>
+            {/* Cabecera de Sede Central */}
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              padding: '12px 14px',
+              borderRadius: '12px',
+              background: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              flexWrap: 'wrap',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                <div style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: '10px',
+                  background: '#dbeafe',
+                  color: '#1d4ed8',
+                  display: 'grid',
+                  placeItems: 'center',
+                  flexShrink: 0,
+                }}>
+                  <Building2 size={20} />
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <h3 style={{ margin: 0, fontSize: '14.5px', fontWeight: 700, color: '#0f172a' }}>
+                      {singleSedeInfo.central?.name || 'Sede Central'}
+                    </h3>
+                    <span style={{
+                      fontSize: '11.5px',
+                      fontWeight: 600,
+                      padding: '2px 8px',
+                      borderRadius: '999px',
+                      background: '#eff6ff',
+                      color: '#1d4ed8',
+                      border: '1px solid #bfdbfe',
+                    }}>
+                      {singleSedeInfo.central?.region || 'Sede Única'}
+                    </span>
+                  </div>
+                  <p style={{ margin: '2px 0 0', fontSize: '12px', color: '#64748b' }}>
+                    Vista operativa por áreas · {singleSedeInfo.areas.length} bloque(s) · Avance global {singleSedeInfo.central?.progress ?? macroStats.avg}%
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setForceMapView(true);
+                  setTimeout(() => leafletMapRef.current?.invalidateSize(), 80);
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  height: '32px',
+                  padding: '0 12px',
+                  borderRadius: '8px',
+                  border: '1px solid #cbd5e1',
+                  background: '#ffffff',
+                  color: '#334155',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <MapPin size={14} />
+                <span>Ver en mapa</span>
+              </button>
+            </div>
+
+            {/* Cuadrícula de Áreas / Bloques */}
+            <div style={{ flex: '1 1 0%', minHeight: 0, overflowY: 'auto', paddingRight: '2px' }}>
+              {singleSedeInfo.areas.length === 0 ? (
+                <div style={{
+                  height: '100%',
+                  minHeight: '180px',
+                  borderRadius: '12px',
+                  border: '1px dashed #cbd5e1',
+                  background: '#f8fafc',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  padding: '24px',
+                  textAlign: 'center',
+                }}>
+                  <Layers size={24} color="#64748b" />
+                  <strong style={{ fontSize: '13.5px', color: '#0f172a' }}>
+                    Sede Central sin áreas o componentes aún
+                  </strong>
+                  <span style={{ fontSize: '12px', color: '#64748b', maxWidth: '340px' }}>
+                    Registra áreas en Organización o componentes en el Cronograma para visualizarlos aquí en tarjetas.
+                  </span>
+                </div>
+              ) : (
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))',
+                  gap: '10px',
+                }}>
+                  {singleSedeInfo.areas.map((area) => {
+                    const isSelected = selectedEntityId === area.id || selectedItem?.id === area.id;
+                    const barColor = getProgressFillColor(area.progress);
+                    const badgeBg =
+                      area.progress >= 80
+                        ? '#dcfce7'
+                        : area.estado === 'Con retraso'
+                          ? '#fee2e2'
+                          : area.progress > 0
+                            ? '#fef3c7'
+                            : '#f1f5f9';
+                    const badgeFg =
+                      area.progress >= 80
+                        ? '#15803d'
+                        : area.estado === 'Con retraso'
+                          ? '#b91c1c'
+                          : area.progress > 0
+                            ? '#b45309'
+                            : '#475569';
+
+                    return (
+                      <button
+                        key={area.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedEntityId((prev) => (prev === area.id ? null : area.id));
+                          onSelectSede?.(area.raw);
+                        }}
+                        style={{
+                          textAlign: 'left',
+                          padding: '12px 13px',
+                          borderRadius: '12px',
+                          border: isSelected ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
+                          background: isSelected ? '#eff6ff' : '#ffffff',
+                          boxShadow: isSelected
+                            ? '0 4px 12px rgba(37, 99, 235, 0.14)'
+                            : '0 1px 2px rgba(15, 23, 42, 0.04)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'space-between',
+                          gap: '10px',
+                          cursor: 'pointer',
+                          transition: 'border-color 0.15s ease, box-shadow 0.15s ease',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', width: '100%' }}>
+                          <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748b' }}>
+                            {area.code}
+                          </span>
+                          <span style={{
+                            fontSize: '11.5px',
+                            fontWeight: 600,
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            background: badgeBg,
+                            color: badgeFg,
+                          }}>
+                            {area.estado}
+                          </span>
+                        </div>
+
+                        <div>
+                          <div style={{
+                            fontSize: '13.5px',
+                            fontWeight: 700,
+                            color: '#0f172a',
+                            lineHeight: 1.35,
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden',
+                          }}>
+                            {area.name}
+                          </div>
+                          <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>
+                            {area.responsable} · {area.countLabel}
+                          </div>
+                        </div>
+
+                        <div style={{ width: '100%' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                            <span>Avance</span>
+                            <span>{area.progress}%</span>
+                          </div>
+                          <div style={{ height: 6, borderRadius: 99, background: '#e2e8f0', overflow: 'hidden' }}>
+                            <div style={{ width: `${area.progress}%`, height: '100%', background: barColor, borderRadius: 99 }} />
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Cápsula del Mapa Oficial a 100% de alto */}
         <div style={{
-          display: 'flex',
+          display: showSingleAreasLayout ? 'none' : 'flex',
           flex: '1 1 0%',
           height: '100%',
           minHeight: 0,
@@ -708,6 +994,36 @@ export default function SedesGeneralView({
               <div style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
                 <PeruEChartsPowerBI rows={mapRows} compact />
               </div>
+            )}
+
+            {/* Botón de retorno a Vista por Áreas cuando el proyecto es de Sede Única */}
+            {singleSedeInfo.isSingle && forceMapView && (
+              <button
+                type="button"
+                onClick={() => setForceMapView(false)}
+                style={{
+                  position: 'absolute',
+                  top: 12,
+                  right: 12,
+                  zIndex: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  height: '32px',
+                  padding: '0 12px',
+                  borderRadius: '8px',
+                  border: '1px solid #cbd5e1',
+                  background: '#ffffff',
+                  color: '#0f172a',
+                  fontSize: '12.5px',
+                  fontWeight: 600,
+                  boxShadow: '0 2px 8px rgba(15,23,42,0.12)',
+                  cursor: 'pointer',
+                }}
+              >
+                <Layers size={14} />
+                <span>Ver por áreas</span>
+              </button>
             )}
 
             {/* DOCK FLOTANTE CON LAS 5 VISTAS DENTRO DE LA CÁPSULA */}
@@ -778,6 +1094,8 @@ export default function SedesGeneralView({
         </div>
       </section>
 
+      {!showSingleAreasLayout && (
+      <>
       {/* Divisor móvil invisible en reposo entre Mapa y Panel Macrorregional */}
       <div
         role="separator"
@@ -978,6 +1296,8 @@ export default function SedesGeneralView({
           </div>
         </div>
       </aside>
+      </>
+      )}
 
       {/* Divisor móvil invisible en reposo entre Panel Macrorregional y Tabla de Sedes */}
       <div
