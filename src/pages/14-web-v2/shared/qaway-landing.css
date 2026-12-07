@@ -123,28 +123,28 @@
 }
 
 .qw-v2 .qaway-landing-root .h-btn-cta-purple {
-  background: #24262e !important;
+  background: var(--qw2-primary) !important;
   color: #ffffff !important;
   padding: 13px 32px;
   border-radius: 9999px !important;
   font-size: 15px;
   font-weight: 700;
-  border: 1px solid #2e313a !important;
+  border: 1.5px solid var(--qw2-primary) !important;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 4px 14px rgba(30, 32, 38, 0.2);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 6px 18px rgba(0, 87, 255, 0.2);
 }
 
 .qw-v2 .qaway-landing-root .h-btn-cta-purple:hover {
-  background: #2f323c !important;
+  background: var(--qw2-primary-hover) !important;
   color: #ffffff !important;
-  border-color: #3d414d !important;
+  border-color: var(--qw2-primary-hover) !important;
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(30, 32, 38, 0.28);
+  box-shadow: 0 10px 24px rgba(0, 87, 255, 0.28);
 }
 
 .qw-v2 .qaway-landing-root .h-btn-cta-orange {
@@ -164,8 +164,8 @@
 
 .qw-v2 .qaway-landing-root .h-btn-outline-black {
   background: #ffffff !important;
-  color: #24262e !important;
-  border: 1.5px solid #24262e !important;
+  color: var(--qw2-text-primary) !important;
+  border: 1.5px solid var(--qw2-text-primary) !important;
   padding: 13px 32px;
   border-radius: 9999px !important;
   font-size: 15px;
@@ -175,11 +175,13 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .qw-v2 .qaway-landing-root .h-btn-outline-black:hover {
-  background: #f4f4f5 !important;
+  background: var(--qw2-primary-soft) !important;
+  border-color: var(--qw2-primary) !important;
+  color: var(--qw2-primary) !important;
   transform: translateY(-1px);
 }
 

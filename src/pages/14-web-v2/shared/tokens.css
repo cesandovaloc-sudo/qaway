@@ -162,6 +162,105 @@
   font-weight: 400;
 }
 
+/* ============================================================
+ * ESTÁNDAR DE BOTONES v2 (máximo 2 estilos principales + filtros)
+ * ============================================================ */
+.qw-v2 .qw2-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: var(--qw2-primary);
+  color: #ffffff;
+  border: 1.5px solid var(--qw2-primary);
+  padding: 0.75rem 1.75rem;
+  font-family: var(--qw2-font-sans);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 87, 255, 0.2);
+  transition:
+    background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.qw-v2 .qw2-btn-primary:hover {
+  background: var(--qw2-primary-hover);
+  border-color: var(--qw2-primary-hover);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(0, 87, 255, 0.28);
+}
+
+.qw-v2 .qw2-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: var(--qw2-text-primary);
+  border: 1.5px solid var(--qw2-text-primary);
+  padding: 0.75rem 1.75rem;
+  font-family: var(--qw2-font-sans);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.qw-v2 .qw2-btn-secondary:hover {
+  background: var(--qw2-primary-soft);
+  border-color: var(--qw2-primary);
+  color: var(--qw2-primary);
+  transform: translateY(-1px);
+}
+
+.qw-v2 .qw2-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--qw2-text-primary);
+  border: 1px solid var(--qw2-border-light);
+  padding: 0.5rem 1rem;
+  font-family: var(--qw2-font-sans);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.qw-v2 .qw2-filter-btn:hover {
+  border-color: var(--qw2-primary);
+  color: var(--qw2-primary);
+}
+
+.qw-v2 .qw2-filter-btn.is-active {
+  background: var(--qw2-primary);
+  border-color: var(--qw2-primary);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 87, 255, 0.22);
+}
+
 /*
  * Variante de tokens alineada 1:1 a 4-gestor_proyectos (.gantt-v2)
  */

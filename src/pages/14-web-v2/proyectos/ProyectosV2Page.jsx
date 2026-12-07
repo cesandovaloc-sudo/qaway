@@ -393,11 +393,7 @@ function ProyectosV2Content() {
                   key={filter}
                   type="button"
                   onClick={() => setActiveFilter(filter)}
-                  className={`shrink-0 rounded-[10px] px-4 py-2.5 text-[13px] sm:text-sm font-semibold transition-all ${
-                    isActive
-                      ? 'bg-[#0057ff] text-white shadow-sm shadow-[#0057ff]/20'
-                      : 'border border-black/10 bg-white text-[#191918] hover:border-[#0057ff]/40 hover:text-[#0057ff]'
-                  }`}
+                  className={`qw2-filter-btn ${isActive ? 'is-active' : ''}`}
                 >
                   {filter}
                 </button>
@@ -490,7 +486,7 @@ function ProyectosV2Content() {
           <div className="pb-12 flex justify-center">
             <Link
               to="/landings/desarrollo-web#precios"
-              className="inline-flex items-center gap-2.5 rounded-full bg-[#0057ff] px-9 py-4 text-[15px] font-bold text-white shadow-[0_12px_30px_rgba(254,102,18,0.24)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-[#0046d5] hover:shadow-[0_16px_38px_rgba(254,102,18,0.32)]"
+              className="qw2-btn-primary !px-9 !py-4"
             >
               <span>Ver precios</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />

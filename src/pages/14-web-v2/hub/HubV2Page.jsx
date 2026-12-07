@@ -347,6 +347,10 @@ const PILLARS = [
   { label: 'Creacion de Contenido', match: 'Creacion' },
 ]
 
+// Flag para activar/desactivar degradados por pilar (se conserva PILLAR_GRADIENTS para uso futuro)
+const USE_PILLAR_GRADIENTS = false
+const NEUTRAL_CARD_GRADIENT = 'bg-[linear-gradient(135deg,#ffffff_0%,#f8fafc_55%,#f1f5f9_100%)]'
+
 // Gama SaaS Moderna: Azules, índigos y slate tenues inspirados en Qaway Agenda / Stripe
 // Acabado de software empresarial: limpio, tecnológico y sin saturación de color
 const PILLAR_GRADIENTS = {
@@ -391,7 +395,9 @@ function HubV2Content() {
   // Tarjeta estilo SaaS Moderno: soporta 'opcion-a' (destacadas 2x) y 'showcase' (resto)
   const FeaturedCard = ({ route, layout = 'showcase', index = 0 }) => {
     const Icon = route.icon
-    const gradient = PILLAR_GRADIENTS[route.pillar] || PILLAR_GRADIENTS['Herramientas']
+    const gradient = USE_PILLAR_GRADIENTS
+      ? PILLAR_GRADIENTS[route.pillar] || NEUTRAL_CARD_GRADIENT
+      : NEUTRAL_CARD_GRADIENT
     const hasPreview = Boolean(route.preview)
 
     if (layout === 'showcase') {
@@ -654,11 +660,7 @@ function HubV2Content() {
                   key={pillar.label}
                   type="button"
                   onClick={() => setPillarFilter(pillar.label)}
-                  className={`shrink-0 rounded-lg px-3.5 py-1.5 text-xs sm:text-[13px] font-semibold transition-all ${
-                    isActive
-                      ? 'bg-[#191918] text-white shadow-sm'
-                      : 'border border-black/10 bg-white text-[#191918]/80 hover:border-black/20 hover:text-[#191918]'
-                  }`}
+                  className={`qw2-filter-btn ${isActive ? 'is-active' : ''}`}
                 >
                   {pillar.label}
                 </button>
@@ -681,7 +683,7 @@ function HubV2Content() {
               <button
                 type="button"
                 onClick={() => { setPillarFilter('Todas'); setSearchQuery('') }}
-                className="mt-4 rounded-full bg-[var(--qw2-primary)] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[var(--qw2-primary-hover)] transition-colors"
+                className="qw2-btn-primary mt-4 !px-5 !py-2.5 !text-xs"
               >
                 Restablecer filtros
               </button>
@@ -751,11 +753,11 @@ function HubV2Content() {
                 Aprende a usar cada herramienta, ruta y dashboard con tutoriales guiados. De basico a avanzado, paso a paso.
               </p>
               {isPublicSiteMode ? (
-                <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-md bg-[var(--qw2-primary)] px-6 py-3 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-[var(--qw2-primary-hover)]">
+                <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="qw2-btn-primary">
                   Consultar Academy <ArrowRight size={16} />
                 </a>
               ) : (
-                <Link to="/academy" className="inline-flex items-center gap-2 rounded-md bg-[var(--qw2-primary)] px-6 py-3 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-[var(--qw2-primary-hover)]">
+                <Link to="/academy" className="qw2-btn-primary">
                   Ir a Academy <ArrowRight size={16} />
                 </Link>
               )}
