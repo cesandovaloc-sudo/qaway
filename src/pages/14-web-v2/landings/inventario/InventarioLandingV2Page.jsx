@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { V2_ROUTES } from '../../config/routes';
 import WebV2Shell from '../../shared/WebV2Shell.jsx';
 import { WebH1, WebH2, WebLead, WebSectionLead } from '../../shared/WebTypography.jsx';
 import { 
@@ -197,17 +199,13 @@ export default function InventarioLandingV2Page() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           {/* Brand Logo */}
           <div className="flex items-center gap-8">
-            <a href="/" className="flex items-center gap-2 group">
-              <div className="flex items-center gap-1">
-                <span className="w-3.5 h-6 bg-[#ff3d57] rounded-full transform -rotate-12 transition-transform group-hover:scale-110"></span>
-                <span className="w-3.5 h-7 bg-[#ffcc00] rounded-full transform -rotate-12 transition-transform group-hover:scale-110"></span>
-                <span className="w-3.5 h-8 bg-[#00ca72] rounded-full transform -rotate-12 transition-transform group-hover:scale-110"></span>
-                <span className="w-2.5 h-2.5 bg-[#0073ea] rounded-full ml-0.5 self-end mb-1"></span>
-              </div>
-              <span className="text-2xl font-black tracking-tight text-neutral-900 group-hover:text-[var(--qw2-primary)] transition-colors">
-                qaway<span className="text-[var(--qw2-primary)]">.inventario</span>
-              </span>
-            </a>
+            <Link
+              to={V2_ROUTES.hub}
+              aria-label="Ir a Qaway Hub"
+              className="text-xl font-semibold tracking-[-0.055em] text-neutral-900 transition-opacity hover:opacity-90"
+            >
+              Qaway <span className="text-[var(--qw2-primary)]">Lab</span>
+            </Link>
 
             {/* Desktop Mega Nav Links */}
             <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-neutral-700">

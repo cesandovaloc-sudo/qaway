@@ -15,7 +15,7 @@ import {
 
 interface UserMenuProps {
   user: User | null
-  profile: { full_name?: string | null; role?: string | null } | null
+  profile: { full_name?: string | null; role?: string | null; avatar_url?: string | null } | null
   signOut: () => Promise<void>
 }
 
@@ -27,30 +27,32 @@ const menuItems = [
   { to: '/academy/app/panel/configuracion', label: 'Configuración', icon: Settings },
 ]
 
-function formatShortName(name: string) {
+function formatDisplayName(name: string) {
   if (!name) return 'Usuario'
-  // Si es un email, tomar la parte antes del @
   if (name.includes('@')) {
     const local = name.split('@')[0]
     return local.charAt(0).toUpperCase() + local.slice(1)
   }
-  const parts = name.trim().split(/\s+/)
-  if (parts.length === 1) return parts[0]
-  // "Nombre Apellido" → "Nombre A."
-  const firstName = parts[0]
-  const lastInitial = parts[parts.length - 1].charAt(0).toUpperCase()
-  return `${firstName} ${lastInitial}.`
+  return name.trim()
 }
 
-function getInitial(name: string) {
+function getInitials(name: string) {
   if (!name) return '?'
-  const first = name.trim().charAt(0)
-  return first.toUpperCase()
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase()
+  return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase()
 }
 
 export default function UserMenu({ user, profile, signOut }: UserMenuProps) {
   const [open, setOpen] = useState(false)
+  const [avatarError, setAvatarError] = useState(false)
   const menuRef = useRef<HTMLDivElement | null>(null)
+
+  const rawAvatarUrl = profile?.avatar_url || null
+
+  useEffect(() => {
+    setAvatarError(false)
+  }, [rawAvatarUrl])
 
   useEffect(() => {
     function handleClickOutside(e: globalThis.MouseEvent) {
@@ -71,49 +73,83 @@ export default function UserMenu({ user, profile, signOut }: UserMenuProps) {
   }, [])
 
   const rawName = profile?.full_name || user?.email || ''
-  const displayName = formatShortName(rawName)
-  const initial = getInitial(rawName)
+  const displayName = formatDisplayName(rawName)
+  const initials = getInitials(displayName)
+  const avatarUrl = avatarError ? null : rawAvatarUrl
   const isTeacher = profile?.role === 'teacher'
   const isAdmin = profile?.role === 'admin'
-  const isStudent = !isTeacher && !isAdmin && profile?.role !== 'editor' && profile?.role !== 'support'
+  const roleLabel = isAdmin ? 'Admin plataforma' : isTeacher ? 'Docente' : 'Estudiante'
 
   return (
     <div className="relative" ref={menuRef}>
       <button
+        type="button"
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 rounded-lg p-1.5 transition-colors hover:bg-surface-100"
+        className={`flex items-center gap-2.5 rounded-[10px] border px-2.5 py-1.5 transition-all duration-150 ${
+          open
+            ? 'border-[#0066ff] bg-[#f8faff] shadow-[0_0_0_3px_rgba(0,102,255,0.15)]'
+            : 'border-surface-200 bg-white hover:border-surface-300 hover:bg-surface-50'
+        }`}
         aria-haspopup="true"
         aria-expanded={open}
+        title="Opciones de perfil"
       >
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-100 text-sm font-semibold text-primary-700 transition-transform duration-200 hover:scale-105">
-          {initial}
+        <div
+          className="flex h-[34px] w-[34px] shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white shadow-xs"
+          style={{ background: 'linear-gradient(135deg, #0066ff 0%, #0052cc 100%)' }}
+        >
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt={displayName}
+              className="h-full w-full object-cover"
+              onError={() => setAvatarError(true)}
+            />
+          ) : (
+            initials
+          )}
         </div>
-        <span className="hidden sm:inline text-sm font-medium text-surface-700">
-          {displayName}
-        </span>
+        <div className="hidden sm:block text-left min-w-0">
+          <span className="block text-[13px] font-bold leading-tight text-surface-900 truncate max-w-[140px]">
+            {displayName}
+          </span>
+          <span className="block text-[11px] font-medium leading-tight text-surface-500 truncate max-w-[140px]">
+            {roleLabel}
+          </span>
+        </div>
         <ChevronDown
-          className={`h-4 w-4 text-surface-400 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          className={`h-3.5 w-3.5 text-surface-500 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
       {open && (
         <div
-          className="absolute right-0 top-full mt-2 w-64 origin-top-right rounded-[10px] border border-surface-200 bg-white p-2 shadow-lg ring-1 ring-black/5 z-50"
+          className="absolute right-0 top-full mt-2 w-[300px] origin-top-right rounded-[14px] border border-surface-200 bg-white p-4 shadow-xl ring-1 ring-black/5 z-50"
           role="menu"
         >
-          <div className="border-b border-surface-100 px-3 pb-3 mb-1">
-            <p className="text-sm font-semibold text-surface-900 truncate">{displayName}</p>
-            <p className="text-xs text-surface-400 truncate">{user?.email}</p>
-            {isTeacher && (
-              <span className="mt-1 inline-block badge-primary">
-                Docente
+          <div className="flex items-center gap-3 border-b border-surface-100 pb-3.5 mb-2">
+            <div
+              className="flex h-[42px] w-[42px] shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-extrabold text-white shadow-xs"
+              style={{ background: 'linear-gradient(135deg, #0066ff 0%, #0052cc 100%)' }}
+            >
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt={displayName}
+                  className="h-full w-full object-cover"
+                  onError={() => setAvatarError(true)}
+                />
+              ) : (
+                initials
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-surface-900 truncate">{displayName}</p>
+              <p className="text-xs text-surface-500 truncate">{user?.email}</p>
+              <span className="mt-1.5 inline-block rounded-md border border-[#bfdbfe] bg-[#eff6ff] px-2 py-0.5 text-[11px] font-bold text-[#0066ff]">
+                {roleLabel}
               </span>
-            )}
-            {isAdmin && (
-              <span className="mt-1 inline-block badge bg-surface-100 text-surface-600">
-                Administrador
-              </span>
-            )}
+            </div>
           </div>
 
           {menuItems.map((item) => {

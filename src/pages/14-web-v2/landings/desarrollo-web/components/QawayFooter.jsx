@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, Globe } from "lucide-react";
 import { socialLinks, WHATSAPP_PHONE_LINK } from "@/data/navigation";
+import { V2_ROUTES } from "../../../config/routes";
 
 export function QawayFooter() {
   return (
@@ -12,7 +13,7 @@ export function QawayFooter() {
           
           {/* Columna 1: Marca & Redes */}
           <div>
-            <Link to="/" style={{ display: "inline-flex", alignItems: "center", textDecoration: "none", fontSize: "22px", fontWeight: "700", letterSpacing: "-0.05em", color: "#ffffff", marginBottom: "14px" }}>
+            <Link to={V2_ROUTES.hub} style={{ display: "inline-flex", alignItems: "center", textDecoration: "none", fontSize: "22px", fontWeight: "700", letterSpacing: "-0.05em", color: "#ffffff", marginBottom: "14px" }}>
               Qaway <span style={{ color: "var(--qw2-primary)", marginLeft: "4px" }}>Lab</span>
             </Link>
             

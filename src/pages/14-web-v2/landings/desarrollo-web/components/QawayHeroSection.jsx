@@ -38,7 +38,8 @@ export function QawayHeroSection() {
             </span>
 
             <WebH1 compact className="text-[var(--qw2-text-primary)]">
-              Diseñamos tu sitio web profesional listo para captar clientes
+              Diseñamos tu sitio web profesional listo para{" "}
+              <span className="text-[var(--qw2-primary)]">captar clientes</span>
             </WebH1>
 
             <ul className="h-hero-checks-real">

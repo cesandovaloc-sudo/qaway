@@ -145,7 +145,8 @@ export function QawayWebTypesSection() {
                 margin: "0 0 44px 0",
                 textAlign: "left" }}
             >
-              Todo lo que tu presencia digital necesita, en un solo equipo.
+              Todo lo que tu presencia digital necesita,{" "}
+              <span style={{ color: "var(--qw2-primary)" }}>en un solo equipo.</span>
             </h2>
 
             {/* Contenedor Grid 3x2 con Bordes Interiores y Fondo Blanco */}

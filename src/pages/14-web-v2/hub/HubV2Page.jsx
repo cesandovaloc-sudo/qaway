@@ -2,15 +2,9 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import {
-  Route,
-  Briefcase,
-  FlaskConical,
-  Wrench,
-  BarChart3,
-  Zap,
+  Calendar,
   ArrowRight,
   MessageSquare,
-  Calendar,
   Sparkles,
   PenSquare,
   Star,
@@ -19,7 +13,6 @@ import {
   FileImage,
   Search,
   Instagram,
-  CreditCard,
   Package,
   Bot,
   Bell,
@@ -70,19 +63,6 @@ const routes = [
     pillar: 'Automatizacion',
     tone: 'bg-indigo-500/10 text-indigo-500',
     preview: '/assets/hub-previews/preview-agenda.png',
-    published: false,
-  },
-  {
-    icon: CreditCard,
-    title: 'Qaway Pagos & Checkout Multi-metodo',
-    description: 'Pasarela de pagos multi-metodo: Tarjeta Stripe, Yape, Plin, PagoEfectivo, transferencias, catalogo de productos y gestion de ordenes.',
-    path: '/hub/pagos',
-    access: 'pro',
-    badge: 'Modulo Pagos',
-    category: 'Comercio & Finanzas',
-    pillar: 'Marketing',
-    tone: 'bg-emerald-500/10 text-emerald-500',
-    preview: '/assets/hub-previews/preview-pagos.png',
     published: false,
   },
   {
@@ -165,19 +145,6 @@ const routes = [
   },
   {
     icon: FolderKanban,
-    title: 'Gestor de Proyectos & Entregas',
-    description: 'Trazabilidad y portal de cliente: ciclo de 6 hitos para Desarrollo Web, Branding, CRM y Marketing.',
-    path: '/hub/proyectos',
-    access: 'pro',
-    badge: 'Pro',
-    category: 'Product Management',
-    pillar: 'Automatizacion',
-    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
-    preview: '/assets/hub-previews/preview-agenda.png',
-    published: true,
-  },
-  {
-    icon: FolderKanban,
     title: 'Gestor de Proyectos',
     description: 'Seguimiento territorial de proyectos, cronograma Gantt, sedes, tareas y reuniones.',
     path: '/hub/gestor_proyectos',
@@ -216,19 +183,6 @@ const routes = [
     published: true,
   },
   {
-    icon: Calendar,
-    title: 'Consola WABA + CRM',
-    description: 'Panel ejecutivo para campana: integracion WhatsApp API, payloads, checklist y pruebas E2E en un solo lugar.',
-    path: '/hub/waba-crm',
-    access: 'pro',
-    badge: 'Destacado',
-    category: 'Panel de control',
-    pillar: 'IA',
-    tone: 'bg-[#191918] text-white',
-    preview: '/assets/hub-previews/preview-agentes.png',
-    published: false,
-  },
-  {
     icon: MessageSquare,
     title: 'Consola CRM Comercial',
     description: 'Bandeja multiagente de WhatsApp, atribucion en tiempo real de Meta Ads y analiticas estilo Power BI.',
@@ -242,71 +196,6 @@ const routes = [
     published: true,
   },
   {
-    icon: Route,
-    title: 'Ruta Marca / Emprendimiento',
-    description: 'Desde la idea hasta tu estructura digital basica. Naming, logo, identidad, redes, landing y captacion.',
-    path: '/hub/ruta-marca',
-    access: 'free',
-    badge: null,
-    category: 'Rutas de Marca',
-    pillar: 'Marketing',
-    tone: 'bg-[#191918]/5 text-[#191918]/70',
-    preview: '/assets/hub-previews/preview-creador.png',
-    published: false,
-  },
-  {
-    icon: Briefcase,
-    title: 'Ruta Profesional / Oficina',
-    description: 'Organizacion, reportes, dashboards, automatizacion y productividad para equipos y oficinas.',
-    path: '/hub/ruta-profesional',
-    access: 'free',
-    badge: null,
-    category: 'Ruta Profesional',
-    pillar: 'Automatizacion',
-    tone: 'bg-[#191918]/5 text-[#191918]/70',
-    preview: '/assets/hub-previews/preview-inventario.png',
-    published: false,
-  },
-  {
-    icon: FlaskConical,
-    title: 'Ruta Incubadora',
-    description: 'Acompanamiento para validar ideas, proyectos o negocios con herramientas y modulos progresivos.',
-    path: '/hub/ruta-incubadora',
-    access: 'free',
-    badge: null,
-    category: 'Rutas de Marca',
-    pillar: 'IA',
-    tone: 'bg-[#191918]/5 text-[#191918]/70',
-    preview: '/assets/hub-previews/preview-agentes.png',
-    published: false,
-  },
-  {
-    icon: Wrench,
-    title: 'Herramientas Guiadas',
-    description: 'Soluciones modulares paso a paso para construir, organizar y mejorar tu operacion digital.',
-    path: '/hub/herramientas',
-    access: 'free',
-    badge: null,
-    category: 'Herramientas',
-    pillar: 'Automatizacion',
-    tone: 'bg-[#191918]/5 text-[#191918]/70',
-    preview: '/assets/hub-previews/preview-agenda.png',
-    published: false,
-  },
-  {
-    icon: BarChart3,
-    title: 'Centro de Analitica & Graficos',
-    description: 'Suite de metricas estilo PowerBI y Google Analytics con galeria Recharts completa y presets por industria.',
-    path: '/hub/analytics',
-    access: 'pro',
-    badge: 'Pro',
-    category: 'Herramientas',
-    pillar: 'Marketing',
-    tone: 'bg-[#0080FF]/10 text-[#0080FF]',
-    preview: '/assets/hub-previews/preview-pagos.png',
-    published: false,
-  },
-  {
     icon: Target,
     title: 'Marketing Studio OS (Revolut UI)',
     description: 'Estrategia y arquitectura: Buyer Persona (JTBD), Content Mapping Editorial, Auditoria POEM y Simulador de Funnel.',
@@ -317,19 +206,6 @@ const routes = [
     pillar: 'Marketing',
     tone: 'bg-[#0075FF]/10 text-[#0075FF]',
     preview: '/assets/hub-previews/preview-creador.png',
-    published: false,
-  },
-  {
-    icon: Zap,
-    title: 'Automatizaciones',
-    description: 'Flujos automaticos y conectores para optimizar procesos repetitivos y ganar productividad.',
-    path: '/hub/automatizaciones',
-    access: 'free',
-    badge: null,
-    category: 'Herramientas',
-    pillar: 'Automatizacion',
-    tone: 'bg-[#191918]/5 text-[#191918]/70',
-    preview: '/assets/hub-previews/preview-agenda.png',
     published: false,
   },
 ]
@@ -408,7 +284,7 @@ function HubV2Content() {
             initial={false}
             whileHover={{ y: -6, boxShadow: '0 18px 45px rgba(0,0,0,0.1)', transition: { duration: 0.2, ease: 'easeOut' } }}
           >
-            <div className="flex items-end justify-center overflow-hidden bg-gradient-to-b from-[#edf0f5]/80 to-transparent p-5 pb-0">
+            <div className="flex items-end justify-center overflow-hidden border-b border-slate-200/75 bg-gradient-to-b from-[#ebeff5] to-[#f4f6fa] p-5 pb-0">
               <div className="aspect-[16/10] w-full overflow-hidden rounded-t-[8px] border border-b-0 border-black/6 bg-white shadow-[0_4px_16px_rgba(0,0,0,0.08)]">
                 {hasPreview ? (
                   <img
@@ -442,7 +318,7 @@ function HubV2Content() {
                   </span>
                   <span className="text-[11px] font-semibold text-[#191918]/65 truncate">{route.category}</span>
                 </div>
-                <WebCardTitle as="h3" className="mb-2.5 text-[#111111] transition-colors group-hover:text-[var(--qw2-primary)]">
+                <WebCardTitle as="h3" className="mb-2.5 text-[#111111]">
                   {route.title}
                 </WebCardTitle>
                 <p className="text-[14px] leading-[1.55] text-[#71717a] line-clamp-3">
@@ -450,7 +326,7 @@ function HubV2Content() {
                 </p>
               </div>
               <div className="pt-4 flex items-center">
-                <span className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--qw2-primary)] transition-colors">
+                <span className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--qw2-primary)] transition-colors group-hover:text-[var(--qw2-primary-hover)]">
                   <span>Explorar</span>
                   <ArrowRight className="w-4 h-4 transition-transform duration-300 ease-out group-hover:translate-x-1" />
                 </span>
@@ -721,14 +597,14 @@ function HubV2Content() {
           ) : pillarFilter === 'Todas' && !searchQuery ? (
             /* PRIMERA FILA DESTACADA (2x horizontal) + TODAS LAS DEMÁS EN SHOWCASE */
             <div className="mb-16 space-y-8">
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                 {filteredRoutes.slice(0, 2).map((route, idx) => (
                   <FeaturedCard key={route.title} route={route} layout="opcion-a" index={idx} />
                 ))}
               </div>
 
               {filteredRoutes.length > 2 && (
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {filteredRoutes.slice(2).map((route) => (
                     <FeaturedCard key={route.title} route={route} layout="showcase" />
                   ))}
@@ -737,7 +613,7 @@ function HubV2Content() {
             </div>
           ) : (
             /* VISTA FILTRADA: TODAS EN SHOWCASE */
-            <div className="mb-16 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+            <div className="mb-16 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {filteredRoutes.map((route) => (
                 <FeaturedCard key={route.title} route={route} layout="showcase" />
               ))}

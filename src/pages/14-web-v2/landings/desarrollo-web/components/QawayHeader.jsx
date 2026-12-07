@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
+import { V2_ROUTES } from "../../../config/routes";
 
 const navLinks = [
   { label: "Proyectos", path: "#proyectos" },
@@ -44,14 +45,14 @@ export function QawayHeader() {
     >
       <div className="mx-auto flex h-full max-w-[96rem] items-center justify-between px-6 sm:px-10 lg:px-14">
         
-        {/* Brand Logo Oficial que lleva al inicio de la landing */}
-        <a
-          href="#inicio"
-          aria-label="Ir al inicio de Qaway Lab"
+        {/* Brand Logo Oficial que lleva a Qaway Hub */}
+        <Link
+          to={V2_ROUTES.hub}
+          aria-label="Ir a Qaway Hub"
           className="text-xl font-semibold tracking-[-0.055em] text-[#20201f] transition-opacity hover:opacity-90 cursor-pointer"
         >
           Qaway <span className="text-[var(--qw2-primary)]">Lab</span>
-        </a>
+        </Link>
 
         {/* Enlaces de Navegación de Landing con Efecto Oficial */}
         <nav aria-label="Navegación principal" className="hidden items-center gap-7 md:flex lg:gap-10">

@@ -108,9 +108,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const existing = acadRes.data as Profile
           return {
             ...existing,
-            email: existing.email || centralUser?.email || emailToCheck,
-            full_name: existing.full_name || centralUser?.full_name || emailToCheck,
-            avatar_url: existing.avatar_url ?? centralUser?.avatar_url ?? null,
+            email: centralUser?.email || existing.email || emailToCheck,
+            full_name: centralUser?.full_name || existing.full_name || emailToCheck,
+            avatar_url: centralUser?.avatar_url ?? existing.avatar_url ?? null,
             role: platformAdmin ? 'admin' : existing.role,
           } satisfies Profile
         }

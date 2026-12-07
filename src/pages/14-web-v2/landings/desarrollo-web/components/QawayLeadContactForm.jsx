@@ -1,9 +1,94 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Check, ArrowRight, ShieldCheck, Zap, Lock, Loader2 } from "lucide-react";
+import { Check, ArrowRight, ShieldCheck, Zap, Lock, Loader2, ChevronDown } from "lucide-react";
 import { supabase } from "@/config/supabase";
 import { enviarFormularioContacto } from "@/services/contactoService";
 import { trackLead } from '@/lib/analytics/metaPixel';
+
+function BrandSelect({ id, label, value, options, onChange }) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const handleOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [open]);
+
+  return (
+    <div ref={containerRef} className="relative flex flex-col gap-1.5">
+      <label
+        htmlFor={id}
+        style={{ fontSize: "11px", fontWeight: "800", color: "#71717a", letterSpacing: "0.08em" }}
+      >
+        {label}
+      </label>
+      <button
+        id={id}
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className={`flex h-12 w-full items-center justify-between gap-2 rounded-[10px] border bg-[#fcfcfd] px-3.5 text-left text-[14px] text-[#18181b] transition-all outline-none cursor-pointer ${
+          open
+            ? "border-[var(--qw2-primary)] ring-2 ring-[var(--qw2-primary)]/15 bg-white"
+            : "border-[#e4e4e7] hover:border-[#cbd5e1]"
+        }`}
+      >
+        <span className="truncate">{value}</span>
+        <ChevronDown
+          size={16}
+          className={`shrink-0 text-[#71717a] transition-transform duration-200 ${
+            open ? "rotate-180 text-[var(--qw2-primary)]" : ""
+          }`}
+        />
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          aria-labelledby={id}
+          className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 overflow-hidden rounded-xl border border-[#e4e4e7] bg-white p-1.5 shadow-[0_14px_34px_rgba(17,17,17,0.12)]"
+        >
+          {options.map((opt) => {
+            const isSelected = opt === value;
+            return (
+              <li key={opt} role="option" aria-selected={isSelected}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChange(opt);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[13.5px] transition-colors cursor-pointer ${
+                    isSelected
+                      ? "bg-[#eff4ff] font-semibold text-[var(--qw2-primary)]"
+                      : "text-[#18181b] hover:bg-[#f4f6fa] hover:text-[var(--qw2-primary)]"
+                  }`}
+                >
+                  <span className="truncate">{opt}</span>
+                  {isSelected && <Check size={15} className="shrink-0 text-[var(--qw2-primary)]" />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 export function QawayLeadContactForm() {
   const [submitting, setSubmitting] = useState(false);
@@ -168,7 +253,8 @@ export function QawayLeadContactForm() {
                 lineHeight: "1.18",
                 letterSpacing: "-0.02em" }}
             >
-              Cuéntanos tu proyecto y te enviamos una propuesta.
+              Cuéntanos tu proyecto y te enviamos{" "}
+              <span style={{ color: "var(--qw2-primary)" }}>una propuesta.</span>
             </h2>
 
             <p style={{ color: "#52525b", fontSize: "16px", lineHeight: "1.6", margin: "0 0 36px" }}>
@@ -248,33 +334,23 @@ export function QawayLeadContactForm() {
                   </div>
                 </div>
 
-                {/* Fila Única: Presupuesto y Plazo en Opciones Desplegables */}
+                {/* Fila Única: Presupuesto y Plazo en Opciones Desplegables de Marca */}
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "16px" }}>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    <label style={{ fontSize: "11px", fontWeight: "800", color: "#71717a", letterSpacing: "0.08em" }}>PRESUPUESTO ESTIMADO</label>
-                    <select
-                      value={selectedBudget}
-                      onChange={(e) => setSelectedBudget(e.target.value)}
-                      style={{ width: "100%", height: "48px", padding: "0 14px", borderRadius: "10px", border: "1px solid #e4e4e7", background: "#fcfcfd", fontSize: "14px", color: "#18181b", outline: "none", cursor: "pointer" }}
-                    >
-                      {budgetOptions.map((b) => (
-                        <option key={b} value={b}>{b}</option>
-                      ))}
-                    </select>
-                  </div>
+                  <BrandSelect
+                    id="lead-budget-select"
+                    label="PRESUPUESTO ESTIMADO"
+                    value={selectedBudget}
+                    options={budgetOptions}
+                    onChange={setSelectedBudget}
+                  />
 
-                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    <label style={{ fontSize: "11px", fontWeight: "800", color: "#71717a", letterSpacing: "0.08em" }}>¿PARA CUÁNDO LO NECESITAS?</label>
-                    <select
-                      value={selectedTimeline}
-                      onChange={(e) => setSelectedTimeline(e.target.value)}
-                      style={{ width: "100%", height: "48px", padding: "0 14px", borderRadius: "10px", border: "1px solid #e4e4e7", background: "#fcfcfd", fontSize: "14px", color: "#18181b", outline: "none", cursor: "pointer" }}
-                    >
-                      {timelineOptions.map((t) => (
-                        <option key={t} value={t}>{t}</option>
-                      ))}
-                    </select>
-                  </div>
+                  <BrandSelect
+                    id="lead-timeline-select"
+                    label="¿PARA CUÁNDO LO NECESITAS?"
+                    value={selectedTimeline}
+                    options={timelineOptions}
+                    onChange={setSelectedTimeline}
+                  />
                 </div>
 
                 {/* Mensaje */}

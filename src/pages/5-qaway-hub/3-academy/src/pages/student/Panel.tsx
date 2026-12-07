@@ -221,16 +221,25 @@ export default function StudentPanel() {
     []
   )
 
-  const recommendedPaths = useMemo(() => {
+  const categoryDistribution = useMemo(() => {
     const groups = new Map<string, number>()
     for (const c of publishedCourses || []) {
       const cat = c.category?.trim() || 'Ruta General'
       groups.set(cat, (groups.get(cat) || 0) + 1)
     }
     return Array.from(groups.entries())
-      .slice(0, 3)
       .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
   }, [publishedCourses])
+
+  const maxCategoryCount = useMemo(() => {
+    return Math.max(1, ...categoryDistribution.map((c) => c.count))
+  }, [categoryDistribution])
+
+  const recommendedPaths = useMemo(
+    () => categoryDistribution.slice(0, 3),
+    [categoryDistribution]
+  )
 
   const latestCourses = useMemo(() => {
     return [...(publishedCourses || [])]
@@ -239,6 +248,10 @@ export default function StudentPanel() {
   }, [publishedCourses])
 
   const totalEnrolledAll = (enrollments || []).length
+  const completedCoursesCount = useMemo(
+    () => (enrollments || []).filter((e) => e.status === 'completed').length,
+    [enrollments]
+  )
   const globalPct = useMemo(() => {
     if (!totalEnrolledAll) return 0
     const sum = (enrollments || []).reduce((acc, e) => {
@@ -419,25 +432,59 @@ export default function StudentPanel() {
             </div>
           )}
 
-          {/* Fila 1 Derecha: Tu próxima meta (misma altura que Continúa aprendiendo) */}
-          <div className="card p-5 flex flex-col justify-between gap-3 h-full min-w-0">
-            <div className="space-y-2.5">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-                  <Target className="h-4 w-4" />
-                </div>
-                <h2 className="card-title">Tu próxima meta</h2>
+          {/* Fila 1 Derecha: Tu próxima meta (2 columnas: gráfico grande + título/párrafo) */}
+          <div className="card p-5 flex flex-col justify-between gap-4 h-full min-w-0">
+            <div className="flex items-center gap-4">
+              {/* Columna izquierda: gráfico circular más grande */}
+              <div className="relative h-20 w-20 shrink-0">
+                <svg className="h-20 w-20 -rotate-90" viewBox="0 0 80 80" aria-hidden="true">
+                  <circle
+                    cx="40"
+                    cy="40"
+                    r="32"
+                    fill="none"
+                    stroke="#e2e8f0"
+                    strokeWidth="7"
+                  />
+                  <circle
+                    cx="40"
+                    cy="40"
+                    r="32"
+                    fill="none"
+                    stroke="#0066ff"
+                    strokeWidth="7"
+                    strokeLinecap="round"
+                    strokeDasharray={2 * Math.PI * 32}
+                    strokeDashoffset={2 * Math.PI * 32 * (1 - globalPct / 100)}
+                    className="transition-all duration-500"
+                  />
+                </svg>
+                <span className="absolute inset-0 flex items-center justify-center text-base font-extrabold tabular-nums text-[#19283b]">
+                  {globalPct}%
+                </span>
               </div>
-              <p className="text-[13px] text-surface-600 leading-relaxed">
-                {totalActiveAll > 0
-                  ? `Tienes ${totalActiveAll} curso${totalActiveAll !== 1 ? 's' : ''} en progreso. Completa un curso para obtener tu siguiente certificado.`
-                  : 'Explora el catálogo y elige tu próximo objetivo de aprendizaje.'}
-              </p>
+
+              {/* Columna derecha: título, subtítulo y párrafo */}
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-center gap-1.5">
+                  <Target className="h-4 w-4 text-primary-600 shrink-0" />
+                  <h2 className="card-title text-[#19283b]">Tu próxima meta</h2>
+                </div>
+                <p className="text-xs font-semibold text-primary-600">
+                  {completedCoursesCount} de {totalEnrolledAll} cursos completados
+                </p>
+                <p className="text-[13px] text-surface-600 leading-snug">
+                  {totalActiveAll > 0
+                    ? `Tienes ${totalActiveAll} curso${totalActiveAll !== 1 ? 's' : ''} en progreso. Completa un curso para obtener tu siguiente certificado.`
+                    : 'Explora el catálogo y elige tu próximo objetivo de aprendizaje.'}
+                </p>
+              </div>
             </div>
+
             <div className="pt-2 border-t border-surface-100">
               <div className="flex justify-between text-xs font-semibold text-surface-600 mb-1.5">
                 <span>Avance global</span>
-                <span className="tabular-nums text-surface-900">{globalPct}%</span>
+                <span className="tabular-nums text-[#19283b]">{globalPct}%</span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-surface-200">
                 <div
@@ -448,9 +495,9 @@ export default function StudentPanel() {
             </div>
           </div>
 
-          {/* Fila 2 Izquierda: Rutas recomendadas */}
+          {/* Fila 2 Izquierda: Rutas recomendadas + gráfico de distribución por especialidad */}
           {recommendedPaths.length > 0 ? (
-            <div className="card p-5 flex flex-col justify-between gap-3 h-full min-w-0">
+            <div className="card p-5 flex flex-col gap-4 h-full min-w-0">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Layers className="h-4 w-4 text-primary-600" />
@@ -462,6 +509,60 @@ export default function StudentPanel() {
                 <Link to="/academy/app/panel/rutas" className="text-[13px] font-semibold text-primary-600 hover:underline shrink-0">
                   Ver todas →
                 </Link>
+              </div>
+
+              {/* Gráfico de barras horizontales: top 3 especialidades + difuminado interactivo */}
+              <div className="rounded-xl border border-surface-200 bg-surface-50/70 p-4 space-y-3">
+                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#19283b]">
+                  <span>Distribución por especialidad</span>
+                  <span className="text-primary-600">{(publishedCourses || []).length} cursos totales</span>
+                </div>
+                <div className="space-y-2.5">
+                  {categoryDistribution.slice(0, 3).map((cat) => {
+                    const widthPct = Math.max(10, Math.round((cat.count / maxCategoryCount) * 100))
+                    return (
+                      <div key={cat.name} className="grid grid-cols-[130px_1fr_32px] sm:grid-cols-[160px_1fr_36px] items-center gap-3 text-[13px]">
+                        <span className="truncate font-semibold text-[#19283b]">{cat.name}</span>
+                        <div className="h-3.5 w-full overflow-hidden rounded-full bg-surface-200">
+                          <div
+                            className="h-full rounded-full bg-primary-600 transition-all duration-500"
+                            style={{ width: `${widthPct}%` }}
+                          />
+                        </div>
+                        <span className="text-right font-bold tabular-nums text-[#19283b]">{cat.count}</span>
+                      </div>
+                    )
+                  })}
+
+                  {categoryDistribution.length > 3 && (
+                    <Link
+                      to="/academy/app/panel/rutas"
+                      className="group relative block pt-0.5"
+                    >
+                      <div className="grid grid-cols-[130px_1fr_32px] sm:grid-cols-[160px_1fr_36px] items-center gap-3 text-[13px] opacity-40 transition-opacity group-hover:opacity-65">
+                        <span className="truncate font-semibold text-[#19283b]">
+                          {categoryDistribution[3].name}
+                        </span>
+                        <div className="h-3.5 w-full overflow-hidden rounded-full bg-surface-200">
+                          <div
+                            className="h-full rounded-full bg-primary-600"
+                            style={{
+                              width: `${Math.max(10, Math.round((categoryDistribution[3].count / maxCategoryCount) * 100))}%`,
+                            }}
+                          />
+                        </div>
+                        <span className="text-right font-bold tabular-nums text-[#19283b]">
+                          {categoryDistribution[3].count}
+                        </span>
+                      </div>
+                      <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-transparent via-surface-50/80 to-surface-50">
+                        <span className="rounded-full border border-primary-200 bg-white/95 px-3 py-0.5 text-xs font-semibold text-primary-600 shadow-xs transition-colors group-hover:border-primary-400 group-hover:bg-primary-50">
+                          Ver +{categoryDistribution.length - 3} especialidades más →
+                        </span>
+                      </div>
+                    </Link>
+                  )}
+                </div>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">

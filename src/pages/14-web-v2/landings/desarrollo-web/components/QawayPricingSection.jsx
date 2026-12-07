@@ -100,7 +100,8 @@ export function QawayPricingSection() {
           </span>
 
           <h2 style={{ color: "#111111", margin: "0 0 20px", lineHeight: "1.15", letterSpacing: "-0.03em" }}>
-            Planes transparentes con descuento de lanzamiento
+            Planes transparentes con{" "}
+            <span style={{ color: "var(--qw2-primary)" }}>descuento de lanzamiento</span>
           </h2>
 
           {/* Temporizador de Oferta de Lanzamiento Estilo Bloques */}

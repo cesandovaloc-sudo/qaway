@@ -56,7 +56,8 @@ export function QawayFAQSection() {
             PREGUNTAS FRECUENTES
           </span>
           <h2 style={{ marginBottom: "12px", color: "#111111", letterSpacing: "-0.02em" }}>
-            Resolvemos tus dudas antes de empezar
+            Resolvemos tus dudas{" "}
+            <span style={{ color: "var(--qw2-primary)" }}>antes de empezar</span>
           </h2>
           <p style={{ color: "#71717a", fontSize: "15.5px", margin: 0, lineHeight: "1.5" }}>
             Todo claro y transparente desde el primer día.

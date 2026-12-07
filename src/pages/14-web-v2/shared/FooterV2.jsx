@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { socialLinks, WHATSAPP_LINK } from '@/data/navigation'
 import { getFooterLinks } from '@/config/siteVisibility'
+import { V2_ROUTES } from '../config/routes'
 
 export default function Footer() {
   const areaLinks = getFooterLinks('areas')
@@ -11,7 +12,7 @@ export default function Footer() {
       <div className="mx-auto max-w-[94rem]">
         <div className="grid gap-10 lg:grid-cols-[1.5fr_.9fr_.9fr_.9fr] lg:gap-14">
           <div className="lg:pr-16">
-            <Link to="/" className="inline-flex items-center gap-2 text-2xl font-semibold tracking-[-0.05em]">
+            <Link to={V2_ROUTES.hub} className="inline-flex items-center gap-2 text-2xl font-semibold tracking-[-0.05em]">
               Qaway <span className="text-[var(--qw2-primary)]">Lab</span>
             </Link>
             <p className="mt-4 max-w-md text-xs leading-relaxed text-white/56 sm:text-sm">

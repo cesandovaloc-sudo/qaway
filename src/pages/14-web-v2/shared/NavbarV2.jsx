@@ -231,7 +231,11 @@ export default function NavbarV2({ variant: explicitVariant, links = V2_NAV_LINK
         ) : (
           <div className="mx-auto flex h-full max-w-[96rem] items-center justify-between px-6 sm:px-10 lg:px-14">
             <div className="flex items-center gap-4 sm:gap-6">
-              <Link to={V2_ROUTES.hub} className={`text-xl font-semibold tracking-[-0.055em] transition-colors duration-200 ${logoClass}`}>
+              <Link
+                to={V2_ROUTES.hub}
+                aria-label="Ir a Qaway Hub"
+                className={`text-xl font-semibold tracking-[-0.055em] transition-colors duration-200 ${logoClass}`}
+              >
                 Qaway <span className={`transition-colors duration-200 ${logoAccentClass}`}>Lab</span>
               </Link>
             </div>
