@@ -116,7 +116,8 @@
   font-weight: var(--qw2-h1-weight);
   letter-spacing: var(--qw2-h1-tracking);
   line-height: var(--qw2-h1-leading);
-  margin: 0 0 24px;
+  margin-top: 0;
+  margin-bottom: 24px;
 }
 
 .qw-v2 .qw2-h1--compact {

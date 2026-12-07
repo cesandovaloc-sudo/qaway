@@ -6,13 +6,16 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Copy,
   Download,
   ExternalLink,
   Eye,
+  Facebook,
   Layers,
   Linkedin,
+  MessageCircle,
   MoreHorizontal,
   Play,
   Search,
@@ -72,6 +75,18 @@ function getLinkedInShareUrl(cert: Certificate) {
   return `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(verifyUrl)}`
 }
 
+function getSocialShareUrls(cert: Certificate) {
+  const code = getCertCode(cert.id)
+  const title = cert.course?.title || 'Certificación Qaway Academy'
+  const verifyUrl = `${window.location.origin}/academy/app/panel/certificados?codigo=${encodeURIComponent(code)}`
+  const shareText = `Obtuve mi certificado en "${title}" en Qaway Academy (Código: ${code})`
+  return {
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(verifyUrl)}&quote=${encodeURIComponent(shareText)}`,
+    x: `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(verifyUrl)}`,
+    whatsapp: `https://wa.me/?text=${encodeURIComponent(`${shareText} · ${verifyUrl}`)}`,
+  }
+}
+
 export default function Certificates() {
   const { user, profile } = useAuth()
   const [activeTab, setActiveTab] = useState<CertTab>('earned')
@@ -83,6 +98,7 @@ export default function Certificates() {
   >({ status: 'idle' })
   const [previewCert, setPreviewCert] = useState<Certificate | null>(null)
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
+  const [showShareSocials, setShowShareSocials] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const menuContainerRef = useRef<HTMLDivElement | null>(null)
 
@@ -90,10 +106,14 @@ export default function Certificates() {
     function handleOutside(e: globalThis.MouseEvent) {
       if (menuContainerRef.current && !menuContainerRef.current.contains(e.target as Node)) {
         setOpenMenuId(null)
+        setShowShareSocials(false)
       }
     }
     function handleEsc(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpenMenuId(null)
+      if (e.key === 'Escape') {
+        setOpenMenuId(null)
+        setShowShareSocials(false)
+      }
     }
     document.addEventListener('mousedown', handleOutside)
     document.addEventListener('keydown', handleEsc)
@@ -364,7 +384,10 @@ export default function Certificates() {
 
                           <button
                             type="button"
-                            onClick={() => setOpenMenuId(isMenuOpen ? null : cert.id)}
+                            onClick={() => {
+                              setOpenMenuId(isMenuOpen ? null : cert.id)
+                              setShowShareSocials(false)
+                            }}
                             className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
                               isMenuOpen
                                 ? 'border-[#0066ff] bg-[#eff6ff] text-[#0066ff]'
@@ -382,14 +405,14 @@ export default function Certificates() {
                               className="absolute right-0 top-full mt-2 w-64 origin-top-right rounded-[12px] border border-surface-200 bg-white p-1.5 shadow-xl ring-1 ring-black/5 z-30"
                               role="menu"
                             >
-                              <div className="px-2.5 py-1.5 text-[10.5px] font-bold uppercase tracking-wider text-surface-400">
-                                Compartir en redes sociales
-                              </div>
                               <a
                                 href={getLinkedInAddUrl(cert)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                onClick={() => setOpenMenuId(null)}
+                                onClick={() => {
+                                  setOpenMenuId(null)
+                                  setShowShareSocials(false)
+                                }}
                                 className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium text-surface-700 transition-colors hover:bg-[#eff6ff] hover:text-[#0066ff]"
                                 role="menuitem"
                               >
@@ -399,20 +422,104 @@ export default function Certificates() {
                                 </span>
                                 <ExternalLink className="h-3.5 w-3.5 text-surface-400" />
                               </a>
-                              <a
-                                href={getLinkedInShareUrl(cert)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() => setOpenMenuId(null)}
-                                className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium text-surface-700 transition-colors hover:bg-surface-100"
+
+                              <button
+                                type="button"
+                                onClick={() => setShowShareSocials((prev) => !prev)}
+                                className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors ${
+                                  showShareSocials
+                                    ? 'bg-surface-100 text-[#19283b]'
+                                    : 'text-surface-700 hover:bg-surface-100'
+                                }`}
+                                aria-expanded={showShareSocials}
                                 role="menuitem"
                               >
                                 <span className="flex items-center gap-2">
                                   <Share2 className="h-4 w-4 text-primary-600" />
-                                  Publicar en LinkedIn
+                                  Compartir en redes sociales
                                 </span>
-                                <ExternalLink className="h-3.5 w-3.5 text-surface-400" />
-                              </a>
+                                <ChevronRight
+                                  className={`h-3.5 w-3.5 text-surface-400 transition-transform duration-150 ${
+                                    showShareSocials ? 'rotate-90' : ''
+                                  }`}
+                                />
+                              </button>
+
+                              {showShareSocials && (() => {
+                                const socials = getSocialShareUrls(cert)
+                                return (
+                                  <div className="my-1 ml-3 border-l-2 border-surface-200 pl-2 space-y-0.5">
+                                    <a
+                                      href={getLinkedInShareUrl(cert)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={() => {
+                                        setOpenMenuId(null)
+                                        setShowShareSocials(false)
+                                      }}
+                                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-surface-700 transition-colors hover:bg-[#eff6ff] hover:text-[#0066ff]"
+                                      role="menuitem"
+                                    >
+                                      <span className="flex items-center gap-2">
+                                        <Linkedin className="h-3.5 w-3.5 text-[#0a66c2]" />
+                                        LinkedIn
+                                      </span>
+                                      <ExternalLink className="h-3 w-3 text-surface-400" />
+                                    </a>
+                                    <a
+                                      href={socials.whatsapp}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={() => {
+                                        setOpenMenuId(null)
+                                        setShowShareSocials(false)
+                                      }}
+                                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-surface-700 transition-colors hover:bg-emerald-50 hover:text-emerald-700"
+                                      role="menuitem"
+                                    >
+                                      <span className="flex items-center gap-2">
+                                        <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                                        WhatsApp
+                                      </span>
+                                      <ExternalLink className="h-3 w-3 text-surface-400" />
+                                    </a>
+                                    <a
+                                      href={socials.facebook}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={() => {
+                                        setOpenMenuId(null)
+                                        setShowShareSocials(false)
+                                      }}
+                                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-surface-700 transition-colors hover:bg-blue-50 hover:text-blue-700"
+                                      role="menuitem"
+                                    >
+                                      <span className="flex items-center gap-2">
+                                        <Facebook className="h-3.5 w-3.5 text-[#1877f2]" />
+                                        Facebook
+                                      </span>
+                                      <ExternalLink className="h-3 w-3 text-surface-400" />
+                                    </a>
+                                    <a
+                                      href={socials.x}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={() => {
+                                        setOpenMenuId(null)
+                                        setShowShareSocials(false)
+                                      }}
+                                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-xs font-medium text-surface-700 transition-colors hover:bg-surface-100"
+                                      role="menuitem"
+                                    >
+                                      <span className="flex items-center gap-2">
+                                        <Share2 className="h-3.5 w-3.5 text-[#19283b]" />
+                                        X (Twitter)
+                                      </span>
+                                      <ExternalLink className="h-3 w-3 text-surface-400" />
+                                    </a>
+                                  </div>
+                                )
+                              })()}
                               <button
                                 type="button"
                                 onClick={async () => {

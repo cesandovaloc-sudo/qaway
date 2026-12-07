@@ -341,7 +341,7 @@ export const EstresViewContent: React.FC<Props> = ({
                         <button
                           type="button"
                           onClick={() => handlePromoteToGoldenExample(tc)}
-                          className="text-xs font-bold text-[#3B49DF] hover:underline flex items-center gap-1 cursor-pointer"
+                          className="text-xs font-bold text-[var(--ag-color-primary)] hover:underline flex items-center gap-1 cursor-pointer"
                         >
                           <Sparkles className="w-3 h-3" /> Promover a Ejemplo de Oro
                         </button>

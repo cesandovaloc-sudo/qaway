@@ -41,7 +41,7 @@ const routes = [
     category: 'Inteligencia Artificial',
     pillar: 'IA',
     tone: 'bg-indigo-600/10 text-indigo-600',
-    preview: '/assets/hub-previews/preview-agentes.png',
+    preview: '/assets/hub-previews/preview-agentes.webp',
     published: false,
   },
   {

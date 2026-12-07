@@ -1,6 +1,18 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Folder, Paperclip } from 'lucide-react'
+import {
+  BookOpen,
+  Download,
+  Eye,
+  FileText,
+  Folder,
+  FolderOpen,
+  LayoutGrid,
+  List,
+  Paperclip,
+  Search,
+  X,
+} from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
 import { getStudentResources, type StudentResource } from '@/lib/services/resources'
@@ -10,15 +22,16 @@ import { academyRoutes } from '@/lib/routes'
 import type { Course, Module, Lesson } from '@/lib/types'
 
 const PREVIEWABLE_TYPES = ['PDF', 'Word', 'Excel']
+type ViewMode = 'grid' | 'list' | 'folders'
 
 /* ─── Type color config ─── */
 const TYPE_STYLES: Record<string, { iconBg: string; iconText: string; badge: string; accent: string }> = {
-  PDF:       { iconBg: 'bg-red-50',        iconText: 'text-red-600',        badge: 'bg-red-100 text-red-700',       accent: '#fca5a5' },
-  Excel:     { iconBg: 'bg-emerald-50',    iconText: 'text-emerald-600',    badge: 'badge-success', accent: '#6ee7b7' },
-  Word:      { iconBg: 'bg-blue-50',       iconText: 'text-blue-600',       badge: 'bg-surface-100 text-surface-600',       accent: '#93c5fd' },
+  PDF:       { iconBg: 'bg-red-50',        iconText: 'text-red-600',        badge: 'bg-red-100 text-red-700',         accent: '#fca5a5' },
+  Excel:     { iconBg: 'bg-emerald-50',    iconText: 'text-emerald-600',    badge: 'badge-success',                   accent: '#6ee7b7' },
+  Word:      { iconBg: 'bg-blue-50',       iconText: 'text-blue-600',       badge: 'bg-blue-100 text-blue-700',       accent: '#93c5fd' },
   Video:     { iconBg: 'bg-violet-50',     iconText: 'text-violet-600',     badge: 'bg-violet-100 text-violet-700',   accent: '#c4b5fd' },
   Enlace:    { iconBg: 'bg-cyan-50',       iconText: 'text-cyan-600',       badge: 'bg-cyan-100 text-cyan-700',       accent: '#67e8f9' },
-  Ejercicio: { iconBg: 'bg-amber-50',      iconText: 'text-amber-600',      badge: 'badge-warning',     accent: '#fcd34d' },
+  Ejercicio: { iconBg: 'bg-amber-50',      iconText: 'text-amber-600',      badge: 'badge-warning',                   accent: '#fcd34d' },
   Plantilla: { iconBg: 'bg-orange-50',     iconText: 'text-orange-600',     badge: 'bg-orange-100 text-orange-700',   accent: '#fdba74' },
   Archivo:   { iconBg: 'bg-surface-100',   iconText: 'text-surface-500',    badge: 'bg-surface-200 text-surface-600', accent: '#cbd5e1' },
 }
@@ -43,7 +56,6 @@ interface CourseGroup {
   modules: Record<string, ModuleGroup>
 }
 
-/* ─── Group resources by course → module → lesson ─── */
 function groupByCourse(resources: StudentResource[]): CourseGroup[] {
   const map: Record<string, CourseGroup> = {}
   for (const r of resources || []) {
@@ -74,12 +86,10 @@ function groupByCourse(resources: StudentResource[]): CourseGroup[] {
   return Object.values(map).sort((a, b) => a.course.title.localeCompare(b.course.title))
 }
 
-/* ─── Helper: total count for a module ─── */
 function moduleCount(mod: ModuleGroup): number {
   return Object.values(mod.lessons).reduce((s, l) => s + l.resources.length, 0)
 }
 
-/* ─── Chevron SVG ─── */
 function ChevronDown({ open }: { open: boolean }) {
   return (
     <svg
@@ -94,32 +104,25 @@ function ChevronDown({ open }: { open: boolean }) {
   )
 }
 
-/* ─── Module Section ─── */
 function ModuleSection({ moduleData, onPreview }: { moduleData: ModuleGroup; onPreview: (r: StudentResource) => void }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(true)
   const count = moduleCount(moduleData)
 
   return (
-    <div className="border-b border-surface-100 last:border-b-0">
+    <div className="border-t border-surface-100 first:border-t-0">
       <button
+        type="button"
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center gap-3 px-6 py-3 hover:bg-surface-50 transition-colors text-left"
+        className="flex w-full items-center justify-between px-6 py-3.5 hover:bg-surface-50 transition-colors"
       >
-        <ChevronDown open={open} />
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
-          <Folder className="h-4 w-4" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-surface-700 truncate">
-            {moduleData.module.title}
-          </p>
-          <p className="text-xs text-surface-400">{count} recurso{count !== 1 ? 's' : ''}</p>
-        </div>
-        {count > 0 && (
-          <span className="inline-flex items-center justify-center rounded-lg bg-surface-100 px-2 py-0.5 text-xs font-medium text-surface-500 tabular-nums">
-            {count}
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
+            <Folder className="h-3.5 w-3.5" />
           </span>
-        )}
+          <span className="text-sm font-semibold text-[#19283b] truncate">{moduleData.module.title}</span>
+          <span className="text-xs text-surface-400 shrink-0 tabular-nums">({count})</span>
+        </div>
+        <ChevronDown open={open} />
       </button>
 
       {open && (
@@ -127,9 +130,9 @@ function ModuleSection({ moduleData, onPreview }: { moduleData: ModuleGroup; onP
           {Object.values(moduleData.lessons)
             .sort((a, b) => (a.lesson.sort_order || 0) - (b.lesson.sort_order || 0))
             .map((lessonData) => (
-              <div key={lessonData.lesson.id} className="ml-14 mr-6">
-                <p className="flex items-center gap-2 mb-2 text-sm font-medium text-surface-600">
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-50 text-xs font-bold text-primary-600">
+              <div key={lessonData.lesson.id} className="ml-6 sm:ml-14 mr-4 sm:mr-6">
+                <p className="flex items-center gap-2 mb-2 text-xs font-semibold text-surface-600">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary-50 text-[11px] font-bold text-primary-600">
                     {(lessonData.lesson.sort_order || 0) + 1}
                   </span>
                   <span className="truncate">{lessonData.lesson.title}</span>
@@ -147,47 +150,44 @@ function ModuleSection({ moduleData, onPreview }: { moduleData: ModuleGroup; onP
   )
 }
 
-/* ─── Resource Row ─── */
 function ResourceRow({ resource: r, onPreview }: { resource: StudentResource; onPreview: (r: StudentResource) => void }) {
   const style = typeStyle(r.type)
   const canPreview = PREVIEWABLE_TYPES.includes(r.type || '') && Boolean(r.file_url)
 
   return (
-    <div className="group relative flex items-center justify-between rounded-lg bg-white px-3.5 py-2.5 transition-all duration-200 hover:translate-y-[-1px] hover:bg-surface-50 border border-transparent hover:border-surface-200">
-      {/* Left accent bar by type — uses inline style to avoid Tailwind JIT purge */}
-      <div
-        className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full transition-opacity duration-200 opacity-0 group-hover:opacity-100"
-        style={{ backgroundColor: style.accent }}
-      />
-
-      <div className="flex items-center gap-3 min-w-0 pl-1">
-        <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${style.iconBg} ${style.iconText} transition-transform duration-200 group-hover:scale-105`}>
-          <ResourceTypeIcon type={r.type || 'Archivo'} className="h-5 w-5" />
+    <div className="group relative flex items-center justify-between gap-3 rounded-lg bg-white px-3.5 py-2.5 border border-surface-200/80 transition-colors hover:border-primary-200 hover:bg-surface-50/70">
+      <div className="flex items-center gap-3 min-w-0">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${style.iconBg} ${style.iconText}`}>
+          <ResourceTypeIcon type={r.type || 'Archivo'} className="h-4 w-4" />
         </span>
         <div className="min-w-0">
-          <p className="text-sm font-medium text-surface-800 truncate leading-snug">{r.title}</p>
-          <div className="flex items-center gap-2 mt-0.5">
-            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium leading-none ${style.badge}`}>
-              {r.type}
+          <p className="text-[13px] font-semibold text-[#19283b] truncate leading-snug">{r.title}</p>
+          <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-surface-500">
+            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium leading-none ${style.badge}`}>
+              {r.type || 'Archivo'}
             </span>
+            {r.course?.title && (
+              <span className="truncate max-w-[200px]">{r.course.title}</span>
+            )}
             {r.file_size && (
               <>
-                <span className="text-surface-300 text-xs">·</span>
-                <span className="text-xs text-surface-400">{r.file_size}</span>
+                <span className="text-surface-300">·</span>
+                <span>{r.file_size}</span>
               </>
             )}
           </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 shrink-0 opacity-0 group-hover:opacity-100 transition-all duration-200">
+      <div className="flex items-center gap-1.5 shrink-0">
         {canPreview && (
           <button
             type="button"
             onClick={() => onPreview(r)}
             className="btn-ghost text-xs px-2.5 py-1.5 text-primary-600 font-semibold"
           >
-            Vista previa
+            <Eye className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Vista previa</span>
           </button>
         )}
         {r.file_url ? (
@@ -198,7 +198,8 @@ function ResourceRow({ resource: r, onPreview }: { resource: StudentResource; on
             rel="noopener noreferrer"
             className="btn-secondary text-xs px-3 py-1.5"
           >
-            Descargar
+            <Download className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Descargar</span>
           </a>
         ) : (
           <span className="text-xs text-surface-400 px-2 italic">No disponible</span>
@@ -208,7 +209,71 @@ function ResourceRow({ resource: r, onPreview }: { resource: StudentResource; on
   )
 }
 
-/* ─── Loading State ─── */
+function ResourceGridCard({ resource: r, onPreview }: { resource: StudentResource; onPreview: (r: StudentResource) => void }) {
+  const style = typeStyle(r.type)
+  const canPreview = PREVIEWABLE_TYPES.includes(r.type || '') && Boolean(r.file_url)
+
+  return (
+    <div className="card p-4 flex flex-col justify-between gap-4 transition-colors hover:border-primary-300">
+      <div className="flex items-start gap-3 min-w-0">
+        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${style.iconBg} ${style.iconText}`}>
+          <ResourceTypeIcon type={r.type || 'Archivo'} className="h-5 w-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="text-[14px] font-bold text-[#19283b] line-clamp-2 leading-snug">
+            {r.title}
+          </h3>
+          {r.course?.title && (
+            <p className="mt-1 text-xs text-surface-500 truncate">
+              {r.course.title}
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-2 border-t border-surface-100 pt-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${style.badge}`}>
+            {r.type || 'Archivo'}
+          </span>
+          {r.file_size && (
+            <span className="text-xs text-surface-400 truncate">{r.file_size}</span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          {canPreview && (
+            <button
+              type="button"
+              onClick={() => onPreview(r)}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-primary-600 transition-colors hover:border-primary-300 hover:bg-primary-50"
+              title="Vista previa"
+              aria-label={`Vista previa de ${r.title}`}
+            >
+              <Eye className="h-4 w-4" />
+            </button>
+          )}
+          {r.file_url ? (
+            <a
+              href={r.file_url}
+              download
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary-200 bg-primary-50 text-primary-600 transition-colors hover:bg-primary-600 hover:text-white"
+              title="Descargar recurso"
+              aria-label={`Descargar ${r.title}`}
+            >
+              <Download className="h-4 w-4" />
+            </a>
+          ) : (
+            <span className="text-[11px] text-surface-400 italic">Sin archivo</span>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function LoadingState() {
   return (
     <div className="flex items-center justify-center py-20">
@@ -220,35 +285,62 @@ function LoadingState() {
   )
 }
 
-/* ─── Empty State ─── */
 function EmptyState() {
   return (
     <div className="card p-12 text-center">
       <span className="inline-flex h-14 w-14 items-center justify-center rounded-xl bg-primary-50 text-primary-600 mb-4">
         <Paperclip className="h-7 w-7" />
       </span>
-      <h3 className="text-lg font-semibold text-surface-900 mb-2">No tienes recursos</h3>
+      <h3 className="text-lg font-bold text-[#19283b] mb-2">No tienes recursos aún</h3>
       <p className="text-sm text-surface-500 mb-6 max-w-md mx-auto">
-        Los recursos aparecerán cuando te inscribas en un curso
+        Los materiales descargables, guías y plantillas aparecerán cuando te inscribas en un curso.
       </p>
-      <Link to="/academy/app/cursos" className="btn-primary">Explorar Cursos</Link>
+      <Link to="/academy/app/panel/explorar" className="btn-primary">
+        Explorar Cursos
+      </Link>
     </div>
   )
 }
 
-/* ─── Page Component ─── */
 export default function Resources() {
   const { user } = useAuth()
+  const [selectedType, setSelectedType] = useState<string>('ALL')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [viewMode, setViewMode] = useState<ViewMode>('grid')
   const [expandedCourse, setExpandedCourse] = useState<string | null>(null)
   const [previewResource, setPreviewResource] = useState<StudentResource | null>(null)
 
   const { data: resources, loading } = useData(
-    () => user?.id ? getStudentResources(user.id) : Promise.resolve([]),
+    () => (user?.id ? getStudentResources(user.id) : Promise.resolve([])),
     [user?.id]
   )
 
-  const groups = groupByCourse(resources || [])
-  const totalCount = resources?.length || 0
+  const allResources = resources || []
+
+  const typeCounts = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const r of allResources) {
+      const t = r.type || 'Archivo'
+      counts.set(t, (counts.get(t) || 0) + 1)
+    }
+    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1])
+  }, [allResources])
+
+  const filteredResources = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    return allResources.filter((r) => {
+      const typeOk = selectedType === 'ALL' || (r.type || 'Archivo') === selectedType
+      if (!typeOk) return false
+      if (!q) return true
+      return (
+        r.title.toLowerCase().includes(q) ||
+        (r.course?.title || '').toLowerCase().includes(q) ||
+        (r.lesson?.title || '').toLowerCase().includes(q)
+      )
+    })
+  }, [allResources, selectedType, searchQuery])
+
+  const groups = useMemo(() => groupByCourse(filteredResources), [filteredResources])
 
   if (loading) return <LoadingState />
 
@@ -262,96 +354,231 @@ export default function Resources() {
   }
 
   return (
-    <div>
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="section-title">Mis Recursos</h1>
-        <p className="section-subtitle mt-1">
-          {totalCount > 0
-            ? `${totalCount} recursos en ${groups.length} curso${groups.length !== 1 ? 's' : ''}`
-            : 'Todos tus materiales descargables en un solo lugar'}
-        </p>
-      </div>
+    <div className="space-y-6">
+      {/* Banner superior estilo Qaway Academy */}
+      <section className="relative overflow-hidden rounded-[12px] border border-primary-200/80 bg-gradient-to-r from-[#eff6ff] via-[#f8faff] to-[#dbeafe] p-6">
+        <img
+          src="/assets/pages/4-academy/banner-mis-cursos.jpg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 top-0 h-full w-64 object-cover opacity-35 mask-image-left hidden md:block"
+        />
+        <div className="relative z-10 max-w-xl space-y-2">
+          <p className="text-[11px] font-bold uppercase tracking-widest text-primary-600">
+            QAWAY ACADEMY
+          </p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#19283b] sm:text-[26px]">
+            Recursos de aprendizaje
+          </h1>
+          <p className="text-sm text-surface-600 leading-relaxed">
+            Material complementario, plantillas, guías y herramientas de tus cursos inscritos para aplicar lo aprendido.
+          </p>
+        </div>
+      </section>
 
-      {totalCount > 0 ? (
-        <div className="space-y-4">
-          {groups.map((group) => {
-            const isOpen = expandedCourse === group.course.id
-            const totalResources = Object.values(group.modules).reduce(
-              (sum, m) => sum + moduleCount(m), 0
-            )
+      {allResources.length === 0 ? (
+        <EmptyState />
+      ) : (
+        <>
+          {/* Chips de filtro por tipo */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedType('ALL')}
+              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-semibold transition-colors ${
+                selectedType === 'ALL'
+                  ? 'border-[#0066ff] bg-[#0066ff] text-white shadow-xs'
+                  : 'border-surface-200 bg-white text-surface-700 hover:border-surface-300 hover:bg-surface-50'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              Todos ({allResources.length})
+            </button>
 
-            return (
-              <div
-                key={group.course.id}
-                className={`card overflow-hidden transition-all duration-300 ${isOpen ? 'shadow-md ring-1 ring-primary-100' : 'hover:shadow-sm'}`}
-              >
-                {/* ── Course header ── */}
+            {typeCounts.map(([type, count]) => {
+              const active = selectedType === type
+              return (
                 <button
-                  onClick={() => setExpandedCourse(isOpen ? null : group.course.id)}
-                  className="flex w-full items-center justify-between p-5 hover:bg-surface-50 transition-colors relative"
+                  key={type}
+                  type="button"
+                  onClick={() => setSelectedType(type)}
+                  className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[13px] font-semibold transition-colors ${
+                    active
+                      ? 'border-[#0066ff] bg-[#0066ff] text-white shadow-xs'
+                      : 'border-surface-200 bg-white text-surface-700 hover:border-surface-300 hover:bg-surface-50'
+                  }`}
                 >
-                  {/* Left accent bar */}
-                  <div className={`absolute left-0 top-0 bottom-0 w-1 rounded-l-xl transition-colors duration-300 ${isOpen ? 'bg-primary-500' : 'bg-transparent'}`} />
-
-                  <div className="flex items-center gap-4 min-w-0 pl-2">
-                    <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600 transition-all duration-300 ${isOpen ? 'scale-105' : ''}`}>
-                      <BookOpen className="h-5 w-5" />
-                    </span>
-                    <div className="text-left min-w-0">
-                      <h2 className="font-semibold text-surface-900 truncate leading-snug">
-                        {group.course.title}
-                      </h2>
-                      <p className="text-sm text-surface-500 mt-0.5">
-                        {totalResources} recurso{totalResources !== 1 ? 's' : ''}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 shrink-0">
-                    <Link
-                      to={academyRoutes.courseDetail(group.course.slug)}
-                      onClick={(e) => e.stopPropagation()}
-                      className="btn-ghost text-xs font-medium text-primary-600 hover:text-primary-700 hidden sm:inline-flex"
-                    >
-                      Ir al curso →
-                    </Link>
-                    <span className="inline-flex items-center justify-center rounded-lg bg-surface-100 px-2.5 py-0.5 text-xs font-medium text-surface-500 tabular-nums transition-all duration-200">
-                      {totalResources}
-                    </span>
-                    <span className={`text-surface-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}>
-                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </span>
-                  </div>
+                  <FileText className="h-3.5 w-3.5" />
+                  {type} ({count})
                 </button>
+              )
+            })}
+          </div>
 
-                {/* ── Expanded content ── */}
-                {isOpen && (
-                  <div className="border-t border-surface-100 bg-surface-50/40">
-                    {Object.values(group.modules)
-                      .sort((a, b) => ((a.module as Module).sort_order || 0) - ((b.module as Module).sort_order || 0))
-                      .filter(mod => Object.values(mod.lessons).some(l => l.resources.length > 0))
-                      .map((mod) => (
-                        <ModuleSection key={mod.module.id} moduleData={mod} onPreview={setPreviewResource} />
-                      ))}
+          {/* Toolbar: contador + buscador + selector de vista */}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm font-medium text-surface-600">
+              <span className="font-bold text-[#19283b] tabular-nums">{filteredResources.length}</span>{' '}
+              recurso{filteredResources.length !== 1 ? 's' : ''} encontrado{filteredResources.length !== 1 ? 's' : ''}
+            </p>
 
-                    {Object.values(group.modules).filter(mod =>
-                      Object.values(mod.lessons).some(l => l.resources.length > 0)
-                    ).length === 0 && (
-                      <div className="px-6 py-8 text-center">
-                        <p className="text-sm text-surface-400">No hay recursos en este curso</p>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative flex-1 sm:w-64 sm:flex-initial">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-surface-400" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Buscar recurso o curso..."
+                  className="w-full rounded-lg border border-surface-200 bg-white py-2 pl-9 pr-8 text-xs text-surface-900 placeholder:text-surface-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-surface-400 hover:text-surface-700"
+                    aria-label="Limpiar búsqueda"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <div className="inline-flex rounded-lg border border-surface-200 bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('grid')}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                    viewMode === 'grid'
+                      ? 'bg-[#0066ff] text-white'
+                      : 'text-surface-600 hover:text-surface-900'
+                  }`}
+                  title="Vista en cuadrícula"
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                  <span className="hidden md:inline">Tarjetas</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('list')}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                    viewMode === 'list'
+                      ? 'bg-[#0066ff] text-white'
+                      : 'text-surface-600 hover:text-surface-900'
+                  }`}
+                  title="Vista en lista"
+                >
+                  <List className="h-3.5 w-3.5" />
+                  <span className="hidden md:inline">Lista</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('folders')}
+                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                    viewMode === 'folders'
+                      ? 'bg-[#0066ff] text-white'
+                      : 'text-surface-600 hover:text-surface-900'
+                  }`}
+                  title="Agrupado por carpetas de curso"
+                >
+                  <FolderOpen className="h-3.5 w-3.5" />
+                  <span className="hidden md:inline">Carpetas</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {filteredResources.length === 0 ? (
+            <div className="card p-10 text-center">
+              <p className="text-sm font-semibold text-[#19283b]">
+                No se encontraron recursos con ese filtro
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedType('ALL')
+                  setSearchQuery('')
+                }}
+                className="mt-3 text-xs font-semibold text-primary-600 hover:underline"
+              >
+                Limpiar filtros
+              </button>
+            </div>
+          ) : viewMode === 'grid' ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredResources.map((r) => (
+                <ResourceGridCard key={r.id} resource={r} onPreview={setPreviewResource} />
+              ))}
+            </div>
+          ) : viewMode === 'list' ? (
+            <div className="space-y-2">
+              {filteredResources.map((r) => (
+                <ResourceRow key={r.id} resource={r} onPreview={setPreviewResource} />
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {groups.map((group) => {
+                const isOpen = expandedCourse === group.course.id
+                const totalResources = Object.values(group.modules).reduce(
+                  (sum, m) => sum + moduleCount(m),
+                  0
+                )
+
+                return (
+                  <div
+                    key={group.course.id}
+                    className={`card overflow-hidden transition-all ${
+                      isOpen ? 'border-primary-300 shadow-sm' : 'hover:border-surface-300'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setExpandedCourse(isOpen ? null : group.course.id)}
+                      className="flex w-full items-center justify-between p-5 hover:bg-surface-50 transition-colors"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+                          <BookOpen className="h-5 w-5" />
+                        </span>
+                        <div className="text-left min-w-0">
+                          <h2 className="text-[15px] font-bold text-[#19283b] truncate">
+                            {group.course.title}
+                          </h2>
+                          <p className="text-xs text-surface-500 mt-0.5">
+                            {totalResources} recurso{totalResources !== 1 ? 's' : ''}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0">
+                        <Link
+                          to={academyRoutes.courseDetail(group.course.slug)}
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-xs font-semibold text-primary-600 hover:underline hidden sm:inline-flex"
+                        >
+                          Ir al curso →
+                        </Link>
+                        <ChevronDown open={isOpen} />
+                      </div>
+                    </button>
+
+                    {isOpen && (
+                      <div className="border-t border-surface-100 bg-surface-50/40">
+                        {Object.values(group.modules)
+                          .sort((a, b) => ((a.module as Module).sort_order || 0) - ((b.module as Module).sort_order || 0))
+                          .filter((mod) => Object.values(mod.lessons).some((l) => l.resources.length > 0))
+                          .map((mod) => (
+                            <ModuleSection key={mod.module.id} moduleData={mod} onPreview={setPreviewResource} />
+                          ))}
                       </div>
                     )}
                   </div>
-                )}
-              </div>
-            )
-          })}
-        </div>
-      ) : (
-        <EmptyState />
+                )
+              })}
+            </div>
+          )}
+        </>
       )}
     </div>
   )

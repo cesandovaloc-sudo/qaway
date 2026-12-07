@@ -61,10 +61,13 @@ import {
   LogOut,
   Home,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  Palette
 } from 'lucide-react'
 
 const STORAGE_KEY_AGENTS = 'qaway_responsible_agents_v2'
+const STORAGE_KEY_UI_THEME = 'qaway_agentes_ui_theme_v1'
+type AgentesUiTheme = 'obsidian-indigo' | 'indigo-clasico'
 
 const NAV_ICONS: Record<AgentesModuleKey, LucideIcon> = {
   home: Home,
@@ -107,6 +110,26 @@ export default function AgentesHubPage() {
 
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+  const [uiTheme, setUiTheme] = useState<AgentesUiTheme>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY_UI_THEME)
+      return saved === 'indigo-clasico' ? 'indigo-clasico' : 'obsidian-indigo'
+    } catch {
+      return 'obsidian-indigo'
+    }
+  })
+
+  const toggleUiTheme = () => {
+    setUiTheme(prev => {
+      const next: AgentesUiTheme = prev === 'obsidian-indigo' ? 'indigo-clasico' : 'obsidian-indigo'
+      try {
+        localStorage.setItem(STORAGE_KEY_UI_THEME, next)
+      } catch {
+        // ignorar
+      }
+      return next
+    })
+  }
 
   const setActiveTab = (tab: AgentesModuleKey) => {
     setIsMobileNavOpen(false)
@@ -500,7 +523,10 @@ export default function AgentesHubPage() {
   }))
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#F8FAFC] text-[#0F172A] selection:bg-[#3B49DF] selection:text-white font-sans flex flex-col">
+    <div
+      data-theme={uiTheme}
+      className="agentes-v1 min-h-screen lg:h-screen lg:overflow-hidden bg-[var(--ag-color-canvas)] text-[var(--ag-color-ink)] selection:bg-[var(--ag-color-primary)] selection:text-white font-sans flex flex-col"
+    >
       <div className="flex-1 flex flex-col lg:flex-row w-full relative lg:h-full lg:overflow-hidden">
 
         {/* Backdrop móvil/tablet (< 1024px) */}
@@ -516,23 +542,23 @@ export default function AgentesHubPage() {
         <aside
           className={`fixed inset-y-0 left-0 z-40 w-[min(82vw,264px)] lg:static ${
             isSidebarCollapsed ? 'lg:w-[72px]' : 'lg:w-60'
-          } shrink-0 bg-[#1E1B4B] text-white h-full lg:h-screen overflow-y-auto flex flex-col justify-between ${
+          } shrink-0 bg-[var(--ag-sidebar-bg)] text-white h-full lg:h-screen overflow-y-auto flex flex-col justify-between ${
             isSidebarCollapsed ? 'px-2.5 py-5' : 'px-4 py-5'
-          } border-r border-indigo-950/80 transition-all duration-200 ease-out ${
+          } border-r border-white/10 transition-all duration-200 ease-out ${
             isMobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
           }`}
         >
           <div className="space-y-6">
             
             {/* Cabecera del Sidebar como botón único de Inicio + colapsar */}
-            <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center flex-col gap-2.5' : 'justify-between gap-2'} pt-1 pb-4 border-b border-slate-700/60`}>
+            <div className={`flex items-center ${isSidebarCollapsed ? 'justify-center flex-col gap-2.5' : 'justify-between gap-2'} pt-1 pb-4 border-b border-white/10`}>
               <button
                 type="button"
                 onClick={() => setActiveTab('home')}
                 className="flex items-center gap-3 min-w-0 text-left cursor-pointer group"
                 title="Ir a Inicio"
               >
-                <div className="w-10 h-10 rounded-xl bg-white text-[#1E1B4B] flex items-center justify-center font-extrabold text-lg shadow-xs shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-white text-[var(--ag-sidebar-bg)] flex items-center justify-center font-extrabold text-lg shadow-xs shrink-0">
                   Q
                 </div>
                 {!isSidebarCollapsed && (
@@ -605,7 +631,7 @@ export default function AgentesHubPage() {
                     title={AGENTES_SIDEBAR_LABELS[item.key]}
                     className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'gap-3 px-3'} py-2.5 rounded-lg text-[13px] text-left transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-[#3B49DF] text-white font-semibold shadow-xs'
+                        ? 'bg-[var(--ag-color-primary)] text-white font-semibold shadow-xs'
                         : 'text-slate-300 font-medium hover:text-white hover:bg-white/[0.07]'
                     }`}
                   >
@@ -623,7 +649,7 @@ export default function AgentesHubPage() {
                 title={AGENTES_SIDEBAR_LABELS.dashboard}
                 className={`w-full flex items-center ${isSidebarCollapsed ? 'justify-center px-2' : 'gap-3 px-3'} py-2.5 rounded-lg text-[13px] text-left transition-colors cursor-pointer ${
                   activeTab === 'dashboard'
-                    ? 'bg-[#3B49DF] text-white font-semibold shadow-xs'
+                    ? 'bg-[var(--ag-color-primary)] text-white font-semibold shadow-xs'
                     : 'text-slate-300 font-medium hover:text-white hover:bg-white/[0.07]'
                 }`}
               >
@@ -674,12 +700,28 @@ export default function AgentesHubPage() {
               </nav>
             </div>
 
-            {/* Acciones discretas + Perfil con desplegable */}
+            {/* Acciones discretas + Selector rápido de paleta + Perfil con desplegable */}
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <button
                 type="button"
+                onClick={toggleUiTheme}
+                title={
+                  uiTheme === 'obsidian-indigo'
+                    ? 'Tema activo: Obsidian Índigo (#5B4EF0) — clic para cambiar a Índigo Clásico'
+                    : 'Tema activo: Índigo Clásico (#3B49DF) — clic para cambiar a Obsidian Índigo'
+                }
+                className="bg-white hover:bg-slate-50 text-[var(--ag-color-ink)] border border-slate-200 px-2.5 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Palette className="w-3.5 h-3.5 text-[var(--ag-color-primary)]" />
+                <span className="hidden lg:inline">
+                  {uiTheme === 'obsidian-indigo' ? 'Obsidian' : 'Índigo'}
+                </span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setActiveTab('playground')}
-                className="bg-[#3B49DF] hover:bg-[#2E3AC4] text-white px-3.5 py-2 rounded-lg text-[13px] font-semibold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
+                className="bg-[var(--ag-color-primary)] hover:bg-[var(--ag-color-primary-dark)] text-white px-3.5 py-2 rounded-lg text-[13px] font-semibold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
               >
                 <Zap className="w-3.5 h-3.5 text-white" />
                 <span className="hidden sm:inline">Simular</span>
@@ -696,7 +738,7 @@ export default function AgentesHubPage() {
                   aria-expanded={isProfileMenuOpen}
                   className="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer"
                 >
-                  <div className="w-8 h-8 rounded-full bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center text-xs font-bold border border-[#C7D2FE] shrink-0">
+                  <div className="w-8 h-8 rounded-full bg-[var(--ag-color-primary-soft)] text-[var(--ag-color-primary)] flex items-center justify-center text-xs font-bold border border-[var(--ag-color-primary-border)] shrink-0">
                     {sessionUser.initials}
                   </div>
                   <div className="leading-tight hidden md:block text-left">

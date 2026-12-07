@@ -94,7 +94,7 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
       <div className="py-2 sm:py-4 relative">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8 lg:pr-6 xl:pr-12 relative z-10">
           <div className="space-y-3.5 max-w-2xl">
-            <span className="text-xs font-bold uppercase tracking-widest text-[#3B49DF] block">
+            <span className="text-xs font-bold uppercase tracking-widest text-[var(--ag-color-primary)] block">
               AGENTES STUDIO
             </span>
             <h2 className="agentes-hero-title">
@@ -107,7 +107,7 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
               <button
                 type="button"
                 onClick={() => onNavigateTab('identity')}
-                className="bg-[#3B49DF] hover:bg-[#2E3AC4] text-white px-5 py-3 rounded-xl text-[13.5px] font-semibold flex items-center gap-2 transition-colors shadow-xs cursor-pointer"
+                className="bg-[var(--ag-color-primary)] hover:bg-[var(--ag-color-primary-dark)] text-white px-5 py-3 rounded-xl text-[13.5px] font-semibold flex items-center gap-2 transition-colors shadow-xs cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Crear / Configurar Agente
@@ -117,7 +117,7 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
                 onClick={() => onNavigateTab('playground')}
                 className="bg-white hover:bg-slate-50 text-[#0F172A] border border-slate-200 px-5 py-3 rounded-xl text-[13.5px] font-semibold flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <Play className="w-4 h-4 text-[#3B49DF]" />
+                <Play className="w-4 h-4 text-[var(--ag-color-primary)]" />
                 Probar en Simulador
               </button>
             </div>
@@ -125,9 +125,9 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
 
           {/* Tarjeta visual de vista previa del Agente con halo sutil */}
           <div className="w-full lg:w-[340px] shrink-0 relative">
-            <div className="absolute -inset-4 rounded-full bg-[#EEF2FF] blur-2xl opacity-80 pointer-events-none" aria-hidden="true" />
+            <div className="absolute -inset-4 rounded-full bg-[var(--ag-color-primary-soft)] blur-2xl opacity-80 pointer-events-none" aria-hidden="true" />
             <div className="relative bg-[#F8FAFC] rounded-2xl border border-slate-200 overflow-hidden shadow-lg lg:-rotate-1 hover:rotate-0 transition-transform duration-300 ease-out">
-              <div className="bg-[#1E1B4B] px-4 py-3 flex items-center justify-between">
+              <div className="bg-[var(--ag-sidebar-bg)] px-4 py-3 flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
@@ -139,7 +139,7 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
               </div>
               <div className="p-5 space-y-3.5">
                 <div className="flex items-start gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-[#EEF2FF] border border-[#C7D2FE] text-[#3B49DF] flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-xl bg-[var(--ag-color-primary-soft)] border border-[var(--ag-color-primary-border)] text-[var(--ag-color-primary)] flex items-center justify-center shrink-0">
                     <Bot className="w-5 h-5" />
                   </div>
                   <div className="bg-white border border-slate-200 rounded-xl rounded-tl-xs px-4 py-3 text-[13.5px] text-[#0F172A] leading-snug shadow-2xs">
@@ -147,7 +147,7 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
                   </div>
                 </div>
                 <div className="flex justify-end">
-                  <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#3B49DF] text-white shadow-xs">
+                  <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--ag-color-primary)] text-white shadow-xs">
                     <span className="w-1.5 h-1.5 rounded-full bg-white/85" />
                     <span className="w-1.5 h-1.5 rounded-full bg-white/85" />
                     <span className="w-1.5 h-1.5 rounded-full bg-white/85" />
@@ -162,7 +162,7 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
       {/* 4 KPIs Principales con indicadores de variación limpios (sin colores lavados) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-xl p-5 border border-slate-200 flex items-center gap-4 shadow-2xs">
-          <div className="w-11 h-11 rounded-xl bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-[var(--ag-color-primary-soft)] text-[var(--ag-color-primary)] flex items-center justify-center shrink-0">
             <MessageSquare className="w-5 h-5" />
           </div>
           <div className="min-w-0 flex-1">
@@ -182,7 +182,7 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
         </div>
 
         <div className="bg-white rounded-xl p-5 border border-slate-200 flex items-center gap-4 shadow-2xs">
-          <div className="w-11 h-11 rounded-xl bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-[var(--ag-color-primary-soft)] text-[var(--ag-color-primary)] flex items-center justify-center shrink-0">
             <PhoneCall className="w-5 h-5" />
           </div>
           <div className="min-w-0 flex-1">
@@ -202,7 +202,7 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
         </div>
 
         <div className="bg-white rounded-xl p-5 border border-slate-200 flex items-center gap-4 shadow-2xs">
-          <div className="w-11 h-11 rounded-xl bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-[var(--ag-color-primary-soft)] text-[var(--ag-color-primary)] flex items-center justify-center shrink-0">
             <Layers className="w-5 h-5" />
           </div>
           <div className="min-w-0 flex-1">
@@ -213,7 +213,7 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
               <span className="text-2xl font-extrabold text-[#0F172A]">
                 {workspace.goldenExamples.length}
               </span>
-              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[#3B49DF] text-xs font-semibold shrink-0">
+              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[var(--ag-color-primary)] text-xs font-semibold shrink-0">
                 <ArrowUpRight className="w-3.5 h-3.5" />
                 +{workspace.goldenExamples.length}
               </span>
@@ -222,7 +222,7 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
         </div>
 
         <div className="bg-white rounded-xl p-5 border border-slate-200 flex items-center gap-4 shadow-2xs">
-          <div className="w-11 h-11 rounded-xl bg-[#EEF2FF] text-[#16845B] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-[var(--ag-color-primary-soft)] text-[#16845B] flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div className="min-w-0 flex-1">
@@ -239,7 +239,7 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
       {/* Módulos del Hub (Grilla 4x2) */}
       <div className="space-y-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[var(--ag-color-primary-soft)] text-[var(--ag-color-primary)] flex items-center justify-center shrink-0">
             <LayoutGrid className="w-5 h-5" />
           </div>
           <div>
@@ -258,14 +258,14 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
                 key={mod.key}
                 type="button"
                 onClick={() => onNavigateTab(mod.key)}
-                className="bg-white hover:bg-[#F8FAFC] border border-slate-200 hover:border-[#C7D2FE] rounded-xl p-4 text-left flex items-center justify-between gap-3 transition-colors shadow-2xs cursor-pointer group"
+                className="bg-white hover:bg-[#F8FAFC] border border-slate-200 hover:border-[var(--ag-color-primary-border)] rounded-xl p-4 text-left flex items-center justify-between gap-3 transition-colors shadow-2xs cursor-pointer group"
               >
                 <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-lg bg-[#EEF2FF] text-[#3B49DF] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-[var(--ag-color-primary-soft)] text-[var(--ag-color-primary)] flex items-center justify-center shrink-0">
                     <Icon className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <span className="text-[14.5px] font-bold text-[#0F172A] group-hover:text-[#3B49DF] block truncate transition-colors">
+                    <span className="text-[14.5px] font-bold text-[#0F172A] group-hover:text-[var(--ag-color-primary)] block truncate transition-colors">
                       {mod.title}
                     </span>
                     <p className="text-xs text-[#64748B] leading-snug mt-0.5">
@@ -273,7 +273,7 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#3B49DF] shrink-0 transition-colors" />
+                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[var(--ag-color-primary)] shrink-0 transition-colors" />
               </button>
             )
           })}

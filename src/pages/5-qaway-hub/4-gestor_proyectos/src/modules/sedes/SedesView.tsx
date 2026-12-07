@@ -6291,11 +6291,17 @@ export default function SedesView({
               )}
             </>
           )}
-          {Boolean(x.code) && !(viewMode === 'portada' && isSedeItem(x)) && (
-            <span className="code" style={{ fontWeight: 500, color: '#64748b', fontSize: '12.5px', flexShrink: 0 }}>
-              {x.code}
-            </span>
-          )}
+          {Boolean(x.code) &&
+            !(viewMode === 'general' && isSedeItem(x)) &&
+            !(
+              isSedeItem(x) &&
+              String(x.code).replace(/[-_\s]/g, '').toUpperCase() ===
+                String(x.name || '').replace(/[-_\s]/g, '').toUpperCase()
+            ) && (
+              <span className="code" style={{ fontWeight: 500, color: '#64748b', fontSize: '12.5px', flexShrink: 0 }}>
+                {x.code}
+              </span>
+            )}
           {isEditing(x, 'name') ? (
             <input
               className="cell-editor cell-input name-edit"
@@ -6362,7 +6368,7 @@ export default function SedesView({
                 const rect = e.currentTarget.getBoundingClientRect();
                 setHoveredCellTip({
                   text: x.name,
-                  hint: viewMode === 'portada' ? 'Clic para ubicar en el mapa · Doble clic en icono para detalle' : 'Clic para editar',
+                  hint: viewMode === 'general' ? 'Clic para ubicar en el mapa · Doble clic en icono para detalle' : 'Clic para editar',
                   x: Math.min(window.innerWidth - 360, e.clientX + 18),
                   y: Math.min(window.innerHeight - 40, rect.bottom + 8),
                 });
@@ -6372,7 +6378,7 @@ export default function SedesView({
                 e.stopPropagation();
                 setHoveredCellTip(null);
                 setSelectedId(x.id);
-                if (viewMode !== 'portada') {
+                if (viewMode !== 'general') {
                   toggleEdit(x, 'name');
                 }
               }}

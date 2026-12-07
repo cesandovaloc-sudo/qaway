@@ -99,7 +99,7 @@ export const IdentidadViewContent: React.FC<Props> = ({
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
         <div className="flex items-start justify-between">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[#3B49DF] text-xs font-bold mb-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[var(--ag-color-primary)] text-xs font-bold mb-1">
               <Bot className="w-3.5 h-3.5" />
               Capa 0 & Identidad Central
             </div>
@@ -134,7 +134,7 @@ export const IdentidadViewContent: React.FC<Props> = ({
                   value={workspace.agentName}
                   onChange={e => onUpdateWorkspace(prev => ({ ...prev, agentName: e.target.value }))}
                   placeholder="Ej. QawayBot Consultor, Luna, Sofía..."
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#3B49DF]/30 focus:border-[#3B49DF]"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[var(--ag-color-primary)]/30 focus:border-[var(--ag-color-primary)]"
                 />
               </div>
 
@@ -147,7 +147,7 @@ export const IdentidadViewContent: React.FC<Props> = ({
                   value={workspace.industry}
                   onChange={e => onUpdateWorkspace(prev => ({ ...prev, industry: e.target.value }))}
                   placeholder="Ej. Salud, Inmobiliaria, E-commerce..."
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#3B49DF]/30 focus:border-[#3B49DF]"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[var(--ag-color-primary)]/30 focus:border-[var(--ag-color-primary)]"
                 />
               </div>
             </div>
@@ -167,7 +167,7 @@ export const IdentidadViewContent: React.FC<Props> = ({
                 value={workspace.welcomeGreeting}
                 onChange={e => onUpdateWorkspace(prev => ({ ...prev, welcomeGreeting: e.target.value }))}
                 placeholder="¡Hola! Soy el Asistente Virtual Oficial de la empresa (IA)..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#3B49DF]/30 focus:border-[#3B49DF]"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[var(--ag-color-primary)]/30 focus:border-[var(--ag-color-primary)]"
               />
               <p className="text-[13.5px] leading-relaxed text-slate-500 italic">
                 * Conforme al Art. 5 del D.S. 066-2024-PCM, el usuario debe saber en su primer contacto que interactúa con un sistema de inteligencia artificial.
@@ -190,13 +190,13 @@ export const IdentidadViewContent: React.FC<Props> = ({
                     onClick={() => handleRoleChange(r.key)}
                     className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-white border-[#3B49DF] ring-2 ring-[#3B49DF]/20'
+                        ? 'bg-white border-[var(--ag-color-primary)] ring-2 ring-[var(--ag-color-primary)]/20'
                         : 'bg-slate-50/60 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
                       <h4 className="text-xs font-bold text-slate-800">{r.label}</h4>
-                      {isSelected && <CheckCircle2 className="w-4 h-4 text-[#3B49DF]" />}
+                      {isSelected && <CheckCircle2 className="w-4 h-4 text-[var(--ag-color-primary)]" />}
                     </div>
                     <p className="text-[13.5px] leading-relaxed text-slate-500 leading-relaxed">{r.desc}</p>
                   </div>
@@ -208,7 +208,7 @@ export const IdentidadViewContent: React.FC<Props> = ({
           {/* Card: Proveedor de LLM y Facturación */}
           <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
             <h3 className="text-sm font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
-              <Cpu className="w-4 h-4 text-[#3B49DF]" />
+              <Cpu className="w-4 h-4 text-[var(--ag-color-primary)]" />
               3. Motor de Inteligencia Artificial (Multi-Modelo)
             </h3>
 
@@ -218,11 +218,11 @@ export const IdentidadViewContent: React.FC<Props> = ({
                 onClick={() => handleProviderChange('gemini')}
                 className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                   workspace.aiSettings.provider === 'gemini'
-                    ? 'bg-white border-[#3B49DF] ring-2 ring-[#3B49DF]/20'
+                    ? 'bg-white border-[var(--ag-color-primary)] ring-2 ring-[var(--ag-color-primary)]/20'
                     : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                 }`}
               >
-                <span className="text-xs font-bold text-[#3B49DF] uppercase block">Google</span>
+                <span className="text-xs font-bold text-[var(--ag-color-primary)] uppercase block">Google</span>
                 <span className="text-xs font-bold text-slate-800">Gemini 2.5 Flash</span>
                 <span className="text-xs text-slate-500 block mt-1">Recomendado • Baja latencia</span>
               </button>
@@ -232,7 +232,7 @@ export const IdentidadViewContent: React.FC<Props> = ({
                 onClick={() => handleProviderChange('openai')}
                 className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                   workspace.aiSettings.provider === 'openai'
-                    ? 'bg-white border-[#3B49DF] ring-2 ring-[#3B49DF]/20'
+                    ? 'bg-white border-[var(--ag-color-primary)] ring-2 ring-[var(--ag-color-primary)]/20'
                     : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                 }`}
               >
@@ -246,7 +246,7 @@ export const IdentidadViewContent: React.FC<Props> = ({
                 onClick={() => handleProviderChange('anthropic')}
                 className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
                   workspace.aiSettings.provider === 'anthropic'
-                    ? 'bg-white border-[#3B49DF] ring-2 ring-[#3B49DF]/20'
+                    ? 'bg-white border-[var(--ag-color-primary)] ring-2 ring-[var(--ag-color-primary)]/20'
                     : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                 }`}
               >

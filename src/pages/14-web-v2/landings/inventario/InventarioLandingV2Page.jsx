@@ -193,68 +193,47 @@ export default function InventarioLandingV2Page() {
 
   return (
     <WebV2Shell>
-    <div className="min-h-screen bg-white text-neutral-900 font-sans selection:bg-[var(--qw2-primary)] selection:text-white">
+    <div className="min-h-screen pt-20 bg-white text-neutral-900 font-sans selection:bg-[var(--qw2-primary)] selection:text-white">
       {/* 1. TOP GLOBAL NAVIGATION */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-neutral-100 transition-all">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      <header className="fixed inset-x-0 top-0 z-50 h-20 w-full bg-white/95 backdrop-blur-md border-b border-neutral-100 transition-[transform,background-color,border-color] duration-300">
+        <div className="max-w-[96rem] mx-auto px-6 sm:px-10 lg:px-14 h-full flex items-center justify-between">
           {/* Brand Logo */}
-          <div className="flex items-center gap-8">
-            <Link
-              to={V2_ROUTES.hub}
-              aria-label="Ir a Qaway Hub"
-              className="text-xl font-semibold tracking-[-0.055em] text-neutral-900 transition-opacity hover:opacity-90"
-            >
-              Qaway <span className="text-[var(--qw2-primary)]">Lab</span>
+          <Link
+            to={V2_ROUTES.hub}
+            aria-label="Ir a Qaway Hub"
+            className="text-xl font-semibold tracking-[-0.055em] text-neutral-900 transition-opacity hover:opacity-90"
+          >
+            Qaway <span className="text-[var(--qw2-primary)]">Lab</span>
+          </Link>
+
+          {/* Enlaces de Navegación de Landing (secciones principales) */}
+          <nav aria-label="Navegación principal" className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex lg:gap-10">
+            {[
+              { label: 'Módulos', href: '#modulos' },
+              { label: 'Áreas', href: '#areas' },
+              { label: 'Control', href: '#control' },
+            ].map((item) => (
+              <div key={item.href} className="group relative flex h-full items-center">
+                <a
+                  href={item.href}
+                  className="relative py-2 text-[11px] font-bold uppercase tracking-widest text-[#292927]/80 transition-colors hover:text-[var(--qw2-primary)] after:absolute after:left-1/2 after:-translate-x-1/2 after:w-[calc(100%-0.25rem)] after:-bottom-[26px] after:h-[1.5px] after:origin-center after:scale-x-0 after:transition-transform after:duration-200 hover:after:scale-x-100 hover:after:bg-[var(--qw2-primary)]"
+                >
+                  {item.label}
+                </a>
+              </div>
+            ))}
+          </nav>
+
+          {/* CTA Único al Sistema */}
+          <div className="hidden md:flex items-center">
+            <Link to="/hub/inventario" className="qw2-btn-primary">
+              <span>Ir al sistema</span>
+              <ArrowRight className="w-4 h-4" />
             </Link>
-
-            {/* Desktop Mega Nav Links */}
-            <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-neutral-700">
-              <a href="#modulos" className="flex items-center gap-1 hover:text-[var(--qw2-primary)] cursor-pointer py-2 transition-colors">
-                <span>Módulos</span>
-                <ChevronDown className="w-4 h-4 text-neutral-400" />
-              </a>
-              <a href="#multisede" className="flex items-center gap-1 hover:text-[var(--qw2-primary)] cursor-pointer py-2 transition-colors">
-                <span>Multisede</span>
-                <ChevronDown className="w-4 h-4 text-neutral-400" />
-              </a>
-              <a href="#sunat" className="flex items-center gap-1 hover:text-[var(--qw2-primary)] cursor-pointer py-2 transition-colors">
-                <span>Facturación SUNAT</span>
-              </a>
-              <a href="#precios" className="hover:text-[var(--qw2-primary)] transition-colors py-2">
-                Precios & Planes
-              </a>
-              <a href="#recursos" className="flex items-center gap-1 hover:text-[var(--qw2-primary)] cursor-pointer py-2 transition-colors">
-                <span>Recursos</span>
-                <ChevronDown className="w-4 h-4 text-neutral-400" />
-              </a>
-            </nav>
-          </div>
-
-          {/* Right Header CTAs */}
-          <div className="hidden lg:flex items-center gap-4">
-            <a 
-              href="#contacto" 
-              className="text-sm font-medium text-neutral-700 hover:text-neutral-900 px-3 py-2 transition-colors"
-            >
-              Contactar a ventas
-            </a>
-            <a 
-              href="/login" 
-              className="text-sm font-medium text-neutral-700 hover:text-neutral-900 px-3 py-2 transition-colors"
-            >
-              Iniciar sesión
-            </a>
-            <a 
-              href="#registro" 
-              className="group inline-flex items-center gap-2 bg-[var(--qw2-primary)] hover:bg-[var(--qw2-primary-hover)] text-white text-sm font-medium px-5 py-2.5 rounded-full shadow-sm hover:shadow-md transition-all active:scale-95"
-            >
-              <span>Prueba gratis</span>
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-            </a>
           </div>
 
           {/* Mobile Menu Trigger */}
-          <div className="lg:hidden flex items-center">
+          <div className="md:hidden flex items-center">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2 text-neutral-600 hover:text-neutral-900 focus:outline-none cursor-pointer"
@@ -267,21 +246,21 @@ export default function InventarioLandingV2Page() {
 
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden bg-white border-b border-neutral-200 px-6 py-6 space-y-4 shadow-xl">
+          <div className="md:hidden bg-white border-b border-neutral-200 px-6 py-6 space-y-4 shadow-xl">
             <div className="space-y-3 text-base font-medium text-neutral-800">
-              <a href="#modulos" className="block py-2 border-b border-neutral-100">Módulos</a>
-              <a href="#multisede" className="block py-2 border-b border-neutral-100">Multisede & Almacenes</a>
-              <a href="#sunat" className="block py-2 border-b border-neutral-100">Facturación SUNAT</a>
-              <a href="#precios" className="block py-2 border-b border-neutral-100">Precios & Planes</a>
-              <a href="#recursos" className="block py-2 border-b border-neutral-100">Recursos</a>
+              <a href="#modulos" onClick={() => setMobileMenuOpen(false)} className="block py-2 border-b border-neutral-100">Módulos</a>
+              <a href="#areas" onClick={() => setMobileMenuOpen(false)} className="block py-2 border-b border-neutral-100">Áreas</a>
+              <a href="#control" onClick={() => setMobileMenuOpen(false)} className="block py-2 border-b border-neutral-100">Control</a>
             </div>
-            <div className="pt-4 space-y-3">
-              <a href="/login" className="block text-center py-2.5 text-sm font-medium text-neutral-800 border border-neutral-200 rounded-full">
-                Iniciar sesión
-              </a>
-              <a href="#registro" className="block text-center py-2.5 text-sm font-medium text-white bg-[var(--qw2-primary)] rounded-full shadow-sm">
-                Comenzar prueba gratis
-              </a>
+            <div className="pt-2">
+              <Link
+                to="/hub/inventario"
+                onClick={() => setMobileMenuOpen(false)}
+                className="qw2-btn-primary w-full justify-center"
+              >
+                <span>Ir al sistema</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
           </div>
         )}
@@ -289,7 +268,7 @@ export default function InventarioLandingV2Page() {
 
       {/* 2. HERO SECTION */}
       <section className="relative pt-12 pb-20 lg:pt-20 lg:pb-32 overflow-hidden bg-gradient-to-b from-white via-neutral-50/50 to-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div className="max-w-[1200px] mx-auto px-6 text-center">
           
           {/* Animated Badge */}
           <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-neutral-100 border border-neutral-200/80 mb-8 shadow-xs">
@@ -466,7 +445,7 @@ export default function InventarioLandingV2Page() {
 
       {/* 3. SECTORES COMERCIALES QUE CONFÍAN EN QAWAY */}
       <section className="py-12 border-y border-neutral-100 bg-neutral-50/50 overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center mb-8">
+        <div className="max-w-[1200px] mx-auto px-6 text-center mb-8">
           <p className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-neutral-500">
             Comercios, distribuidores y empresas que optimizan su stock con Qaway
           </p>
@@ -488,7 +467,7 @@ export default function InventarioLandingV2Page() {
 
       {/* 4. PILARES OPERATIVOS ("Conoce las herramientas que impulsan tu almacén") */}
       <section id="modulos" className="py-20 lg:py-32 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1200px] mx-auto px-6">
           <div className="text-center max-w-3xl mx-auto mb-16">
             <WebH2 className="text-neutral-900 mb-4">
               Conoce las herramientas que impulsan tu almacén
@@ -587,8 +566,8 @@ export default function InventarioLandingV2Page() {
       </section>
 
       {/* 5. TABS INTERACTIVOS POR ÁREA OPERATIVA */}
-      <section className="py-20 lg:py-32 bg-neutral-900 text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section id="areas" className="py-20 lg:py-32 bg-neutral-900 text-white">
+        <div className="max-w-[1200px] mx-auto px-6">
           
           <div className="text-center max-w-3xl mx-auto mb-12">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--qw2-primary)] bg-[var(--qw2-primary)]/10 px-3 py-1 rounded-full border border-[var(--qw2-primary)]/20">
@@ -716,8 +695,8 @@ export default function InventarioLandingV2Page() {
       </section>
 
       {/* 6. GOBERNANZA, AUDITORÍA Y CONTROL TOTAL */}
-      <section className="py-20 lg:py-32 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section id="control" className="py-20 lg:py-32 bg-white">
+        <div className="max-w-[1200px] mx-auto px-6">
           
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
             
@@ -781,7 +760,7 @@ export default function InventarioLandingV2Page() {
 
       {/* 7. SEGURIDAD Y CERTIFICACIONES */}
       <section className="py-16 bg-neutral-50 border-t border-neutral-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+        <div className="max-w-[1200px] mx-auto px-6 text-center">
           <h3 className="text-xl sm:text-2xl font-bold text-neutral-900 mb-2">
             Seguridad y cumplimiento de nivel empresarial
           </h3>
@@ -857,7 +836,7 @@ export default function InventarioLandingV2Page() {
 
       {/* 9. GLOBAL FOOTER */}
       <footer className="bg-neutral-950 text-neutral-400 py-16 border-t border-neutral-900 text-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1200px] mx-auto px-6">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-8 mb-12">
             <div>
               <h4 className="text-white font-semibold mb-4 text-xs uppercase tracking-wider">Qaway Inventario</h4>

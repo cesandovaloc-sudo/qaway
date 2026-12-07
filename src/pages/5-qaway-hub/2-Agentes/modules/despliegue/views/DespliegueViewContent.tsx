@@ -243,7 +243,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
       {/* Cabecera */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[#3B49DF] text-xs font-bold mb-1">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white text-[var(--ag-color-primary)] text-xs font-bold mb-1">
             <Share2 className="w-3.5 h-3.5" />
             Despliegue Multi-Canal
           </div>
@@ -452,7 +452,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                   value={wabaPhoneId || ''}
                   onChange={e => handlePhoneIdChange(e.target.value)}
                   placeholder="Ej. 104589234857211"
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#3B49DF]/30"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[var(--ag-color-primary)]/30"
                 />
                 <p className="text-[13.5px] leading-relaxed text-slate-500">
                   Permite al Webhook de Supabase identificar qué empresa debe responder cuando un cliente escribe a este número.
@@ -492,7 +492,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
                 type="button"
                 onClick={handleResetToken}
                 title="Genera un token nuevo; recuerda actualizar WHATSAPP_VERIFY_TOKEN en Supabase Secrets"
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#3B49DF] hover:text-indigo-800 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[var(--ag-color-primary)] hover:text-indigo-800 transition-colors cursor-pointer"
               >
                 <RefreshCw className="w-3 h-3" />
                 Generar
@@ -507,14 +507,14 @@ export const DespliegueViewContent: React.FC<Props> = ({
                 placeholder="Pega el token configurado en Supabase Secrets"
                 spellCheck={false}
                 autoComplete="off"
-                className="flex-1 min-w-0 text-xs text-[#3B49DF] bg-white px-2.5 py-1.5 rounded-sm border border-slate-200 truncate placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+                className="flex-1 min-w-0 text-xs text-[var(--ag-color-primary)] bg-white px-2.5 py-1.5 rounded-sm border border-slate-200 truncate placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-200"
               />
               <button
                 type="button"
                 onClick={handleCopyVerify}
                 disabled={!verifyToken.trim()}
                 title={verifyToken.trim() ? 'Copiar Verify Token' : 'Configura primero el token'}
-                className="p-1.5 rounded-md text-slate-400 hover:text-[#3B49DF] hover:bg-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-400"
+                className="p-1.5 rounded-md text-slate-400 hover:text-[var(--ag-color-primary)] hover:bg-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-400"
               >
                 {copiedVerify ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
               </button>
@@ -531,7 +531,7 @@ export const DespliegueViewContent: React.FC<Props> = ({
         <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-5">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-white text-[#3B49DF] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-white text-[var(--ag-color-primary)] flex items-center justify-center">
                 <Globe className="w-5 h-5" />
               </div>
               <div>
@@ -544,14 +544,14 @@ export const DespliegueViewContent: React.FC<Props> = ({
               </div>
             </div>
 
-            <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-white text-[#3B49DF] border border-slate-200">
+            <span className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-white text-[var(--ag-color-primary)] border border-slate-200">
               Listo para Instalar
             </span>
           </div>
 
           <div className="space-y-3">
             <p className="text-[13.5px] leading-relaxed text-slate-600 leading-relaxed">
-              Copia y pega este script justo antes del cierre de la etiqueta <code className="text-[#3B49DF] bg-slate-100 px-1 py-0.5 rounded-sm font-mono">&lt;/body&gt;</code> de tu sitio web:
+              Copia y pega este script justo antes del cierre de la etiqueta <code className="text-[var(--ag-color-primary)] bg-slate-100 px-1 py-0.5 rounded-sm font-mono">&lt;/body&gt;</code> de tu sitio web:
             </p>
 
             <div className="relative">

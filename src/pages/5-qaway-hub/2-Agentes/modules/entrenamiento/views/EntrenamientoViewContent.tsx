@@ -107,7 +107,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
               <span className="text-xs font-semibold text-[#64748B] uppercase tracking-wider block">
                 Precisión Estimada
               </span>
-              <span className="text-xl font-bold text-[#3B49DF]">
+              <span className="text-xl font-bold text-[var(--ag-color-primary)]">
                 {examples.length >= 3 ? '98.5%' : '85.0%'}
               </span>
             </div>
@@ -123,7 +123,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="bg-[#3B49DF] hover:bg-[#2E3AC4] text-white text-[13px] font-semibold px-4 py-2.5 rounded-xl transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer shrink-0"
+            className="bg-[var(--ag-color-primary)] hover:bg-[var(--ag-color-primary-dark)] text-white text-[13px] font-semibold px-4 py-2.5 rounded-xl transition-colors shadow-xs flex items-center justify-center gap-2 cursor-pointer shrink-0"
           >
             <Plus className="w-4 h-4" />
             Nuevo Ejemplo de Oro
@@ -146,7 +146,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
             onClick={() => setFilterCategory(cat.key)}
             className={`px-3.5 py-1.5 rounded-lg text-[12.5px] font-semibold transition-colors cursor-pointer ${
               filterCategory === cat.key
-                ? 'bg-[#3B49DF] text-white shadow-xs'
+                ? 'bg-[var(--ag-color-primary)] text-white shadow-xs'
                 : 'bg-white text-[#64748B] border border-slate-200 hover:bg-slate-50 hover:text-[#0F172A]'
             }`}
           >
@@ -168,7 +168,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
             </p>
             <button
               onClick={() => setShowAddModal(true)}
-              className="bg-[#3B49DF] text-white text-xs font-bold px-4 py-2 rounded-xl"
+              className="bg-[var(--ag-color-primary)] text-white text-xs font-bold px-4 py-2 rounded-xl"
             >
               Crear el primer ejemplo
             </button>
@@ -303,7 +303,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
                   placeholder="Ej. ¿Por qué tan caro si la competencia cobra la mitad?"
                   value={newQuestion}
                   onChange={e => setNewQuestion(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--ag-color-primary)]"
                 />
               </div>
 
@@ -317,7 +317,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
                   placeholder="Escribe exactamente cómo quieres que el agente responda con elegancia y solvencia..."
                   value={newIdealAnswer}
                   onChange={e => setNewIdealAnswer(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--ag-color-primary)]"
                 />
               </div>
 
@@ -330,7 +330,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
                   placeholder="Ej. Defender el valor del soporte post-venta sin entrar en discusiones de precio."
                   value={newRationale}
                   onChange={e => setNewRationale(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#3B49DF]"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[var(--ag-color-primary)]"
                 />
               </div>
 
@@ -344,7 +344,7 @@ export const EntrenamientoViewContent: React.FC<Props> = ({
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 bg-[#3B49DF] hover:bg-[#3B49DF] text-white py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs"
+                  className="flex-1 bg-[var(--ag-color-primary)] hover:bg-[var(--ag-color-primary)] text-white py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs"
                 >
                   Guardar e Inyectar en Prompt
                 </button>

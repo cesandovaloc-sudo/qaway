@@ -32,7 +32,7 @@ export const DashboardViewContent: React.FC<Props> = ({
       <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white text-[#3B49DF] text-xs font-semibold border border-slate-200">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white text-[var(--ag-color-primary)] text-xs font-semibold border border-slate-200">
               <ShieldCheck className="w-3.5 h-3.5 text-[#16845B] shrink-0" />
               Ley Peruana Nº 31814 & Google Responsible AI
             </div>
@@ -47,7 +47,7 @@ export const DashboardViewContent: React.FC<Props> = ({
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               onClick={onRunSimulation}
-              className="bg-[#3B49DF] hover:bg-[#3B49DF] text-white px-4 py-2.5 rounded-xl font-semibold text-[13px] shadow-xs transition-all flex items-center gap-2 cursor-pointer"
+              className="bg-[var(--ag-color-primary)] hover:bg-[var(--ag-color-primary)] text-white px-4 py-2.5 rounded-xl font-semibold text-[13px] shadow-xs transition-all flex items-center gap-2 cursor-pointer"
             >
               <Zap className="w-4 h-4 text-amber-300 fill-amber-300" />
               Simular en Playground
@@ -92,7 +92,7 @@ export const DashboardViewContent: React.FC<Props> = ({
             <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Consultas Totales
             </span>
-            <div className="w-9 h-9 rounded-xl bg-white text-[#3B49DF] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-white text-[var(--ag-color-primary)] flex items-center justify-center">
               <Bot className="w-4 h-4" />
             </div>
           </div>
@@ -100,7 +100,7 @@ export const DashboardViewContent: React.FC<Props> = ({
             <span className="text-3xl font-bold text-slate-800">
               {workspace.metrics.totalConversations}
             </span>
-            <span className="text-xs font-bold text-[#3B49DF]">Canal WABA / Web</span>
+            <span className="text-xs font-bold text-[var(--ag-color-primary)]">Canal WABA / Web</span>
           </div>
           <p className="text-[13.5px] leading-relaxed text-slate-500 mt-2">
             Atención 24/7 sin latencia humana
@@ -168,7 +168,7 @@ export const DashboardViewContent: React.FC<Props> = ({
 
           <div className="space-y-3.5">
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 flex items-start gap-3.5">
-              <div className="w-7 h-7 rounded-lg bg-[#3B49DF] text-white flex items-center justify-center text-xs font-bold shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-[var(--ag-color-primary)] text-white flex items-center justify-center text-xs font-bold shrink-0">
                 0
               </div>
               <div className="flex-1">
@@ -195,7 +195,7 @@ export const DashboardViewContent: React.FC<Props> = ({
                   <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
                     Capa 1: Personalidad & Voz de Marca
                   </h4>
-                  <span className="text-xs font-bold text-[#3B49DF] bg-white px-2 py-0.5 rounded-sm">
+                  <span className="text-xs font-bold text-[var(--ag-color-primary)] bg-white px-2 py-0.5 rounded-sm">
                     {workspace.tone.replace(/_/g, ' ')}
                   </span>
                 </div>
@@ -263,21 +263,21 @@ export const DashboardViewContent: React.FC<Props> = ({
           <div className="pt-4 border-t border-slate-100 space-y-2">
             <button
               onClick={() => onNavigateTab('identity')}
-              className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 text-xs font-bold text-[#3B49DF] transition-all cursor-pointer"
+              className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 text-xs font-bold text-[var(--ag-color-primary)] transition-all cursor-pointer"
             >
               <span>Editar Identidad & Capa 0</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => onNavigateTab('voice')}
-              className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 text-xs font-bold text-[#3B49DF] transition-all cursor-pointer"
+              className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 text-xs font-bold text-[var(--ag-color-primary)] transition-all cursor-pointer"
             >
               <span>Calibrar Tono & Capa 1</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => onNavigateTab('deploy')}
-              className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 text-xs font-bold text-[#3B49DF] transition-all cursor-pointer"
+              className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 text-xs font-bold text-[var(--ag-color-primary)] transition-all cursor-pointer"
             >
               <span>Conectar WABA WhatsApp</span>
               <ArrowRight className="w-3.5 h-3.5" />
