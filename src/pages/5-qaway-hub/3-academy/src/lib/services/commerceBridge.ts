@@ -1,17 +1,10 @@
 import type { Course } from '@/lib/types'
 import { supabase } from '@/lib/supabase'
+import { addToCart as addCartItem } from '../../../../y-librerías/4-Carrito/addToCart'
+import type { CartItem } from '../../../../y-librerías/4-Carrito/cart.types'
 
-export interface CartItem {
-  product_id: string
-  title: string
-  unit_price: number
-  quantity: number
-  product_type: 'course' | 'digital' | 'service' | 'physical'
-  image_url?: string | null
-  metadata?: Record<string, unknown>
-}
-
-const STORAGE_KEY = 'qaway-cart-v1'
+// El tipo canónico vive en la librería compartida del carrito.
+export type { CartItem } from '../../../../y-librerías/4-Carrito/cart.types'
 
 /**
  * Resuelve el ID del producto comercial correspondiente al curso en el
@@ -48,6 +41,9 @@ export async function resolveCommercialProduct(course: Course): Promise<{ produc
 /**
  * Agrega el curso al carrito central unificado con shape canónico commerce v1
  * y regla de instancia única (quantity: 1).
+ *
+ * La persistencia y la normalización las decide `y-librerías/4-Carrito`;
+ * Academy solo aporta la metadata comercial del curso.
  */
 export async function addCourseToCart(course: Course, studentId?: string | null): Promise<CartItem> {
   const { productId, price } = await resolveCommercialProduct(course)
@@ -66,25 +62,14 @@ export async function addCourseToCart(course: Course, studentId?: string | null)
     },
   }
 
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    const existing: CartItem[] = raw ? JSON.parse(raw) : []
-    const index = existing.findIndex(
-      (i) => i.product_id === cartItem.product_id || (i.metadata && i.metadata.course_id === course.id)
-    )
-
-    let updated: CartItem[]
-    if (index >= 0) {
-      updated = existing.map((item, idx) => (idx === index ? { ...item, quantity: 1 } : item))
-    } else {
-      updated = [...existing, cartItem]
-    }
-
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
-    window.dispatchEvent(new Event('storage'))
-  } catch (e) {
-    console.warn('[commerceBridge] Error al persistir ítem en carrito:', e)
-  }
+  addCartItem(cartItem, {
+    // El mismo curso puede resolverse con otro `product_id` si el producto
+    // comercial se crea después; `course_id` evita duplicarlo.
+    match: (existing, incoming) =>
+      existing.product_id === incoming.product_id ||
+      (Boolean(existing.metadata?.course_id) &&
+        existing.metadata?.course_id === incoming.metadata?.course_id),
+  })
 
   return cartItem
 }
