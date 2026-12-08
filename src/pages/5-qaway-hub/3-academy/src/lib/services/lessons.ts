@@ -1,5 +1,24 @@
 import { supabase } from '@/lib/supabase'
 import type { CourseProgress } from '@/lib/types'
+import { getQuery } from './queryCache'
+
+/**
+ * El progreso cambia con cada latido del reproductor; se cachea muy poco
+ * tiempo y se invalida explícitamente al guardar progreso (ver progressV2.ts).
+ */
+const PROGRESS_TTL = 20_000
+
+interface LessonDurationRow {
+  id: string
+  duration: string | null
+  module: { course_id: string } | { course_id: string }[] | null
+}
+
+interface ProgressRow {
+  lesson_id: string
+  completed: boolean | null
+  seconds_watched: number | null
+}
 
 export async function getLesson(lessonId: string) {
   const { data, error } = await supabase
@@ -28,21 +47,9 @@ export async function getModuleLessons(moduleId: string) {
   return data
 }
 
-export async function markLessonComplete(studentId: string, lessonId: string) {
-  const { data, error } = await supabase
-    .from('acad_progress')
-    .upsert({
-      student_id: studentId,
-      lesson_id: lessonId,
-      completed: true,
-      completed_at: new Date().toISOString(),
-    })
-    .select()
-    .single()
-
-  if (error) throw error
-  return data
-}
+// NOTA: el marcado de completado se hace ahora vía el RPC
+// `acad_update_lesson_progress` (ver progressV2.ts). Se eliminó el helper de
+// marcado directo por no tener llamadores y evitar dos caminos de escritura.
 
 function parseDurationToSeconds(durationStr: string | null | undefined): number {
   if (!durationStr) return 0
@@ -53,75 +60,38 @@ function parseDurationToSeconds(durationStr: string | null | undefined): number 
   return 0
 }
 
-export async function getCourseProgress(studentId: string, courseId: string): Promise<CourseProgress> {
-  const { data: lessons, error: lessonsError } = await supabase
-    .from('acad_lessons')
-    .select(`
-      id,
-      duration,
-      module:module_id!inner (course_id)
-    `)
-    .eq('module.course_id', courseId)
-    .eq('status', 'published')
+function courseIdOf(row: LessonDurationRow): string | null {
+  const mod = Array.isArray(row.module) ? row.module[0] : row.module
+  return mod?.course_id ?? null
+}
 
-  if (lessonsError) throw lessonsError
-
-  const lessonIds = lessons.map(l => l.id)
-
-  // Single query for all student progress in this course
-  const { data: progressData, error: progressError } = await supabase
-    .from('acad_progress')
-    .select('lesson_id, completed, seconds_watched')
-    .eq('student_id', studentId)
-    .in('lesson_id', lessonIds)
-
-  if (progressError) throw progressError
-
-  const completedIds = (progressData || []).filter(p => p.completed).map(p => p.lesson_id)
-  const totalSecondsWatched = (progressData || []).reduce((sum, p) => sum + (p.seconds_watched || 0), 0)
-  const totalDurationSeconds = lessons.reduce((sum, l) => sum + parseDurationToSeconds(l.duration), 0)
-
+function emptyProgress(): CourseProgress {
   return {
-    total: lessonIds.length,
-    completedIds,
-    completed: completedIds.length,
-    percentage: lessonIds.length > 0
-      ? Math.round((completedIds.length / lessonIds.length) * 100)
-      : 0,
-    totalSecondsWatched,
-    totalDurationSeconds,
-    minutesWatched: Math.round(totalSecondsWatched / 60),
-    totalMinutes: Math.round(totalDurationSeconds / 60),
+    total: 0,
+    completedIds: [],
+    completed: 0,
+    percentage: 0,
+    totalSecondsWatched: 0,
+    totalDurationSeconds: 0,
+    minutesWatched: 0,
+    totalMinutes: 0,
   }
 }
 
-export async function getCoursesProgressBatch(
-  studentId: string,
-  courseIds: string[]
-): Promise<Record<string, CourseProgress>> {
-  if (!studentId || courseIds.length === 0) return {}
-
-  const [lessonsRes, progressRes] = await Promise.all([
-    supabase
-      .from('acad_lessons')
-      .select(`
-        id,
-        duration,
-        module:module_id!inner (course_id)
-      `)
-      .in('module.course_id', courseIds)
-      .eq('status', 'published'),
-    supabase
-      .from('acad_progress')
-      .select('lesson_id, completed, seconds_watched')
-      .eq('student_id', studentId),
-  ])
-
-  if (lessonsRes.error) throw lessonsRes.error
-  if (progressRes.error) throw progressRes.error
-
+/**
+ * Construye el progreso por curso a partir de las lecciones publicadas y de las
+ * filas de `acad_progress` del estudiante.
+ *
+ * Si `courseIds` es `null`, se derivan los cursos de las propias lecciones
+ * (overview global). Si se pasa una lista, solo se calculan esos cursos.
+ */
+function buildProgress(
+  lessons: LessonDurationRow[],
+  progressRows: ProgressRow[],
+  courseIds: string[] | null,
+): Record<string, CourseProgress> {
   const progressByLesson = new Map<string, { completed: boolean; seconds_watched: number }>()
-  for (const row of progressRes.data || []) {
+  for (const row of progressRows) {
     progressByLesson.set(row.lesson_id, {
       completed: Boolean(row.completed),
       seconds_watched: row.seconds_watched || 0,
@@ -129,37 +99,43 @@ export async function getCoursesProgressBatch(
   }
 
   const lessonsByCourse = new Map<string, Array<{ id: string; duration: string | null }>>()
-  for (const courseId of courseIds) {
-    lessonsByCourse.set(courseId, [])
+  if (courseIds) {
+    for (const courseId of courseIds) lessonsByCourse.set(courseId, [])
   }
-  for (const lesson of lessonsRes.data || []) {
-    const mod = Array.isArray(lesson.module) ? lesson.module[0] : lesson.module
-    const cId = (mod as { course_id?: string } | null)?.course_id
-    if (cId && lessonsByCourse.has(cId)) {
-      lessonsByCourse.get(cId)!.push({ id: lesson.id, duration: lesson.duration })
+
+  for (const lesson of lessons) {
+    const courseId = courseIdOf(lesson)
+    if (!courseId) continue
+    if (!lessonsByCourse.has(courseId)) {
+      // En modo "solo estos cursos" ignoramos lecciones de otros cursos.
+      if (courseIds) continue
+      lessonsByCourse.set(courseId, [])
     }
+    lessonsByCourse.get(courseId)!.push({ id: lesson.id, duration: lesson.duration })
   }
 
   const result: Record<string, CourseProgress> = {}
-  for (const [courseId, lessons] of lessonsByCourse.entries()) {
+  for (const [courseId, courseLessons] of lessonsByCourse.entries()) {
     const completedIds: string[] = []
     let totalSecondsWatched = 0
     let totalDurationSeconds = 0
 
-    for (const l of lessons) {
-      totalDurationSeconds += parseDurationToSeconds(l.duration)
-      const prog = progressByLesson.get(l.id)
-      if (prog) {
-        if (prog.completed) completedIds.push(l.id)
-        totalSecondsWatched += prog.seconds_watched
-      }
+    for (const lesson of courseLessons) {
+      totalDurationSeconds += parseDurationToSeconds(lesson.duration)
+      const row = progressByLesson.get(lesson.id)
+      if (!row) continue
+      if (row.completed) completedIds.push(lesson.id)
+      totalSecondsWatched += row.seconds_watched
     }
 
     result[courseId] = {
-      total: lessons.length,
+      total: courseLessons.length,
       completedIds,
       completed: completedIds.length,
-      percentage: lessons.length > 0 ? Math.round((completedIds.length / lessons.length) * 100) : 0,
+      percentage:
+        courseLessons.length > 0
+          ? Math.round((completedIds.length / courseLessons.length) * 100)
+          : 0,
       totalSecondsWatched,
       totalDurationSeconds,
       minutesWatched: Math.round(totalSecondsWatched / 60),
@@ -168,4 +144,128 @@ export async function getCoursesProgressBatch(
   }
 
   return result
+}
+
+/**
+ * Progreso de un curso. Las dos consultas (lecciones y progreso) corren en
+ * paralelo: antes se resolvían en secuencia porque el progreso se filtraba por
+ * los IDs de lección, lo que bloqueaba el render.
+ */
+export function getCourseProgress(studentId: string, courseId: string): Promise<CourseProgress> {
+  return getQuery(
+    `progress:course:${studentId}:${courseId}`,
+    async () => {
+      const [lessonsRes, progressRes] = await Promise.all([
+        supabase
+          .from('acad_lessons')
+          .select(`
+            id,
+            duration,
+            module:module_id!inner (course_id)
+          `)
+          .eq('module.course_id', courseId)
+          .eq('status', 'published'),
+        supabase
+          .from('acad_progress')
+          .select('lesson_id, completed, seconds_watched')
+          .eq('student_id', studentId),
+      ])
+
+      if (lessonsRes.error) throw lessonsRes.error
+      if (progressRes.error) throw progressRes.error
+
+      const byCourse = buildProgress(
+        (lessonsRes.data || []) as unknown as LessonDurationRow[],
+        (progressRes.data || []) as unknown as ProgressRow[],
+        [courseId],
+      )
+      return byCourse[courseId] ?? emptyProgress()
+    },
+    PROGRESS_TTL,
+  )
+}
+
+/**
+ * Progreso de varios cursos concretos (Panel, Certificados).
+ */
+export function getCoursesProgressBatch(
+  studentId: string,
+  courseIds: string[],
+): Promise<Record<string, CourseProgress>> {
+  if (!studentId || courseIds.length === 0) return Promise.resolve({})
+
+  const sortedIds = [...courseIds].sort()
+
+  return getQuery(
+    `progress:batch:${studentId}:${sortedIds.join(',')}`,
+    async () => {
+      const [lessonsRes, progressRes] = await Promise.all([
+        supabase
+          .from('acad_lessons')
+          .select(`
+            id,
+            duration,
+            module:module_id!inner (course_id)
+          `)
+          .in('module.course_id', sortedIds)
+          .eq('status', 'published'),
+        supabase
+          .from('acad_progress')
+          .select('lesson_id, completed, seconds_watched')
+          .eq('student_id', studentId),
+      ])
+
+      if (lessonsRes.error) throw lessonsRes.error
+      if (progressRes.error) throw progressRes.error
+
+      return buildProgress(
+        (lessonsRes.data || []) as unknown as LessonDurationRow[],
+        (progressRes.data || []) as unknown as ProgressRow[],
+        sortedIds,
+      )
+    },
+    PROGRESS_TTL,
+  )
+}
+
+/**
+ * Progreso de todos los cursos con lecciones publicadas del estudiante.
+ *
+ * Permite que Panel y Certificados resuelvan progreso en paralelo con las
+ * inscripciones, sin esperar a conocer los IDs de curso.
+ */
+export function getStudentProgressOverview(
+  studentId: string,
+): Promise<Record<string, CourseProgress>> {
+  if (!studentId) return Promise.resolve({})
+
+  return getQuery(
+    `progress:overview:${studentId}`,
+    async () => {
+      const [lessonsRes, progressRes] = await Promise.all([
+        supabase
+          .from('acad_lessons')
+          .select(`
+            id,
+            duration,
+            module:module_id!inner (course_id)
+          `)
+          .eq('status', 'published'),
+        supabase
+          .from('acad_progress')
+          .select('lesson_id, completed, seconds_watched')
+          .eq('student_id', studentId),
+      ])
+
+      if (lessonsRes.error) throw lessonsRes.error
+      if (progressRes.error) throw progressRes.error
+
+      return buildProgress(
+        (lessonsRes.data || []) as unknown as LessonDurationRow[],
+        (progressRes.data || []) as unknown as ProgressRow[],
+        null,
+      )
+    },
+    PROGRESS_TTL,
+  )
 }

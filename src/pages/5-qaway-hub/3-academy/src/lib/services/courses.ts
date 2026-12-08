@@ -1,5 +1,8 @@
 import { supabase } from '@/lib/supabase'
 import type { Course } from '@/lib/types'
+import { getQuery, invalidateQuery } from './queryCache'
+
+const COURSE_BY_SLUG_TTL = 60_000
 
 export interface CourseFilters {
   category?: string
@@ -167,28 +170,34 @@ export async function getTopRatedCourses(limit = 3) {
   return data as unknown as Course[]
 }
 
-export async function getCourseBySlug(slug: string) {
-  const { data, error } = await supabase
-    .from('acad_courses')
-    .select(`
-      id, title, slug, description, short_description, category, level,
-      duration, price, is_free, image_url, status, featured, free_preview_lessons,
-      what_you_learn, requirements, target_audience,
-      instructor:instructor_id (id, full_name, avatar_url),
-      modules:acad_modules (
-        id, title, description, sort_order,
-        lessons:acad_lessons (
-          id, title, content, duration, video_url, sort_order, status,
-          transcript, transcript_status,
-          resources:acad_resources (id, title, type, file_url, file_size)
-        )
-      )
-    `)
-    .eq('slug', slug)
-    .single()
+export function getCourseBySlug(slug: string): Promise<Course> {
+  return getQuery(
+    `course:${slug}`,
+    async () => {
+      const { data, error } = await supabase
+        .from('acad_courses')
+        .select(`
+          id, title, slug, description, short_description, category, level,
+          duration, price, is_free, image_url, status, featured, free_preview_lessons,
+          what_you_learn, requirements, target_audience,
+          instructor:instructor_id (id, full_name, avatar_url),
+          modules:acad_modules (
+            id, title, description, sort_order,
+            lessons:acad_lessons (
+              id, title, content, duration, video_url, sort_order, status,
+              transcript, transcript_status,
+              resources:acad_resources (id, title, type, file_url, file_size)
+            )
+          )
+        `)
+        .eq('slug', slug)
+        .single()
 
-  if (error) throw error
-  return data as unknown as Course
+      if (error) throw error
+      return data as unknown as Course
+    },
+    COURSE_BY_SLUG_TTL,
+  )
 }
 
 export async function createCourse(data: Partial<Course>) {
@@ -199,6 +208,7 @@ export async function createCourse(data: Partial<Course>) {
     .single()
 
   if (error) throw error
+  invalidateQuery('course:')
   return course as Course
 }
 
@@ -211,6 +221,7 @@ export async function updateCourse(id: string, data: Partial<Course>) {
     .single()
 
   if (error) throw error
+  invalidateQuery('course:')
   return course as Course
 }
 
@@ -221,6 +232,7 @@ export async function deleteCourse(id: string) {
     .eq('id', id)
 
   if (error) throw error
+  invalidateQuery('course:')
 }
 
 /* ─── Modules ─── */
@@ -248,6 +260,7 @@ export async function createModule(courseId: string, title: string, description 
     .single()
 
   if (error) throw error
+  invalidateQuery('course:')
   return data
 }
 
@@ -260,6 +273,7 @@ export async function updateModule(moduleId: string, data: Record<string, unknow
     .single()
 
   if (error) throw error
+  invalidateQuery('course:')
   return module
 }
 
@@ -270,6 +284,7 @@ export async function deleteModule(moduleId: string) {
     .eq('id', moduleId)
 
   if (error) throw error
+  invalidateQuery('course:')
 }
 
 /* ─── Lessons ─── */
@@ -297,6 +312,7 @@ export async function createLesson(moduleId: string, title: string) {
     .single()
 
   if (error) throw error
+  invalidateQuery('course:')
   return data
 }
 
@@ -309,6 +325,7 @@ export async function updateLesson(lessonId: string, data: Record<string, unknow
     .single()
 
   if (error) throw error
+  invalidateQuery('course:')
   return lesson
 }
 
@@ -319,4 +336,5 @@ export async function deleteLesson(lessonId: string) {
     .eq('id', lessonId)
 
   if (error) throw error
+  invalidateQuery('course:')
 }

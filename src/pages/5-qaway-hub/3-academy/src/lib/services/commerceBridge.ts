@@ -1,4 +1,5 @@
 import type { Course } from '@/lib/types'
+import { supabase } from '@/lib/supabase'
 
 export interface CartItem {
   product_id: string
@@ -12,49 +13,32 @@ export interface CartItem {
 
 const STORAGE_KEY = 'qaway-cart-v1'
 
-// Mapeo estático verificado de productos comerciales en Supabase Central para latencia 0ms
-const COURSE_PRODUCT_MAP: Record<string, { productId: string; price: number }> = {
-  'c0000000-0002-0000-0000-000000000002': { productId: '496b97bf-80f7-401e-a8d3-c005ceaa29c6', price: 49.99 },
-  'c0000000-0003-0000-0000-000000000003': { productId: 'd1b1816b-4f93-4854-9926-7d347c8d5825', price: 79.99 },
-  'c0000000-0004-0000-0000-000000000004': { productId: '4f981050-72b8-446a-b9aa-ca27c8fedcfb', price: 39.99 },
-  'c0000000-0005-0000-0000-000000000005': { productId: 'dca01674-b990-485d-a836-2f0e37013e70', price: 59.99 },
-  'c0000000-0007-0000-0000-000000000007': { productId: '7e10896f-e8af-4b3e-b1fc-d456b59b2bec', price: 44.99 },
-  'c0000000-0008-0000-0000-000000000008': { productId: 'ecba3dd8-47bb-4e50-8cea-a4cb8872ae8b', price: 69.99 },
-}
-
 /**
- * Resuelve el ID del producto comercial correspondiente al curso en Supabase Central.
+ * Resuelve el ID del producto comercial correspondiente al curso en el
+ * Supabase Central usando el cliente unificado (JWT del usuario + RLS).
  */
 export async function resolveCommercialProduct(course: Course): Promise<{ productId: string; price: number }> {
-  // 1. Resolución ultra rápida por catálogo conocido
-  if (COURSE_PRODUCT_MAP[course.id]) {
-    return COURSE_PRODUCT_MAP[course.id]
-  }
-
-  // 2. Consulta dinámica a la BD Comercial de Supabase
   try {
-    const mainUrl = import.meta.env.VITE_SUPABASE_URL || 'https://qrusdsqgygfolxfrafyd.supabase.co'
-    const mainKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_k6LYbA5uAOOMBYsP-4NNLA_dKvYh8Yi'
-    const resp = await fetch(
-      `${mainUrl}/rest/v1/products?course_id=eq.${course.id}&select=id,price&limit=1`,
-      {
-        headers: { apikey: mainKey, Authorization: `Bearer ${mainKey}` },
-      }
-    )
-    if (resp.ok) {
-      const rows = await resp.json()
-      if (rows && rows.length > 0 && rows[0].id) {
-        return {
-          productId: rows[0].id,
-          price: Number(rows[0].price ?? course.price ?? 0),
-        }
+    const { data, error } = await supabase
+      .from('products')
+      .select('id, price')
+      .eq('course_id', course.id)
+      .maybeSingle()
+
+    if (error) throw error
+
+    if (data?.id) {
+      return {
+        productId: data.id,
+        price: Number(data.price ?? course.price ?? 0),
       }
     }
   } catch (err) {
-    console.warn('[commerceBridge] Error resolviendo producto comercial dinámicamente:', err)
+    console.warn('[commerceBridge] Error resolviendo producto comercial:', err)
   }
 
-  // Fallback seguro
+  // Fallback seguro: si el curso aún no tiene producto comercial, se usa el
+  // propio curso como referencia y su precio publicado.
   return {
     productId: course.id,
     price: Number(course.price || 0),
@@ -107,40 +91,23 @@ export async function addCourseToCart(course: Course, studentId?: string | null)
 
 /**
  * Verifica si el usuario tiene acceso al curso mediante una suscripción activa
- * en el Supabase Central (Commerce) mediante la función RPC check_user_course_access.
+ * en el Supabase Central (Commerce) mediante la función RPC
+ * check_user_course_access.
+ *
+ * Un fallo de red/HTTP se propaga como error: el llamador decide si muestra un
+ * estado desconocido o reintenta, en lugar de asumir "sin acceso".
  */
 export async function checkUserSubscriptionAccess(userId: string, courseId: string): Promise<boolean> {
   if (!userId || !courseId) return false
 
-  try {
-    const mainUrl = import.meta.env.VITE_SUPABASE_URL || 'https://qrusdsqgygfolxfrafyd.supabase.co'
-    const mainKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_k6LYbA5uAOOMBYsP-4NNLA_dKvYh8Yi'
+  const { data, error } = await supabase.rpc('check_user_course_access', {
+    p_user_id: userId,
+    p_course_id: courseId,
+  })
 
-    const resp = await fetch(`${mainUrl}/rest/v1/rpc/check_user_course_access`, {
-      method: 'POST',
-      headers: {
-        apikey: mainKey,
-        Authorization: `Bearer ${mainKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        p_user_id: userId,
-        p_course_id: courseId,
-      }),
-    })
-
-    if (resp.ok) {
-      const hasAccess = await resp.json()
-      return Boolean(hasAccess)
-    }
-  } catch (err) {
-    console.warn('[commerceBridge] Error verificando suscripción:', err)
+  if (error) {
+    throw new Error(`No se pudo verificar la suscripción: ${error.message}`)
   }
 
-  return false
-}
-
-export interface CourseAccessResolution {
-  hasAccess: boolean
-  accessType: 'free' | 'enrollment' | 'subscription' | 'none'
+  return Boolean(data)
 }

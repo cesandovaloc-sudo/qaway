@@ -199,8 +199,8 @@ export default function InventarioLandingV2Page() {
         <div className="max-w-[96rem] mx-auto px-6 sm:px-10 lg:px-14 h-full flex items-center justify-between">
           {/* Brand Logo */}
           <Link
-            to={V2_ROUTES.hub}
-            aria-label="Ir a Qaway Hub"
+            to={V2_ROUTES.home}
+            aria-label="Ir al inicio de Qaway Lab"
             className="text-xl font-semibold tracking-[-0.055em] text-neutral-900 transition-opacity hover:opacity-90"
           >
             Qaway <span className="text-[var(--qw2-primary)]">Lab</span>

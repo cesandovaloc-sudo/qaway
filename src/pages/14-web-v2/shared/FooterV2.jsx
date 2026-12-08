@@ -8,11 +8,11 @@ export default function Footer() {
   const resourceLinks = getFooterLinks('resources')
 
   return (
-    <footer className="border-t border-white/10 bg-[#111111] px-6 py-10 text-white sm:px-10 lg:px-14 lg:py-16">
-      <div className="mx-auto max-w-[94rem]">
+    <footer className="border-t border-white/10 bg-[#111111] px-6 py-10 text-white lg:py-16">
+      <div className="mx-auto max-w-[1330px]">
         <div className="grid gap-10 lg:grid-cols-[1.5fr_.9fr_.9fr_.9fr] lg:gap-14">
           <div className="lg:pr-16">
-            <Link to={V2_ROUTES.hub} className="inline-flex items-center gap-2 text-2xl font-semibold tracking-[-0.05em]">
+            <Link to={V2_ROUTES.home} className="inline-flex items-center gap-2 text-2xl font-semibold tracking-[-0.05em]">
               Qaway <span className="text-[var(--qw2-primary)]">Lab</span>
             </Link>
             <p className="mt-4 max-w-md text-xs leading-relaxed text-white/56 sm:text-sm">

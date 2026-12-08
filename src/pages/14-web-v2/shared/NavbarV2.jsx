@@ -232,20 +232,20 @@ export default function NavbarV2({ variant: explicitVariant, links = V2_NAV_LINK
           <div className="mx-auto flex h-full max-w-[96rem] items-center justify-between px-6 sm:px-10 lg:px-14">
             <div className="flex items-center gap-4 sm:gap-6">
               <Link
-                to={V2_ROUTES.hub}
-                aria-label="Ir a Qaway Hub"
+                to={V2_ROUTES.home}
+                aria-label="Ir al inicio de Qaway Lab"
                 className={`text-xl font-semibold tracking-[-0.055em] transition-colors duration-200 ${logoClass}`}
               >
                 Qaway <span className={`transition-colors duration-200 ${logoAccentClass}`}>Lab</span>
               </Link>
             </div>
 
-            <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 lg:flex xl:gap-10">
+            <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-5 lg:flex xl:gap-7">
               {navLinks.map((link) => (
                 <div key={link.key} className="group relative flex h-full items-center">
                   <Link
                     to={link.path}
-                    className={`relative py-2 text-[10px] font-bold uppercase tracking-widest transition-colors duration-200 after:absolute after:left-1/2 after:-translate-x-1/2 after:w-[calc(100%-0.5rem)] after:-bottom-[28px] after:h-[1.5px] after:origin-center after:scale-x-0 after:transition-transform after:duration-200 ${isActive(link.path)
+                    className={`relative whitespace-nowrap py-2 text-[10px] font-bold uppercase tracking-widest transition-colors duration-200 after:absolute after:left-1/2 after:-translate-x-1/2 after:w-[calc(100%-0.5rem)] after:-bottom-[28px] after:h-[1.5px] after:origin-center after:scale-x-0 after:transition-transform after:duration-200 ${isActive(link.path)
                         ? `${linkActiveClass} after:scale-x-100 ${activeLineBg}`
                         : `${linkClass} hover:after:scale-x-100 ${activeLineBg}`
                       }`}

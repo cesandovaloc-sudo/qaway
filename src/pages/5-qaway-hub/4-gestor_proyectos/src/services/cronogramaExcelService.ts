@@ -1,7 +1,6 @@
 import plantillaCronogramaUrl from '../../Bases de Datos/Plantilla_Cronograma_Qaway_Lab.xlsx?url';
 import {
   downloadWorkbook,
-  fillTemplateSheetRows,
   isoToExcelDate,
   loadWorkbookFromFile,
   loadWorkbookFromUrl,
@@ -17,23 +16,23 @@ export const CRONOGRAMA_EXCEL_HEADERS: ExcelHeaderSpec[] = [
   {
     key: 'code',
     label: 'Código',
-    required: true,
-    description: 'Código jerárquico del elemento. Define la estructura padre-hijo del cronograma.',
+    required: false,
+    description: 'Código jerárquico (1, 1.1, 1.1.1). En la plantilla se calcula automáticamente al elegir el Tipo, o puedes escribirlo manual.',
     example: '1, 1.1, 1.1.1',
-  },
-  {
-    key: 'name',
-    label: 'Nombre',
-    required: true,
-    description: 'Nombre del componente, producto, paquete de trabajo o hito.',
-    example: 'Planificación y levantamiento territorial',
   },
   {
     key: 'tipo',
     label: 'Tipo',
     required: false,
-    description: 'Nivel EDT del registro: Componente, Producto, Paquete de Trabajo o Hito.',
+    description: 'Nivel EDT oficial: Componente, Producto, Entregable o Paquete de Trabajo.',
     example: 'Componente',
+  },
+  {
+    key: 'name',
+    label: 'Nombre del elemento',
+    required: true,
+    description: 'Nombre del componente, producto, paquete de trabajo o hito.',
+    example: 'Planificación y levantamiento territorial',
   },
   {
     key: 'entregable',
@@ -67,7 +66,7 @@ export const CRONOGRAMA_EXCEL_HEADERS: ExcelHeaderSpec[] = [
     key: 'estado',
     label: 'Estado',
     required: false,
-    description: 'Estado operativo: Pendiente, En proceso, Completado, Retrasado o En revisión.',
+    description: 'Semáforo oficial del sistema: Pendiente, En curso, En proceso, Con retraso o Cumple.',
     example: 'En proceso',
   },
   {
@@ -133,15 +132,35 @@ function mapNodeTypeToExcelLabel(rawType: string, kind: Kind): string {
   const norm = rawType.trim().toUpperCase();
   if (norm === 'COMPONENTE') return 'Componente';
   if (norm === 'PRODUCTO') return 'Producto';
+  if (norm === 'ENTREGABLE') return 'Entregable';
   if (norm === 'HITO' || kind === 'hito') return 'Hito';
   return 'Paquete de Trabajo';
 }
 
 function mapStatusToExcelLabel(status: Status): string {
-  if (status === 'En curso' || status === 'En proceso') return 'En proceso';
-  if (status === 'Con retraso') return 'Retrasado';
-  if (status === 'Cumple' || status === 'Completado') return 'Completado';
+  if (status === 'Completado' || status === 'Cumple') return 'Cumple';
+  if (status === 'En curso') return 'En curso';
+  if (status === 'En proceso') return 'En proceso';
+  if (status === 'Con retraso') return 'Con retraso';
   return 'Pendiente';
+}
+
+function buildAutoCodeFormula(rowNum: number): string {
+  if (rowNum <= 5) {
+    return 'IF(AND(B5="",C5=""),"",IF(B5="Componente","1",IF(B5="Producto","1.1",IF(B5="Entregable","1.1.1","1.1.1"))))';
+  }
+  const prev = rowNum - 1;
+  // Último código y tipo no vacíos arriba (B = Tipo, C = Nombre del elemento)
+  const lastCode = `IFERROR(LOOKUP(2,1/($A$5:A${prev}<>""),$A$5:A${prev}),"")`;
+  const lastType = `IFERROR(LOOKUP(2,1/($A$5:A${prev}<>""),$B$5:B${prev}),"")`;
+  const compCount = `MAX(1,COUNTIF($B$5:B${rowNum},"Componente"))`;
+
+  const prodFormula = `${compCount}&"."&IF(OR(${lastCode}="",${lastType}="Componente"),1,IF(ISNUMBER(FIND(".",${lastCode})),VALUE(TRIM(MID(SUBSTITUTE(${lastCode},".",REPT(" ",20)),21,20)))+1,1))`;
+  const incLastSeg = `IF(ISERROR(FIND(".",${lastCode})),${lastCode}&".1",LEFT(${lastCode},FIND("@",SUBSTITUTE(${lastCode},".","@",LEN(${lastCode})-LEN(SUBSTITUTE(${lastCode},".","")))))&TEXT(VALUE(TRIM(RIGHT(SUBSTITUTE(${lastCode},".",REPT(" ",20)),20)))+1,"0"))`;
+  const entrFormula = `IF(${lastCode}="","1.1.1",IF(OR(${lastType}="Componente",${lastType}="Producto"),${lastCode}&".1",IF(LEN(${lastCode})-LEN(SUBSTITUTE(${lastCode},".",""))>=3,LEFT(${lastCode},FIND("@",SUBSTITUTE(${lastCode},".","@",2)))&TEXT(VALUE(TRIM(MID(SUBSTITUTE(${lastCode},".",REPT(" ",20)),41,20)))+1,"0"),${incLastSeg})))`;
+  const leafFormula = `IF(${lastCode}="","1.1.1",IF(OR(${lastType}="Componente",${lastType}="Producto",${lastType}="Entregable"),${lastCode}&".1",${incLastSeg}))`;
+
+  return `IF(AND(B${rowNum}="",C${rowNum}=""),"",IF(B${rowNum}="Componente",TEXT(COUNTIF($B$5:B${rowNum},"Componente"),"0"),IF(B${rowNum}="Producto",${prodFormula},IF(B${rowNum}="Entregable",${entrFormula},${leafFormula}))))`;
 }
 
 function mapExcelTypeToInternal(raw: unknown): { edtType: EdtNodeType; kind: Kind } {
@@ -153,6 +172,7 @@ function mapExcelTypeToInternal(raw: unknown): { edtType: EdtNodeType; kind: Kin
 
   if (norm.includes('componente')) return { edtType: 'COMPONENTE', kind: 'subproceso' };
   if (norm.includes('producto')) return { edtType: 'PRODUCTO', kind: 'subproceso' };
+  if (norm.includes('entregable')) return { edtType: 'ENTREGABLE', kind: 'subproceso' };
   if (norm.includes('hito')) return { edtType: 'HITO', kind: 'hito' };
   return { edtType: 'PAQUETE_TRABAJO', kind: 'subproceso' };
 }
@@ -164,9 +184,10 @@ function mapExcelStatusToInternal(raw: unknown): Status {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 
-  if (norm.includes('complet') || norm.includes('cumple')) return 'Completado';
+  if (norm.includes('cumple') || norm.includes('complet')) return 'Completado';
   if (norm.includes('retras')) return 'Con retraso';
-  if (norm.includes('proceso') || norm.includes('curso') || norm.includes('revision')) return 'En proceso';
+  if (norm.includes('curso')) return 'En curso';
+  if (norm.includes('proceso') || norm.includes('revision')) return 'En proceso';
   return 'Pendiente';
 }
 
@@ -187,15 +208,91 @@ export async function exportCronogramaToExcel({
   const portadaWs = wb.getWorksheet('Portada');
   if (portadaWs) {
     portadaWs.getCell('D10').value = empresaName;
+    portadaWs.getCell('D15').value =
+      'Ve a la hoja "Cronograma" y registra cada componente, producto o paquete de trabajo en una fila.';
+    portadaWs.getCell('D16').value =
+      'Elige el Tipo (Componente, Producto, Paquete de Trabajo o Hito): el Código jerárquico (1, 1.1, 1.1.1) se calculará automáticamente.';
+    portadaWs.getCell('D17').value =
+      'Completa las fechas de inicio y fin; la duración se calculará automáticamente.';
+    portadaWs.getCell('D18').value =
+      'Actualiza el avance (%) y el estado conforme evolucione el proyecto.';
+    portadaWs.getCell('D19').value =
+      'Guarda este archivo (.xlsx) y súbelo en "Importar Cronograma" para cargarlo en el sistema.';
+  }
+
+  // Alinear la hoja Listas al catálogo EDT/semáforo oficial y ocultarla para mantener el libro limpio
+  const listasWs = wb.getWorksheet('Listas');
+  if (listasWs) {
+    const officialTypes = ['Componente', 'Producto', 'Entregable', 'Paquete de Trabajo'];
+    officialTypes.forEach((tp, idx) => {
+      listasWs.getCell(`A${2 + idx}`).value = tp;
+    });
+    listasWs.getCell('A6').value = null;
+    const officialStates = ['Pendiente', 'En curso', 'En proceso', 'Con retraso', 'Cumple'];
+    officialStates.forEach((st, idx) => {
+      const rowNum = 2 + idx;
+      listasWs.getCell(`B${rowNum}`).value = st;
+      listasWs.getCell(`E${rowNum}`).value = st;
+    });
+    listasWs.state = 'hidden';
   }
 
   const cronoWs = wb.getWorksheet('Cronograma');
   if (cronoWs) {
+    // 1. Quitar fila 4 ("CRONOGRAMA EDITABLE") para que encabezados queden en fila 4 y datos desde fila 5
+    try {
+      cronoWs.unMergeCells('A4:M4');
+    } catch {
+      // Si no estaba combinada, continuar
+    }
+    cronoWs.spliceRows(4, 1);
+
+    // 2. Cabeceras informativas en filas 2 y 3 (tamaño 11 pt)
     cronoWs.getCell('A2').value = `Empresa: ${empresaName}`;
     cronoWs.getCell('C2').value = `Proyecto: ${projectName}`;
+    ['A2', 'C2', 'A3'].forEach((addr) => {
+      const cell = cronoWs.getCell(addr);
+      cell.font = { ...(cell.font || {}), size: 11 };
+    });
 
+    // 3. Reordenar encabezados fila 4 y mantener vista sin líneas de cuadrícula + fila 4 inmovilizada
+    cronoWs.getColumn(1).width = 12;
+    cronoWs.getColumn(2).width = 21;
+    cronoWs.getColumn(3).width = 38;
+    cronoWs.getCell('A4').value = 'Código';
+    cronoWs.getCell('B4').value = 'Tipo';
+    cronoWs.getCell('C4').value = 'Nombre del elemento';
+    for (let col = 1; col <= 13; col++) {
+      const headerCell = cronoWs.getRow(4).getCell(col);
+      headerCell.font = { ...(headerCell.font || {}), size: 11, bold: true };
+    }
+    // Limpiar autoFilter desplazado antes de crear Tabla oficial en A4
+    delete (cronoWs as unknown as { autoFilter?: unknown }).autoFilter;
+    cronoWs.views = [{ state: 'frozen', ySplit: 4, showGridLines: false }];
+
+    const maxDataRow = Math.max(104, 4 + items.length);
+
+    // 4. Preparar filas para Tabla oficial de Excel (cebras dinámicas sin fill fijo por celda)
+    const tableHeaders = [
+      'Código',
+      'Tipo',
+      'Nombre del elemento',
+      'Entregable',
+      'Inicio',
+      'Fin',
+      'Duración (días)',
+      'Avance',
+      'Estado',
+      'Ámbito',
+      'Fecha real',
+      'Responsable',
+      'Observaciones',
+    ];
+
+    const dataRows: unknown[][] = [];
     if (includeData && items.length > 0) {
-      const rows = items.map((item) => {
+      items.forEach((item, idx) => {
+        const r = 5 + idx;
         const rawType = resolveNodeType
           ? resolveNodeType(item)
           : item.edtType || item.wbsNodeType || (item.parentId ? 'PAQUETE_TRABAJO' : 'COMPONENTE');
@@ -212,35 +309,131 @@ export async function exportCronogramaToExcel({
             ? item.deliverables.map((d) => d.name).filter(Boolean).join(', ')
             : '');
 
-        return [
+        dataRows.push([
           item.code || '',
-          item.name || '',
           mapNodeTypeToExcelLabel(rawType, item.kind),
+          item.name || '',
           deliverableText,
           isoToExcelDate(item.start),
           isoToExcelDate(item.end),
-          null, // Columna G: fórmula automática de duración
+          { formula: `IF(OR(E${r}="",F${r}=""),"",F${r}-E${r}+1)` },
           Math.max(0, Math.min(1, (Number(item.progress) || 0) / 100)),
           mapStatusToExcelLabel(item.status),
           item.region || 'Nacional',
           isoToExcelDate(item.actualEnd),
           gestores.join(', '),
           item.description || '',
-        ];
+        ]);
       });
+    } else {
+      for (let r = 5; r <= maxDataRow; r++) {
+        dataRows.push([
+          { formula: buildAutoCodeFormula(r) },
+          null,
+          null,
+          null,
+          null,
+          null,
+          { formula: `IF(OR(E${r}="",F${r}=""),"",F${r}-E${r}+1)` },
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+        ]);
+      }
+    }
 
-      fillTemplateSheetRows(cronoWs, 6, rows, {
-        oddTemplateRow: 6,
-        evenTemplateRow: 7,
-        columnCount: 13,
-        formulaColumns: [
-          {
-            colIndex: 7,
-            formulaForRow: (r) => `IF(OR(E${r}="",F${r}=""),"",F${r}-E${r}+1)`,
-          },
-        ],
+    // Quitar fill fijo de celdas de datos para que manden las cebras nativas de la Tabla Excel
+    for (let r = 5; r <= maxDataRow; r++) {
+      const row = cronoWs.getRow(r);
+      for (let col = 1; col <= 13; col++) {
+        const c = row.getCell(col);
+        c.fill = { type: 'pattern', pattern: 'none' };
+        c.font = { ...(c.font || {}), size: 11 };
+        if (col === 5 || col === 6 || col === 11) c.numFmt = 'dd/mm/yyyy';
+        if (col === 7) c.numFmt = '0';
+        if (col === 8) c.numFmt = '0%';
+      }
+    }
+
+    cronoWs.addTable({
+      name: 'TablaCronograma',
+      ref: 'A4',
+      headerRow: true,
+      totalsRow: false,
+      style: {
+        theme: 'TableStyleMedium2',
+        showRowStripes: true,
+      },
+      columns: tableHeaders.map((name) => ({ name, filterButton: true })),
+      rows: dataRows,
+    });
+
+    // Encabezados fila 4: gris pizarra (#334155) para columnas automáticas/no editables (A=Código, G=Duración) y azul (#1557C0) para editables
+    for (let col = 1; col <= 13; col++) {
+      const isReadOnlyAutoCol = col === 1 || col === 7;
+      const headerCell = cronoWs.getRow(4).getCell(col);
+      headerCell.fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: isReadOnlyAutoCol ? 'FF334155' : 'FF1557C0' },
+      };
+      headerCell.font = {
+        ...(headerCell.font || {}),
+        size: 11,
+        bold: true,
+        color: { argb: 'FFFFFFFF' },
+      };
+    }
+
+    // Marcar sutilmente con texto pizarra las columnas automáticas (A y G) sin romper la cebra de Tabla
+    for (let r = 5; r <= maxDataRow; r++) {
+      const row = cronoWs.getRow(r);
+      [1, 7].forEach((col) => {
+        const c = row.getCell(col);
+        c.font = { ...(c.font || {}), size: 11, color: { argb: 'FF475569' } };
       });
     }
+
+    // Garantizar desplegables nativos de Excel (B = Tipo, I = Estado, J = Ámbito)
+    const dv = (cronoWs as unknown as {
+      dataValidations?: {
+        add: (range: string, rule: Record<string, unknown>) => void;
+      };
+    }).dataValidations;
+    if (dv?.add) {
+      dv.add(`B5:B${maxDataRow}`, {
+        type: 'list',
+        allowBlank: true,
+        formulae: ['"Componente,Producto,Entregable,Paquete de Trabajo"'],
+      });
+      dv.add(`I5:I${maxDataRow}`, {
+        type: 'list',
+        allowBlank: true,
+        formulae: ['"Pendiente,En curso,En proceso,Con retraso,Cumple"'],
+      });
+      dv.add(`J5:J${maxDataRow}`, {
+        type: 'list',
+        allowBlank: true,
+        formulae: ['"Todas las regiones,Nacional,Regional,Local"'],
+      });
+    }
+
+    // Abrir el archivo directamente en la hoja "Cronograma"
+    const cronoIndex = wb.worksheets.findIndex((s) => s.name === 'Cronograma');
+    wb.views = [
+      {
+        x: 0,
+        y: 0,
+        width: 10000,
+        height: 20000,
+        firstSheet: 0,
+        activeTab: cronoIndex >= 0 ? cronoIndex : 1,
+        visibility: 'visible',
+      },
+    ];
   }
 
   const today = new Date().toISOString().slice(0, 10);
@@ -273,8 +466,8 @@ export async function importCronogramaFromExcel(file: File): Promise<ImportedCro
   const { sheetName, rows } = readSheetTable(
     wb,
     ['Cronograma'],
-    ['codigo', 'nombre', 'tipo', 'inicio', 'fin'],
-    5
+    ['codigo', 'tipo', 'nombre del elemento', 'nombre', 'inicio', 'fin'],
+    4
   );
 
   const todayIso = new Date().toISOString().slice(0, 10);
@@ -282,19 +475,46 @@ export async function importCronogramaFromExcel(file: File): Promise<ImportedCro
   const parsedItems: Item[] = [];
   let skippedRows = 0;
 
+  let compIdx = 0;
+  let prodIdx = 0;
+  let leafIdx = 0;
+
   rows.forEach((row, idx) => {
     const v = row.values;
-    const rawName = String(v['nombre'] ?? v['nombre de componente o subcomponente'] ?? '').trim();
+    const rawName = String(
+      v['nombre del elemento'] ?? v['nombre'] ?? v['nombre de componente o subcomponente'] ?? ''
+    ).trim();
     if (!rawName) {
       skippedRows++;
       return;
     }
 
-    const rawCode = String(v['codigo'] ?? '').trim() || String(parsedItems.length + 1);
     const { edtType, kind } = mapExcelTypeToInternal(v['tipo']);
+    let rawCode = String(v['codigo'] ?? '').trim();
+    if (!rawCode) {
+      if (edtType === 'COMPONENTE') {
+        compIdx += 1;
+        prodIdx = 0;
+        leafIdx = 0;
+        rawCode = String(compIdx);
+      } else if (edtType === 'PRODUCTO') {
+        if (compIdx === 0) compIdx = 1;
+        prodIdx += 1;
+        leafIdx = 0;
+        rawCode = `${compIdx}.${prodIdx}`;
+      } else {
+        if (compIdx === 0) compIdx = 1;
+        if (prodIdx === 0) prodIdx = 1;
+        leafIdx += 1;
+        rawCode = `${compIdx}.${prodIdx}.${leafIdx}`;
+      }
+    }
     const deliverable = String(v['entregable'] ?? '').trim();
     const startIso = parseExcelDateToIso(v['inicio'] ?? v['fecha inicio']) || todayIso;
-    const endIso = parseExcelDateToIso(v['fin'] ?? v['fecha fin']) || startIso;
+    const endIso =
+      edtType === 'HITO'
+        ? startIso
+        : parseExcelDateToIso(v['fin'] ?? v['fecha fin']) || startIso;
     const progress = parseExcelPercent(v['avance'] ?? v['avance (%)']);
     const status = mapExcelStatusToInternal(v['estado']);
     const region = String(v['ambito'] ?? v['region'] ?? '').trim() || 'Nacional';

@@ -191,7 +191,7 @@ function ProjectCard({ project, index }) {
 
       {/* Textos Editoriales Debajo (Estilo Benchmark / Desarrollo Web) */}
       <div className="pt-6 pb-2">
-        <WebCardTitle as="h3" className="text-[#111111] mb-2 group-hover:text-[#0057ff] transition-colors">
+        <WebCardTitle as="h3" className="text-[#111111] mb-2">
           {project.title}
         </WebCardTitle>
         <p className="text-[14px] sm:text-[14.5px] leading-[1.55] text-[#71717a] mb-4 max-w-xl">
@@ -247,7 +247,7 @@ function StaticProjectCard({ to, image, tag, title, desc, delay = 0, isMockup = 
       )}
       <div className="flex flex-1 flex-col justify-between p-[24px] sm:p-[26px]">
         <div>
-          <WebCardTitle as="h3" className="mb-2.5 text-[#111111] transition-colors group-hover:text-[#0057ff]">
+          <WebCardTitle as="h3" className="mb-2.5 text-[#111111]">
             {title}
           </WebCardTitle>
           <p className="text-[14px] leading-[1.55] text-[#71717a]">
@@ -653,7 +653,7 @@ function ProyectosV2Content() {
                   <span className="mb-2 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-600">
                     {mockup.tag}
                   </span>
-                  <WebCardTitle as="h3" className="text-[#111111] group-hover:text-[#0057ff] transition-colors mb-2">
+                  <WebCardTitle as="h3" className="text-[#111111] mb-2">
                     {mockup.title}
                   </WebCardTitle>
                   <p className="text-[13.5px] text-[#71717a] leading-[1.5] max-w-[260px] mb-3.5">

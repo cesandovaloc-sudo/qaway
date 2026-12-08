@@ -1,5 +1,14 @@
 import { supabase } from '@/lib/supabase'
 import type { Resource } from '@/lib/types'
+import { getQuery, invalidateQuery } from './queryCache'
+
+const RESOURCES_TTL = 60_000
+
+const RESOURCE_SELECT = `
+  id, title, type, file_url, file_size, is_global, created_at,
+  lesson:lesson_id (id, title, sort_order, module:module_id (id, title, sort_order)),
+  course:course_id (id, title, slug)
+`
 
 export interface StudentResource {
   id: string
@@ -17,51 +26,95 @@ export interface StudentResource {
  * Fetch all resources for a student's enrolled courses with signed URLs.
  * Used by the global Resources page (/panel/recursos).
  */
-export async function getStudentResources(studentId: string): Promise<StudentResource[]> {
-  // First get the student's enrolled course IDs
-  const { data: enrollments, error: enrollError } = await supabase
-    .from('acad_enrollments')
-    .select('course_id')
-    .eq('student_id', studentId)
-    .in('status', ['active', 'completed'])
+export function getStudentResources(studentId: string): Promise<StudentResource[]> {
+  return getQuery(
+    `resources:student:${studentId}`,
+    async () => {
+      // First get the student's enrolled course IDs
+      const { data: enrollments, error: enrollError } = await supabase
+        .from('acad_enrollments')
+        .select('course_id')
+        .eq('student_id', studentId)
+        .in('status', ['active', 'completed'])
 
-  if (enrollError) throw enrollError
-  if (!enrollments || enrollments.length === 0) return []
+      if (enrollError) throw enrollError
+      if (!enrollments || enrollments.length === 0) return []
 
-  const courseIds = enrollments.map(e => e.course_id)
+      const courseIds = enrollments.map(e => e.course_id)
 
-  // Fetch resources with course + module + lesson info
-  const { data, error } = await supabase
-    .from('acad_resources')
-    .select(`
-      id, title, type, file_url, file_size, is_global, created_at,
-      lesson:lesson_id (id, title, sort_order, module:module_id (id, title, sort_order)),
-      course:course_id (id, title, slug)
-    `)
-    .in('course_id', courseIds)
-    .order('created_at', { ascending: false })
+      // Fetch resources with course + module + lesson info
+      const { data, error } = await supabase
+        .from('acad_resources')
+        .select(RESOURCE_SELECT)
+        .in('course_id', courseIds)
+        .order('created_at', { ascending: false })
 
-  if (error) throw error
+      if (error) throw error
 
-  // Resolve storage paths to signed URLs
-  return resolveResourceUrls((data as unknown as StudentResource[]) || [])
+      // Resolve storage paths to signed URLs
+      return resolveResourceUrls((data as unknown as StudentResource[]) || [])
+    },
+    RESOURCES_TTL,
+  )
+}
+
+/**
+ * Recursos de UN curso para un estudiante inscrito, con URLs firmadas.
+ * Evita traer todos los recursos del estudiante y filtrar en memoria.
+ */
+export function getCourseStudentResources(
+  studentId: string,
+  courseId: string,
+): Promise<StudentResource[]> {
+  return getQuery(
+    `resources:student:${studentId}:${courseId}`,
+    async () => {
+      // Verificación mínima de inscripción activa/completada.
+      const { data: enrollment, error: enrollError } = await supabase
+        .from('acad_enrollments')
+        .select('id')
+        .eq('student_id', studentId)
+        .eq('course_id', courseId)
+        .in('status', ['active', 'completed'])
+        .maybeSingle()
+
+      if (enrollError) throw enrollError
+      if (!enrollment) return []
+
+      const { data, error } = await supabase
+        .from('acad_resources')
+        .select(RESOURCE_SELECT)
+        .eq('course_id', courseId)
+        .order('created_at', { ascending: false })
+
+      if (error) throw error
+      return resolveResourceUrls((data as unknown as StudentResource[]) || [])
+    },
+    RESOURCES_TTL,
+  )
 }
 
 /**
  * Fetch resources for a specific lesson with signed URLs.
  * Used by the Lesson page tab.
  */
-export async function getLessonResources(lessonId: string): Promise<StudentResource[]> {
-  const { data, error } = await supabase
-    .from('acad_resources')
-    .select('id, title, type, file_url, file_size, created_at')
-    .eq('lesson_id', lessonId)
-    .order('created_at', { ascending: false })
+export function getLessonResources(lessonId: string): Promise<StudentResource[]> {
+  return getQuery(
+    `resources:lesson:${lessonId}`,
+    async () => {
+      const { data, error } = await supabase
+        .from('acad_resources')
+        .select('id, title, type, file_url, file_size, created_at')
+        .eq('lesson_id', lessonId)
+        .order('created_at', { ascending: false })
 
-  if (error) throw error
+      if (error) throw error
 
-  // Resolve storage paths to signed URLs
-  return resolveResourceUrls((data as unknown as StudentResource[]) || [])
+      // Resolve storage paths to signed URLs
+      return resolveResourceUrls((data as unknown as StudentResource[]) || [])
+    },
+    RESOURCES_TTL,
+  )
 }
 
 /**
@@ -216,6 +269,7 @@ export async function uploadResource({
 
   // 4. Return with signed URL for immediate use
   const signedUrl = await resolveResourceUrl(filePath)
+  invalidateQuery('resources:')
   return { ...(data as StudentResource), file_url: signedUrl }
 }
 
@@ -257,6 +311,7 @@ export async function deleteResource(resourceId: string, fileUrl?: string | null
     .eq('id', resourceId)
 
   if (error) throw error
+  invalidateQuery('resources:')
 }
 
 /**

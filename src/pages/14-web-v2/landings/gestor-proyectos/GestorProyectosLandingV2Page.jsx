@@ -201,8 +201,8 @@ export default function GestorProyectosLandingV2Page() {
           {/* Brand Logo */}
           <div className="flex items-center gap-8">
             <Link
-              to={V2_ROUTES.hub}
-              aria-label="Ir a Qaway Hub"
+              to={V2_ROUTES.home}
+              aria-label="Ir al inicio de Qaway Lab"
               className="text-xl font-semibold tracking-[-0.055em] text-[var(--qw-text-primary)] transition-opacity hover:opacity-90"
             >
               Qaway <span className="text-[var(--qw-primary)]">Lab</span>

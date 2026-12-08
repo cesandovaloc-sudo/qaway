@@ -75,7 +75,7 @@
   --qw2-card-title-size: clamp(1.15rem, 1.4vw, 1.3rem);
   --qw2-card-title-weight: 700;
   --qw2-card-title-leading: 1.25;
-  --qw2-lead-size: clamp(1.125rem, 1.3vw, 1.25rem);
+  --qw2-lead-size: clamp(1.0625rem, 1.2vw, 1.15625rem);
   --qw2-section-lead-size: 1.125rem;
 
   font-family: var(--qw2-font-sans);
@@ -117,7 +117,7 @@
   letter-spacing: var(--qw2-h1-tracking);
   line-height: var(--qw2-h1-leading);
   margin-top: 0;
-  margin-bottom: 24px;
+  margin-bottom: 14px;
 }
 
 .qw-v2 .qw2-h1--compact {
@@ -152,7 +152,7 @@
 .qw-v2 .qw2-lead {
   font-family: var(--qw2-font-sans);
   font-size: var(--qw2-lead-size);
-  line-height: 1.6;
+  line-height: 1.48;
   font-weight: 400;
 }
 

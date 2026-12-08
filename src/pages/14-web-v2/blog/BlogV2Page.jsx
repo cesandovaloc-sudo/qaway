@@ -1,0 +1,248 @@
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowRight, Calendar, Clock, Newspaper, Search } from 'lucide-react'
+import { supabase } from '@/config/supabase'
+import { articles as fallbackArticles } from '@/pages/7-blog/BlogPage'
+import WebV2Layout from '../shared/WebV2Layout'
+import { WebH1, WebCardTitle, WebLead } from '../shared/WebTypography'
+import { V2_ROUTES } from '../config/routes'
+
+const BLOG_CATEGORIES = [
+  { key: 'todas', label: 'Todas' },
+  { key: 'inteligencia-artificial', label: 'I. Artificial' },
+  { key: 'productividad', label: 'Productividad' },
+  { key: 'marketing', label: 'Marketing' },
+  { key: 'diseno-branding', label: 'Diseño' },
+  { key: 'automatizacion', label: 'Automatización' },
+]
+
+function normalizeCategory(raw) {
+  return String(raw || 'marketing')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+}
+
+export default function BlogV2Page() {
+  const { category } = useParams()
+  const [activeCategory, setActiveCategory] = useState(category || 'todas')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [articlesList, setArticlesList] = useState(() => {
+    try {
+      const cached = localStorage.getItem('qaway_blog_articles_cache')
+      if (cached) {
+        const parsed = JSON.parse(cached)
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed
+      }
+    } catch {
+      /* ignore cache error */
+    }
+    return fallbackArticles.filter((a) => a.public !== false)
+  })
+
+  useEffect(() => {
+    setActiveCategory(category || 'todas')
+  }, [category])
+
+  useEffect(() => {
+    let active = true
+    async function loadPosts() {
+      try {
+        let { data, error } = await supabase
+          .from('posts')
+          .select('*')
+          .eq('status', 'publicado')
+          .order('published_at', { ascending: false })
+
+        if (error || !data || data.length === 0) {
+          const res = await supabase
+            .from('blog_articles')
+            .select('*')
+            .eq('public', true)
+            .order('published_at', { ascending: false })
+          if (!res.error && res.data && res.data.length > 0) {
+            data = res.data
+            error = null
+          }
+        }
+
+        if (active && !error && data && data.length > 0) {
+          const mapped = data.map((item) => ({
+            id: item.slug || item.id,
+            category: normalizeCategory(item.category),
+            categoryLabel: item.category || item.category_label || 'General',
+            formatLabel: item.format_label || 'Guía',
+            title: item.title,
+            excerpt: item.excerpt || '',
+            date: item.published_at
+              ? new Date(item.published_at).toLocaleDateString('es-ES', {
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric',
+                })
+              : item.date || 'Reciente',
+            readTime: item.reading_time ? `${item.reading_time} min` : item.read_time || '4 min',
+            image:
+              item.cover_url ||
+              item.image ||
+              item.cover_image ||
+              'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&q=80&w=800',
+          }))
+          setArticlesList(mapped)
+          try {
+            localStorage.setItem('qaway_blog_articles_cache', JSON.stringify(mapped))
+          } catch {
+            /* ignore storage quota */
+          }
+        }
+      } catch {
+        /* mantiene fallback local */
+      }
+    }
+    loadPosts()
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const filtered = articlesList.filter((item) => {
+    const matchCategory = activeCategory === 'todas' || item.category === activeCategory
+    const q = searchQuery.trim().toLowerCase()
+    const matchSearch =
+      !q ||
+      (item.title && item.title.toLowerCase().includes(q)) ||
+      (item.excerpt && item.excerpt.toLowerCase().includes(q)) ||
+      (item.categoryLabel && item.categoryLabel.toLowerCase().includes(q))
+    return matchCategory && matchSearch
+  })
+
+  return (
+    <WebV2Layout>
+      {/* HERO EDITORIAL */}
+      <section className="border-b border-slate-200/75 bg-white pt-28 pb-14 lg:pt-36 lg:pb-16">
+        <div className="mx-auto max-w-[1200px] px-6 text-center">
+          <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-[var(--qw2-primary)]/20 bg-[var(--qw2-primary-soft)] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--qw2-primary)]">
+            <Newspaper size={13} />
+            <span>BLOG & GUÍAS PRÁCTICAS</span>
+          </span>
+          <WebH1 compact className="mx-auto max-w-3xl text-[var(--qw2-text-primary)]">
+            Blog<span className="text-[var(--qw2-primary)]">.</span>
+          </WebH1>
+          <WebLead className="mx-auto mb-8 max-w-2xl text-[#52525b]">
+            Artículos sobre inteligencia artificial aplicada, productividad operativa, diseño web y automatización para negocios.
+          </WebLead>
+
+          <div className="relative mx-auto max-w-md">
+            <Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#71717a]" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Buscar guías, temas o herramientas..."
+              aria-label="Buscar artículos del blog"
+              className="h-12 w-full rounded-full border border-[#e4e4e7] bg-[#f8f9fc] pl-11 pr-4 text-[14px] text-[#111111] outline-none transition-colors focus:border-[var(--qw2-primary)] focus:bg-white"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* FILTROS + GRILLA DE ARTÍCULOS (max-w-[1330px]) */}
+      <section className="bg-[#f8f9fc] py-12 lg:py-16">
+        <div className="mx-auto max-w-[1330px] px-6">
+          <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {BLOG_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.key}
+                  type="button"
+                  onClick={() => {
+                    setActiveCategory(cat.key)
+                    if (cat.key === 'todas') setSearchQuery('')
+                  }}
+                  className={`qw2-filter-btn ${activeCategory === cat.key ? 'is-active' : ''}`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+            <span className="text-xs font-medium text-[#71717a]">
+              {filtered.length} {filtered.length === 1 ? 'artículo' : 'artículos'}
+            </span>
+          </div>
+
+          {filtered.length === 0 ? (
+            <div className="rounded-2xl border border-[#e4e4e7] bg-white p-12 text-center">
+              <p className="text-base font-bold text-[#111111]">No encontramos artículos con ese filtro.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveCategory('todas')
+                  setSearchQuery('')
+                }}
+                className="qw2-btn-secondary mt-4"
+              >
+                Ver todos los artículos
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((article) => (
+                <Link key={article.id} to={`/v2/blog/articulo/${article.id}`} className="group block h-full">
+                  <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#e4e4e7] bg-white shadow-[0_12px_36px_rgba(0,0,0,0.05)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_18px_45px_rgba(0,0,0,0.09)]">
+                    <div className="border-b border-slate-200/75 bg-gradient-to-b from-[#ebeff5] to-[#f4f6fa] p-4 pb-0">
+                      <div className="aspect-[16/10] w-full overflow-hidden rounded-t-[8px] border border-b-0 border-black/6 bg-white">
+                        <img
+                          src={article.image}
+                          alt={article.title}
+                          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+                          loading="lazy"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex flex-1 flex-col justify-between p-[24px] sm:p-[26px]">
+                      <div>
+                        <div className="mb-3 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#71717a]">
+                          <span className="rounded-full bg-[#191918]/[0.07] px-3 py-1 font-bold uppercase tracking-widest text-[#191918]">
+                            {article.categoryLabel || 'Guía'}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Calendar size={12} />
+                            <span>{article.date}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock size={12} />
+                            <span>{article.readTime}</span>
+                          </span>
+                        </div>
+                        <WebCardTitle as="h3" className="mb-2.5 text-[#111111]">
+                          {article.title}
+                        </WebCardTitle>
+                        <p className="line-clamp-3 text-[15px] leading-[1.55] text-[#71717a]">
+                          {article.excerpt}
+                        </p>
+                      </div>
+                      <div className="pt-4">
+                        <span className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--qw2-primary)] transition-colors group-hover:text-[var(--qw2-primary-hover)]">
+                          <span>Leer artículo</span>
+                          <ArrowRight size={16} className="transition-transform duration-300 ease-out group-hover:translate-x-1" />
+                        </span>
+                      </div>
+                    </div>
+                  </article>
+                </Link>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-12 text-center">
+            <Link to={V2_ROUTES.hub} className="qw2-btn-primary">
+              <span>Explorar herramientas de Qaway Hub</span>
+              <ArrowRight size={16} />
+            </Link>
+          </div>
+        </div>
+      </section>
+    </WebV2Layout>
+  )
+}

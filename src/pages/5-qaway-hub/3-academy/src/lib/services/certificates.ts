@@ -1,18 +1,27 @@
 import { supabase } from '@/lib/supabase'
 import type { Certificate } from '@/lib/types'
+import { getQuery, invalidateQuery } from './queryCache'
 
-export async function getCertificates(studentId: string): Promise<Certificate[]> {
-  const { data, error } = await supabase
-    .from('acad_certificates')
-    .select(`
-      id, certificate_url, issued_at,
-      course:acad_courses (id, title, slug, duration, instructor:instructor_id (full_name))
-    `)
-    .eq('student_id', studentId)
-    .order('issued_at', { ascending: false })
+const CERTIFICATES_TTL = 60_000
 
-  if (error) throw error
-  return (data as unknown as Certificate[]) || []
+export function getCertificates(studentId: string): Promise<Certificate[]> {
+  return getQuery(
+    `certificates:${studentId}`,
+    async () => {
+      const { data, error } = await supabase
+        .from('acad_certificates')
+        .select(`
+          id, certificate_url, issued_at,
+          course:acad_courses (id, title, slug, duration, instructor:instructor_id (full_name))
+        `)
+        .eq('student_id', studentId)
+        .order('issued_at', { ascending: false })
+
+      if (error) throw error
+      return (data as unknown as Certificate[]) || []
+    },
+    CERTIFICATES_TTL,
+  )
 }
 
 export async function issueCertificate(studentId: string, courseId: string): Promise<Certificate> {
@@ -23,6 +32,7 @@ export async function issueCertificate(studentId: string, courseId: string): Pro
     .single()
 
   if (error) throw error
+  invalidateQuery('certificates:')
   return data as unknown as Certificate
 }
 

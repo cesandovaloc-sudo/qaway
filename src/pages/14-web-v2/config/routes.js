@@ -3,17 +3,22 @@
  * Fuente única de verdad para NavbarV2 y enlaces internos.
  */
 export const V2_ROUTES = {
+  home: '/v2',
   hub: '/v2/hub',
   hubGp: '/v2/hub-gp',
   proyectos: '/v2/proyectos',
+  academy: '/v2/academy',
+  blog: '/v2/blog',
+  sistemasDigitales: '/v2/sistemas-digitales',
   inventario: '/v2/landings/inventario',
   desarrolloWeb: '/v2/landings/desarrollo-web',
   gestorProyectos: '/v2/landings/gestor-proyectos',
 }
 
 export const V2_NAV_LINKS = [
-  { key: 'hub', label: 'Qaway Hub', path: V2_ROUTES.hub, items: [] },
+  { key: 'sistemas-digitales', label: 'Sistemas Digitales', path: V2_ROUTES.sistemasDigitales, items: [] },
   { key: 'proyectos', label: 'Proyectos', path: V2_ROUTES.proyectos, items: [] },
-  { key: 'inventario', label: 'Inventario', path: V2_ROUTES.inventario, items: [] },
-  { key: 'desarrollo-web', label: 'Desarrollo Web', path: V2_ROUTES.desarrolloWeb, items: [] },
+  { key: 'hub', label: 'Qaway Hub', path: V2_ROUTES.hub, items: [] },
+  { key: 'academy', label: 'Academy', path: V2_ROUTES.academy, items: [] },
+  { key: 'blog', label: 'Blog', path: V2_ROUTES.blog, items: [] },
 ]

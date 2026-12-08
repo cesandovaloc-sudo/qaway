@@ -5,9 +5,9 @@ import React from 'react'
  * Garantizan que todas las páginas consuman exactamente la misma fuente,
  * pesos, tracking y line-height desde tokens.css.
  */
-export function WebH1({ compact = false, className = '', children }) {
+export function WebH1({ compact = false, className = '', style, children }) {
   return (
-    <h1 className={`qw2-h1 ${compact ? 'qw2-h1--compact' : ''} ${className}`.trim()}>
+    <h1 className={`qw2-h1 ${compact ? 'qw2-h1--compact' : ''} ${className}`.trim()} style={style}>
       {children}
     </h1>
   )
@@ -38,9 +38,9 @@ export function WebCardTitle({ as = 'h3', className = '', style, children }) {
   )
 }
 
-export function WebLead({ className = '', children }) {
+export function WebLead({ className = '', style, children }) {
   return (
-    <p className={`qw2-lead ${className}`.trim()}>
+    <p className={`qw2-lead ${className}`.trim()} style={style}>
       {children}
     </p>
   )

@@ -6777,7 +6777,7 @@ export default function ResumenView({
                 }}
               >
                 <Upload size={15} />
-                <span>Importar Cronograma</span>
+                <span>Importar</span>
               </button>
               {perspective === 'territorial' ? (
                 <button

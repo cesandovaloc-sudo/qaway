@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { getCourseBySlug, getCourseProgress } from '@/lib/services'
-import { getStudentResources, type StudentResource } from '@/lib/services/resources'
+import { getCourseStudentResources, type StudentResource } from '@/lib/services/resources'
 import { ResourceTypeIcon } from '@/shared/icons/ResourceTypeIcon'
 import { useAuth } from '@/contexts/AuthContext'
 
@@ -59,12 +59,11 @@ export default function CourseHub() {
       if (!user?.id || !courseId) {
         return { progress: null, resources: [] as StudentResource[] }
       }
-      const [progress, allResources] = await Promise.all([
+      const [progress, resources] = await Promise.all([
         getCourseProgress(user.id, courseId).catch(() => null),
-        getStudentResources(user.id).catch(() => [] as StudentResource[]),
+        getCourseStudentResources(user.id, courseId).catch(() => [] as StudentResource[]),
       ])
-      const courseResources = (allResources || []).filter((r) => r.course?.id === courseId)
-      return { progress, resources: courseResources }
+      return { progress, resources }
     },
     [user?.id, courseId]
   )

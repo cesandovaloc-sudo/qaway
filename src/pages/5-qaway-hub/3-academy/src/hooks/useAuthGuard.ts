@@ -9,7 +9,12 @@ const ROLE_ROUTES: Record<string, string> = {
   support: '/academy/app/admin',
 }
 
-export function useAuthGuard() {
+type AuthGuardState =
+  | { guard: 'loading' }
+  | { guard: 'redirect'; target: string }
+  | { guard: 'allow' }
+
+export function useAuthGuard(): AuthGuardState {
   const { user, profile, loading } = useAuth()
 
   // Solo esperamos mientras la sesión se está resolviendo

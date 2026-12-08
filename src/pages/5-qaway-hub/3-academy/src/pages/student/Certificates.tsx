@@ -28,8 +28,8 @@ import { useAuth } from '@/contexts/AuthContext'
 import {
   getCertificates,
   getCourses,
-  getCoursesProgressBatch,
   getEnrollments,
+  getStudentProgressOverview,
 } from '@/lib/services'
 import type { Certificate, Course, CourseProgress, Enrollment } from '@/lib/types'
 
@@ -57,7 +57,8 @@ function getCertCode(id: string) {
 
 function getLinkedInAddUrl(cert: Certificate) {
   const issued = cert.issued_at ? new Date(cert.issued_at) : new Date()
-  const verifyUrl = `${window.location.origin}/academy/app/panel/certificados?codigo=${encodeURIComponent(getCertCode(cert.id))}`
+  // No enviamos `certUrl`: aún no existe una ruta pública de verificación de
+  // certificados (la del panel requiere sesión). Ver deuda en la documentación.
   const params = new URLSearchParams({
     startTask: 'CERTIFICATION_NAME',
     name: cert.course?.title || 'Certificación Qaway Academy',
@@ -65,7 +66,6 @@ function getLinkedInAddUrl(cert: Certificate) {
     issueYear: String(issued.getFullYear()),
     issueMonth: String(issued.getMonth() + 1),
     certId: getCertCode(cert.id),
-    certUrl: verifyUrl,
   })
   return `https://www.linkedin.com/profile/add?${params.toString()}`
 }
@@ -133,19 +133,12 @@ export default function Certificates() {
       }
     }
 
-    const [certificates, enrollments, publishedCourses] = await Promise.all([
+    const [certificates, enrollments, publishedCourses, progressMap] = await Promise.all([
       getCertificates(user.id).catch(() => [] as Certificate[]),
       getEnrollments(user.id).catch(() => [] as Enrollment[]),
       getCourses({ status: 'published' }).catch(() => [] as Course[]),
+      getStudentProgressOverview(user.id).catch(() => ({} as Record<string, CourseProgress>)),
     ])
-
-    const courseIds = enrollments
-      .map((e) => e.course?.id)
-      .filter((id): id is string => Boolean(id))
-
-    const progressMap = await getCoursesProgressBatch(user.id, courseIds).catch(
-      () => ({} as Record<string, CourseProgress | null>)
-    )
 
     return { certificates, enrollments, publishedCourses, progressMap }
   }, [user?.id])
@@ -153,7 +146,7 @@ export default function Certificates() {
   const certificates = data?.certificates || []
   const enrollments = data?.enrollments || []
   const publishedCourses = data?.publishedCourses || []
-  const progressMap = data?.progressMap || ({} as Record<string, CourseProgress | null>)
+  const progressMap = data?.progressMap || ({} as Record<string, CourseProgress>)
 
   const earnedCourseIds = useMemo(
     () => new Set(certificates.map((c) => c.course_id || c.course?.id).filter(Boolean)),
@@ -821,11 +814,19 @@ export default function Certificates() {
                   type="application/pdf"
                   className="h-[520px] w-full"
                 >
-                  <iframe
-                    src={previewCert.certificate_url}
-                    title={`Certificado: ${previewCert.course?.title || ''}`}
-                    className="h-[520px] w-full"
-                  />
+                  <div className="p-8 text-center">
+                    <p className="text-sm text-surface-500 mb-4">
+                      Tu navegador no puede mostrar este PDF incrustado.
+                    </p>
+                    <a
+                      href={previewCert.certificate_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-primary text-xs"
+                    >
+                      Abrir en nueva pestaña
+                    </a>
+                  </div>
                 </object>
               </div>
             ) : (

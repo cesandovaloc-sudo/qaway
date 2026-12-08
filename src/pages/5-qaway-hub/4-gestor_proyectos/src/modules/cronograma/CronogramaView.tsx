@@ -45,6 +45,7 @@ import {
   calcularSiguienteCodigoEdtLocal,
   type GanttItemData
 } from '../../services/gestorCronogramaService';
+import { usePerfilVisible } from '../../services/perfilVisibleService';
 import {
   CRONOGRAMA_EXCEL_HEADERS,
   cronogramaItemToPreviewCells,
@@ -1273,6 +1274,7 @@ export default function CronogramaView({
   const currentPidRef = useRef(projectId);
   const permisosGp = usePermisosGpModulo();
   const { perfil: perfilGp, cargando: cargandoPerfilGp, puedeAdministrarEdt } = permisosGp;
+  const { perfil: perfilVisible } = usePerfilVisible();
   const tenantKey = perfilGp?.tenantId ?? '__sin_tenant__';
   // Se retiró el parche local `cargandoNube` (docs/11-Soluciones_incidentes_hub/2-Popup_y_alta_tenant.md:16-19):
   // App.tsx ya no monta este canvas hasta que identidad y proyectos terminaron.
@@ -5464,7 +5466,7 @@ export default function CronogramaView({
       await exportCronogramaToExcel({
         items,
         projectName: activeProject?.name || 'Proyecto',
-        empresaName: 'Qaway Lab',
+        empresaName: perfilVisible?.tenantNombre || perfilVisible?.empresaLabel || 'Mi Empresa',
         includeData,
         resolveNodeType: (x) => resolveEdtNodeType(x, items),
         resolveGestores: (x) => getItemGestores(x),
@@ -7802,7 +7804,7 @@ export default function CronogramaView({
                 onClick={() => setImportOpen(true)}
               >
                 <Upload size={15} />
-                <span>Importar Cronograma</span>
+                <span>Importar</span>
               </button>
               {perspective === 'territorial' ? (
                 <button

@@ -31,54 +31,63 @@ const HUB_MODULES_CARDS: Array<{
   title: string
   description: string
   icon: React.ComponentType<{ className?: string }>
+  iconBg: string
 }> = [
   {
     key: 'training',
     title: 'Entrenador de Oro',
     description: 'Inyecta preguntas difíciles y respuestas ideales.',
-    icon: Sparkles
+    icon: Sparkles,
+    iconBg: 'bg-[#4F46E5] text-white'
   },
   {
     key: 'playground',
     title: 'Simulador',
     description: 'Prueba y valida tu agente en WhatsApp y Web.',
-    icon: MessageSquare
+    icon: MessageSquare,
+    iconBg: 'bg-[#0284C7] text-white'
   },
   {
     key: 'stresstest',
     title: 'Batería de Estrés',
     description: 'Evalúa seguridad, límites y comportamiento ético.',
-    icon: ShieldAlert
+    icon: ShieldAlert,
+    iconBg: 'bg-[#E11D48] text-white'
   },
   {
     key: 'corrections',
     title: 'Notas de Corrección',
     description: 'Registra errores y conviértelos en aprendizaje.',
-    icon: FileEdit
+    icon: FileEdit,
+    iconBg: 'bg-[#D97706] text-white'
   },
   {
     key: 'knowledge',
     title: 'Catálogo & Traspaso',
     description: 'Gestiona productos, FAQs y reglas de derivación.',
-    icon: Database
+    icon: Database,
+    iconBg: 'bg-[#059669] text-white'
   },
   {
     key: 'identity',
     title: 'Identidad & Motor LLM',
     description: 'Define identidad, modelo y parámetros de generación.',
-    icon: Bot
+    icon: Bot,
+    iconBg: 'bg-[#7C3AED] text-white'
   },
   {
     key: 'voice',
     title: 'Voz, Tono & PAIR',
     description: 'Calibra el estilo de respuesta y alineación PAIR.',
-    icon: Volume2
+    icon: Volume2,
+    iconBg: 'bg-[#0891B2] text-white'
   },
   {
     key: 'deploy',
     title: 'Despliegue WABA & Web',
     description: 'Conecta WhatsApp Business API y el widget web.',
-    icon: Share2
+    icon: Share2,
+    iconBg: 'bg-[#2563EB] text-white'
   }
 ]
 
@@ -159,10 +168,10 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
         </div>
       </div>
 
-      {/* 4 KPIs Principales con indicadores de variación limpios (sin colores lavados) */}
+      {/* 4 KPIs Principales con iconos sólidos de alto contraste */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-xl p-5 border border-slate-200 flex items-center gap-4 shadow-2xs">
-          <div className="w-11 h-11 rounded-xl bg-[var(--ag-color-primary-soft)] text-[var(--ag-color-primary)] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center shrink-0 shadow-xs">
             <MessageSquare className="w-5 h-5" />
           </div>
           <div className="min-w-0 flex-1">
@@ -182,7 +191,7 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
         </div>
 
         <div className="bg-white rounded-xl p-5 border border-slate-200 flex items-center gap-4 shadow-2xs">
-          <div className="w-11 h-11 rounded-xl bg-[var(--ag-color-primary-soft)] text-[var(--ag-color-primary)] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-[#EA580C] text-white flex items-center justify-center shrink-0 shadow-xs">
             <PhoneCall className="w-5 h-5" />
           </div>
           <div className="min-w-0 flex-1">
@@ -202,7 +211,7 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
         </div>
 
         <div className="bg-white rounded-xl p-5 border border-slate-200 flex items-center gap-4 shadow-2xs">
-          <div className="w-11 h-11 rounded-xl bg-[var(--ag-color-primary-soft)] text-[var(--ag-color-primary)] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-[#D97706] text-white flex items-center justify-center shrink-0 shadow-xs">
             <Layers className="w-5 h-5" />
           </div>
           <div className="min-w-0 flex-1">
@@ -222,14 +231,14 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
         </div>
 
         <div className="bg-white rounded-xl p-5 border border-slate-200 flex items-center gap-4 shadow-2xs">
-          <div className="w-11 h-11 rounded-xl bg-[var(--ag-color-primary-soft)] text-[#16845B] flex items-center justify-center shrink-0">
+          <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 shadow-xs text-white ${workspace.aiSettings.enabled ? 'bg-[#059669]' : 'bg-[#64748B]'}`}>
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div className="min-w-0 flex-1">
             <span className="text-xs font-medium text-[#64748B] block truncate">
               Estado del agente
             </span>
-            <span className="text-2xl font-extrabold text-[#16845B] mt-0.5 block">
+            <span className={`text-2xl font-extrabold mt-0.5 block ${workspace.aiSettings.enabled ? 'text-[#16845B]' : 'text-[#64748B]'}`}>
               {workspace.aiSettings.enabled ? 'Activo' : 'Pausado'}
             </span>
           </div>
@@ -261,7 +270,7 @@ export const InicioViewContent: React.FC<Props> = ({ workspace, onNavigateTab })
                 className="bg-white hover:bg-[#F8FAFC] border border-slate-200 hover:border-[var(--ag-color-primary-border)] rounded-xl p-4 text-left flex items-center justify-between gap-3 transition-colors shadow-2xs cursor-pointer group"
               >
                 <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-lg bg-[var(--ag-color-primary-soft)] text-[var(--ag-color-primary)] flex items-center justify-center shrink-0">
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 shadow-2xs ${mod.iconBg}`}>
                     <Icon className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">

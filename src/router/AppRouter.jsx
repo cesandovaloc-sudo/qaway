@@ -41,6 +41,8 @@ import NotFoundPage from '@/pages/NotFoundPage'
 // Code-splitting para herramientas administrativas del Hub y páginas secundarias
 const AcademyPage = lazy(() => import('@/pages/4-academy/AcademyPage'))
 const AcademyRealAppPage = lazy(() => import('@/pages/5-qaway-hub/3-academy/AcademyAppPage'))
+const AcademyCoursesV2Page = lazy(() => import('@/pages/14-web-v2/academy/AcademyCoursesV2Page'))
+const WebV2Layout = lazy(() => import('@/pages/14-web-v2/shared/WebV2Layout'))
 // Bootcamp "Cero a Despliegue": app autocontenida (diseño oscuro propio).
 const BootcampLayout = lazy(() => import('@/pages/4-academy/3-bootcamp/BootcampLayout'))
 const BootcampHomePage = lazy(() => import('@/pages/4-academy/3-bootcamp/BootcampHomePage'))
@@ -105,6 +107,11 @@ const MondayInventarioLandingPage = lazy(() => import('@/pages/8-landings/0-hub/
 // Web v2 (pruebas locales encapsuladas bajo .qw-v2; no expuestas en siteVisibility.js)
 const InventarioLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/inventario/InventarioLandingV2Page.jsx'))
 const DesarrolloWebV2Page = lazy(() => import('@/pages/14-web-v2/landings/desarrollo-web/DesarrolloWebV2Page.jsx'))
+const HomeV2Page = lazy(() => import('@/pages/14-web-v2/home/HomeV2Page.jsx'))
+const AcademyV2Page = lazy(() => import('@/pages/14-web-v2/academy/AcademyV2Page.jsx'))
+const BlogV2Page = lazy(() => import('@/pages/14-web-v2/blog/BlogV2Page.jsx'))
+const ArticleDetailV2Page = lazy(() => import('@/pages/14-web-v2/blog/ArticleDetailV2Page.jsx'))
+const SistemasDigitalesV2Page = lazy(() => import('@/pages/14-web-v2/sistemas/SistemasDigitalesV2Page.jsx'))
 const HubV2Page = lazy(() => import('@/pages/14-web-v2/hub/HubV2Page.jsx'))
 const ProyectosV2Page = lazy(() => import('@/pages/14-web-v2/proyectos/ProyectosV2Page.jsx'))
 const GestorProyectosLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/gestor-proyectos/GestorProyectosLandingV2Page.jsx'))
@@ -340,27 +347,59 @@ export default function AppRouter() {
         />
         <Route
           path="/v2/landings/inventario"
-          element={<RouteSuspense><InventarioLandingV2Page /></RouteSuspense>}
+          element={<RouteSuspense fallback={<GestorRouteLoading />}><InventarioLandingV2Page /></RouteSuspense>}
         />
         <Route
           path="/v2/landings/desarrollo-web"
-          element={<RouteSuspense><DesarrolloWebV2Page /></RouteSuspense>}
+          element={<RouteSuspense fallback={<GestorRouteLoading />}><DesarrolloWebV2Page /></RouteSuspense>}
+        />
+        <Route
+          path="/v2"
+          element={<RouteSuspense fallback={<GestorRouteLoading />}><HomeV2Page /></RouteSuspense>}
+        />
+        <Route
+          path="/v2/academy"
+          element={<RouteSuspense fallback={<GestorRouteLoading />}><AcademyV2Page /></RouteSuspense>}
+        />
+        <Route
+          path="/v2/academy/app/cursos"
+          element={<RouteSuspense fallback={<GestorRouteLoading />}><AcademyCoursesV2Page /></RouteSuspense>}
+        />
+        <Route
+          path="/v2/academy/app/*"
+          element={<RouteSuspense fallback={<GestorRouteLoading />}><WebV2Layout><AcademyRealAppPage /></WebV2Layout></RouteSuspense>}
+        />
+        <Route
+          path="/v2/blog"
+          element={<RouteSuspense fallback={<GestorRouteLoading />}><BlogV2Page /></RouteSuspense>}
+        />
+        <Route
+          path="/v2/blog/:category"
+          element={<RouteSuspense fallback={<GestorRouteLoading />}><BlogV2Page /></RouteSuspense>}
+        />
+        <Route
+          path="/v2/blog/articulo/:id"
+          element={<RouteSuspense fallback={<GestorRouteLoading />}><ArticleDetailV2Page /></RouteSuspense>}
+        />
+        <Route
+          path="/v2/sistemas-digitales"
+          element={<RouteSuspense fallback={<GestorRouteLoading />}><SistemasDigitalesV2Page /></RouteSuspense>}
         />
         <Route
           path="/v2/hub"
-          element={<RouteSuspense><HubV2Page /></RouteSuspense>}
+          element={<RouteSuspense fallback={<GestorRouteLoading />}><HubV2Page /></RouteSuspense>}
         />
         <Route
           path="/v2/hub-gp"
-          element={<RouteSuspense><HubV2Page themeClass="qw-v2--gp" /></RouteSuspense>}
+          element={<RouteSuspense fallback={<GestorRouteLoading />}><HubV2Page themeClass="qw-v2--gp" /></RouteSuspense>}
         />
         <Route
           path="/v2/proyectos"
-          element={<RouteSuspense><ProyectosV2Page /></RouteSuspense>}
+          element={<RouteSuspense fallback={<GestorRouteLoading />}><ProyectosV2Page /></RouteSuspense>}
         />
         <Route
           path="/v2/landings/gestor-proyectos"
-          element={<RouteSuspense><GestorProyectosLandingV2Page /></RouteSuspense>}
+          element={<RouteSuspense fallback={<GestorRouteLoading />}><GestorProyectosLandingV2Page /></RouteSuspense>}
         />
         <Route
           path="/inicio-v3"

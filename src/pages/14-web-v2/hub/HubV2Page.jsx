@@ -28,15 +28,15 @@ import { WebH1, WebCardTitle, WebLead } from '../shared/WebTypography'
 const routes = [
   {
     icon: Bot,
-    title: 'Agentes de IA Responsable (Ley 31814)',
+    title: 'Agentes de IA Responsable',
     description: 'Configuracion, entrenamiento y simulacion en vivo de Agentes IA Consultivos para WhatsApp y Web. Gobernanza etica en 3 capas, derivacion humana y anti-alucinacion.',
     path: '/hub/agentes',
     access: 'pro',
-    badge: 'Ley 31814 & PAIR',
+    badge: 'IA & Gobernanza',
     category: 'Inteligencia Artificial',
     pillar: 'IA',
     tone: 'bg-indigo-600/10 text-indigo-600',
-    preview: '/assets/hub-previews/preview-agentes.png',
+    preview: '/assets/hub-previews/preview-agentes.webp',
     published: false,
   },
   {
@@ -285,16 +285,16 @@ function HubV2Content() {
             whileHover={{ y: -6, boxShadow: '0 18px 45px rgba(0,0,0,0.1)', transition: { duration: 0.2, ease: 'easeOut' } }}
           >
             <div className="flex items-end justify-center overflow-hidden border-b border-slate-200/75 bg-gradient-to-b from-[#ebeff5] to-[#f4f6fa] p-5 pb-0">
-              <div className="aspect-[16/10] w-full overflow-hidden rounded-t-[8px] border border-b-0 border-black/6 bg-white shadow-[0_4px_16px_rgba(0,0,0,0.08)]">
+              <div className="w-full overflow-hidden rounded-t-[8px] border border-b-0 border-black/6 shadow-[0_4px_16px_rgba(0,0,0,0.08)]">
                 {hasPreview ? (
                   <img
                     src={route.preview}
                     alt={route.title}
-                    className="h-full w-full object-contain object-top bg-white transition-transform duration-300 ease-out"
+                    className="block w-full h-auto transition-transform duration-300 ease-out"
                     loading="lazy"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-[var(--qw2-surface-ice)] text-[var(--qw2-primary)]/40">
+                  <div className="flex aspect-[16/10] w-full items-center justify-center bg-[var(--qw2-surface-ice)] text-[var(--qw2-primary)]/40">
                     <Icon className="h-16 w-16" strokeWidth={1.4} />
                   </div>
                 )}
@@ -456,9 +456,9 @@ function HubV2Content() {
               {route.description}
             </p>
 
-            <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#191918] transition-transform group-hover:translate-x-1">
+            <div className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--qw2-primary)] transition-colors group-hover:text-[var(--qw2-primary-hover)]">
               <span>Explorar</span>
-              <ArrowRight size={14} />
+              <ArrowRight size={16} className="transition-transform duration-300 ease-out group-hover:translate-x-1" />
             </div>
           </div>
         </motion.article>
@@ -485,8 +485,8 @@ function HubV2Content() {
               Qaway Hub<span className="text-white/70">.</span>
             </WebH1>
 
-            <WebLead className="text-white/90 max-w-2xl mb-7 text-balance">
-              Accede a rutas, paneles y herramientas internas para organizar la operacion digital de Qaway.
+            <WebLead className="text-white/90 max-w-xl mb-5 text-balance">
+              Accede a aplicaciones, paneles y herramientas listas para organizar la operación de tu empresa.
             </WebLead>
 
             {/* Buscador: unificado a rounded-lg (estilo Blog) */}
@@ -510,7 +510,7 @@ function HubV2Content() {
                   </button>
                 )}
               </div>
-              <p className="mt-3 text-sm text-white/80">
+              <p className="mt-5 text-sm text-white/80">
                 ¿Ya tienes una cuenta?{' '}
                 <Link
                   to="/login?redirect=/hub/panel"
@@ -527,7 +527,7 @@ function HubV2Content() {
 
       {/* ENCABEZADO STICKY EN SCROLL: Filtro de 5 Pilares anclado al tope con backdrop-blur limpio */}
       <div className="sticky top-0 z-30 border-b border-black/[0.06] bg-[var(--qw2-surface-ice)]/95 py-3 backdrop-blur-md transition-all">
-        <div className="mx-auto flex max-w-[94rem] items-center justify-between px-6 sm:px-10 lg:px-14">
+        <div className="mx-auto flex max-w-[1330px] items-center justify-between px-6">
           <div className="flex flex-wrap items-center gap-2 overflow-x-auto py-0.5 scrollbar-none">
             {PILLARS.map((pillar) => {
               const isActive = pillarFilter === pillar.label
@@ -535,7 +535,12 @@ function HubV2Content() {
                 <button
                   key={pillar.label}
                   type="button"
-                  onClick={() => setPillarFilter(pillar.label)}
+                  onClick={() => {
+                    setPillarFilter(pillar.label)
+                    if (pillar.label === 'Todas') {
+                      setSearchQuery('')
+                    }
+                  }}
                   className={`qw2-filter-btn ${isActive ? 'is-active' : ''}`}
                 >
                   {pillar.label}
@@ -551,7 +556,7 @@ function HubV2Content() {
       </div>
 
       <section className="pb-12 pt-6 sm:pt-8 lg:pb-20 lg:pt-8">
-        <div className="mx-auto max-w-[94rem] px-6 sm:px-10 lg:px-14">
+        <div className="mx-auto max-w-[1330px] px-6">
           {filteredRoutes.length === 0 ? (
             <div className="my-16 flex flex-col items-center justify-center text-center">
               <p className="text-base font-bold text-[#191918]">No se encontraron herramientas</p>

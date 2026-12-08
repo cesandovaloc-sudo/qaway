@@ -450,6 +450,12 @@
   display: none;
 }
 
+/* Degradado lateral usado por banners con imagen decorativa (Resources, etc.) */
+.academy-app-root .mask-image-left {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 45%);
+  mask-image: linear-gradient(to right, transparent, black 45%);
+}
+
 @keyframes academyFadeInUp {
   from {
     opacity: 0;

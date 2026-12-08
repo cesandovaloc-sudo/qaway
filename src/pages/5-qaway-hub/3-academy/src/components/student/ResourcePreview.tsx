@@ -22,22 +22,55 @@ export default function ResourcePreview({ resource, onClose }: { resource: Stude
     <div className="space-y-4">
       <ResourcePreviewHeader resource={resource} onClose={onClose} />
 
-      <div className="overflow-hidden rounded-lg border border-surface-200 bg-surface-50">
-        <object
-          data={resource.file_url ?? undefined}
-          type={isPdf ? 'application/pdf' : undefined}
-          className="h-[600px] w-full"
-        >
-          <iframe
-            src={resource.file_url}
-            title={`Vista previa: ${resource.title}`}
+      {isPdf ? (
+        <div className="overflow-hidden rounded-lg border border-surface-200 bg-surface-50">
+          <object
+            data={resource.file_url ?? undefined}
+            type="application/pdf"
             className="h-[600px] w-full"
-            frameBorder="0"
-          />
-        </object>
-      </div>
+          >
+            <div className="p-8 text-center">
+              <FileText className="h-8 w-8 mx-auto mb-3 text-surface-400" />
+              <p className="text-sm text-surface-500 mb-4">
+                Tu navegador no puede mostrar este PDF incrustado.
+              </p>
+              <ResourceOpenActions resource={resource} />
+            </div>
+          </object>
+        </div>
+      ) : (
+        <div className="rounded-lg border border-surface-200 bg-surface-50 p-8 text-center">
+          <FileText className="h-8 w-8 mx-auto mb-3 text-surface-400" />
+          <p className="text-sm text-surface-500 mb-4">
+            Este formato no tiene vista previa integrada. Ábrelo o descárgalo para consultarlo.
+          </p>
+          <ResourceOpenActions resource={resource} />
+        </div>
+      )}
 
       <BackButton onClick={onClose} />
+    </div>
+  )
+}
+
+function ResourceOpenActions({ resource }: { resource: StudentResource }) {
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-2">
+      <a
+        href={resource.file_url ?? undefined}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="btn-secondary text-xs"
+      >
+        Abrir en nueva pestaña
+      </a>
+      <a
+        href={resource.file_url ?? undefined}
+        download
+        className="btn-primary text-xs"
+      >
+        Descargar
+      </a>
     </div>
   )
 }

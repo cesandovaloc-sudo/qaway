@@ -1,21 +1,30 @@
 import { supabase } from '@/lib/supabase'
 import type { Enrollment } from '@/lib/types'
+import { getQuery, invalidateQuery } from './queryCache'
 
-export async function getEnrollments(studentId: string): Promise<Enrollment[]> {
-  const { data, error } = await supabase
-    .from('acad_enrollments')
-    .select(`
-      id, status, enrolled_at, completed_at,
-      course:acad_courses (
-        id, title, slug, image_url, category, level, duration, price, is_free,
-        instructor:instructor_id (full_name)
-      )
-    `)
-    .eq('student_id', studentId)
-    .order('enrolled_at', { ascending: false })
+const ENROLLMENTS_TTL = 60_000
 
-  if (error) throw error
-  return (data as unknown as Enrollment[]) || []
+export function getEnrollments(studentId: string): Promise<Enrollment[]> {
+  return getQuery(
+    `enrollments:${studentId}`,
+    async () => {
+      const { data, error } = await supabase
+        .from('acad_enrollments')
+        .select(`
+          id, status, enrolled_at, completed_at,
+          course:acad_courses (
+            id, title, slug, image_url, category, level, duration, price, is_free,
+            instructor:instructor_id (full_name)
+          )
+        `)
+        .eq('student_id', studentId)
+        .order('enrolled_at', { ascending: false })
+
+      if (error) throw error
+      return (data as unknown as Enrollment[]) || []
+    },
+    ENROLLMENTS_TTL,
+  )
 }
 
 export async function enrollStudent(_studentId: string, courseId: string): Promise<Enrollment> {
@@ -26,6 +35,10 @@ export async function enrollStudent(_studentId: string, courseId: string): Promi
     .single()
 
   if (error) throw error
+  // La inscripción cambia el conjunto de cursos/progreso del estudiante.
+  invalidateQuery('enrollments:')
+  invalidateQuery('progress')
+  invalidateQuery('resources:')
   return data as unknown as Enrollment
 }
 
@@ -41,9 +54,11 @@ export async function getEnrollment(studentId: string, courseId: string): Promis
   return (data as unknown as Enrollment) || null
 }
 
+export type UserAccessType = 'free' | 'enrollment' | 'subscription' | 'none' | 'unknown'
+
 export interface UserAccessResult {
   hasAccess: boolean
-  accessType: 'free' | 'enrollment' | 'subscription' | 'none'
+  accessType: UserAccessType
 }
 
 /**
@@ -51,10 +66,14 @@ export interface UserAccessResult {
  * 1. Curso 100% gratuito (is_free = true)
  * 2. Inscripción activa / compra individual en enrollments
  * 3. Suscripción activa recurrente en Supabase Central (Commerce RPC)
+ *
+ * Las comprobaciones 2 y 3 corren en paralelo. Si alguna falla, se devuelve
+ * `accessType: 'unknown'` en vez de asumir `none`: un fallo de red no debe
+ * presentarse como "no tienes acceso".
  */
 export async function resolveUserCourseAccess(
   studentId: string | null | undefined,
-  course: { id: string; is_free?: boolean | null } | null | undefined
+  course: { id: string; is_free?: boolean | null } | null | undefined,
 ): Promise<UserAccessResult> {
   if (!course) return { hasAccess: false, accessType: 'none' }
 
@@ -67,25 +86,32 @@ export async function resolveUserCourseAccess(
     return { hasAccess: false, accessType: 'none' }
   }
 
-  // 2. Inscripción directa
-  try {
-    const enrollment = await getEnrollment(studentId, course.id)
+  // 2 y 3 en paralelo: inscripción directa + suscripción comercial.
+  const { checkUserSubscriptionAccess } = await import('./commerceBridge')
+  const [enrollmentRes, subscriptionRes] = await Promise.allSettled([
+    getEnrollment(studentId, course.id),
+    checkUserSubscriptionAccess(studentId, course.id),
+  ])
+
+  if (enrollmentRes.status === 'fulfilled') {
+    const enrollment = enrollmentRes.value
     if (enrollment && enrollment.status === 'active') {
       return { hasAccess: true, accessType: 'enrollment' }
     }
-  } catch (err) {
-    console.warn('[resolveUserCourseAccess] Error verificando enrollment:', err)
   }
 
-  // 3. Suscripción activa en Commerce
-  try {
-    const { checkUserSubscriptionAccess } = await import('./commerceBridge')
-    const hasSubAccess = await checkUserSubscriptionAccess(studentId, course.id)
-    if (hasSubAccess) {
-      return { hasAccess: true, accessType: 'subscription' }
-    }
-  } catch (err) {
-    console.warn('[resolveUserCourseAccess] Error verificando suscripción:', err)
+  if (subscriptionRes.status === 'fulfilled' && subscriptionRes.value) {
+    return { hasAccess: true, accessType: 'subscription' }
+  }
+
+  const enrollmentFailed = enrollmentRes.status === 'rejected'
+  const subscriptionFailed = subscriptionRes.status === 'rejected'
+  if (enrollmentFailed || subscriptionFailed) {
+    console.warn('[resolveUserCourseAccess] No se pudo verificar el acceso por completo', {
+      enrollmentFailed,
+      subscriptionFailed,
+    })
+    return { hasAccess: false, accessType: 'unknown' }
   }
 
   return { hasAccess: false, accessType: 'none' }

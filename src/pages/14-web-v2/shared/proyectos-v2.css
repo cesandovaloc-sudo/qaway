@@ -406,7 +406,7 @@
   border: 1px solid #2e2e2d;
   border-radius: 14px;
   background:
-    .qw-v2 radial-gradient(circle at 85% 15%, .qw-v2 rgba(0, .qw-v2 87, .qw-v2 255, .qw-v2 0.15), .qw-v2 transparent 50%),
+    radial-gradient(circle at 85% 15%, rgba(0, 87, 255, 0.15), transparent 50%),
     #20201f;
   color: #ffffff;
   text-decoration: none;

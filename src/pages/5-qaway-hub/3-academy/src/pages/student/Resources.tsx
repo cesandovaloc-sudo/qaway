@@ -552,13 +552,15 @@ export default function Resources() {
                       </div>
 
                       <div className="flex items-center gap-3 shrink-0">
-                        <Link
-                          to={academyRoutes.courseDetail(group.course.slug)}
-                          onClick={(e) => e.stopPropagation()}
-                          className="text-xs font-semibold text-primary-600 hover:underline hidden sm:inline-flex"
-                        >
-                          Ir al curso →
-                        </Link>
+                        {group.course.slug && (
+                          <Link
+                            to={academyRoutes.courseDetail(group.course.slug)}
+                            onClick={(e) => e.stopPropagation()}
+                            className="text-xs font-semibold text-primary-600 hover:underline hidden sm:inline-flex"
+                          >
+                            Ir al curso →
+                          </Link>
+                        )}
                         <ChevronDown open={isOpen} />
                       </div>
                     </button>

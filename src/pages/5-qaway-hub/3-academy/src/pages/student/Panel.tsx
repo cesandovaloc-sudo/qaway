@@ -19,7 +19,7 @@ import {
 } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
-import { getEnrollments, getCoursesProgressBatch, getCertificates, getCourses } from '@/lib/services'
+import { getEnrollments, getStudentProgressOverview, getCertificates, getCourses } from '@/lib/services'
 import type { Enrollment, CourseProgress, Certificate, Course } from '@/lib/types'
 
 interface TabButtonProps {
@@ -121,45 +121,42 @@ export default function StudentPanel() {
   const [activeTab, setActiveTab] = useState('en-curso')
   const [searchQuery, setSearchQuery] = useState('')
 
-  // 1. Fetch enrollments
-  const { data: enrollments, loading: loadingEnrollments } = useData(
-    () => user?.id ? getEnrollments(user.id) : Promise.resolve<Enrollment[]>([]),
+  // Inscripciones, progreso y certificados en paralelo. El progreso global no
+  // depende de conocer los IDs de curso, así que ya no espera a las
+  // inscripciones antes de empezar.
+  const { data: dashboard, loading } = useData(
+    async () => {
+      if (!user?.id) {
+        return {
+          enrollments: [] as Enrollment[],
+          progressMap: {} as Record<string, CourseProgress>,
+          certificates: [] as Certificate[],
+        }
+      }
+
+      const [enrollments, progressMap, certificates] = await Promise.all([
+        getEnrollments(user.id).catch(() => [] as Enrollment[]),
+        getStudentProgressOverview(user.id).catch(() => ({} as Record<string, CourseProgress>)),
+        getCertificates(user.id).catch(() => [] as Certificate[]),
+      ])
+
+      return { enrollments, progressMap, certificates }
+    },
     [user?.id]
   )
 
-  const hasEnrollments = enrollments && enrollments.length > 0
+  const enrollments = dashboard?.enrollments || []
+  const progressMap = dashboard?.progressMap || {}
+  const certificates = dashboard?.certificates || []
+  const hasEnrollments = enrollments.length > 0
 
   // Search filter
   const q = searchQuery.toLowerCase().trim()
   const matchesSearch = (course: Enrollment['course']) => !q || course?.title?.toLowerCase().includes(q)
 
-  const activeEnrollments = (enrollments || []).filter(e => e.status === 'active' && matchesSearch(e.course))
-  const completedEnrollments = (enrollments || []).filter(e => e.status === 'completed' && matchesSearch(e.course))
-  const allEnrollments = (enrollments || []).filter(e => matchesSearch(e.course))
-
-  // 2. Once enrollments are loaded, fetch progress for active courses + certificates
-  const { data: extended, loading: loadingExtended } = useData(
-    async () => {
-      if (!hasEnrollments) return { progressMap: {} as Record<string, CourseProgress | null>, certificates: [] as Certificate[] }
-
-      const activeCourseIds = activeEnrollments
-        .map(e => e.course?.id)
-        .filter((id): id is string => Boolean(id))
-
-      const [progressMap, certs] = await Promise.all([
-        getCoursesProgressBatch(user?.id as string, activeCourseIds).catch(() => ({} as Record<string, CourseProgress | null>)),
-        getCertificates(user?.id as string).catch(() => [] as Certificate[]),
-      ])
-
-      return { progressMap, certificates: certs || [] }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [user?.id, enrollments]
-  )
-
-  const progressMap = extended?.progressMap || {}
-  const certificates = extended?.certificates || []
-  const loading = loadingEnrollments || (hasEnrollments && loadingExtended)
+  const activeEnrollments = enrollments.filter(e => e.status === 'active' && matchesSearch(e.course))
+  const completedEnrollments = enrollments.filter(e => e.status === 'completed' && matchesSearch(e.course))
+  const allEnrollments = enrollments.filter(e => matchesSearch(e.course))
 
   // Search filter (after certificates are defined)
   const filteredCertificates = (certificates || []).filter(c => !q || c.course?.title?.toLowerCase().includes(q))

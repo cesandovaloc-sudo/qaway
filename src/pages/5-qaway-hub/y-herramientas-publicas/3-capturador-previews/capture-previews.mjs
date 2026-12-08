@@ -10,6 +10,7 @@ import puppeteer from 'puppeteer'
 import sharp from 'sharp'
 import { existsSync } from 'fs'
 import { mkdir } from 'fs/promises'
+import os from 'os'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -29,11 +30,12 @@ const HUB_APPS = [
 ]
 
 function parseArgs(argv) {
-  const args = { all: false, route: '', out: '', webp: false, width: 1440, height: 900 }
+  const args = { all: false, auth: false, route: '', out: '', webp: false, width: 1440, height: 900 }
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i]
     const v = argv[i + 1]
     if (k === '--all') args.all = true
+    else if (k === '--auth') args.auth = true
     else if (k === '--webp') args.webp = true
     else if (k === '--route' && v) { args.route = v; i++ }
     else if (k === '--out' && v) { args.out = v; i++ }
@@ -58,6 +60,14 @@ async function hideFloatingNoise(page) {
         visibility: hidden !important;
         opacity: 0 !important;
       }
+      ::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+      }
+      html, body, * {
+        scrollbar-width: none !important;
+      }
     `
     document.head.appendChild(style)
 
@@ -78,12 +88,17 @@ async function hideFloatingNoise(page) {
   })
 }
 
-async function captureTarget(browser, targetUrl, destPath, { width, height, webp }) {
+async function captureTarget(browser, targetUrl, destPath, { width, height, webp, auth }) {
   const page = await browser.newPage()
   await page.setViewport({ width, height })
   try {
-    await page.goto(targetUrl, { waitUntil: 'networkidle2', timeout: 20000 })
-    await new Promise((r) => setTimeout(r, 1200))
+    await page.goto(targetUrl, { waitUntil: 'networkidle2', timeout: 25000 })
+    if (auth && page.url().includes('/login')) {
+      console.log('→ Inicia sesión en la ventana abierta; capturando automáticamente al ingresar...')
+      await page.waitForFunction(() => !window.location.pathname.includes('/login'), { timeout: 120000 })
+      await page.waitForNetworkIdle({ idleTime: 600, timeout: 15000 }).catch(() => {})
+    }
+    await new Promise((r) => setTimeout(r, 1400))
     await hideFloatingNoise(page)
     await new Promise((r) => setTimeout(r, 200))
 
@@ -119,9 +134,12 @@ async function main() {
 
   await mkdir(defaultOutDir, { recursive: true })
   const executablePath = resolveExecutablePath()
+  const userDataDir = args.auth ? path.join(os.tmpdir(), 'qaway-preview-profile') : undefined
   const browser = await puppeteer.launch({
-    headless: true,
+    headless: args.auth ? false : true,
+    ...(userDataDir ? { userDataDir } : {}),
     ...(executablePath ? { executablePath } : {}),
+    ...(args.auth ? { defaultViewport: null } : {}),
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
   })
 

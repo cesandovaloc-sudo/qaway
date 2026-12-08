@@ -279,7 +279,7 @@ function StudentLayoutContent() {
       signOut={signOut}
       showNotifications
       sidebarWidget={progressWidget}
-      forceCollapsed={Boolean(courseSidebar?.forceCollapse)}
+      forceCollapsed={Boolean(courseSidebar?.forceCollapse) || location.pathname.includes('/leccion-v2/')}
     />
   )
 }

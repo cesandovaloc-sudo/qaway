@@ -33,6 +33,12 @@ export interface Lesson {
   title: string
   content?: string | null
   video_url?: string | null
+  /** Tipo lógico de la lección. La tabla `acad_lessons` no tiene esta columna:
+   *  V2 lo deriva en memoria (video/quiz/text) hasta que exista el campo real. */
+  type?: 'video' | 'quiz' | 'text' | string | null
+  /** Descripción corta de la lección. No existe en `acad_lessons`; se mantiene
+   *  opcional para que V2 pueda renderizar el bloque cuando haya fuente. */
+  description?: string | null
   duration?: string | null
   sort_order?: number | null
   status?: 'draft' | 'published' | string | null
