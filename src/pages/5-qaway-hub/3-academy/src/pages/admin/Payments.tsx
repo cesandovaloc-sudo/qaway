@@ -75,7 +75,7 @@ export default function AdminPayments() {
   async function handleReject(paymentId: string) {
     setProcessingId(paymentId)
     try {
-      await updatePaymentStatus(paymentId, 'failed', {
+      await updatePaymentStatus(paymentId, 'rejected', {
         notes: 'Rechazado por administrador',
       })
       await Promise.all([refetchPending(), refetchAll()])

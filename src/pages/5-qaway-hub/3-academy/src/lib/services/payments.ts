@@ -260,11 +260,14 @@ export async function updatePaymentStatus(
     const { course_id, student_id } = payment
     await supabase
       .from('acad_enrollments')
-      .upsert({
-        student_id,
-        course_id,
-        status: 'active',
-      })
+      .upsert(
+        {
+          student_id,
+          course_id,
+          status: 'active',
+        },
+        { onConflict: 'student_id,course_id' },
+      )
   }
 
   // If payment completed, update order status
