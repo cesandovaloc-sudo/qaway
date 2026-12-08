@@ -52,22 +52,22 @@ export async function autoFetchTranscript(videoUrl: string): Promise<TranscriptR
   }
 
   try {
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined
-    if (!supabaseUrl) {
-      return { success: false, error: 'Supabase URL no configurada' }
-    }
-    const response = await fetch(
-      `${supabaseUrl}/functions/v1/fetch-transcript?videoId=${videoId}`,
-      { headers: { 'Content-Type': 'application/json' } }
+    // La Edge Function lee `videoId` desde el query string de la URL.
+    const { data, error } = await supabase.functions.invoke(
+      `fetch-transcript?videoId=${encodeURIComponent(videoId)}`,
+      { method: 'GET' },
     )
 
-    if (!response.ok) {
-      const text = await response.text()
-      return { success: false, error: text || 'Error al obtener transcripción' }
+    if (error) {
+      return { success: false, error: error.message || 'Error al obtener transcripción' }
     }
 
-    const data = await response.json()
-    return { success: true, transcript: data.transcript }
+    const payload = data as { success?: boolean; transcript?: string; error?: string } | null
+    if (payload && payload.success === false) {
+      return { success: false, error: payload.error || 'Error al obtener transcripción' }
+    }
+
+    return { success: true, transcript: payload?.transcript || '' }
   } catch (err) {
     return { success: false, error: err instanceof Error ? err.message : String(err) || 'Error de conexión con el servidor' }
   }

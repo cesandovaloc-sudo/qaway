@@ -44,13 +44,6 @@ function StudentLayoutContent() {
 
   const showCourseSidebar = Boolean(courseSidebar?.visible && courseSidebar?.modules?.length)
   const cs = courseSidebar
-  // Mantener "Mis Cursos" colapsado en el sidebar salvo cuando se está dentro de un curso concreto
-  const showEnrollments = false
-
-  const { data: enrollments } = useData(
-    () => (user?.id && showEnrollments ? getEnrollments(user.id) : Promise.resolve(null)),
-    [user?.id, showEnrollments]
-  )
 
   const { data: sidebarEnrollments } = useData(
     () => (user?.id ? getEnrollments(user.id).catch(() => [] as Enrollment[]) : Promise.resolve<Enrollment[]>([])),
@@ -101,31 +94,6 @@ function StudentLayoutContent() {
   }
 
   const renderCoursesTree = () => {
-    if (showEnrollments && (enrollments || []).length > 0) {
-      return (
-        <div className="mt-1 ml-3 border-l border-white/15 pl-3 space-y-0.5">
-          {(enrollments || []).map((enrollment) => {
-            const course = enrollment.course
-            if (!course) return null
-            const isCourseActive = location.pathname.startsWith(`/academy/app/panel/cursos/${course.slug}`)
-            return (
-              <Link
-                key={enrollment.id}
-                to={`/academy/app/panel/cursos/${course.slug}`}
-                className={`flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[12.5px] font-medium transition-colors ${
-                  isCourseActive
-                    ? 'bg-white/15 text-white'
-                    : 'text-[#d1dbe6] hover:bg-white/10 hover:text-white'
-                }`}
-              >
-                <span className="truncate">{course.title}</span>
-              </Link>
-            )
-          })}
-        </div>
-      )
-    }
-
     if (showCourseSidebar && cs) {
       return (
         <div className="mt-1.5 ml-3 border-l border-white/15 pl-3 space-y-2">

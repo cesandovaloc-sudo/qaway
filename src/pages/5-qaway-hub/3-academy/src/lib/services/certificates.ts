@@ -36,17 +36,25 @@ export async function issueCertificate(studentId: string, courseId: string): Pro
   return data as unknown as Certificate
 }
 
-export async function verifyCertificate(certificateId: string): Promise<Certificate | null> {
+export interface PublicCertificateVerification {
+  valid: boolean
+  code?: string | null
+  student_name?: string | null
+  course_title?: string | null
+  course_duration?: string | null
+  instructor_name?: string | null
+  issued_at?: string | null
+}
+
+/**
+ * Verificación pública por código (`QWY-XXXXXXXX`).
+ * La RPC solo devuelve datos del certificado, sin email ni IDs internos.
+ */
+export async function verifyCertificate(code: string): Promise<PublicCertificateVerification> {
   const { data, error } = await supabase
-    .from('acad_certificates')
-    .select(`
-      id, issued_at,
-      student:student_id (full_name),
-      course:acad_courses (title, duration)
-    `)
-    .eq('id', certificateId)
-    .single()
+    .rpc('acad_verify_certificate', { p_code: code })
+    .maybeSingle()
 
   if (error) throw error
-  return (data as unknown as Certificate) || null
+  return (data as unknown as PublicCertificateVerification) || { valid: false }
 }

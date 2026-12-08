@@ -86,7 +86,28 @@ export async function resolveUserCourseAccess(
     return { hasAccess: false, accessType: 'none' }
   }
 
-  // 2 y 3 en paralelo: inscripción directa + suscripción comercial.
+  // 2 y 3 los resuelve el servidor en una sola RPC: usa auth.uid() y no
+  // permite consultar el acceso de terceros.
+  try {
+    const { data, error } = await supabase
+      .rpc('acad_resolve_course_access', { p_course_id: course.id })
+      .maybeSingle()
+
+    if (error) throw error
+
+    const row = data as { has_access?: boolean; access_type?: UserAccessType } | null
+    if (row) {
+      return {
+        hasAccess: Boolean(row.has_access),
+        accessType: (row.access_type || 'none') as UserAccessType,
+      }
+    }
+  } catch (err) {
+    console.warn('[resolveUserCourseAccess] RPC unificada no disponible; usando respaldo', err)
+  }
+
+  // Respaldo (si la RPC aún no está desplegada): inscripción directa +
+  // suscripción comercial en paralelo.
   const { checkUserSubscriptionAccess } = await import('./commerceBridge')
   const [enrollmentRes, subscriptionRes] = await Promise.allSettled([
     getEnrollment(studentId, course.id),

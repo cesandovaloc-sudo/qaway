@@ -32,7 +32,7 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
-import { getCourseBySlug, getCourseProgress } from '@/lib/services'
+import { getCourseBySlug, getCourseProgress, getLessonNote, saveLessonNote } from '@/lib/services'
 import { getLessonResources, type StudentResource } from '@/lib/services/resources'
 import { useVideoProgressV2 } from '@/hooks/useVideoProgressV2'
 import { ResourceTypeIcon } from '@/shared/icons/ResourceTypeIcon'
@@ -269,18 +269,25 @@ export default function LessonV2() {
         if (active) setResources([])
       })
 
-    try {
-      const saved = localStorage.getItem(`qaway_lesson_notes:${currentLesson.id}`) || ''
-      setNoteText(saved)
-    } catch {
-      setNoteText('')
-    }
     setNoteSaved(false)
+
+    if (!user?.id) {
+      setNoteText('')
+      return
+    }
+
+    getLessonNote(currentLesson.id)
+      .then((saved) => {
+        if (active) setNoteText(saved || '')
+      })
+      .catch(() => {
+        if (active) setNoteText('')
+      })
 
     return () => {
       active = false
     }
-  }, [currentLesson?.id])
+  }, [currentLesson?.id, user?.id])
 
   const completedIds = useMemo(() => {
     const set = new Set(courseProgress?.completedIds || [])
@@ -309,13 +316,15 @@ export default function LessonV2() {
   const nextLesson =
     currentLessonIndex < flatLessons.length - 1 ? flatLessons[currentLessonIndex + 1] : null
 
-  const handleSaveNote = () => {
+  const handleSaveNote = async () => {
     if (!currentLesson?.id) return
     try {
-      localStorage.setItem(`qaway_lesson_notes:${currentLesson.id}`, noteText)
+      await saveLessonNote(currentLesson.id, noteText)
       setNoteSaved(true)
       setTimeout(() => setNoteSaved(false), 1800)
-    } catch {}
+    } catch (err) {
+      console.warn('[LessonV2] No se pudo guardar la nota', err)
+    }
   }
 
   const handleSeek = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -896,7 +905,7 @@ export default function LessonV2() {
             {activeTab === 'notas' && (
               <div className="space-y-3">
                 <p className="text-xs font-semibold text-surface-500">
-                  Tus apuntes privados para esta lección (guardados en este navegador):
+                  Tus apuntes privados para esta lección (guardados en tu cuenta):
                 </p>
                 <textarea
                   rows={4}

@@ -16,6 +16,7 @@ const CourseDetail = lazy(() => import('@/pages/public/CourseDetail'))
 const Login = lazy(() => import('@/pages/public/Login'))
 const Register = lazy(() => import('@/pages/public/Register'))
 const Recover = lazy(() => import('@/pages/public/Recover'))
+const VerifyCertificate = lazy(() => import('@/pages/public/VerifyCertificate'))
 
 // Alumno
 const StudentPanel = lazy(() => import('@/pages/student/Panel'))
@@ -129,11 +130,15 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
         <>
           <Route path="cursos" element={withSuspense(<Courses />)} />
           <Route path="cursos/:slug" element={withSuspense(<CourseDetail />)} />
+          <Route path="verificar" element={withSuspense(<VerifyCertificate />)} />
+          <Route path="verificar/:code" element={withSuspense(<VerifyCertificate />)} />
         </>
       ) : (
         <Route element={<SimpleLayout />}>
           <Route path="cursos" element={withSuspense(<Courses />)} />
           <Route path="cursos/:slug" element={withSuspense(<CourseDetail />)} />
+          <Route path="verificar" element={withSuspense(<VerifyCertificate />)} />
+          <Route path="verificar/:code" element={withSuspense(<VerifyCertificate />)} />
         </Route>
       )}
 

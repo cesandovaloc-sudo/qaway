@@ -32,6 +32,7 @@ import {
   getStudentProgressOverview,
 } from '@/lib/services'
 import type { Certificate, Course, CourseProgress, Enrollment } from '@/lib/types'
+import { academyRoutes } from '@/lib/routes'
 
 type CertTab = 'earned' | 'available' | 'in_progress'
 
@@ -55,10 +56,13 @@ function getCertCode(id: string) {
   return `QWY-${id.slice(0, 8).toUpperCase()}`
 }
 
+/** URL pública de verificación (no requiere sesión). */
+function getVerifyUrl(cert: Certificate) {
+  return `${window.location.origin}${academyRoutes.verifyCertificate(getCertCode(cert.id))}`
+}
+
 function getLinkedInAddUrl(cert: Certificate) {
   const issued = cert.issued_at ? new Date(cert.issued_at) : new Date()
-  // No enviamos `certUrl`: aún no existe una ruta pública de verificación de
-  // certificados (la del panel requiere sesión). Ver deuda en la documentación.
   const params = new URLSearchParams({
     startTask: 'CERTIFICATION_NAME',
     name: cert.course?.title || 'Certificación Qaway Academy',
@@ -66,19 +70,20 @@ function getLinkedInAddUrl(cert: Certificate) {
     issueYear: String(issued.getFullYear()),
     issueMonth: String(issued.getMonth() + 1),
     certId: getCertCode(cert.id),
+    certUrl: getVerifyUrl(cert),
   })
   return `https://www.linkedin.com/profile/add?${params.toString()}`
 }
 
 function getLinkedInShareUrl(cert: Certificate) {
-  const verifyUrl = `${window.location.origin}/academy/app/panel/certificados?codigo=${encodeURIComponent(getCertCode(cert.id))}`
+  const verifyUrl = getVerifyUrl(cert)
   return `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(verifyUrl)}`
 }
 
 function getSocialShareUrls(cert: Certificate) {
   const code = getCertCode(cert.id)
   const title = cert.course?.title || 'Certificación Qaway Academy'
-  const verifyUrl = `${window.location.origin}/academy/app/panel/certificados?codigo=${encodeURIComponent(code)}`
+  const verifyUrl = getVerifyUrl(cert)
   const shareText = `Obtuve mi certificado en "${title}" en Qaway Academy (Código: ${code})`
   return {
     facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(verifyUrl)}&quote=${encodeURIComponent(shareText)}`,
@@ -516,7 +521,7 @@ export default function Certificates() {
                               <button
                                 type="button"
                                 onClick={async () => {
-                                  const text = `Certificado Qaway Academy · ${course?.title || 'Curso'} · Código: ${code}`
+                                  const text = `Certificado Qaway Academy · ${course?.title || 'Curso'} · Código: ${code} · Verifica: ${getVerifyUrl(cert)}`
                                   try {
                                     await navigator.clipboard.writeText(text)
                                     setCopiedId(cert.id)
@@ -529,12 +534,12 @@ export default function Certificates() {
                                 {copiedId === cert.id ? (
                                   <>
                                     <Check className="h-4 w-4 text-emerald-600" />
-                                    <span className="text-emerald-700 font-semibold">Código copiado</span>
+                                    <span className="text-emerald-700 font-semibold">Enlace copiado</span>
                                   </>
                                 ) : (
                                   <>
                                     <Copy className="h-4 w-4 text-surface-500" />
-                                    Copiar código ({code})
+                                    Copiar enlace ({code})
                                   </>
                                 )}
                               </button>

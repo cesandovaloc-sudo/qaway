@@ -16,6 +16,7 @@ export const academyRoutes = {
   register: () => `/registrarse?redirect=${encodeURIComponent(`${ACADEMY_BASE}/panel`)}`,
   recover: () => `/login?redirect=${encodeURIComponent(`${ACADEMY_BASE}/panel`)}`,
   checkout: (slug: string) => `${ACADEMY_BASE}/checkout?curso=${slug}`,
+  verifyCertificate: (code: string) => `${ACADEMY_BASE}/verificar/${encodeURIComponent(code)}`,
 
   // Alumno / Panel
   studentPanel: () => `${ACADEMY_BASE}/panel`,

@@ -18,7 +18,14 @@ import {
 } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
-import { getCourses, getEnrollments, getCoursesProgressBatch } from '@/lib/services'
+import {
+  addSavedPath,
+  getCourses,
+  getEnrollments,
+  getCoursesProgressBatch,
+  getSavedPaths,
+  removeSavedPath,
+} from '@/lib/services'
 import { getStudentResources, type StudentResource } from '@/lib/services/resources'
 import { ResourceTypeIcon } from '@/shared/icons/ResourceTypeIcon'
 import type { Course, CourseProgress, Enrollment } from '@/lib/types'
@@ -47,21 +54,32 @@ function parseHours(duration: string | null | undefined): number {
   return Number.isFinite(total) ? total : 0
 }
 
-const SAVED_PATHS_KEY = 'qaway_academy_saved_paths'
-
 export default function LearningPaths() {
   const { user } = useAuth()
   const [selectedPathName, setSelectedPathName] = useState<string | null>(null)
   const [pathFilter, setPathFilter] = useState<PathFilter>('all')
   const [activeTab, setActiveTab] = useState<PathTab>('content')
-  const [savedPaths, setSavedPaths] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(SAVED_PATHS_KEY)
-      return raw ? (JSON.parse(raw) as string[]) : []
-    } catch {
-      return []
+  const [savedPaths, setSavedPaths] = useState<string[]>([])
+
+  useEffect(() => {
+    let active = true
+    if (!user?.id) {
+      setSavedPaths([])
+      return
     }
-  })
+
+    getSavedPaths()
+      .then((names) => {
+        if (active) setSavedPaths(names)
+      })
+      .catch(() => {
+        if (active) setSavedPaths([])
+      })
+
+    return () => {
+      active = false
+    }
+  }, [user?.id])
 
   const { data: courses, loading } = useData(() => getCourses({ status: 'published' }), [])
   const { data: enrollments } = useData(
@@ -166,14 +184,15 @@ export default function LearningPaths() {
   )
 
   const toggleSavePath = (name: string) => {
-    setSavedPaths((prev) => {
-      const next = prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name]
-      try {
-        localStorage.setItem(SAVED_PATHS_KEY, JSON.stringify(next))
-      } catch {
-        /* ignore storage quota */
-      }
-      return next
+    const wasSaved = savedPaths.includes(name)
+    setSavedPaths((prev) => (wasSaved ? prev.filter((x) => x !== name) : [...prev, name]))
+
+    if (!user?.id) return
+
+    const action = wasSaved ? removeSavedPath(name) : addSavedPath(name)
+    action.catch((err) => {
+      console.warn('[LearningPaths] No se pudo actualizar la ruta guardada', err)
+      setSavedPaths((prev) => (wasSaved ? [...prev, name] : prev.filter((x) => x !== name)))
     })
   }
 
