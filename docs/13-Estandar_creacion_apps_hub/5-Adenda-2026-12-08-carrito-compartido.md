@@ -60,4 +60,23 @@ Antes de cerrar un cambio de carrito:
 
 1. `npm run typecheck` en `8-inventario` y `3-academy`.
 2. `npx vitest run` de `useCart`, `useCart.singleInstance` y el flujo `CartPage` / `CheckoutPage` / `purchaseFlow`.
-3. Confirmar que no aparece una segunda escritura directa de `qaway-cart-v1`.
+3. Confirmar que no aparece una segunda escritura directa de `qaway-cart-v1` ni de claves legacy de carrito (`qaway_cart`).
+
+---
+
+## 4. Consumidores conocidos y claves vecinas
+
+| Consumidor | Cómo agrega al carrito | Estado |
+|---|---|---|
+| `8-inventario` (`CartPage` / `CheckoutPage` / `PurchasesPage`) | `useCart` compartido | Fuente del flujo de compra y pagos (Mercado Pago, TAYPI QR, manual Yape/Plin/transferencia) |
+| `9-qaway-tienda` | `useCart` (shim) | Storefront multi-tenant |
+| `3-academy` | `addToCart` compartido | Cursos |
+| `8-landings/8-desarollo web` y `14-web-v2/landings/desarrollo-web` | `navigate('/carrito?add=<slug>')` | Delegan en el carrito; no escriben `qaway-cart-v1` |
+
+Cada app conserva su **propio diseño e interfaz**; lo compartido es solo el estado, el contrato y la persistencia.
+
+**Claves vecinas que NO son carrito:**
+- `qaway_checkout_user`: solo precarga los datos del comprador en el checkout (nombre, email, teléfono). Un formulario de lead puede escribirla; no es estado del carrito.
+- `qaway_orders`: respaldo local de pedidos.
+
+Ninguna de las dos sirve para agregar productos. El agregado siempre pasa por `/carrito?add=<slug>`, `addToCart()` o `useCart()`.

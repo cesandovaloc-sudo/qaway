@@ -202,19 +202,17 @@ export function QawayLeadContactForm() {
         };
       }
 
-      // Guardar en el carrito persistente
+      // Prellenado del comprador para el checkout real. El carrito NO se escribe
+      // a mano: lo resuelve `/carrito?add=<slug>` con la librería compartida
+      // (y-librerías/4-Carrito). Ver adenda de carrito en docs/13.
       try {
-        const currentCart = JSON.parse(localStorage.getItem('qaway_cart') || '[]');
-        const exists = currentCart.find((p) => p.id === selectedProduct.id);
-        const nextCart = exists ? currentCart : [...currentCart, selectedProduct];
-        localStorage.setItem('qaway_cart', JSON.stringify(nextCart));
         localStorage.setItem('qaway_checkout_user', JSON.stringify({
           name: lead.name,
           email: lead.email,
           phone: lead.phone,
         }));
       } catch (err) {
-        console.warn('Error al persistir carrito:', err);
+        console.warn('Error al guardar datos del comprador:', err);
       }
 
       // Redirigir al Carrito oficial de pagos
