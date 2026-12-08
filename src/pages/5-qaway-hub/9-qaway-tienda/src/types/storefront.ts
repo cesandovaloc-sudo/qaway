@@ -77,12 +77,6 @@ export interface StoreSearchResult {
   q: string;
 }
 
-export interface CartItem {
-  product_id: string;
-  title: string;
-  unit_price: number;
-  quantity: number;
-  product_type: 'course' | 'digital' | 'service' | 'physical';
-  image_url?: string | null;
-  metadata?: Record<string, unknown>;
-}
+// El shape del carrito es único en el Hub: se re-exporta el tipo de la
+// librería compartida en vez de redeclararlo (regla C-03 de docs/13).
+export type { CartItem } from '../../../y-librerías/4-Carrito/cart.types';
