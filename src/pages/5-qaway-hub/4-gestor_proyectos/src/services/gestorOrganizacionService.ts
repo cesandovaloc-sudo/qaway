@@ -1,16 +1,34 @@
 import { supabase } from './supabaseClient';
 import { exigirContextoEscritura, exigirContextoLectura, ErrorSesion } from './contextoSesion';
 
+/**
+ * Tipo de entidad de la sede. Dominio abierto: cada tenant define sus tipos en
+ * `gp_sedes.tipo_codigo` / `metadata.origen_unit_type`. Los valores conocidos
+ * solo eligen icono y etiqueta; el resto cae en una presentación genérica.
+ */
 export type GestorUnitType =
   | 'central'
-  | 'dre'
-  | 'ugel'
-  | 'obra'
-  | 'jefatura'
-  | 'tienda'
   | 'oficina'
+  | 'jefatura'
   | 'departamento'
-  | 'other';
+  | 'operativa'
+  | 'obra'
+  | 'sucursal'
+  | 'tienda'
+  | 'other'
+  | (string & {});
+
+/** Traducción de tipo de entidad (tenant) al `tipo_codigo` genérico de gp_sedes. */
+const TIPO_CODIGO_POR_UNIDAD: Record<string, string> = {
+  central: 'oficina',
+  oficina: 'oficina',
+  jefatura: 'oficina',
+  departamento: 'oficina',
+  operativa: 'sede_operativa',
+  obra: 'sede_operativa',
+  sucursal: 'sucursal',
+  tienda: 'sucursal',
+};
 
 export interface GestorUnit {
   id: string;
@@ -103,7 +121,7 @@ const mapMember = (row: any): GestorUnitMember => ({
  *  · Plataforma (public.users.is_platform_admin): todas las unidades, o las del
  *    tenant pedido si se filtra.
  *  · Empresa autorizada (user_can_use_app 'gestor-proyectos'): SUS unidades +
- *    el catálogo nacional (251 semillas con tenant_id NULL, solo lectura).
+ *    el catálogo de plataforma (tenant_id NULL, solo lectura).
  *    Nunca unidades privadas de otra empresa.
  *  · Sin sesión / sin acceso a la app / filtro ajeno: ErrorSesion (fail-closed).
  */
@@ -196,7 +214,7 @@ function generarIdUnidad(): string {
 /**
  * Etapa 4 — creación con la sesión real del Hub:
  *  · INSERT puro (NUNCA upsert): jamás sobrescribe una unidad existente
- *    (p. ej. una de las 251 semillas); colisión de id/code ⇒ error explícito.
+ *    (p. ej. una del catálogo de plataforma); colisión de id/code ⇒ error explícito.
  *  · Empresa: tenant_id = empresa AUTENTICADA (obligatorio). El tenantId del
  *    parámetro, si viene, solo se acepta si COINCIDE — nunca lo sustituye.
  *  · Plataforma: puede fijar tenant explícito (o NULL ⇒ catálogo nacional).
@@ -224,9 +242,7 @@ export async function createGestorUnit(unit: Partial<GestorUnit>): Promise<Gesto
   const newId = typeof unit.id === 'string' && unit.id.trim() !== '' ? unit.id.trim() : generarIdUnidad();
   const cleanCode = (unit.code || unit.name?.replace(/\s+/g, '-').toUpperCase() || `UNIT-${Date.now()}`).trim();
 
-  const tipoSede = unit.unitType === 'central'
-    ? 'oficina'
-    : (unit.unitType === 'dre' || unit.unitType === 'ugel' || unit.unitType === 'obra' ? 'sede_operativa' : 'otra');
+  const tipoSede = TIPO_CODIGO_POR_UNIDAD[unit.unitType ?? ''] ?? 'otra';
 
   const row = {
     id: newId,
@@ -243,7 +259,7 @@ export async function createGestorUnit(unit: Partial<GestorUnit>): Promise<Gesto
     is_deleted: false,
     metadata: {
       ...(unit.metadata || {}),
-      origen_unit_type: unit.unitType || 'ugel',
+      origen_unit_type: unit.unitType || 'other',
       ...(unit.gestor ? { gestor: unit.gestor } : {}),
       ...(typeof unit.progress === 'number' ? { progress: unit.progress } : {}),
       ...(unit.complianceStatus ? { compliance_status: unit.complianceStatus } : {}),

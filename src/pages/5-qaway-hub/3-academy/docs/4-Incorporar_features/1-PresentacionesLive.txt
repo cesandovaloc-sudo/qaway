@@ -1,0 +1,42 @@
+## 13. ACLARACIÓN SOBRE EL ECOSISTEMA QAWAY LAB Y LAS APLICACIONES EXTERNAS
+
+Academy es una aplicación independiente dentro del ecosistema Qaway Lab. No debe confundirse ni fusionarse con Product Management, Project Management, CRM o Marketing Management.
+
+El Programa de Desarrollo de Emprendimientos se impartirá desde Academy, pero no todas las actividades del curso se ejecutarán dentro de Academy ni todas las herramientas pertenecerán a la misma aplicación.
+
+### Relación con Product Management
+
+Qaway Lab Product Management es una aplicación independiente cuyo alcance funcional está definido en su propio documento de especificaciones.
+
+Durante el curso se utilizará cuando el contenido requiera herramientas de gestión de productos, investigación, estrategia, costos, pricing, planificación, desarrollo o analítica.
+
+No se debe duplicar Product Management dentro de Academy.
+
+### Contenidos que utilizan otros recursos
+
+El curso también contempla actividades que no pertenecen a Product Management:
+
+- Formalización y constitución empresarial.
+- Trámites y obligaciones legales.
+- Identidad visual y creación de marca.
+- Diseño de publicaciones.
+- Configuración de redes sociales.
+- Programación de contenidos.
+- Creación de landing pages.
+- Configuración de canales comerciales.
+- Publicidad y campañas.
+- Gestión de clientes mediante CRM.
+
+Estas actividades utilizarán herramientas externas o las aplicaciones especializadas correspondientes.
+
+### Principio de integración
+
+Academy es el centro de formación y seguimiento del aprendizaje.
+
+Las demás aplicaciones y herramientas son recursos de trabajo que se utilizan cuando corresponde.
+
+El curso debe poder enseñar, explicar, demostrar y evaluar actividades realizadas tanto dentro como fuera de Academy.
+
+No exigir que el participante utilice Product Management para todas las etapas del emprendimiento.
+
+Las aplicaciones deben conservar su independencia funcional, arquitectura, datos y responsabilidades. Las integraciones futuras serán selectivas y no deben generar duplicación de funcionalidades.

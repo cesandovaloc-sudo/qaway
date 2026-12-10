@@ -51,12 +51,20 @@ export default function AdminCourses() {
 
   return (
     <div>
-      <div className="mb-8 flex items-center justify-between">
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="section-title">Cursos</h1>
           <p className="section-subtitle mt-1">Gestiona todos los cursos de la plataforma</p>
         </div>
-        <Link to="/academy/app/admin/cursos/nuevo" className="btn-primary text-sm">+ Nuevo Curso</Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link to="/academy/app/docente/contenido" className="btn-secondary text-sm">
+            Estado de contenido
+          </Link>
+          <Link to="/academy/app/admin/categorias" className="btn-secondary text-sm">
+            Categorías
+          </Link>
+          <Link to="/academy/app/admin/cursos/nuevo" className="btn-primary text-sm">+ Nuevo Curso</Link>
+        </div>
       </div>
 
       <div className="card overflow-hidden">

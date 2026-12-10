@@ -1,0 +1,471 @@
+{\rtf1}# QAWAY LAB PRODUCT MANAGEMENT
+## Definición funcional, arquitectura y alcance de la aplicación
+
+### 1. PROPÓSITO DE LA APLICACIÓN
+
+Qaway Lab Product Management será una aplicación independiente destinada a gestionar integralmente el ciclo de vida de productos físicos, digitales, productos de conocimiento y servicios estructurados.
+
+Su propósito es permitir que una persona, profesional, equipo o empresa pueda investigar oportunidades, definir estrategias, desarrollar productos, establecer precios, planificar su comercialización, gestionar su evolución y evaluar sus resultados.
+
+No debe limitarse a gestionar tareas de desarrollo ni funcionar únicamente como un tablero de funcionalidades.
+
+Debe integrar la gestión estratégica, económica, comercial y operativa del producto.
+
+**Enfoque principal:**
+
+Investigar → Definir → Evaluar → Planificar → Desarrollar → Comercializar → Medir → Evolucionar.
+
+### 2. INDEPENDENCIA Y RELACIÓN CON OTRAS APLICACIONES
+
+Qaway Lab Product Management es **una única aplicación independiente** dentro del ecosistema Qaway Lab.
+
+No se crearán dos versiones ni dos aplicaciones distintas de Product Management. Todas las funcionalidades descritas en este documento pertenecen a esta misma aplicación y estarán organizadas en sus ocho áreas funcionales.
+
+Su independencia implica que no debe fusionarse con las siguientes aplicaciones:
+
+**A. Qaway Lab Academy**
+
+Es la plataforma educativa y de acompañamiento formativo.
+
+Su responsabilidad comprende:
+- Cursos y programas formativos.
+- Módulos y lecciones.
+- Evaluaciones y actividades educativas.
+- Entregables de aprendizaje.
+- Expedientes de participantes.
+- Herramientas didácticas y simuladores de aprendizaje.
+
+Academy enseña metodologías, conceptos y capacidades para desarrollar y gestionar productos. No administra el ciclo de vida real de los productos de una empresa.
+
+**B. Qaway Lab Project Management**
+
+Es la aplicación destinada a planificar, ejecutar, controlar y cerrar proyectos.
+
+Su responsabilidad comprende:
+- Gestión de proyectos.
+- Objetivos SMART de proyectos.
+- Cronogramas y diagramas de Gantt.
+- Equipos y responsables.
+- Tareas y actividades.
+- Entregables.
+- Recursos, riesgos y presupuestos de proyectos.
+- Seguimiento y reportes.
+
+Project Management administra los proyectos y el trabajo necesario para ejecutar iniciativas. No administra la estrategia ni el ciclo de vida integral de los productos.
+
+**C. Qaway Lab Product Management**
+
+Es la aplicación definida en este documento.
+
+Su responsabilidad comprende:
+- Gestión del ciclo de vida del producto.
+- Investigación y descubrimiento.
+- Estrategia y propuesta de valor.
+- Economía, costos y pricing.
+- Marketing estratégico del producto.
+- Roadmap y planificación del producto.
+- Desarrollo y evolución.
+- Lanzamiento y crecimiento.
+- Analítica y desempeño.
+
+Product Management administra el producto como una unidad estratégica, económica y comercial.
+
+**Relación entre las tres aplicaciones:**
+
+| Aplicación | Qué gestiona |
+|---|---|
+| Academy | El aprendizaje y la formación de las personas. |
+| Project Management | Los proyectos y su ejecución. |
+| Product Management | El producto y su ciclo de vida. |
+
+Las tres aplicaciones son independientes y complementarias. Podrán integrarse posteriormente mediante identificadores, servicios y conexiones autorizadas, pero cada una conservará su propia lógica, arquitectura, datos y responsabilidad funcional.
+
+**No se debe duplicar la funcionalidad de una aplicación dentro de otra.**
+
+### 3. ARQUITECTURA FUNCIONAL DE PRODUCT MANAGEMENT
+
+La aplicación se organizará en ocho grandes áreas funcionales conectadas entre sí.
+
+## 01. PRODUCT DISCOVERY
+### Investigación y descubrimiento
+
+**Objetivo:** identificar oportunidades de mercado, comprender las necesidades de los clientes y determinar qué productos tienen potencial.
+
+**Contenidos y funcionalidades:**
+1. Investigación de mercado.
+2. Identificación de problemas y necesidades.
+3. Segmentación de clientes.
+4. Análisis de competidores.
+5. Registro de entrevistas y feedback.
+6. Validación de oportunidades.
+
+**Herramientas funcionales:**
+- Ficha de investigación de mercado.
+- Matriz de identificación de problemas.
+- Matriz de segmentación.
+- Ficha de cliente y buyer persona.
+- Matriz comparativa de competidores.
+- Registro de entrevistas.
+- Matriz de evaluación y validación de oportunidades.
+
+La investigación conceptual puede documentarse mediante registros, mientras que las matrices y comparadores deben ser herramientas interactivas.
+
+## 02. PRODUCT STRATEGY
+### Estrategia del producto
+
+**Objetivo:** definir la dirección estratégica, el valor que ofrece el producto y los resultados que se esperan alcanzar.
+
+**Contenidos y funcionalidades:**
+1. Visión y propósito del producto.
+2. Propuesta de valor.
+3. Objetivos estratégicos.
+4. Posicionamiento.
+5. Product-Market Fit.
+6. Objetivos y resultados clave (OKR).
+
+**Herramientas funcionales:**
+- Ficha de visión del producto.
+- Value Proposition Canvas.
+- Gestor de objetivos SMART.
+- Mapa de posicionamiento.
+- Matriz de validación Product-Market Fit.
+- Gestor de OKR.
+
+La aplicación debe permitir relacionar los objetivos estratégicos con los indicadores que permitan evaluar su cumplimiento.
+
+## 03. PRODUCT ECONOMICS
+### Economía y pricing
+
+**Objetivo:** evaluar la viabilidad económica del producto, establecer precios y analizar su rentabilidad.
+
+Esta área debe tener especial importancia y contar con herramientas de cálculo y simulación.
+
+**Contenidos y funcionalidades:**
+1. Estructura de costos.
+2. Costeo unitario.
+3. Métodos de fijación de precios.
+4. Análisis de precios de la competencia.
+5. Márgenes y rentabilidad.
+6. Escenarios de precios.
+7. Punto de equilibrio.
+8. Evaluación económica del producto.
+
+**Herramientas funcionales:**
+- Matriz de estructura de costos.
+- Calculadora de costos unitarios.
+- Comparador de precios de mercado.
+- Calculadora de precio de venta.
+- Calculadora de margen bruto y margen de contribución.
+- Simulador de pricing.
+- Calculadora de punto de equilibrio.
+- Simulador de escenarios de rentabilidad.
+
+**Relación entre herramientas:**
+
+La estructura de costos debe alimentar el costeo unitario. El costeo debe alimentar la definición de precios. El precio debe utilizarse para calcular márgenes y punto de equilibrio.
+
+Los resultados deben poder guardarse, actualizarse y compararse.
+
+**Alcance financiero:**
+
+El flujo de caja empresarial completo no pertenece al núcleo de Product Management. Puede existir una proyección económica del producto para analizar ingresos, costos y rentabilidad, pero la gestión financiera integral corresponde a otra área o aplicación.
+
+## 04. PRODUCT MARKETING
+### Estrategia de mercado
+
+**Objetivo:** definir cómo se posicionará el producto, qué propuesta comercial ofrecerá y cómo llegará a sus clientes.
+
+**Contenidos y funcionalidades:**
+1. Marketing Mix (4P).
+2. Segmentación y posicionamiento.
+3. Diferenciación competitiva.
+4. Canales de distribución.
+5. Estrategia de lanzamiento.
+6. Go-to-Market (GTM).
+
+**Herramientas funcionales:**
+- Planificador de Marketing Mix 4P.
+- Matriz de diferenciación.
+- Mapa de posicionamiento.
+- Matriz de canales de distribución.
+- Planificador de estrategia comercial.
+- Planificador Go-to-Market.
+- Ficha de lanzamiento del producto.
+
+El planificador 4P debe contemplar:
+- Producto: atributos, características y beneficios.
+- Precio: estrategia y posicionamiento de precios.
+- Plaza: distribución y canales.
+- Promoción: enfoque de comunicación y promoción.
+
+No se desarrollará un administrador completo de campañas publicitarias ni un gestor de redes sociales. Estas funciones corresponden a Marketing Management.
+
+## 05. PRODUCT PLANNING
+### Planificación del producto
+
+**Objetivo:** organizar la evolución del producto y establecer las prioridades de desarrollo.
+
+**Contenidos y funcionalidades:**
+1. Roadmap.
+2. Objetivos por etapa.
+3. Priorización.
+4. Product Backlog.
+5. Historias de usuario.
+6. Releases y versiones.
+
+**Herramientas funcionales:**
+- Roadmap interactivo.
+- Gestor de objetivos por etapa.
+- Matriz de priorización.
+- Product Backlog.
+- Gestor de historias de usuario.
+- Gestión de releases y versiones.
+
+El roadmap debe permitir visualizar la evolución prevista del producto y relacionar objetivos, funcionalidades y entregas.
+
+## 06. PRODUCT DEVELOPMENT
+### Desarrollo y evolución
+
+**Objetivo:** organizar la construcción, validación y mejora continua del producto.
+
+**Contenidos y funcionalidades:**
+1. Requisitos.
+2. Funcionalidades.
+3. Prototipos.
+4. MVP.
+5. Pruebas y validación.
+6. Gestión de mejoras.
+
+**Herramientas funcionales:**
+- Registro de requisitos.
+- Catálogo de funcionalidades.
+- Planificador de MVP.
+- Registro de pruebas.
+- Matriz de validación.
+- Gestor de mejoras.
+
+Los prototipos podrán desarrollarse mediante integraciones externas, por ejemplo, herramientas especializadas de diseño. No se construirá un editor gráfico propio.
+
+La gestión de proyectos de desarrollo podrá conectarse con Project Management, sin duplicar su cronograma, equipos y sistema de tareas.
+
+## 07. PRODUCT LAUNCH & GROWTH
+### Lanzamiento y crecimiento
+
+**Objetivo:** gestionar la introducción del producto al mercado, su adopción y su crecimiento.
+
+**Contenidos y funcionalidades:**
+1. Preparación del lanzamiento.
+2. Canales y distribución.
+3. Adopción.
+4. Activación.
+5. Retención.
+6. Crecimiento.
+
+**Herramientas funcionales:**
+- Checklist de lanzamiento.
+- Gestor de canales.
+- Indicadores de adopción.
+- Seguimiento de activación.
+- Análisis de retención.
+- Panel de crecimiento.
+
+La aplicación debe permitir registrar los resultados de las iniciativas de lanzamiento y analizar la respuesta del mercado.
+
+No debe convertirse en un CRM comercial ni en una plataforma de gestión de campañas.
+
+## 08. PRODUCT ANALYTICS
+### Analítica y desempeño
+
+**Objetivo:** evaluar el desempeño del producto, identificar oportunidades de mejora y respaldar decisiones mediante indicadores.
+
+**Contenidos y funcionalidades:**
+1. KPIs de producto.
+2. Conversión.
+3. Uso y adopción.
+4. Retención y abandono.
+5. Satisfacción.
+6. Rentabilidad y evolución.
+
+**Herramientas funcionales:**
+- Gestor de KPIs.
+- Dashboard de conversión.
+- Dashboard de uso y adopción.
+- Análisis de cohortes.
+- Registro de satisfacción y feedback.
+- Dashboard de desempeño y rentabilidad.
+
+Los indicadores deberán relacionarse con los objetivos del producto y utilizar datos reales registrados o integrados.
+
+### 4. DIFERENCIA ENTRE CONTENIDO CONCEPTUAL Y HERRAMIENTAS FUNCIONALES
+
+No todos los contenidos deben convertirse en módulos o herramientas independientes.
+
+La aplicación tendrá dos niveles complementarios:
+
+**A. CONTENIDO CONCEPTUAL Y REGISTRO**
+
+Comprende metodologías, conceptos, criterios de decisión y documentación estratégica.
+
+Ejemplos:
+- Métodos de fijación de precios.
+- Conceptos de Product-Market Fit.
+- Fundamentos del Marketing Mix.
+- Principios de posicionamiento.
+- Metodologías de priorización.
+- Fundamentos de Product Analytics.
+
+Estos contenidos podrán representarse mediante fichas, formularios y documentación de referencia. No necesitan convertirse necesariamente en calculadoras o simuladores.
+
+**B. HERRAMIENTAS FUNCIONALES**
+
+Comprende instrumentos que permiten ejecutar una metodología, registrar información, procesar datos o producir resultados.
+
+Ejemplos:
+- Calculadoras.
+- Simuladores.
+- Matrices.
+- Comparadores.
+- Planificadores.
+- Gestores.
+- Dashboards.
+- Formularios analíticos.
+
+Estas herramientas deben ser funcionales, guardar información y producir resultados verificables.
+
+No se aceptan botones decorativos, formularios sin persistencia ni simuladores que únicamente muestren resultados ficticios.
+
+### 5. INTEGRACIÓN ENTRE LAS HERRAMIENTAS
+
+Las ocho áreas no deben funcionar como módulos aislados.
+
+La información debe circular entre ellas.
+
+**Ejemplo de una secuencia integrada:**
+
+1. Product Discovery identifica una oportunidad.
+2. Product Strategy define la propuesta de valor y los objetivos.
+3. Product Economics analiza costos, precios, márgenes y viabilidad.
+4. Product Marketing define el Marketing Mix y la estrategia Go-to-Market.
+5. Product Planning organiza el roadmap y las prioridades.
+6. Product Development gestiona requisitos, MVP y validaciones.
+7. Product Launch & Growth registra el lanzamiento y su evolución.
+8. Product Analytics mide los resultados y proporciona información para nuevas decisiones.
+
+**Ejemplo de integración económica:**
+
+Estructura de costos → Costeo unitario → Pricing → Margen → Punto de equilibrio → Rentabilidad.
+
+**Ejemplo de integración estratégica:**
+
+Investigación de mercado → Segmentación → Propuesta de valor → Posicionamiento → Marketing Mix → Go-to-Market.
+
+**Ejemplo de integración de desarrollo:**
+
+Objetivos del producto → Roadmap → Backlog → Funcionalidades → MVP → Releases → Mejoras.
+
+Los datos deben registrarse una sola vez y reutilizarse donde corresponda.
+
+### 6. TIPOS DE PRODUCTOS ADMITIDOS
+
+La aplicación no debe diseñarse exclusivamente para productos de software.
+
+Debe contemplar cuatro categorías:
+
+**Productos físicos**
+
+Café, alimentos, ropa, kits, artículos de consumo y productos comerciales.
+
+**Productos digitales**
+
+SaaS, aplicaciones, plataformas, software y herramientas digitales.
+
+**Productos de conocimiento**
+
+Cursos, ebooks, plantillas, programas y recursos digitales.
+
+**Servicios estructurados**
+
+Servicios empaquetados, planes de servicio y soluciones comerciales.
+
+La aplicación debe tener una estructura común y adaptar sus funcionalidades según la naturaleza del producto.
+
+Por ejemplo:
+- Un producto físico puede necesitar costeo unitario, inventario y distribución.
+- Un SaaS puede necesitar versiones, funcionalidades, adopción y retención.
+- Un curso digital puede necesitar precios, estructura de contenidos, ventas y satisfacción.
+- Un servicio puede necesitar capacidad de atención, costos por prestación y rentabilidad.
+
+No todos los productos deben mostrar las mismas herramientas.
+
+### 7. FUNCIONALIDADES QUE NO DEBEN FORMAR PARTE DEL NÚCLEO
+
+Para evitar convertir Product Management en un ERP o en una plataforma de gestión empresarial, se establecen las siguientes exclusiones:
+
+| Funcionalidad | Responsabilidad |
+|---|---|
+| Cursos y evaluaciones | Academy |
+| Expedientes educativos | Academy |
+| Gestión de proyectos | Project Management |
+| Cronogramas generales y Gantt | Project Management |
+| Gestión general de equipos y tareas | Project Management |
+| Contabilidad empresarial | Sistema financiero |
+| Flujo de caja empresarial integral | Finanzas |
+| Formalización y constitución empresarial | Administración empresarial |
+| Gestión de inventario y movimientos | Sistema de inventario / Hub |
+| Compras y proveedores | Gestión de compras |
+| CRM y oportunidades comerciales | CRM |
+| Campañas publicitarias | Marketing Management |
+| Redes sociales y calendario de contenidos | Marketing Management |
+| Gestión de vendedores | Sales Management |
+
+Cuando sea necesario, Product Management podrá consultar o integrar información de estos sistemas, sin duplicar sus funcionalidades.
+
+### 8. PRINCIPIOS DE DISEÑO Y ARQUITECTURA
+
+La implementación debe respetar los siguientes principios:
+
+1. Una sola aplicación independiente de Product Management.
+2. Ocho áreas funcionales conectadas dentro de esa aplicación.
+3. Una ficha central para cada producto.
+4. Información compartida entre las herramientas.
+5. Persistencia de información en Supabase.
+6. Aislamiento multi-tenant.
+7. Adaptación a diferentes tipos de productos.
+8. Separación entre teoría, documentación y herramientas funcionales.
+9. Indicadores basados en datos reales.
+10. Integración con otros sistemas sin duplicar responsabilidades.
+11. Diseño modular que permita incorporar funcionalidades progresivamente.
+12. Evitar herramientas innecesarias y módulos que no aporten decisiones o resultados.
+
+### 9. ALCANCE FINAL Y RESULTADO ESPERADO
+
+Qaway Lab Product Management debe convertirse en un sistema integral de gestión de productos que permita:
+
+- Investigar oportunidades.
+- Comprender clientes y mercados.
+- Definir estrategias y propuestas de valor.
+- Evaluar la viabilidad económica.
+- Calcular costos y establecer precios.
+- Diseñar estrategias de comercialización.
+- Planificar la evolución del producto.
+- Gestionar requisitos y funcionalidades.
+- Organizar lanzamientos.
+- Medir adopción, conversión y retención.
+- Analizar resultados y rentabilidad.
+- Identificar oportunidades de mejora.
+
+La aplicación no debe limitarse a almacenar información. Debe ayudar a tomar decisiones mediante metodologías, herramientas interactivas, cálculos y analítica.
+
+**Principio rector:**
+
+- **Product Management:** gestiona el producto como una unidad estratégica, económica y comercial durante todo su ciclo de vida.
+- **Project Management:** gestiona los proyectos que permiten ejecutar iniciativas.
+- **Academy:** enseña y acompaña el aprendizaje y desarrollo de capacidades.
+
+Las tres son aplicaciones independientes y complementarias. No se crearán versiones duplicadas ni se fusionarán sus responsabilidades.
+
+**Criterio para la siguiente etapa:**
+
+Esta definición debe utilizarse como documento de alcance para la única aplicación Qaway Lab Product Management.
+
+Antes de desarrollar, corresponde auditar lo que ya existe en Product Management, clasificar cada funcionalidad como existente, incompleta, inexistente o reutilizable y elaborar el plan de implementación sin reescribir lo que ya funciona.

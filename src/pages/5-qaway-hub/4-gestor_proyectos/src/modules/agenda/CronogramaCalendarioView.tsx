@@ -102,7 +102,7 @@ interface CronogramaCalendarioViewProps {
 const HITO_OPTIONS = [
   { hitoLabel: '1. Planificación de la Distribución', hitoColor: '#2563EB' },
   { hitoLabel: '2. Gestión de Almacenes', hitoColor: '#0D9488' },
-  { hitoLabel: '3. Recepción DRE / UGEL', hitoColor: '#D97706' },
+  { hitoLabel: '3. Recepción Sede / unidad', hitoColor: '#D97706' },
   { hitoLabel: '4. Gestión de Contratos', hitoColor: '#7C3AED' },
   { hitoLabel: '5. Registro de Personal', hitoColor: '#E11D48' },
   { hitoLabel: '6. Distribución Primaria', hitoColor: '#0284C7' },
@@ -119,23 +119,23 @@ const CAL_MONTH_NAMES = [
 const CAL_SHORT_MONTHS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SET', 'OCT', 'NOV', 'DIC'];
 const MINI_WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
-const GESTOR_COLORS: Record<string, { bg: string; color: string; initials: string }> = {
-  'Carlos Sandoval': { bg: '#eff6ff', color: '#1d4ed8', initials: 'CS' },
-  'María Salazar': { bg: '#ecfdf5', color: '#047857', initials: 'MS' },
-  'Javier Rivas': { bg: '#fef3c7', color: '#b45309', initials: 'JR' },
-  'Ana Paredes': { bg: '#fff7ed', color: '#c2410c', initials: 'AP' },
-  'Lucía Castillo': { bg: '#f3e8ff', color: '#7e22ce', initials: 'LC' },
-  'Sofía Alva': { bg: '#fef2f2', color: '#b91c1c', initials: 'SA' },
-};
-
 const getGestorBadge = (name?: string) => {
   if (!name || name === 'Sin asignar') {
     return { bg: '#f1f5f9', color: '#475569', initials: 'SA' };
   }
-  if (GESTOR_COLORS[name]) return GESTOR_COLORS[name];
   const parts = name.trim().split(/\s+/);
   const initials = parts.map((p) => p[0]?.toUpperCase() || '').slice(0, 2).join('');
-  return { bg: '#eff6ff', color: '#1d4ed8', initials: initials || 'CM' };
+  const paleta = [
+    { bg: '#eff6ff', color: '#1d4ed8' },
+    { bg: '#ecfdf5', color: '#047857' },
+    { bg: '#fef3c7', color: '#b45309' },
+    { bg: '#f3e8ff', color: '#7e22ce' },
+    { bg: '#fff7ed', color: '#c2410c' },
+  ];
+  let hash = 0;
+  for (let i = 0; i < name.length; i += 1) hash += name.charCodeAt(i);
+  const pick = paleta[Math.abs(hash) % paleta.length]!;
+  return { ...pick, initials: initials || 'CM' };
 };
 
 export default function CronogramaCalendarioView({
@@ -184,7 +184,7 @@ export default function CronogramaCalendarioView({
     endTime: '10:00',
     modality: 'Google Meet' as 'Google Meet' | 'Presencial',
     meetUrl: '',
-    region: 'Junín',
+    region: '',
     owner: 'Carlos Sandoval',
     purpose: '',
     hitoIdx: 0,
@@ -205,7 +205,7 @@ export default function CronogramaCalendarioView({
       endTime: '10:00',
       modality: 'Google Meet',
       meetUrl: '',
-      region: 'Junín',
+      region: '',
       owner: 'Carlos Sandoval',
       purpose: '',
       hitoIdx: 0,
@@ -352,11 +352,11 @@ export default function CronogramaCalendarioView({
     return weeks;
   }, [calYear, calMonth]);
 
-  // Filtrado de items reales que aplican a los filtros globales (Vista Proyecto: Hitos y Entregables del Proyecto, excluyendo sedes/UGEL)
+  // Filtrado de items reales que aplican a los filtros globales (Vista Proyecto: Hitos y Entregables del Proyecto, excluyendo sedes)
   const matchingItems = useMemo(() => {
     return items.filter((it) => {
-      // Excluir registros desglosados a nivel UGEL o sede (código con 3 niveles numéricos '1.6.1' o nombre que comience con 'UGEL')
-      if (it.name.startsWith('UGEL') || it.name.startsWith('DRE Junín (Sede') || /^\d+\.\d+\.\d+/.test(it.code)) {
+      // Excluir registros desglosados a nivel sede (código con 3 niveles numéricos '1.6.1' o sede asignada)
+      if (it.sede || /^\d+\.\d+\.\d+/.test(it.code || '')) {
         return false;
       }
 
@@ -451,7 +451,7 @@ export default function CronogramaCalendarioView({
         colSpan,
         row: targetRow,
         gestor: it.gestor || 'Carlos Sandoval',
-        region: it.region || 'Junín',
+        region: it.region || '',
         item: it,
       });
     });
@@ -1298,7 +1298,7 @@ export default function CronogramaCalendarioView({
                           <MapPin size={16} color="#d97706" />
                           <div>
                             <strong>Presencial</strong>
-                            <small>Sede o visita territorial</small>
+                            <small>Sede o visita operativa</small>
                           </div>
                         </button>
                       </div>
@@ -1321,7 +1321,6 @@ export default function CronogramaCalendarioView({
                           value={quickForm.region}
                           onChange={(e) => setQuickForm((p) => ({ ...p, region: e.target.value }))}
                         >
-                          <option value="Junín">Junín</option>
                           <option value="Pasco">Pasco</option>
                           <option value="Huancavelica">Huancavelica</option>
                           <option value="Ayacucho">Ayacucho</option>

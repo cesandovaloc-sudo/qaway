@@ -12,13 +12,16 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
+import { useAcademyPermissions } from '@/hooks/useAcademyPermissions'
 import { useData } from '@/hooks/useData'
 import type { Module } from '@/lib/types'
 import { TeacherPreviewProvider, useTeacherPreview } from '@/contexts/TeacherPreviewContext'
 import StudentPreviewPanel from '@/components/teacher/StudentPreviewPanel'
-import AcademyShell, { type AcademyNavItem } from '@/shared/shell/AcademyShell'
+import { isSuperAdmin } from '../../../../../config/auth'
+import AcademyShell from '@/shared/shell/AcademyShell'
+import { buildUnifiedAcademyShell } from '@/shared/shell/useUnifiedAcademyShell'
 
-const ALLOWED_ROLES = ['teacher', 'editor']
+const ALLOWED_ROLES = ['teacher', 'editor', 'admin', 'support']
 
 export default function TeacherLayout() {
   const { user, profile, loading } = useAuth()
@@ -31,14 +34,17 @@ export default function TeacherLayout() {
   }
 
   if (!user) return <Navigate to="/login?redirect=/academy/app/docente" replace />
-  if (!profile) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary-600 border-t-transparent" />
-      </div>
-    )
+  const isSuper = Boolean(user.email && isSuperAdmin(user.email))
+  if (!isSuper) {
+    if (!profile) {
+      return (
+        <div className="flex min-h-screen items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary-600 border-t-transparent" />
+        </div>
+      )
+    }
+    if (!ALLOWED_ROLES.includes(profile?.role || '')) return <Navigate to="/academy/app/panel" replace />
   }
-  if (!ALLOWED_ROLES.includes(profile?.role || '')) return <Navigate to="/academy/app/panel" replace />
 
   return (
     <TeacherPreviewProvider>
@@ -49,6 +55,7 @@ export default function TeacherLayout() {
 
 function TeacherLayoutContent() {
   const { user, profile, signOut } = useAuth()
+  const { permissions } = useAcademyPermissions()
   const location = useLocation()
   const navigate = useNavigate()
   const { isOpen, toggle, previewLesson, courseData } = useTeacherPreview()
@@ -208,19 +215,6 @@ function TeacherLayoutContent() {
     )
   }
 
-  const navItems: AcademyNavItem[] = [
-    { to: '/academy/app/docente', label: 'Panel', icon: LayoutDashboard },
-    {
-      to: '/academy/app/docente/cursos',
-      label: 'Mis Cursos',
-      icon: BookOpen,
-      renderExtra: renderCoursesTree,
-    },
-    { to: '/academy/app/docente/contenido', label: 'Contenido', icon: FileText },
-    { to: '/academy/app/docente/alumnos', label: 'Alumnos', icon: Users },
-    { to: '/academy/app/docente/tareas', label: 'School', icon: ClipboardCheck, badge: 'Beta', separator: true },
-  ]
-
   const previewToggleButton = previewLesson ? (
     <button
       type="button"
@@ -234,6 +228,14 @@ function TeacherLayoutContent() {
       <span className="hidden sm:inline">{isOpen ? 'Cerrar preview' : 'Vista previa'}</span>
     </button>
   ) : null
+
+  const shellConfig = buildUnifiedAcademyShell({
+    user,
+    profile,
+    renderTeacherCoursesTree: renderCoursesTree,
+    extraHeaderNode: previewToggleButton,
+    permissions,
+  })
 
   const rightPreviewDrawer =
     isOpen && previewLesson ? (
@@ -260,13 +262,16 @@ function TeacherLayoutContent() {
 
   return (
     <AcademyShell
-      roleLabel="Docente"
-      homeTo="/academy/app/docente"
-      navItems={navItems}
+      roleLabel={shellConfig.roleLabel}
+      homeTo={shellConfig.homeTo}
+      navItems={shellConfig.navItems}
+      navSections={shellConfig.navSections}
+      bottomNavItems={shellConfig.bottomNavItems}
       user={user}
       profile={profile}
       signOut={signOut}
-      headerExtra={previewToggleButton}
+      showNotifications
+      headerExtra={shellConfig.headerExtra}
       rightPanel={rightPreviewDrawer}
       rightOffsetClass={isOpen && previewLesson ? 'mr-96' : ''}
     />

@@ -95,12 +95,12 @@ const MODULE_CONTEXT_INFO: Record<ModuleKey, { title: string; hint: string; sugg
   },
   reportes2: {
     title: 'Reportes',
-    hint: 'Consolidado de informes territoriales, analítica y estado de hitos.',
+    hint: 'Consolidado de informes, analítica y estado de hitos.',
     suggestions: ['Revisar avance del proyecto', 'Analizar tareas críticas', 'Consultar próximos vencimientos']
   },
   reportes: {
     title: 'Reportes',
-    hint: 'Consolidado de informes territoriales, analítica y estado de hitos.',
+    hint: 'Consolidado de informes, analítica y estado de hitos.',
     suggestions: ['Revisar avance del proyecto', 'Analizar tareas críticas', 'Consultar próximos vencimientos']
   },
   reuniones: {
@@ -200,7 +200,7 @@ export default function FloatingChatAssistant({
     {
       id: 'welcome-1',
       sender: 'assistant',
-      text: `👋 ¡Hola! Soy **Qaway Copilot**, tu asistente inteligente de gestión de proyectos territoriales.\n\nActualmente estoy sincronizado con el módulo **${contextInfo.title}**.\n\nPuedes hacerme consultas estratégicas o **subir un archivo Excel o PDF** para que interprete su estructura preliminar y te ayude a completar el cronograma.`,
+      text: `👋 ¡Hola! Soy **Qaway Copilot**, tu asistente inteligente de gestión de proyectos.\n\nActualmente estoy sincronizado con el módulo **${contextInfo.title}**.\n\nPuedes hacerme consultas estratégicas o **subir un archivo Excel o PDF** para que interprete su estructura preliminar y te ayude a completar el cronograma.`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     }
   ]);
@@ -398,7 +398,7 @@ export default function FloatingChatAssistant({
         type="button"
         className={`qaway-chat-fab ${isOpen ? 'active' : ''}`}
         onClick={() => setIsOpen((prev) => !prev)}
-        title="Abrir Asistente Territorial con IA (Qaway Copilot)"
+        title="Abrir Asistente operativo con IA (Qaway Copilot)"
         aria-label="Asistente Qaway Copilot"
       >
         <span className="fab-online-dot" />

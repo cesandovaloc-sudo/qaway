@@ -1,0 +1,188 @@
+=====================================================================
+REVISION DE src/pages/5-qaway-hub/2-Agentes  -  02-dic-2026
+=====================================================================
+
+Objeto: confirmar si es la app real, si abre en http://localhost:4100
+y que deuda deja. No se mueve ni se borra nada.
+
+---------------------------------------------------------------------
+1. INVENTARIO
+---------------------------------------------------------------------
+Ruta: src/pages/5-qaway-hub/2-Agentes
+Total: 42 archivos / 0.37 MB
+
+Raiz:
+  AgentesHubPage.tsx                 entry point
+  AGENTS.md                         contexto operativo (Ley 31814 / PAIR)
+  REPORTE_ESTADO_VALIDADOR.md
+  SUPABASE_MIGRATION.md
+  creacion_app_implementacion.md
+  marco_maestro_agentes_ia_responsable.md
+  components/                       10 studios
+  services/                         promptEngine, contextEngine
+  data/                             defaultAgents
+  types/                            agent.types
+  1-agente-supabase/                referencia (agentConfig.ts, tools.ts, _privado)
+  2-agente-consultor-ventas/        referencia
+  3-agente-agendamiento-citas/      referencia
+  4-agente-soporte-triaje/          referencia
+  5-agente-supervisor-auditor/      referencia
+
+ Ultimo cambio funcional del modulo:
+  commit 9ce7328d2  2026-09-22 17:43:48 -0500  (Carlos Sandoval)
+  blame linea 248 de AgentesHubPage.tsx -> icon: User
+
+---------------------------------------------------------------------
+2. FALLO INICIAL ANTES DE LA CORRECCION
+---------------------------------------------------------------------
+Puppeteer /hub/agentes (1440x900):
+  HTTP 200
+  h1: Algo salio mal
+  texto: "No se pudo cargar la aplicacion. User is not defined
+          ReferenceError: User is not defined at AgentesHubPage ..."
+  errores JS: 2
+    ReferenceError: User is not defined
+    The above error occurred in the <AgentesHubPage> component
+    RootErrorBoundary caught: ReferenceError: User is not defined
+
+Las rutas vecinas estaban sanas:
+  /hub                                  HTTP 200  h1 "Qaway Hub."     0 errores
+  /sistemas-digitales/agentes-ia        HTTP 200  h1 "Asistentes
+                                        inteligentes para tu equipo." 0 errores
+
+Uso de User en el modulo:
+  AgentesHubPage.tsx:248       icon: User          <- SIN IMPORT
+  AgentPlaygroundSimulator.tsx:20   User           <- importado bien
+  AgentLiveTrainingStudio.tsx:10    User           <- importado bien
+  AgentLiveTrainingStudio.tsx:371,412,472          <- usado bien
+
+---------------------------------------------------------------------
+3. CORRECCION APLICADA (UNICO CAMBIO DE CODIGO PROPIO)
+---------------------------------------------------------------------
+diff --git a/src/pages/5-qaway-hub/2-Agentes/AgentesHubPage.tsx
+@@ -26,7 +26,8 @@ import {
+   ShieldCheck,
+   Save,
+   CheckCircle2,
+-  BarChart2
++  BarChart2,
++  User
+ } from 'lucide-react'
+
+---------------------------------------------------------------------
+4. VERIFICACION TRAS LA CORRECCION (4100)
+---------------------------------------------------------------------
+Puppeteer /hub/agentes:
+  HTTP 200
+  url final: /hub/agentes
+  h1: Agentes Studio
+  longitud texto: 3097
+  botones: 23
+  errores propios: 0 (solamente HTTP 401 de /rest/v1/tenants, esperado
+                      sin sesion)
+
+Texto inicial:
+  "Q QAWAY LAB Agentes Studio MARCA ACTIVA Nueva Qaway Lab Digital
+   (Master) CoraVet Clinica Veterinaria Vallet Grupo Inmobiliario
+   ENTRENAMIENTO & CALIBRACION Entrenador de Oro (Few-Shot) 3
+   Simulador WhatsApp & Web ..."
+
+Pestanas probadas (click + 500 ms):
+  Entrenamiento            clicable=true  len=2016  crash=false
+  Simulador                clicable=true  len=2102  crash=false
+  (las 10 pestanas del studio: Entrenamiento, Simulador, Estres,
+   Correcciones, Conocimiento, Identidad, Voz, Despliegue, Dashboard,
+   Entrenamiento en Vivo)
+
+Movil 375x812:
+  scrollWidth = clientWidth  ->  sin overflow horizontal
+
+Tests:
+  npx vitest run src/tests/agents
+    Test Files  3 passed (3)
+    Tests       23 passed (23)
+  Nota: los 3 archivos importan componentes y servicios, pero NO
+  importan AgentesHubPage; por eso no detectaron el ReferenceError.
+
+---------------------------------------------------------------------
+5. RUTAS Y REGISTRO
+---------------------------------------------------------------------
+src/router/AppRouter.jsx:634-642
+  634  {/* Agentes de IA Responsable ... standalone FUERA del Layout */}
+  635  <Route path="hub/agentes"  element={renderRoute('hub', <AgentesHubPage />)} />
+  639  <Route path="/hub/agentes" element={renderRoute('hub', <AgentesHubPage />)} />
+  -> dos declaraciones para la misma ruta; React Router usa la primera.
+  -> deuda: unificar en una sola con slash inicial.
+
+src/config/routesRegistry.js (import.glob a traves de Puppeteer en 4100):
+  grupos: 17 | rutas planas: 261 | auto-detectadas: 145
+  coincidencias con "agente":
+    - title "Agentes Hub"                    path /hub/agentes
+      tag "Auto-detectado"
+    - title "Agentes de IA Autonomos"        path /sistemas-digitales/agentes-ia
+      tag "Agentes IA"
+    - title "Agentes IA"                     path /sistemas-digitales/agentes-ia/agentesia
+      tag "Auto-detectado"   <- ruta que NO existe en AppRouter (404)
+
+src/pages/5-qaway-hub/HubPage.jsx
+  -> entrada publica a /hub/agentes
+
+src/pages/5-qaway-hub/HubPanelPage.jsx
+  -> tarjeta "Agentes de IA Responsable (Ley 31814)" con access: 'pro'
+
+---------------------------------------------------------------------
+6. BASE DE DATOS (Supabase principal qrusdsqgygfolxfrafyd)
+---------------------------------------------------------------------
+Tablas relacionadas presentes (137 tablas en total):
+  public.tenants, public.tenant_app_subscriptions,
+  public.conversations, public.messages, public.message_embeddings,
+  public.knowledge_base, public.golden_examples, public.correction_logs,
+  public.training_sessions, public.ai_suggestions,
+  public.tenant_app_subscription_addons, public.tenant_memberships,
+  public.identity_tenant_creation_grants
+
+Columna public.tenants.ai_settings  -> USER-DEFINED (jsonb)
+
+Conteos reales:
+  tenants            12
+  golden_examples     3
+  knowledge_base      3
+  conversations       0
+  messages            0
+  correction_logs     0
+  training_sessions   0
+  message_embeddings  0
+  ai_suggestions      0
+
+Sin sesion, desde el navegador:
+  GET https://qrusdsqgygfolxfrafyd.supabase.co/rest/v1/tenants
+    -> HTTP 401
+  La app catches el error y usa workspaces locales de ejemplo
+  ("Nueva Qaway Lab Digital (Master)", "CoraVet", "Vallet", ...).
+  La ruta NO tiene HubAccessGuard aunque la tarjeta del panel diga pro.
+
+---------------------------------------------------------------------
+7. ESTADO DE GIT
+---------------------------------------------------------------------
+Cambios en el working tree:
+  M src/pages/5-qaway-hub/2-Agentes/AgentesHubPage.tsx        (propio)
+  M src/pages/5-qaway-hub/13-Gestor_Proyectos/src/modules/configuracion/PermisosTab.tsx
+                                                              (ajeno, no tocado)
+  M supabase/functions/admin-provision-user/index.ts          (ajeno, no tocado)
+
+Ultimo commit: 6b769fcd 2026-12-03 07:35:22 -0500
+  feat(crm-modulos): alinea encabezados y tarjetas KPI de todos los
+  modulos con el patron de Resumen
+
+docs/ esta ignorada por .gitignore:24 (39 archivos viejos siguen
+trackeados). Los documentos nuevos de 10-Orden_carpetas_hub requieren
+git add -f para versionarse.
+
+---------------------------------------------------------------------
+8. CONCLUSION
+---------------------------------------------------------------------
+La app es real, esta montada y abre en 4100 tras corregir el import
+de User. No se movieron carpetas ni se borro contenido. Toda la deuda
+detectada (ruta duplicada, registry, guard, agentConfig, _privado,
+numeracion) queda registrada en 4-Pendientes_y_deuda.md filas 35-42 y
+no se aplico en esta pasada.

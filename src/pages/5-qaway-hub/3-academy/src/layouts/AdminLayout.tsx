@@ -1,29 +1,15 @@
 import { Navigate } from 'react-router-dom'
-import {
-  BookOpen,
-  CreditCard,
-  GraduationCap,
-  LayoutDashboard,
-  ShieldCheck,
-  Users,
-} from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { isSuperAdmin } from '../../../../../config/auth'
-import AcademyShell, { type AcademyNavItem } from '@/shared/shell/AcademyShell'
-
-const adminNavItems: AcademyNavItem[] = [
-  { to: '/academy/app/admin', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/academy/app/admin/cursos', label: 'Cursos', icon: BookOpen },
-  { to: '/academy/app/admin/alumnos', label: 'Usuarios', icon: Users },
-  { to: '/academy/app/admin/docentes', label: 'Docentes', icon: GraduationCap },
-  { to: '/academy/app/admin/pagos', label: 'Pagos', icon: CreditCard },
-  { to: '/academy/app/admin/permisos', label: 'Permisos', icon: ShieldCheck },
-]
+import { useAcademyPermissions } from '@/hooks/useAcademyPermissions'
+import AcademyShell from '@/shared/shell/AcademyShell'
+import { buildUnifiedAcademyShell } from '@/shared/shell/useUnifiedAcademyShell'
 
 const ALLOWED_ROLES = ['admin', 'support']
 
 export default function AdminLayout() {
   const { user, profile, loading, signOut } = useAuth()
+  const { permissions } = useAcademyPermissions()
 
   if (loading) {
     return (
@@ -51,17 +37,27 @@ export default function AdminLayout() {
   const effectiveProfile = profile || {
     id: user.id,
     full_name: user.user_metadata?.full_name || 'Super Administrador Qaway',
-    role: 'admin',
+    role: 'admin' as const,
   }
+
+  const shellConfig = buildUnifiedAcademyShell({
+    user,
+    profile: effectiveProfile,
+    permissions,
+  })
 
   return (
     <AcademyShell
-      roleLabel="Administración"
-      homeTo="/academy/app/admin"
-      navItems={adminNavItems}
+      roleLabel={shellConfig.roleLabel}
+      homeTo={shellConfig.homeTo}
+      navItems={shellConfig.navItems}
+      navSections={shellConfig.navSections}
+      bottomNavItems={shellConfig.bottomNavItems}
+      headerExtra={shellConfig.headerExtra}
       user={user}
       profile={effectiveProfile}
       signOut={signOut}
+      showNotifications
     />
   )
 }

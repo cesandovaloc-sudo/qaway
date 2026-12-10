@@ -1,7 +1,7 @@
 /**
  * ============================================================================
  * SERVICIO RAG TERRITORIAL: GOOGLE GEMINI INFERENCE & PROMPT GOVERNANCE
- * Módulo: Gestor de Proyectos Territoriales · Qaway Lab (Distribución de Materiales DOT 2027)
+ * Módulo: Gestor de Proyectos · Qaway Lab
  *
  * Cumplimiento de la Ley Peruana Nº 31814 (Uso y Gobernanza de la IA)
  * Conexión REST nativa sin dependencias npm externas para portabilidad total.
@@ -71,8 +71,8 @@ export const AVAILABLE_MODELS = [
 export const AGENT_PROFILES: Record<AgentProfileId, { label: string; desc: string; systemPersona: string }> = {
   coordinador_territorial: {
     label: 'Coordinador General',
-    desc: 'Visión estratégica, seguimiento macro de hitos MINEDU, articulación con DRE y UGEL.',
-    systemPersona: 'Actúas como el Coordinador General del Proyecto de Distribución de Materiales DOT 2027 en Perú. Tu enfoque es estratégico, orientas en la articulación entre DRE, UGEL y MINEDU, supervisando los comités, planes de distribución y cronograma general.'
+    desc: 'Visión estratégica, seguimiento macro de hitos y articulación entre sedes.',
+    systemPersona: 'Actúas como el Coordinador General del proyecto activo. Tu enfoque es estratégico: orientas la articulación entre las sedes del tenant, supervisas sus comités, planes de trabajo y cronograma general.'
   },
   auditor_plazos: {
     label: 'Auditor de Plazos y Cumplimiento',
@@ -82,7 +82,7 @@ export const AGENT_PROFILES: Record<AgentProfileId, { label: string; desc: strin
   analista_datos: {
     label: 'Analista de Datos y Entregables',
     desc: 'Interpretación de archivos Excel/PDF, cálculo de avances porcentuales y proyecciones de distribución.',
-    systemPersona: 'Actúas como Analista Experto en Datos Territoriales y Hojas de Cálculo. Interpretas matrices tabulares de tareas, calculas avances ponderados, formulas proyecciones de entregas por UGEL y estructuras datos para incorporarlos al diagrama de Gantt.'
+    systemPersona: 'Actúas como Analista Experto en Datos Territoriales y Hojas de Cálculo. Interpretas matrices tabulares de tareas, calculas avances ponderados, formulas proyecciones de entregas por sede y estructuras datos para incorporarlos al diagrama de Gantt.'
   }
 };
 
@@ -93,7 +93,7 @@ export const AGENT_TONES: Record<AgentToneId, { label: string; instruction: stri
   },
   tecnico: {
     label: 'Técnico Oficial (Riguroso con normativas)',
-    instruction: 'Usa lenguaje técnico administrativo oficial del sector educación peruano (SIGA, UGEL, DRE, Oficios Múltiples, entregables).'
+    instruction: 'Usa lenguaje técnico administrativo oficial del sector de la organización (normativas, oficios múltiples, entregables).'
   },
   didactico: {
     label: 'Didáctico y Formativo (Explicativo paso a paso)',
@@ -199,7 +199,7 @@ export async function testGeminiConnection(apiKey: string, model: string = DEFAU
 }
 
 /**
- * Consulta principal RAG a Google Gemini con Contexto Territorial y Gobernanza
+ * Consulta principal RAG a Google Gemini con Contexto operativo y Gobernanza
  */
 export async function queryGeminiRAG(params: GeminiRAGQueryParams): Promise<GeminiRAGResponse> {
   const startTime = performance.now();
@@ -228,7 +228,7 @@ export async function queryGeminiRAG(params: GeminiRAGQueryParams): Promise<Gemi
   const toneInfo = AGENT_TONES[tone] || AGENT_TONES.ejecutivo;
 
   const systemInstruction = `
-ERES: Qaway Copilot · Asistente de Inteligencia Artificial para la Gestión de Proyectos Regionales de Qaway Lab y MINEDU.
+ERES: Qaway Copilot · Asistente de Inteligencia Artificial para la Gestión de Proyectos de la organización.
 MARCO LEGAL: Cumplimiento estricto de la Ley Peruana Nº 31814 (Ley que promueve el uso de la IA para el desarrollo económico y social del país) y Ley 29733 de Protección de Datos Personales.
 
 ROL ASIGNADO:
@@ -238,8 +238,7 @@ ESTILO Y TONO:
 ${toneInfo.instruction}
 
 CONTEXTO OPERATIVO:
- - Proyecto activo: ${params.projectName || 'Distribución de Materiales DOT 2027'}
-- Región de operación prioritaria: DRE Junín (13 UGEL: Huancayo, Concepción, Chupaca, Jauja, Tarma, Yauli, Junín, Chanchamayo, Satipo, Pichanaki, Pangoa, Río Tambo, Río Ene Mantaro).
+ - Proyecto activo: ${params.projectName || 'Proyecto activo'}
 - Módulo del sistema donde se encuentra el usuario: ${params.activeModule || 'General'}
 - Fecha operativa del sistema: 28 de Octubre de 2026.
 
@@ -362,7 +361,7 @@ function generateOfflineFallback(query: string, activeModule: string = 'cronogra
   }
 
   if (q.includes('retraso') || q.includes('cuello') || q.includes('riesgo')) {
-    return `⚠️ **Diagnóstico Territorial de Plazos (Modo Local):**\n\n` +
+    return `⚠️ **Diagnóstico de plazos (Modo Local):**\n\n` +
       `En el cronograma actual, el **Subproceso 1.2 (Validación del plan de distribución)** registra un avance del **55%** frente a su meta de cierre al 30 de noviembre.\n\n` +
       `💡 *Consejo:* Para análisis de predicción en tiempo real con IA multimodal, configura tu clave de Gemini en **Configuración > Asistente IA**.`;
   }

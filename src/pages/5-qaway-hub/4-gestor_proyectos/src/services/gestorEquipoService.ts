@@ -51,7 +51,7 @@ export async function fetchEquipoIntegrantesFromSupabase(forceRefresh = false): 
           nombre: unit.name,
           ambito: unit.region ? `Región ${unit.region}` : 'Ámbito Nacional',
           region: unit.region || '',
-          tipoEntidad: unit.unitType === 'dre' ? 'dre' : 'ugel',
+          tipoEntidad: unit.unitType || 'sede_propia',
           responsableNombre: firstMember?.nombreCompleto || meta.gestor || 'Director',
           dotacionRequerida: Array.isArray(directorio) ? directorio.length : 7,
         });
@@ -73,7 +73,7 @@ export async function fetchEquipoIntegrantesFromSupabase(forceRefresh = false): 
               rolSeguridad: item.rolSeguridad || 'Gestor',
               cargo: item.cargo || 'Especialista',
               areaId: 'area-01',
-              areaNombre: 'Dirección y Coordinación Territorial',
+              areaNombre: 'Dirección y Coordinación operativa',
               sedeId: unit.id,
               sedeNombre: unit.name,
               capacidadNominalHorasSemana: 40,
@@ -109,7 +109,7 @@ export async function fetchEquipoIntegrantesFromSupabase(forceRefresh = false): 
 }
 
 /**
- * Obtiene las sedes territoriales desde Supabase
+ * Obtiene las sedes desde Supabase
  */
 export async function fetchEquipoSedesFromSupabase(): Promise<SedeFrente[]> {
   if (cachedSedes && cachedSedes.length > 0) return cachedSedes;

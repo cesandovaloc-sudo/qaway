@@ -8,13 +8,16 @@ import {
   Home,
   Layers,
   LayoutGrid,
+  Settings,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/hooks/useData'
+import { useAcademyPermissions } from '@/hooks/useAcademyPermissions'
 import { getEnrollments, getCoursesProgressBatch } from '@/lib/services'
 import type { CourseProgress, Enrollment } from '@/lib/types'
 import { CourseSidebarProvider, useCourseSidebar } from '@/contexts/CourseSidebarContext'
-import AcademyShell, { type AcademyNavItem } from '@/shared/shell/AcademyShell'
+import AcademyShell from '@/shared/shell/AcademyShell'
+import { buildUnifiedAcademyShell } from '@/shared/shell/useUnifiedAcademyShell'
 
 export default function StudentLayout() {
   const { user, loading } = useAuth()
@@ -38,6 +41,7 @@ export default function StudentLayout() {
 
 function StudentLayoutContent() {
   const { user, profile, signOut } = useAuth()
+  const { permissions } = useAcademyPermissions()
   const location = useLocation()
   const { courseSidebar } = useCourseSidebar()
   const [collapsedModules, setCollapsedModules] = useState<Record<string, boolean>>({})
@@ -180,19 +184,12 @@ function StudentLayoutContent() {
     return null
   }
 
-  const navItems: AcademyNavItem[] = [
-    { to: '/academy/app/panel', label: 'Inicio', icon: Home },
-    {
-      to: '/academy/app/panel/cursos',
-      label: 'Mis Cursos',
-      icon: BookOpen,
-      renderExtra: renderCoursesTree,
-    },
-    { to: '/academy/app/panel/explorar', label: 'Explorar Cursos', icon: LayoutGrid },
-    { to: '/academy/app/panel/rutas', label: 'Rutas de Aprendizaje', icon: Layers },
-    { to: '/academy/app/panel/certificados', label: 'Certificaciones', icon: Award, separator: true },
-    { to: '/academy/app/panel/recursos', label: 'Recursos', icon: FolderOpen },
-  ]
+  const shellConfig = buildUnifiedAcademyShell({
+    user,
+    profile,
+    renderStudentCoursesTree: renderCoursesTree,
+    permissions,
+  })
 
   const ringRadius = 22
   const ringCircumference = 2 * Math.PI * ringRadius
@@ -239,9 +236,12 @@ function StudentLayoutContent() {
 
   return (
     <AcademyShell
-      roleLabel="Estudiante"
-      homeTo="/academy/app/panel"
-      navItems={navItems}
+      roleLabel={shellConfig.roleLabel}
+      homeTo={shellConfig.homeTo}
+      navItems={shellConfig.navItems}
+      navSections={shellConfig.navSections}
+      bottomNavItems={shellConfig.bottomNavItems}
+      headerExtra={shellConfig.headerExtra}
       user={user}
       profile={profile}
       signOut={signOut}

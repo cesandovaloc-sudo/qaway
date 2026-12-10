@@ -1,0 +1,54 @@
+Registro de verificación — cuarta pasada (carpeta 16-Alta_y_acceso)
+Fecha: 02-dic-2026
+Proyecto: 1-qawaylab-web · Servidor: Vite http://localhost:4100
+
+== ESTRUCTURA CREADA ==
+src/pages/5-qaway-hub/16-Alta_y_acceso/
+  onboarding/
+    HubOnboardingPage.jsx        -> ruta /onboarding
+    CanvaPlanSelector.jsx
+  invitar/
+    InvitarPage.jsx              -> ruta /hub/invitar (protegida)
+    HubInviteUserModule.jsx
+    app_implementación.md
+  plantillas/
+    qaway-confirmacion-correo.html   (plantilla de Supabase Auth)
+
+== ELIMINADO ==
+src/pages/5-qaway-hub/onboarding/OnboardingPage.jsx
+  Motivo: huérfano, nadie lo importaba. El onboarding oficial es HubOnboardingPage.jsx.
+
+== RAÍZ DEL HUB (solo archivos) ==
+HubPage.jsx
+HubPanelPage.jsx
+(y ningún archivo más)
+
+== IMPORTS Y EXCLUSIONES ==
+AppRouter.jsx:
+  @/pages/5-qaway-hub/invitar/...     -> @/pages/5-qaway-hub/16-Alta_y_acceso/invitar/...
+  @/pages/5-qaway-hub/onboarding/...  -> @/pages/5-qaway-hub/16-Alta_y_acceso/onboarding/...
+routesRegistry.js:
+  !/src/pages/5-qaway-hub/onboarding/**
+  !/src/pages/5-qaway-hub/invitar/HubInviteUserModule.jsx
+  -> !/src/pages/5-qaway-hub/16-Alta_y_acceso/**
+Imports hermanos sin cambios: ./HubInviteUserModule, ./CanvaPlanSelector.
+
+== RESULTADOS ==
+Imports relativos de todos los archivos movidos: resuelven.
+GET de módulos en Vite: 200 en los 5 (incluida la plantilla HTML).
+
+/onboarding            -> /onboarding/tu-plan    len=1710  0 errores
+/onboarding/tu-plan    -> 1710 caracteres       0 errores
+/onboarding/frecuencia -> 902 caracteres        0 errores
+/onboarding/pago       -> 870 caracteres        0 errores
+/onboarding/tu-empresa -> 753 caracteres        0 errores
+/onboarding/tu-equipo  -> 817 caracteres        0 errores
+/onboarding/listo      -> 517 caracteres        0 errores
+/hub/invitar           -> /login (protegida)    0 errores
+/hub                   -> 200 · 4775 caracteres 0 errores
+
+hierarchicalRoutes: 217 rutas · 0 falsas de alta/acceso
+(ninguna ruta con 16-Alta, hubonboarding, canvaplanselector, invitar/ ni hubinviteusermodule)
+
+== SQL ==
+Sin cambios. Nada creado en supabase/migrations/.

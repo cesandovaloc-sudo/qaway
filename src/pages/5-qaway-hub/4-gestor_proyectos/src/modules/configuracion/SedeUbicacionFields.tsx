@@ -105,7 +105,7 @@ const MapaUbicacion: React.FC<MapaUbicacionProps> = ({ latitud, longitud, onCamb
     mapa.panTo([lat, lng]);
   }, [latitud, longitud]);
 
-  return <div ref={contenedorRef} style={{ height: 210, width: '100%', borderRadius: 8, border: '1px solid #e2e8f0', overflow: 'hidden', position: 'relative', zIndex: 0, isolation: 'isolate' }} aria-label="Mapa de ubicación" />;
+  return <div ref={contenedorRef} style={{ height: 255, width: '100%', borderRadius: 10, border: '1px solid #cbd5e1', overflow: 'hidden', position: 'relative', zIndex: 0, isolation: 'isolate' }} aria-label="Mapa de ubicación" />;
 };
 
 interface SedeUbicacionFieldsProps {
@@ -120,6 +120,7 @@ const inputStyle: React.CSSProperties = {
   border: '1px solid #cbd5e1',
   fontSize: '13.5px',
   width: '100%',
+  boxSizing: 'border-box',
   backgroundColor: '#ffffff',
   color: '#0f172a',
 };
@@ -284,20 +285,19 @@ export const SedeUbicacionFields: React.FC<SedeUbicacionFieldsProps> = ({ valor,
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-      {/* Fila 1: Nombre de la sede (protagonista) */}
-      <input
-        type="text"
-        value={valor.nombre}
-        onChange={(e) => onChange({ nombre: e.target.value })}
-        placeholder={placeholderNombre || 'Nombre de la sede'}
-        style={{ ...inputStyle, fontWeight: 500 }}
-      />
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px', alignItems: 'start', width: '100%' }}>
+      {/* Columna izquierda: datos y ubicación */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', minWidth: 0 }}>
+        <input
+          type="text"
+          value={valor.nombre}
+          onChange={(e) => onChange({ nombre: e.target.value })}
+          placeholder={placeholderNombre || 'Nombre de la sede'}
+          style={{ ...inputStyle, fontWeight: 500 }}
+        />
 
-      {/* Fila 2: Jerarquía territorial en una sola fila (responsive en móvil) */}
-      {enPeru ? (
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <div style={{ flex: '1 1 120px', minWidth: '120px' }}>
+        {enPeru ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '8px' }}>
             <SelectEstilizado
               value={paisEfectivo}
               placeholder="País"
@@ -313,8 +313,6 @@ export const SedeUbicacionFields: React.FC<SedeUbicacionFieldsProps> = ({ valor,
                 setSugerencias([]);
               }}
             />
-          </div>
-          <div style={{ flex: '1.2 1 135px', minWidth: '135px' }}>
             <SelectEstilizado
               value={valor.departamento}
               placeholder="Departamento"
@@ -329,8 +327,6 @@ export const SedeUbicacionFields: React.FC<SedeUbicacionFieldsProps> = ({ valor,
                 });
               }}
             />
-          </div>
-          <div style={{ flex: '1.2 1 135px', minWidth: '135px' }}>
             <SelectEstilizado
               value={valor.provincia}
               placeholder="Provincia"
@@ -344,8 +340,6 @@ export const SedeUbicacionFields: React.FC<SedeUbicacionFieldsProps> = ({ valor,
                 });
               }}
             />
-          </div>
-          <div style={{ flex: '1.3 1 145px', minWidth: '145px' }}>
             <SelectEstilizado
               value={valor.distrito}
               placeholder="Distrito"
@@ -362,37 +356,35 @@ export const SedeUbicacionFields: React.FC<SedeUbicacionFieldsProps> = ({ valor,
                 });
               }}
             />
+            <input
+              type="text"
+              maxLength={6}
+              inputMode="numeric"
+              value={valor.ubigeo}
+              onChange={(e) => {
+                const limpio = e.target.value.replace(/\D/g, '').slice(0, 6);
+                const info = datosPorUbigeoPeru(limpio);
+                if (info) {
+                  onChange({
+                    pais: 'Perú',
+                    ubigeo: info.ubigeo,
+                    departamento: info.department,
+                    provincia: info.province,
+                    distrito: info.district,
+                    ...(!valor.direccion.trim()
+                      ? { latitud: info.lat.toFixed(6), longitud: info.lng.toFixed(6) }
+                      : {}),
+                  });
+                } else {
+                  onChange({ ubigeo: limpio });
+                }
+              }}
+              placeholder="Ubigeo"
+              style={inputStyle}
+            />
           </div>
-          <input
-            type="text"
-            maxLength={6}
-            inputMode="numeric"
-            value={valor.ubigeo}
-            onChange={(e) => {
-              const limpio = e.target.value.replace(/\D/g, '').slice(0, 6);
-              const info = datosPorUbigeoPeru(limpio);
-              if (info) {
-                onChange({
-                  pais: 'Perú',
-                  ubigeo: info.ubigeo,
-                  departamento: info.department,
-                  provincia: info.province,
-                  distrito: info.district,
-                  ...(!valor.direccion.trim()
-                    ? { latitud: info.lat.toFixed(6), longitud: info.lng.toFixed(6) }
-                    : {}),
-                });
-              } else {
-                onChange({ ubigeo: limpio });
-              }
-            }}
-            placeholder="Ubigeo"
-            style={{ ...inputStyle, flex: '0.7 1 95px', minWidth: '95px', width: 'auto' }}
-          />
-        </div>
-      ) : (
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <div style={{ flex: '1 1 120px', minWidth: '120px' }}>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '8px' }}>
             <SelectEstilizado
               value={paisEfectivo}
               placeholder="País"
@@ -408,41 +400,38 @@ export const SedeUbicacionFields: React.FC<SedeUbicacionFieldsProps> = ({ valor,
                 setSugerencias([]);
               }}
             />
+            <input
+              type="text"
+              value={valor.departamento}
+              onChange={(e) => onChange({ departamento: e.target.value })}
+              placeholder="Departamento / Estado"
+              style={inputStyle}
+            />
+            <input
+              type="text"
+              value={valor.provincia}
+              onChange={(e) => onChange({ provincia: e.target.value })}
+              placeholder="Provincia / Ciudad"
+              style={inputStyle}
+            />
+            <input
+              type="text"
+              value={valor.distrito}
+              onChange={(e) => onChange({ distrito: e.target.value })}
+              placeholder="Distrito / Localidad"
+              style={inputStyle}
+            />
+            <input
+              type="text"
+              value={valor.ubigeo}
+              onChange={(e) => onChange({ ubigeo: e.target.value })}
+              placeholder="Código Postal"
+              style={inputStyle}
+            />
           </div>
-          <input
-            type="text"
-            value={valor.departamento}
-            onChange={(e) => onChange({ departamento: e.target.value })}
-            placeholder="Departamento / Estado"
-            style={{ ...inputStyle, flex: '1.2 1 135px', minWidth: '135px', width: 'auto' }}
-          />
-          <input
-            type="text"
-            value={valor.provincia}
-            onChange={(e) => onChange({ provincia: e.target.value })}
-            placeholder="Provincia / Ciudad"
-            style={{ ...inputStyle, flex: '1.2 1 135px', minWidth: '135px', width: 'auto' }}
-          />
-          <input
-            type="text"
-            value={valor.distrito}
-            onChange={(e) => onChange({ distrito: e.target.value })}
-            placeholder="Distrito / Localidad"
-            style={{ ...inputStyle, flex: '1.2 1 135px', minWidth: '135px', width: 'auto' }}
-          />
-          <input
-            type="text"
-            value={valor.ubigeo}
-            onChange={(e) => onChange({ ubigeo: e.target.value })}
-            placeholder="Código Postal"
-            style={{ ...inputStyle, flex: '0.8 1 105px', minWidth: '105px', width: 'auto' }}
-          />
-        </div>
-      )}
+        )}
 
-      {/* Fila 3: Dirección exacta + Referencia */}
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        <div style={{ position: 'relative', flex: '2 1 260px', minWidth: '220px' }}>
+        <div style={{ position: 'relative' }}>
           <input
             type="text"
             value={valor.direccion}
@@ -515,83 +504,85 @@ export const SedeUbicacionFields: React.FC<SedeUbicacionFieldsProps> = ({ valor,
           value={valor.referencia}
           onChange={(e) => onChange({ referencia: e.target.value })}
           placeholder="Referencia (ej. frente al parque, piso 3)"
-          style={{ ...inputStyle, flex: '1 1 180px', minWidth: '180px', width: 'auto' }}
+          style={inputStyle}
         />
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+          <input
+            type="text"
+            inputMode="decimal"
+            value={valor.latitud}
+            onChange={(e) => onChange({ latitud: e.target.value })}
+            placeholder="Latitud"
+            style={inputStyle}
+          />
+          <input
+            type="text"
+            inputMode="decimal"
+            value={valor.longitud}
+            onChange={(e) => onChange({ longitud: e.target.value })}
+            placeholder="Longitud"
+            style={inputStyle}
+          />
+        </div>
       </div>
 
-      {/* Fila 5: Barra de mapa + Mapa interactivo */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-        <span style={{ fontSize: '12px', color: '#64748b' }}>
-          {resolviendoMapa ? 'Obteniendo dirección del punto...' : 'Haz clic o arrastra el marcador para ajustar la ubicación exacta.'}
-        </span>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          {valor.latitud.trim() && valor.longitud.trim() && valor.direccion.trim() && (
+      {/* Columna derecha: mapa interactivo */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '12px', color: '#64748b' }}>
+            {resolviendoMapa ? 'Obteniendo dirección del punto...' : 'Clic o arrastra el marcador'}
+          </span>
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+            {valor.latitud.trim() && valor.longitud.trim() && valor.direccion.trim() && (
+              <button
+                type="button"
+                onClick={() => resolverPuntoMapa(valor.latitud, valor.longitud, true)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '5px 10px',
+                  borderRadius: '7px',
+                  border: '1px solid #bfdbfe',
+                  background: '#eff6ff',
+                  color: '#1d4ed8',
+                  fontSize: '12px',
+                  fontWeight: 500,
+                  cursor: 'pointer',
+                }}
+              >
+                <MapPin size={12} color="#2563eb" />
+                <span>Obtener dirección</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => resolverPuntoMapa(valor.latitud, valor.longitud, true)}
+              onClick={usarMiUbicacion}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
-                padding: '6px 11px',
+                gap: '5px',
+                padding: '5px 10px',
                 borderRadius: '7px',
                 border: '1px solid #bfdbfe',
                 background: '#eff6ff',
                 color: '#1d4ed8',
-                fontSize: '12.5px',
+                fontSize: '12px',
                 fontWeight: 500,
                 cursor: 'pointer',
               }}
             >
-              <MapPin size={13} color="#2563eb" />
-              <span>Obtener dirección del mapa</span>
+              <LocateFixed size={12} color="#2563eb" />
+              <span>Usar mi ubicación</span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={usarMiUbicacion}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '6px 11px',
-              borderRadius: '7px',
-              border: '1px solid #bfdbfe',
-              background: '#eff6ff',
-              color: '#1d4ed8',
-              fontSize: '12.5px',
-              fontWeight: 500,
-              cursor: 'pointer',
-            }}
-          >
-            <LocateFixed size={13} color="#2563eb" />
-            <span>Usar mi ubicación</span>
-          </button>
+          </div>
         </div>
-      </div>
 
-      <MapaUbicacion
-        latitud={valor.latitud}
-        longitud={valor.longitud}
-        onCambio={resolverPuntoMapa}
-      />
-
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        <input
-          type="text"
-          inputMode="decimal"
-          value={valor.latitud}
-          onChange={(e) => onChange({ latitud: e.target.value })}
-          placeholder="Latitud"
-          style={{ ...inputStyle, flex: 1, minWidth: '120px', width: 'auto' }}
-        />
-        <input
-          type="text"
-          inputMode="decimal"
-          value={valor.longitud}
-          onChange={(e) => onChange({ longitud: e.target.value })}
-          placeholder="Longitud"
-          style={{ ...inputStyle, flex: 1, minWidth: '120px', width: 'auto' }}
+        <MapaUbicacion
+          latitud={valor.latitud}
+          longitud={valor.longitud}
+          onCambio={resolverPuntoMapa}
         />
       </div>
     </div>

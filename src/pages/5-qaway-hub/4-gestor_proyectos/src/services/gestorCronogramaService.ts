@@ -50,7 +50,7 @@ export interface GanttItemData {
   actualEnd?: string | undefined;
   /** 3.ª línea exclusiva de meta interna asignada al equipo (no contamina end ni baselineEnd). */
   metaInternaEnd?: string | undefined;
-  /** Entidad responsable declarativa (DRE, UGEL, DRE/UGEL, II.EE.). */
+  /** Entidad responsable declarativa (Sede, Unidad). */
   entidadResponsable?: string | undefined;
   /** Columna de observaciones operativas. */
   observaciones?: string | undefined;
@@ -220,7 +220,7 @@ async function resolveGpProject(projectId: string): Promise<{ id: string; empres
 
   let q = supabase.from('gp_proyectos').select('id,empresa_id').eq('is_deleted', false);
   q = isUuid(projectId) ? q.eq('id', projectId) : q.eq('legacy_source_id', projectId);
-  const { data } = await q.maybeSingle();
+  const { data } = await q.limit(1).maybeSingle();
   if (!data?.id) return null;
   const resolved = { id: data.id as string, empresaId: (data.empresa_id as string | null) ?? null };
   gpProjectCache.set(projectId, resolved);
@@ -381,6 +381,21 @@ const GP_NODOS_SELECT =
  */
 const inFlightCronograma = new Map<string, Promise<GanttItemData[] | null>>();
 
+export interface DiagnosticoCargaCronograma {
+  projectId: string;
+  resolvedId: string | null;
+  empresaId: string | null;
+  maestroOnly: boolean;
+  totalRows: number;
+  masterRows: number;
+  error: string | null;
+}
+
+let ultimoDiagnosticoCronograma: DiagnosticoCargaCronograma | null = null;
+export function getUltimoDiagnosticoCronograma(): DiagnosticoCargaCronograma | null {
+  return ultimoDiagnosticoCronograma;
+}
+
 /**
  * Carga los nodos EDT canónicos desde `public.gp_nodos_edt` resolviendo el UUID en `public.gp_proyectos`
  * (acepta tanto UUID directo como `legacy_source_id`).
@@ -397,44 +412,99 @@ export async function fetchGpNodosEdt(
   if (existing) return existing;
 
   const run = (async (): Promise<GanttItemData[] | null> => {
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 12000);
     try {
       const proj = await resolveGpProject(projectId);
-      if (!proj?.id) return [];
+      if (!proj?.id) {
+        ultimoDiagnosticoCronograma = {
+          projectId,
+          resolvedId: null,
+          empresaId: null,
+          maestroOnly,
+          totalRows: 0,
+          masterRows: 0,
+          error: 'Proyecto no resuelto en gp_proyectos (RLS o id inexistente)',
+        };
+        return [];
+      }
 
       const PAGE_SIZE = 1000;
       const allRows: any[] = [];
-      for (let from = 0; from < 15000; from += PAGE_SIZE) {
-        let q = db
-          .from('gp_nodos_edt')
-          .select(GP_NODOS_SELECT)
-          .eq('proyecto_id', proj.id)
-          .eq('is_deleted', false);
 
-        if (maestroOnly) {
-          q = q.is('sede_unidad_id', null).is('sede_texto', null);
+      if (maestroOnly) {
+        // 1 sola petición SQL: excluye *-unit-* en PostgREST (wildcard *) y pt-1.6-* en JS (~322 filas máx -> 1 página)
+        for (let from = 0; from < 5000; from += PAGE_SIZE) {
+          const { data, error } = await db
+            .from('gp_nodos_edt')
+            .select(GP_NODOS_SELECT)
+            .eq('proyecto_id', proj.id)
+            .eq('is_deleted', false)
+            .is('sede_unidad_id', null)
+            .is('sede_texto', null)
+            .or('legacy_source_id.is.null,legacy_source_id.not.ilike.*-unit-*')
+            .order('orden', { ascending: true, nullsFirst: false })
+            .range(from, from + PAGE_SIZE - 1);
+
+          if (error) {
+            console.warn('[Supabase gp_nodos_edt] Error al leer maestros:', error.message);
+            ultimoDiagnosticoCronograma = {
+              projectId,
+              resolvedId: proj.id,
+              empresaId: proj.empresaId,
+              maestroOnly,
+              totalRows: 0,
+              masterRows: 0,
+              error: `readErr: ${error.message}`,
+            };
+            return null;
+          }
+          const page = data ?? [];
+          for (const r of page as any[]) {
+            const leg = String(r.legacy_source_id || '');
+            if (!leg.includes('-unit-') && !leg.startsWith('pt-1.6-')) {
+              allRows.push(r);
+            }
+          }
+          if (page.length < PAGE_SIZE) break;
         }
+      } else {
+        for (let from = 0; from < 15000; from += PAGE_SIZE) {
+          const { data, error } = await db
+            .from('gp_nodos_edt')
+            .select(GP_NODOS_SELECT)
+            .eq('proyecto_id', proj.id)
+            .eq('is_deleted', false)
+            .order('orden', { ascending: true, nullsFirst: false })
+            .range(from, from + PAGE_SIZE - 1);
 
-        const { data, error } = await q
-          .order('orden', { ascending: true, nullsFirst: false })
-          .range(from, from + PAGE_SIZE - 1)
-          .abortSignal(controller.signal);
-
-        if (error) {
-          console.warn('[Supabase gp_nodos_edt] Error al leer:', error.message);
-          return null;
+          if (error) {
+            console.warn('[Supabase gp_nodos_edt] Error al leer:', error.message);
+            ultimoDiagnosticoCronograma = {
+              projectId,
+              resolvedId: proj.id,
+              empresaId: proj.empresaId,
+              maestroOnly,
+              totalRows: allRows.length,
+              masterRows: 0,
+              error: `readErr: ${error.message}`,
+            };
+            return null;
+          }
+          const page = data ?? [];
+          allRows.push(...page);
+          if (page.length < PAGE_SIZE) break;
         }
-        const page = data ?? [];
-        allRows.push(...page);
-        if (page.length < PAGE_SIZE) break;
       }
 
-      const rows = allRows.filter((r: any) => {
-        if (!maestroOnly) return true;
-        const leg = String(r.legacy_source_id || '');
-        return !leg.includes('-unit-') && !leg.includes('-dre-') && !leg.startsWith('pt-1.6-');
-      });
+      const rows = allRows;
+      ultimoDiagnosticoCronograma = {
+        projectId,
+        resolvedId: proj.id,
+        empresaId: proj.empresaId,
+        maestroOnly,
+        totalRows: rows.length,
+        masterRows: rows.length,
+        error: null,
+      };
 
       const mapped = sortWbsHierarchy(rows.map(fromGpNodoRow));
       if (mapped.length > 0) {
@@ -452,12 +522,17 @@ export async function fetchGpNodosEdt(
       }
       return mapped;
     } catch (err) {
-      if ((err as { name?: string })?.name !== 'AbortError') {
-        console.warn('[Supabase gp_nodos_edt] Excepción al leer:', err);
-      }
+      console.warn('[Supabase gp_nodos_edt] Excepción al leer:', err);
+      ultimoDiagnosticoCronograma = {
+        projectId,
+        resolvedId: null,
+        empresaId: null,
+        maestroOnly,
+        totalRows: 0,
+        masterRows: 0,
+        error: `exc: ${err instanceof Error ? err.message : String(err)}`,
+      };
       return null;
-    } finally {
-      window.clearTimeout(timeoutId);
     }
   })();
 

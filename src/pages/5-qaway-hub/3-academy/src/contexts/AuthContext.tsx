@@ -7,6 +7,7 @@ import {
   getSesionCompartida,
   consultaCacheada,
   invalidarCacheAcceso,
+  invalidarCacheClave,
 } from '../../../../../router/sessionCache'
 
 interface AuthContextValue {
@@ -14,6 +15,7 @@ interface AuthContextValue {
   session: Session | null
   profile: Profile | null
   loading: boolean
+  refreshProfile: () => Promise<void>
   signIn: (email: string, password: string) => Promise<{ user: User | null; session: Session | null }>
   signUp: (email: string, password: string, metadata?: Record<string, unknown>) => Promise<{ user: User | null; session: Session | null }>
   signInWithOAuth: (provider: 'google') => Promise<void>
@@ -87,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           supabase.from('acad_profiles').select('*').eq('id', userId).maybeSingle(),
           supabase
             .from('users')
-            .select('id, email, full_name, avatar_url, role, is_platform_admin')
+            .select('id, email, full_name, avatar_url, phone, role, is_platform_admin')
             .eq('id', userId)
             .maybeSingle(),
         ])
@@ -97,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           email?: string
           full_name?: string
           avatar_url?: string | null
+          phone?: string | null
           role?: string
           is_platform_admin?: boolean
         } | null
@@ -111,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             email: centralUser?.email || existing.email || emailToCheck,
             full_name: centralUser?.full_name || existing.full_name || emailToCheck,
             avatar_url: centralUser?.avatar_url ?? existing.avatar_url ?? null,
+            phone: centralUser?.phone ?? null,
             role: platformAdmin ? 'admin' : existing.role,
           } satisfies Profile
         }
@@ -194,6 +198,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error
   }
 
+  async function refreshProfile() {
+    if (!user?.id) return
+    invalidarCacheClave(`acad_profile:${user.id}`)
+    invalidarCacheAcceso()
+    const { data } = await supabase.auth.getUser()
+    if (data?.user) {
+      setUser(data.user)
+    }
+    await fetchProfile(user.id, data?.user?.email || user.email)
+  }
+
   async function signOut() {
     invalidarCacheAcceso()
     try {
@@ -207,7 +222,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, session, profile, loading, signIn, signUp, signInWithOAuth, resetPassword, signOut }}
+      value={{ user, session, profile, loading, refreshProfile, signIn, signUp, signInWithOAuth, resetPassword, signOut }}
     >
       {children}
     </AuthContext.Provider>

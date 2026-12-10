@@ -74,10 +74,10 @@ describe('validations schemas', () => {
     expect(validateAgendaItem({ id: 'ag-1', name: 'Comité semanal', start: '2027-02-01', end: '2027-02-02' }).ok).toBe(true);
     expect(validateAgendaItem({ id: '', name: '' }).ok).toBe(false);
 
-    expect(validateSedePayload({ name: 'UGEL Huancayo', unitType: 'ugel' }).ok).toBe(true);
+    expect(validateSedePayload({ name: 'Sede Huancayo', unitType: 'operativa' }).ok).toBe(true);
     expect(validateSedePayload({ name: '', unitType: 'otra' }).ok).toBe(false);
 
-    expect(validateReporteSedePayload({ id: 'rep-1', name: 'DRE Junín', progress: 80 }).ok).toBe(true);
+    expect(validateReporteSedePayload({ id: 'rep-1', name: 'Sede Regional Norte', progress: 80 }).ok).toBe(true);
     expect(validateReporteSedePayload({ id: '', name: '', progress: 150 }).ok).toBe(false);
 
     expect(validateConfiguracionCronograma({ modoSincronizacionCronograma: 'manual' }).ok).toBe(true);

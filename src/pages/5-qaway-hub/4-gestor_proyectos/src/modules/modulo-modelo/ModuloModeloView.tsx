@@ -38,12 +38,10 @@ import {
 import { ProjectShellFilters, ProjectShellHeader, ProjectShellWorkspace, SaveHistoryToolbar } from '../../shared/project-shell';
 import '../../shared/workspace.css';
 import {
-  getRegionCoordinador,
-  MACROREGIONES_NACIONAL,
+  buildRegionGroups,
   normalizeRegionKey,
 } from '../../shared/cronograma-core/regionalCoordinationModel';
-import { DRE_JUNIN_DOTACION_2027_EDT } from '../../shared/cronograma-core/edtPmbokModel';
-import { ALL_SEDES_EDT_ITEMS } from '../../shared/cronograma-core/sedesCatalogSeeds';
+import { CATALOGO_EDT_REFERENCIA } from '../../shared/cronograma-core/edtPmbokModel';
 
 interface ModuloModeloViewProps {
   activeProject?: {
@@ -78,9 +76,9 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
 
   const edtComponentsWithProducts = useMemo(
     () =>
-      DRE_JUNIN_DOTACION_2027_EDT.filter((it) => !it.parentId).map((comp) => ({
+      CATALOGO_EDT_REFERENCIA.filter((it) => !it.parentId).map((comp) => ({
         comp,
-        products: DRE_JUNIN_DOTACION_2027_EDT.filter((it) => it.parentId === comp.id),
+        products: CATALOGO_EDT_REFERENCIA.filter((it) => it.parentId === comp.id),
       })),
     []
   );
@@ -124,19 +122,8 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
       .join(' ');
   }, []);
 
-  const sedesPorRegion = useMemo(() => {
-    const counts = new Map<string, number>();
-    const seenByRegion = new Map<string, Set<string>>();
-    ALL_SEDES_EDT_ITEMS.forEach((u) => {
-      const region = normalizeRegionKey(u.region);
-      const sedeName = (u as { sede?: string; name?: string }).sede || u.name;
-      if (!region || !sedeName) return;
-      if (!seenByRegion.has(region)) seenByRegion.set(region, new Set());
-      seenByRegion.get(region)!.add(sedeName);
-    });
-    seenByRegion.forEach((set, reg) => counts.set(reg, set.size));
-    return counts;
-  }, []);
+  const sedesPorRegion = useMemo(() => new Map<string, number>(), []);
+  const regionGroups = useMemo(() => buildRegionGroups([]), []);
 
   const totalSedesCount = useMemo(
     () => Array.from(sedesPorRegion.values()).reduce((a, b) => a + b, 0),
@@ -349,7 +336,7 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
                             <strong>Ver todo</strong>
                           </span>
                         </span>
-                        <span className="wbs-level-badge">{DRE_JUNIN_DOTACION_2027_EDT.length}</span>
+                        <span className="wbs-level-badge">{CATALOGO_EDT_REFERENCIA.length}</span>
                       </button>
 
                       {[
@@ -467,7 +454,7 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
                                 <strong>Ver todo</strong>
                               </span>
                             </span>
-                            <span className="wbs-level-badge">{DRE_JUNIN_DOTACION_2027_EDT.length}</span>
+                            <span className="wbs-level-badge">{CATALOGO_EDT_REFERENCIA.length}</span>
                           </button>
                         );
                       })()}
@@ -560,7 +547,7 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
                   type="button"
                   className={`filter-card-btn ${activeMenu === 'region' ? 'active' : ''} ${selectedRegions.length > 0 ? 'filtered' : ''}`}
                   onClick={() => setActiveMenu((m) => (m === 'region' ? null : 'region'))}
-                  title="Filtrar por región (DRE) del proyecto"
+                  title="Filtrar por región del proyecto"
                 >
                   <div className="filter-card-copy">
                     <small>Región</small>
@@ -652,7 +639,7 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
 
                       {(() => {
                         const q = regionSearch.trim().toLowerCase();
-                        const visibleMacros = MACROREGIONES_NACIONAL.map((macro) => {
+                        const visibleMacros = regionGroups.map((macro) => {
                           if (!q) return { macro, regiones: macro.regiones };
                           const macroMatch = formatMacroName(macro.name).toLowerCase().includes(q);
                           const matchedRegiones = macroMatch
@@ -777,7 +764,6 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
                               visibleRegiones.map((regName) => {
                                 const isChecked = selectedRegions.includes(regName);
                                 const numSedes = sedesPorRegion.get(normalizeRegionKey(regName)) || 0;
-                                const coordinador = getRegionCoordinador(regName);
 
                                 return (
                                   <div
@@ -793,7 +779,7 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
                                       background: 'transparent',
                                     }}
                                     onClick={() => toggleRegion(regName)}
-                                    title={`${regName} (${numSedes} sedes)${coordinador ? ` · Coord. regional: ${coordinador}` : ''}`}
+                                    title={`${regName} (${numSedes} sedes)`}
                                   >
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
                                       <div style={{ width: 24, flexShrink: 0 }} aria-hidden="true" />

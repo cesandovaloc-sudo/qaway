@@ -37,7 +37,7 @@ const seedNotifications = (): AppNotification[] => {
   const now = new Date().toISOString();
   return [
      { id: 'seed-1', title: 'Paquete 1.6 vence en 48h', description: 'Sedes pendientes de reporte.', priority: 'PREVENTIVE', category: 'hito_vencido', targetModule: 'cronograma', read: false, createdAt: now },
-     { id: 'seed-2', title: 'Seguimiento territorial', description: 'Hay sedes sin actualización de avance esta semana.', priority: 'INFO', category: 'mencion', targetModule: 'sedes', read: false, createdAt: now },
+     { id: 'seed-2', title: 'Seguimiento operativo', description: 'Hay sedes sin actualización de avance esta semana.', priority: 'INFO', category: 'mencion', targetModule: 'sedes', read: false, createdAt: now },
      { id: 'seed-3', title: 'Revisión de línea base', description: 'Revisa desviaciones del cronograma maestro.', priority: 'CRITICAL', category: 'nudo_critico', targetModule: 'cronograma', read: false, createdAt: now },
   ];
 };

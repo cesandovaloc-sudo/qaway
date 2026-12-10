@@ -43,7 +43,8 @@
 
 ## 📂 Registro Documental Correlativo (`docs/`)
 
-* **Ubicación estándar e ignorada en producción:** Toda corrección, migración, auditoría o implementación relevante debe registrarse dentro de la carpeta **`docs/`** en la raíz del proyecto. Esta carpeta debe estar incluida en el `.gitignore` mientras dure el desarrollo para mantener limpio el repositorio de producción hasta que la app quede afinada.
+* **Ubicación estándar y versionada:** Toda corrección, migración, auditoría o implementación relevante debe registrarse dentro de la carpeta **`docs/`** en la raíz del proyecto. Desde el `2026-12-10` esta carpeta **ya no se ignora**: es parte del repo y se comparte entre agentes. Ignorarla con archivos ya trackeados hacía que la documentación nueva se perdiera en silencio. Las credenciales se protegen con el `.gitignore` propio de cada `docs/`, no ignorando la carpeta completa.
+* **Un solo nombre de carpeta:** la documentación de módulo vive en `src/pages/<módulo>/docs/`. La variante `_docs/` está prohibida (se unificó el `2026-12-10`). Regla completa: `docs/2-rules/regla-documentacion-modulos.md`.
 * **Carpetas correlativas por iniciativa:** Crear una subcarpeta numerada secuencialmente con el formato `N-Nombre_corto_del_tema` (ej. `1-Correccion_tabla_sedes`, `2-Integracion_mapa_avance`).
 * **Archivos `.md` correlativos dentro de cada carpeta:** Si una iniciativa requiere uno o varios documentos, numerarlos en orden estricto de ejecución: `1-Diagnostico.md`, `2-Plan_de_accion.md`, `3-Cambios_y_validacion.md`.
 * **Evitar archivos sueltos:** No dejar reportes ni capturas sueltas en la raíz de `docs/`; las evidencias (capturas o logs) deben vivir dentro de la subcarpeta correlativa correspondiente (ej. `evidencias/`).
@@ -65,7 +66,7 @@
 * **Sin duplicados:** una skill existe en un solo lugar: el home. Ya no hay copia en el repo: `.agents\skills` se retiró del índice y del disco el 2026-12-02 (respaldo del material histórico en `5-Backups\skills-2026-12-02\`), y el seed las declara con la etiqueta `maquina`.
 * **Las skills no van a producción:** no son contenido runtime. No se importan desde `src\`, no se copian a `dist\` ni a `public\` y no viajan en el despliegue.
 * **Prohibido publicar la ruta absoluta del home:** todo JSON importado desde `src\` se minifica dentro de `dist\assets\`. Los seeds usan la etiqueta `maquina` / `repo`, nunca `C:\Users\...\`. `biblioteca\skills-matrix.seed.json` quedó sin rutas absolutas el `2026-12-02` (etiqueta `maquina`); si se agrega una skill nueva, mantener esa regla.
-* **Reportes de skills → `docs\`, nunca al repo de producción:** todo informe generado por una skill (auditoría, diagnóstico, revisión, plan) se registra en `docs\N-Nombre_del_tema\` con numeración correlativa, según la sección `📂 Registro Documental Correlativo`. Si se usa el `docs\` propio de un módulo dentro de `src\`, esa carpeta **debe** estar en `.gitignore` antes de escribir; si no lo está, el reporte se registra en la `docs\` de la raíz. Nunca suelto en la raíz de `docs\` ni dentro de `.agents\`.
+* **Reportes de skills → `docs\`, nunca al repo de producción:** todo informe generado por una skill (auditoría, diagnóstico, revisión, plan) se registra en `docs\N-Nombre_del_tema\` con numeración correlativa, según la sección `📂 Registro Documental Correlativo`. El `docs\` propio de un módulo dentro de `src\` es el destino correcto cuando el tema pertenece a ese módulo; debe llevar su `.gitignore` con filtros de credenciales. Nunca suelto en la raíz de `docs\` ni dentro de `.agents\`.
 * **Verificación antes de publicar:** `find dist -name "*.md"` y `grep -al "Users" dist/assets/*.js` deben salir vacíos.
 
 ## 🚫 PROHIBICIÓN ABSOLUTA DE OPERACIONES DESTRUCTIVAS

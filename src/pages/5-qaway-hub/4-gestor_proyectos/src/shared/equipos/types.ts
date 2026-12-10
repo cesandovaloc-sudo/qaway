@@ -21,8 +21,9 @@ export interface SedeFrente {
   // ─── CAMPOS ADITIVOS OPCIONALES (?) (ARCHITECTURE_ROLES_SEDES.md) ───
   /** Estado de nudos críticos y solicitudes de prórroga desde sede (Doble Horizonte) */
   blockerInfo?: SedeBlockerRequest;
-  /** Tipo de entidad configurable (UGEL, DRE, Obra, Frente, Sucursal) */
-  tipoEntidad?: 'ugel' | 'dre' | 'obra' | 'sede_propia' | 'sucursal';
+  /** Tipo de entidad configurable (Unidad, Sede regional, Obra, Frente, Sucursal) */
+  /** Tipo de entidad de la sede, tal como lo define el tenant en gp_sedes. */
+  tipoEntidad?: string;
   /** Región administrativa a la que pertenece */
   region?: string;
 }
@@ -109,11 +110,11 @@ export interface Integrante {
   sedeNombre: string;
 
   // ─── CAMPOS ADITIVOS OPCIONALES (?) (ARCHITECTURE_ROLES_SEDES.md) ───
-  /** Cobertura territorial flexible: lista de sedes/UGELs asignadas */
+  /** Cobertura del proyecto: lista de sedes asignadas */
   assignedSedeIds?: string[];
   /** Arquetipo de gobernanza PM4R derivado ('RECTOR' | 'SUPERVISOR' | 'EJECUTOR') */
   governanceArchetype?: GovernanceArchetype;
-  /** Nivel en la cascada de toma de decisiones (1: Sede Central, 2..N: Territorial) */
+  /** Nivel en la cascada de toma de decisiones (1: Sede central, 2..N: Operativo) */
   nivelJerarquico?: number;
 
   // Carga de trabajo y capacidad

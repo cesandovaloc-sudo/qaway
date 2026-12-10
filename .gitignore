@@ -1,6 +1,7 @@
 node_modules/
 .env
 *.log
+*.tmp
 nul
 .claude/
 .vscode/
@@ -18,11 +19,13 @@ fotografia-linkedin-desktop.png
 .gstack/
 src/**/dist/
 docs/**/dist/
-# Registro documental de desarrollo: fuera del repo de produccion mientras la app este en afinamiento.
-# Ojo: ignorar solo surte efecto cuando la carpeta deja de estar trackeada (`git rm -r --cached docs`
-# conserva los archivos en disco). Mientras siga trackeada, `git add .` la vuelve a incluir.
-docs/
-src/pages/5-qaway-hub/13-Gestor_Proyectos/docs/
+# docs/ YA NO se ignora: la documentacion es parte del repo y se comparte entre agentes.
+# Las credenciales se protegen con el .gitignore propio de cada docs/.
+# Ver: docs/2-rules/regla-documentacion-modulos.md
+#
+# Excepciones del Gestor de Proyectos: archivo historico y credenciales fuera del repo.
+src/pages/5-qaway-hub/4-gestor_proyectos/docs/0-Archivo_historico_doc/
+src/pages/5-qaway-hub/4-gestor_proyectos/docs/9-Credenciales-y-auditoria/
 ~$*
 .playwright-cli/
 # Skills: viven solo en el home de la maquina (ver AGENTS.md, Ubicacion Unica de Skills)

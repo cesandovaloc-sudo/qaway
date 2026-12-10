@@ -52,7 +52,7 @@ export interface ProjectItem {
 }
 
 // NO existen proyectos por defecto. Un tenant nuevo debe arrancar totalmente
-// vacío: cualquier semilla global (p1 / MINEDU) se filtraba a todos los tenants.
+// vacío: cualquier semilla global (p1 / semilla por defecto) se filtraba a todos los tenants.
 
 const readStoredRole = (): UserRole => {
   try {
@@ -88,7 +88,6 @@ function GestorProyectosApp() {
   const [visitedModules, setVisitedModules] = useState<Set<ModuleKey>>(() => new Set([active]));
   const [tasksCount] = useState<number>(0);
   const [manualUserRole, setUserRole] = useState<UserRole>(readStoredRole);
-  const [manualPerspective, setCronogramaPerspective] = useState<'maestro' | 'territorial' | null>(null);
 
   useEffect(() => {
     setVisitedModules((previous) => {
@@ -102,7 +101,7 @@ function GestorProyectosApp() {
   // Arranque SIEMPRE vacío. La única fuente de proyectos es Supabase, filtrada
   // por el tenant real de la sesión. localStorage NO se usa como fuente: no está
   // separado por tenant y era la vía por la que un tenant nuevo veía el proyecto
-  // MINEDU de DIGERE (y cualquier otro dato persistido por otro usuario).
+  // (ni cualquier otro dato persistido por otro usuario).
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string>('');
   const [isCreateProjectOpen, setIsCreateProjectOpen] = useState(false);
@@ -240,9 +239,6 @@ function GestorProyectosApp() {
       ? 'coordinador'
       : 'gestor';
   }, [perfilGp, manualUserRole]);
-
-  const cronogramaPerspective: 'maestro' | 'territorial' =
-    manualPerspective ?? (userRole === 'coordinador' ? 'maestro' : 'territorial');
 
   const puedeCrearProyectoUi = sesionReal ? capGp.crearProyecto : userRole === 'coordinador';
 
@@ -550,11 +546,10 @@ function GestorProyectosApp() {
       return;
     }
     setUserRole(next);
-    setCronogramaPerspective(next === 'coordinador' ? 'maestro' : 'territorial');
     notifyActive(
       next === 'coordinador'
         ? 'Perspectiva: Carlos Sandoval (Coordinador General - Control de Proyectos y Gantt)'
-        : 'Perspectiva: María Salazar (Gestora Territorial - Monitoreo Operativo)'
+        : 'Perspectiva: María Salazar (Gestora de campo - Monitoreo Operativo)'
     );
   };
 
@@ -597,7 +592,6 @@ function GestorProyectosApp() {
     });
     setActiveProjectId(item.id);
     navigate(MODULE_SLUGS['cronograma']);
-    setCronogramaPerspective('maestro');
     notifyActive(`Proyecto "${item.name}" creado con éxito. Cronograma maestro y frentes listos.`);
   };
 
@@ -832,15 +826,14 @@ function GestorProyectosApp() {
              <Suspense fallback={<ModuleLoadingFallback text="Cargando cronograma maestro…" />}>
                <div
                  className={
-                   !isElementDetailRoute && active === 'cronograma' && cronogramaPerspective === 'maestro'
+                   !isElementDetailRoute && active === 'cronograma'
                      ? 'gantt-v2 qm-pane-active'
                      : 'gantt-v2 qm-pane'
                  }
                >
                  <CronogramaView
                    activeProject={activeProject}
-                   isActive={!isElementDetailRoute && active === 'cronograma' && cronogramaPerspective === 'maestro'}
-                   onSwitchPerspective={setCronogramaPerspective}
+                   isActive={!isElementDetailRoute && active === 'cronograma'}
                    onActions={(h) => { binds.current['cronograma'] = h; }}
                  />
                </div>
@@ -894,7 +887,7 @@ function GestorProyectosApp() {
         onCreate={handleCreateProject}
       />
 
-      {/* Asistente Territorial con IA Flotante (Context-Aware para todos los módulos) */}
+      {/* Asistente operativo con IA Flotante (Context-Aware para todos los módulos) */}
       <FloatingChatAssistant
         activeModule={active}
         userRole={userRole}

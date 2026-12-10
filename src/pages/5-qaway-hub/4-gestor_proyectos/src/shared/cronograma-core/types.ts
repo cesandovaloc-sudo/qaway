@@ -13,7 +13,7 @@
 import type { EdtNodeType } from './edtPmbokModel';
 import type { DeliverableFormat } from '../../shared/deliverableTypes';
 
-/** Estado oficial del cronograma (vocabulario MINEDU aprobado). */
+/** Estado oficial del cronograma del proyecto. */
 export type Status = 'Completado' | 'En curso' | 'En proceso' | 'Pendiente' | 'Con retraso' | 'Cumple';
 
 /** Naturaleza del elemento del cronograma. */
@@ -119,9 +119,9 @@ export interface Item {
   dependencies?: string[] | undefined;
   /** Tipo de dependencia PMI/PMBOK (FS, SS, FF, SF) proveniente de gp_tipos_dependencia_c. */
   dependencyType?: string | undefined;
-  /** Entidad responsable oficial del componente (DRE / UGEL / región). */
+  /** Entidad responsable oficial del componente (Sede / unidad / región). */
   entidadResponsable?: string | undefined;
-  /** Estado de Nudo Critico o Solicitud de Prorroga desde sede territorial.
+  /** Estado de Nudo Critico o Solicitud de prórroga desde la sede.
    *  Solo se popula en perspective="territorial"; ignorado en vista central. */
   blockerInfo?: import('../../types').SedeBlockerRequest | undefined;
   /** Tipo de tarea oficial (Reunión, Asistencia técnica, Informe, etc.) e icono Lucide */

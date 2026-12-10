@@ -1,0 +1,68 @@
+Registro de verificación — segunda pasada (archivos sueltos de la raíz del Hub)
+Fecha: 02-dic-2026
+Proyecto: 1-qawaylab-web · Servidor: Vite http://localhost:4100 (reiniciado durante la verificación)
+
+== ANTES ==
+Archivos sueltos en src/pages/5-qaway-hub/: 21
+  - 15 .jsx en uso
+  - 4 PLAN-DISENO-POR-FASES-* (csv/xlsx) sin uso
+  - 1 AISLAMIENTO_CSS_HUB.md (documento, no código)
+  - 1 qaway-confirmacion-correo.html (plantilla de correo, sin referencia en código)
+
+Tarjetas "Auto-detectado" generadas por routesRegistry para esos 15 .jsx:
+  /hub/hub
+  /hub/hubpanel
+  /hub/hubonboarding
+  /hub/canvaplanselector
+  /hub/hubinviteusermodule
+  /hub/hubsuperempresasmodule
+  /hub/hubsuperusersmodule
+  /hub/hubsuperaplicacionesmodule
+  /hub/hubsupersuscripcionespanel
+  /hub/hubsuperpagospanel
+  /hub/hubsuperplanesprecios
+  /hub/hubsuperreportespanel
+  /hub/hubsupersupportpanel
+  /hub/hubsuperconfiguracionpanel
+  /hub/hubsuperadminprofilepanel
+
+== DESPUÉS ==
+Archivos sueltos en la raíz: 3
+  - HubPage.jsx          (en uso · /hub)
+  - HubPanelPage.jsx     (en uso · /hub/panel)
+  - qaway-confirmacion-correo.html (se deja: confirmar si es plantilla de Supabase)
+
+Nuevas ubicaciones:
+  5-qaway-hub/panel/       10 módulos internos del panel
+  5-qaway-hub/onboarding/  HubOnboardingPage.jsx + CanvaPlanSelector.jsx
+  5-qaway-hub/invitar/     HubInviteUserModule.jsx
+  docs/12-Plan_diseno_por_fases/  4 planes de diseño
+  docs/1-core/aislamiento-css-hub.md
+
+Exclusiones añadidas al glob de routesRegistry:
+  !/src/pages/5-qaway-hub/*.{jsx,tsx}
+  !/src/pages/5-qaway-hub/panel/**
+  !/src/pages/5-qaway-hub/onboarding/**
+  !/src/pages/5-qaway-hub/invitar/HubInviteUserModule.jsx
+
+== RESULTADOS ==
+Imports relativos de los archivos movidos: todos resuelven.
+GET de módulos nuevos en Vite: 200 (panel, onboarding, invitar, HubPanelPage).
+/hub              -> 200 · 4775 caracteres · 0 errores
+/hub/panel        -> /login (protegida) · 0 errores
+/hub/invitar      -> /login (protegida) · 0 errores
+/onboarding/1     -> carga · 0 errores
+/onboarding/2     -> carga · 0 errores
+hierarchicalRoutes: 218 rutas · 0 de las 15 falsas
+
+== INCIDENCIA DE ENTORNO (no de código) ==
+Durante la verificación apareció un HTTP 404 de:
+  13-Gestor_Proyectos/src/modules/cronograma/edtPmbokModel.ts
+Ese archivo está siendo movido a shared/cronograma-core/ por el trabajo en curso de
+esa app (git status: D modules/cronograma/edtPmbokModel.ts). No había ningún import
+roto en el código: era el grafo de módulos cacheado por Vite.
+Solución: reiniciar el servidor de 4100. Tras reiniciar, 0 errores.
+No se tocó el código de 13-Gestor_Proyectos.
+
+== SQL ==
+Sin cambios. Nada creado en supabase/migrations/.

@@ -41,8 +41,7 @@ import { ProjectShellFilters, ProjectShellHeader, ProjectShellWorkspace, SaveHis
 import '../../shared/workspace.css';
 import ReportesAnalyticsCanvas, { type ReportSaveState } from './ReportesAnalyticsCanvas';
 import {
-  getRegionCoordinador,
-  MACROREGIONES_NACIONAL,
+  buildRegionGroups,
   normalizeRegionKey,
 } from '../../shared/cronograma-core/regionalCoordinationModel';
 import { fetchGpNodosEdt, type GanttItemData } from '../../services/gestorCronogramaService';
@@ -67,7 +66,6 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
   const [showSecondaryFilters, setShowSecondaryFilters] = useState(false);
   const [advancedFiltersOpen, setAdvancedFiltersOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [analyticsView, setAnalyticsView] = useState<'reportes' | 'analitica'>('reportes');
   const emitirReporteRef = useRef<(() => void) | null>(null);
   const [canEmitirReporte, setCanEmitirReporte] = useState(false);
   const registerEmitirReporte = useCallback((fn: (() => void) | null) => {
@@ -75,7 +73,7 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
     setCanEmitirReporte(Boolean(fn));
   }, []);
   const [reportSaveState, setReportSaveState] = useState<ReportSaveState | null>(null);
-  const [activeMenu, setActiveMenu] = useState<'estado' | 'comp' | 'region' | 'sede' | 'ugel' | null>(null);
+  const [activeMenu, setActiveMenu] = useState<'estado' | 'comp' | 'region' | 'sede' | 'unidad' | null>(null);
   const [selectedStates, setSelectedStates] = useState<string[]>([]);
   const [vencimientosFilter, setVencimientosFilter] = useState<string>('todos');
   const [selectedEdtCodes, setSelectedEdtCodes] = useState<string[]>([]);
@@ -83,7 +81,7 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
   const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
   const [regionSearch, setRegionSearch] = useState('');
   const [selectedSedeRegion, setSelectedSedeRegion] = useState<string | null>(null);
-  const [selectedUgels, setSelectedUgels] = useState<string[]>([]);
+  const [selectedUnidades, setSelectedUnidades] = useState<string[]>([]);
   const [expandedMacroIds, setExpandedMacroIds] = useState<Record<string, boolean>>({});
 
   const formatEdtLabel = useCallback((code: string | undefined, name: string): string => {
@@ -105,8 +103,6 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
     }
 
     const formatted = sentence
-      .replace(/\bdre\b/gi, 'DRE')
-      .replace(/\bugel\b/gi, 'UGEL')
       .replace(/\bii\.ee\.\b/gi, 'II.EE.')
       .replace(/\biiee\b/gi, 'II.EE.')
       .replace(/\bmc siga\b/gi, 'MC SIGA')
@@ -355,26 +351,31 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
     return counts;
   }, [sedesUnits]);
 
+  const regionGroups = useMemo(
+    () => buildRegionGroups(sedesUnits.map((u) => u.region)),
+    [sedesUnits]
+  );
+
   const totalSedesCount = useMemo(
     () => Array.from(sedesPorRegion.values()).reduce((a, b) => a + b, 0),
     [sedesPorRegion]
   );
 
-  const sedeRegions = Array.from(new Set(MACROREGIONES_NACIONAL.flatMap((m) => m.regiones)));
-  const activeRegionForUgel = selectedSedeRegion || (selectedRegions.length === 1 ? selectedRegions[0] : null);
-  const ugelOptions = useMemo(
+  const sedeRegions = Array.from(new Set(regionGroups.flatMap((m) => m.regiones)));
+  const activeRegionForUnidad = selectedSedeRegion || (selectedRegions.length === 1 ? selectedRegions[0] : null);
+  const unidadOptions = useMemo(
     () =>
       Array.from(
         new Set(
           sedesUnits
             .filter(
-              (u) => !activeRegionForUgel || normalizeRegionKey(u.region) === normalizeRegionKey(activeRegionForUgel)
+              (u) => !activeRegionForUnidad || normalizeRegionKey(u.region) === normalizeRegionKey(activeRegionForUnidad)
             )
             .map((u) => u.name)
             .filter(Boolean)
         )
       ),
-    [sedesUnits, activeRegionForUgel]
+    [sedesUnits, activeRegionForUnidad]
   );
 
   useEffect(() => {
@@ -426,7 +427,7 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
                   type="button"
                   className="btn secondary"
                   onClick={() => emitirReporteRef.current?.()}
-                  title="Emitir Reporte Territorial (PDF / PNG)"
+                  title="Emitir Reporte operativo (PDF / PNG)"
                 >
                   <Printer size={15} />
                   <span>Emitir Reporte (PDF / PNG)</span>
@@ -951,7 +952,7 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
                   type="button"
                   className={`filter-card-btn ${activeMenu === 'region' ? 'active' : ''} ${selectedRegions.length > 0 ? 'filtered' : ''}`}
                   onClick={() => setActiveMenu((m) => (m === 'region' ? null : 'region'))}
-                  title="Filtrar por región (DRE) del proyecto"
+                  title="Filtrar por región del proyecto"
                 >
                   <div className="filter-card-copy">
                     <small>Región</small>
@@ -1043,7 +1044,7 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
 
                       {(() => {
                         const q = regionSearch.trim().toLowerCase();
-                        const visibleMacros = MACROREGIONES_NACIONAL.map((macro) => {
+                        const visibleMacros = regionGroups.map((macro) => {
                           if (!q) return { macro, regiones: macro.regiones };
                           const macroMatch = formatMacroName(macro.name).toLowerCase().includes(q);
                           const matchedRegiones = macroMatch
@@ -1168,7 +1169,6 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
                               visibleRegiones.map((regName) => {
                                 const isChecked = selectedRegions.includes(regName);
                                 const numSedes = sedesPorRegion.get(normalizeRegionKey(regName)) || 0;
-                                const coordinador = getRegionCoordinador(regName);
 
                                 return (
                                   <div
@@ -1184,7 +1184,7 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
                                       background: 'transparent',
                                     }}
                                     onClick={() => toggleRegion(regName)}
-                                    title={`${regName} (${numSedes} sedes)${coordinador ? ` · Coord. regional: ${coordinador}` : ''}`}
+                                    title={`${regName} (${numSedes} sedes)`}
                                   >
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
                                       <div style={{ width: 24, flexShrink: 0 }} aria-hidden="true" />
@@ -1276,32 +1276,11 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
                   setSelectedEdtCodes([]);
                   setSelectedRegions([]);
                   setSelectedSedeRegion(null);
-                  setSelectedUgels([]);
+                  setSelectedUnidades([]);
                 }}
                 aria-label="Restablecer filtros"
               >
                 <RotateCcw size={15} />
-              </button>
-            </div>
-
-            <div className="view-mode-switcher" style={{ marginLeft: 'auto' }} role="tablist" aria-label="Modo de presentación">
-              <button
-                type="button"
-                className={`view-mode-btn ${analyticsView === 'reportes' ? 'active' : ''}`}
-                onClick={() => setAnalyticsView('reportes')}
-                title="Vista Reportes"
-              >
-                <ChartNoAxesColumnIncreasing size={14} />
-                <span>General</span>
-              </button>
-              <button
-                type="button"
-                className={`view-mode-btn ${analyticsView === 'analitica' ? 'active' : ''}`}
-                onClick={() => setAnalyticsView('analitica')}
-                title="Vista Analítica Territorial"
-              >
-                <MapPin size={14} />
-                <span>Analítica</span>
               </button>
             </div>
           </nav>
@@ -1333,7 +1312,7 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
                           onClick={() => {
                             setSelectedSedeRegion(null);
                             setSelectedRegions([]);
-                            setSelectedUgels([]);
+                            setSelectedUnidades([]);
                           }}
                         >
                           Limpiar
@@ -1347,7 +1326,7 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
                         onClick={() => {
                           setSelectedSedeRegion(null);
                           setSelectedRegions([]);
-                          setSelectedUgels([]);
+                          setSelectedUnidades([]);
                           setActiveMenu(null);
                         }}
                       >
@@ -1370,7 +1349,7 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
                             onClick={() => {
                               setSelectedSedeRegion(reg);
                               setSelectedRegions([reg]);
-                              setSelectedUgels([]);
+                              setSelectedUnidades([]);
                               setActiveMenu(null);
                             }}
                           >
@@ -1391,57 +1370,57 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
               <div className="filter-dropdown-wrap contextual-filter-wrap" onClick={(e) => e.stopPropagation()}>
                 <button
                   type="button"
-                  className={`filter-card-btn ${activeMenu === 'ugel' ? 'active' : ''} ${selectedUgels.length > 0 ? 'filtered' : ''}`}
-                  onClick={() => setActiveMenu((m) => (m === 'ugel' ? null : 'ugel'))}
-                  title="Filtrar por UGEL de la sede seleccionada"
+                  className={`filter-card-btn ${activeMenu === 'unidad' ? 'active' : ''} ${selectedUnidades.length > 0 ? 'filtered' : ''}`}
+                  onClick={() => setActiveMenu((m) => (m === 'unidad' ? null : 'unidad'))}
+                  title="Filtrar por unidad de la sede seleccionada"
                 >
                   <div className="filter-card-copy">
-                    <small>UGEL</small>
+                    <small>Unidad</small>
                     <span>
-                      {selectedUgels.length === 0
-                        ? 'Todas las UGEL'
-                        : selectedUgels.length === 1
-                          ? selectedUgels[0]
-                          : `${selectedUgels.length} UGEL`}
+                      {selectedUnidades.length === 0
+                        ? 'Todas las unidades'
+                        : selectedUnidades.length === 1
+                          ? selectedUnidades[0]
+                          : `${selectedUnidades.length} unidades`}
                     </span>
                   </div>
                   <ChevronDown size={14} className="filter-chevron" />
                 </button>
-                {activeMenu === 'ugel' && (
+                {activeMenu === 'unidad' && (
                   <div className="filter-card-popover" style={{ minWidth: 270 }} onClick={(e) => e.stopPropagation()}>
                     <div className="filter-popover-title filter-popover-title-row">
-                      <span>{activeRegionForUgel ? `UGEL de ${activeRegionForUgel}` : 'UGEL Operativas'}</span>
-                      {selectedUgels.length > 0 && (
-                        <button type="button" className="filter-reset-link" onClick={() => setSelectedUgels([])}>
-                          Limpiar ({selectedUgels.length})
+                      <span>{activeRegionForUnidad ? `Unidad de ${activeRegionForUnidad}` : 'Unidades operativas'}</span>
+                      {selectedUnidades.length > 0 && (
+                        <button type="button" className="filter-reset-link" onClick={() => setSelectedUnidades([])}>
+                          Limpiar ({selectedUnidades.length})
                         </button>
                       )}
                     </div>
                     <div className="filter-popover-list" style={{ maxHeight: 300 }}>
                       <button
                         type="button"
-                        className={`filter-item-btn ${selectedUgels.length === 0 ? 'selected' : ''}`}
-                        onClick={() => setSelectedUgels([])}
+                        className={`filter-item-btn ${selectedUnidades.length === 0 ? 'selected' : ''}`}
+                        onClick={() => setSelectedUnidades([])}
                       >
                         <span className="filter-item-main">
-                          <span className={`filter-radio ${selectedUgels.length === 0 ? 'checked' : ''}`}>
-                            {selectedUgels.length === 0 && <span className="filter-radio-dot" />}
+                          <span className={`filter-radio ${selectedUnidades.length === 0 ? 'checked' : ''}`}>
+                            {selectedUnidades.length === 0 && <span className="filter-radio-dot" />}
                           </span>
                           <span className="filter-item-text">
-                            <strong>Todas las UGEL</strong>
+                            <strong>Todas las unidades</strong>
                           </span>
                         </span>
                       </button>
-                      {ugelOptions.map((ugel) => {
-                        const isChecked = selectedUgels.includes(ugel);
+                      {unidadOptions.map((unidad) => {
+                        const isChecked = selectedUnidades.includes(unidad);
                         return (
                           <button
-                            key={ugel}
+                            key={unidad}
                             type="button"
                             className={`filter-item-btn ${isChecked ? 'selected' : ''}`}
                             onClick={() =>
-                              setSelectedUgels((prev) =>
-                                prev.includes(ugel) ? prev.filter((u) => u !== ugel) : [...prev, ugel]
+                              setSelectedUnidades((prev) =>
+                                prev.includes(unidad) ? prev.filter((u) => u !== unidad) : [...prev, unidad]
                               )
                             }
                           >
@@ -1449,7 +1428,7 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
                               <span className={`filter-checkbox ${isChecked ? 'checked' : ''}`}>
                                 {isChecked && <Check size={10} strokeWidth={3} />}
                               </span>
-                              <span className="filter-item-text">{ugel}</span>
+                              <span className="filter-item-text">{unidad}</span>
                             </span>
                           </button>
                         );
@@ -1567,8 +1546,7 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
           {/* Contenido de Reportes montado dentro del cascarón del modelo */}
           <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
             <ReportesAnalyticsCanvas
-              activeView={analyticsView}
-              onViewChange={setAnalyticsView}
+              items={edtMaestroItems}
               selectedRegions={selectedRegions}
               onRegisterPrintAction={registerEmitirReporte}
               onRegisterSaveState={setReportSaveState}

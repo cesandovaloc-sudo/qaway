@@ -2,15 +2,16 @@
  * organizacionEscritura.ts
  * ========================
  * Servicio de ESCRITURA para la estructura organizacional de cada empresa
- * (tenant) sobre la tabla existente public.gestor_unidades. ÚNICA vía de
+ * (tenant) sobre public.gp_sedes.
+ * ÚNICA vía de
  * escritura del subsistema: siempre INSERT (NUNCA upsert — AdaptadorBD ni
  * expone esa operación), con pre-vuelo, lote idempotente y compensación
  * verificada fila por fila.
  *
  * Condiciones aprobadas (Etapa 2):
  *   1. Codes `BASE-DEL-NOMBRE-XXXX` (normalizado sin acentos); unicidad GLOBAL
- *      verificada en pre-vuelo contra uq_gestor_unidades_code; colisión ⇒ otro
- *      sufijo y re-verificación. Nunca upsert.
+ *      verificada en pre-vuelo contra los `codigo` vigentes de `gp_sedes`;
+ *      colisión ⇒ otro sufijo y re-verificación. Nunca upsert.
  *   2. `orden` 1..n entre hermanos, respetando el orden de definición.
  *   3. La creación BLOQUEA si la columna `orden` no existe (0005 pendiente);
  *      sin degradación silenciosa. La migración la aplica el usuario a mano.
@@ -28,8 +29,8 @@
  *      una reversión exitosa sin comprobarla.
  *   7. Borradores validados antes de tocar BD: claves únicas, parentKey
  *      resuelta dentro del lote, ciclos (detectarCiclos), datos obligatorios,
- *      tamaño de lote. Las 251 semillas jamás se tocan (ids randomUUID ≠
- *      'unit-NNN'; deletes/updates siempre acotados por id+tenant).
+ *      tamaño de lote. El catálogo de plataforma (tenant_id NULL) jamás se
+ *      toca: deletes/updates siempre acotados por id+tenant.
  */
 
 import {
@@ -94,7 +95,7 @@ const ALFABETO_SUFIJO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 /** Espejo runtime del enum GestorUnitType (gestorOrganizacionService.ts L3-12). */
 export const DOMINIO_UNIT_TYPE: readonly string[] = [
-  'central', 'dre', 'ugel', 'obra', 'jefatura', 'tienda', 'oficina', 'departamento', 'other',
+  'central', 'oficina', 'jefatura', 'departamento', 'operativa', 'obra', 'sucursal', 'tienda', 'other',
 ];
 
 export type OrigenEstructura = PlantillaSector | 'desde-cero';
@@ -284,10 +285,10 @@ function mapearTipoCodigoSede(unitType: string): string {
     case 'jefatura':
     case 'departamento':
       return 'oficina';
-    case 'dre':
-    case 'ugel':
+    case 'operativa':
     case 'obra':
       return 'sede_operativa';
+    case 'sucursal':
     case 'tienda':
       return 'sucursal';
     default:

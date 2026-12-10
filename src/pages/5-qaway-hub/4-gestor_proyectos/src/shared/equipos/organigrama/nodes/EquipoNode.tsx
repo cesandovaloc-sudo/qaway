@@ -60,7 +60,7 @@ export const EquipoNode: React.FC<NodeProps<EquipoFlowNode>> = React.memo(({ dat
           }}
         >
           {isFrente ? <Compass size={11} /> : <Users size={11} />}
-          {isFrente ? 'Frente Territorial' : 'Equipo de Trabajo'}
+          {isFrente ? 'Frente operativo' : 'Equipo de Trabajo'}
         </span>
         {typeof raw.capacityPercent === 'number' && (
           <span style={{ fontSize: '10px', fontWeight: 700, color: '#475569' }}>

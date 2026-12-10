@@ -1,0 +1,13 @@
+=== VALIDACIÓN FASE G — 2-Agentes (04-dic-2026) ===
+- npm run typecheck (tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.crm.json): 0 errores
+- npx vitest run src/pages/5-qaway-hub/2-Agentes/tests src/tests/agents: 7 archivos, 42/42 tests en verde
+  * src/tests/agents/navigation.test.ts (6)
+  * src/tests/agents/cross-tenant.test.ts (6)
+  * src/tests/agents/live-training.test.tsx (10)
+  * src/tests/agents/playground.test.tsx (7)
+  * src/pages/5-qaway-hub/2-Agentes/tests/moduleCoverage.test.ts (6)
+  * src/pages/5-qaway-hub/2-Agentes/tests/moduleMetrics.test.ts (4)
+  * src/pages/5-qaway-hub/2-Agentes/tests/moduleSync.test.ts (3)
+- localStorage de negocio (STORAGE_KEY_AGENTS): retirado de AgentesHubPage.tsx; solo preferencia de modo ('manual'|'auto') en qaway_agentes_sync_mode_v1.
+- Undo/Redo real: useWorkspaceHistory (límite 100, snapshot dirty tracking, Ctrl+Z / Ctrl+Y).
+- SaveHistoryToolbar integrado en ModuleHeader actions; botón duplicado de topbar retirado.

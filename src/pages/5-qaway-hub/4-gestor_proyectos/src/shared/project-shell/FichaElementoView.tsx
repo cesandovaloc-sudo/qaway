@@ -523,7 +523,7 @@ export default function FichaElementoView() {
       id: 'entidad',
       icon: <Building2 size={14} />,
       label: 'Entidad responsable',
-      value: form.entidadResponsable || 'DRE / UGEL',
+      value: form.entidadResponsable || 'Sede / unidad',
     },
     {
       id: 'responsable',
@@ -878,7 +878,7 @@ export default function FichaElementoView() {
               />
             </div>
             <label>Entidad responsable
-              <input value={form.entidadResponsable} placeholder="DRE / UGEL" onChange={(e) => setForm({ ...form, entidadResponsable: e.target.value })} />
+              <input value={form.entidadResponsable} placeholder="Sede / unidad" onChange={(e) => setForm({ ...form, entidadResponsable: e.target.value })} />
             </label>
             <label className="ficha-checkbox-inline">
               <input
@@ -959,11 +959,11 @@ export default function FichaElementoView() {
           <section className="gantt-element-card gantt-element-span-4">
             <h3><Layers3 size={17} /> Alcance y territorio</h3>
             <label>Región
-              <input value={form.region} placeholder="Ej. Nacional / Junín" onChange={(e) => setForm({ ...form, region: e.target.value })} />
+              <input value={form.region} placeholder="Ej. Nacional / Sede Norte" onChange={(e) => setForm({ ...form, region: e.target.value })} />
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <label>Sede
-                <input value={form.sede} placeholder="DRE / UGEL" onChange={(e) => setForm({ ...form, sede: e.target.value })} />
+                <input value={form.sede} placeholder="Sede / unidad" onChange={(e) => setForm({ ...form, sede: e.target.value })} />
               </label>
               <label>Distrito
                 <input value={form.distrito} placeholder="Distrito" onChange={(e) => setForm({ ...form, distrito: e.target.value })} />
@@ -1024,7 +1024,7 @@ export default function FichaElementoView() {
                 end: form.end || item.end,
                 faseId: form.faseId || item.faseId || null,
                 gestor: form.gestor || item.gestor || 'Sin asignar',
-                entidadResponsable: form.entidadResponsable || item.entidadResponsable || 'DRE / UGEL',
+                entidadResponsable: form.entidadResponsable || item.entidadResponsable || 'Sede / unidad',
               } as Item;
               persistItems((list) => [...list, newItem], newItem.id);
               setNewChildName('');

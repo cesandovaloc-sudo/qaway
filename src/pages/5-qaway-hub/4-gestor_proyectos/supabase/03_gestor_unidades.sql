@@ -1,6 +1,13 @@
 -- ==============================================================================
+-- [SUPERADO — NO EJECUTAR] 2026-12-08
+-- Este borrador crea public.gestor_unidades, tabla ELIMINADA el 2026-12-02 por la
+-- migración supabase/migrations/20261202000000_cutover_gp_sedes_drop_gestor_unidades.sql.
+-- La fuente única de sedes es public.gp_sedes (+ public.gp_sede_miembros).
+-- Se conserva solo como registro histórico del esquema original; ejecutarlo
+-- recrearía una tabla muerta y rompería el cutover.
+-- ==============================================================================
 -- QAWAY LAB · GESTOR DE PROYECTOS REGIONALES 2027
--- Esquema Supabase: Catalogo de Unidades Operativas (DRE y UGEL)
+-- Esquema Supabase: Catalogo de Unidades Operativas (DRE y UGEL) — HISTÓRICO
 -- Fuente: C:/LEO/PERSONAL/MINEDU/REGION_UGEL.xlsx (251 filas · 26 regiones)
 -- Idempotente: puede re-ejecutarse sin duplicar (on conflict id do update)
 -- ==============================================================================

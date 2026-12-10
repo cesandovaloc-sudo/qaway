@@ -213,7 +213,7 @@ export default function EquipoNuevoModal({
               <input
                 required
                 type="text"
-                placeholder="Ej. Especialista de Enlace Territorial"
+                placeholder="Ej. Especialista de enlace operativo"
                 value={cargo}
                 onChange={(e) => setCargo(e.target.value)}
                 style={{ width: '100%', height: '36px', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0 10px', fontSize: '13px', boxSizing: 'border-box' }}

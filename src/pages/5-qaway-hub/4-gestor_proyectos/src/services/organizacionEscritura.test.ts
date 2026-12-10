@@ -2,8 +2,8 @@
  * organizacionEscritura.test.ts
  * =============================
  * Pruebas del servicio de escritura (Etapa 2b). Sin red: AdaptadorBD inyectado
- * (AlmacenFalso) con 251 semillas `unit-001..251` (tenant NULL) que replican el
- * DDL real: unicidad GLOBAL de `code`, PK de `id` (rechazo a duplicados ⇒
+ * (AlmacenFalso) con un catálogo semilla de tamaño acotado (tenant NULL) que
+ * replica el DDL real: unicidad GLOBAL de `code`, PK de `id` (rechazo a duplicados ⇒
  * garantía de "nunca upsert"), created_at determinista.
  *
  * Determinismo: `generarId` y `generarSufijo` inyectados (secuencias fijas);
@@ -15,7 +15,7 @@
  *   · un tenant no puede operar sobre otro;
  *   · los codes no colisionan (pre-vuelo global + regeneración de sufijo +
  *     colisión "en vivo" 23505 por carrera TOCTOU);
- *   · las 251 semillas permanecen intactas (snapshot profundo antes/después).
+ *   · el catálogo semilla permanece intacto (snapshot profundo antes/después).
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
@@ -75,9 +75,12 @@ function timestamp(ordinal: number): string {
   return `2026-01-01T00:00:00.${String(ordinal).padStart(3, '0')}Z`;
 }
 
-function crearSemillas251(): FilaAlmacen[] {
+/** Tamaño del catálogo semilla de prueba (no replica datos de producción). */
+const TOTAL_CATALOGO = 8;
+
+function crearSemillasCatalogo(): FilaAlmacen[] {
   const semillas: FilaAlmacen[] = [];
-  for (let i = 1; i <= 251; i++) {
+  for (let i = 1; i <= TOTAL_CATALOGO; i++) {
     const n = String(i).padStart(3, '0');
     semillas.push({
       id: `unit-${n}`,
@@ -85,7 +88,7 @@ function crearSemillas251(): FilaAlmacen[] {
       sede_padre_id: null,
       nombre: `Semilla ${n}`,
       codigo: `SEED-${n}`,
-      tipo_codigo: i % 2 === 0 ? 'ugel' : 'dre',
+      tipo_codigo: i % 2 === 0 ? 'sede_operativa' : 'oficina',
       departamento: null,
       macrodepartamento: null,
       direccion: null,
@@ -114,9 +117,9 @@ class AlmacenFalso implements AdaptadorBD {
   deletesRealizados: Array<Array<readonly [string, unknown]>> = [];
   private contadorInsert = 0;
   private contadorDelete = 0;
-  private reloj = 251; // created_at de inserts: posteriores a las 251 semillas
+  private reloj = TOTAL_CATALOGO; // created_at de inserts: posteriores al catálogo semilla
 
-  constructor(seeds: FilaAlmacen[] = crearSemillas251()) {
+  constructor(seeds: FilaAlmacen[] = crearSemillasCatalogo()) {
     this.filas = seeds.map((s) => ({ ...s }));
   }
 
@@ -420,7 +423,7 @@ describe('crearEstructuraDesdePlantilla', () => {
       expect(typeof plantilla['nombre_original']).toBe('string');
     }
 
-    // Las 251 semillas quedaron intactas.
+    // El catálogo semilla quedó intacto.
     expect(almacen.snapshotSeeds()).toEqual(semillasAntes);
   });
 
@@ -476,7 +479,7 @@ describe('crearEstructuraDesdePlantilla', () => {
     }
     // El lote quedó revertido: ninguna fila del tenant permanece.
     expect(almacen.filas.filter((f) => f.empresa_id === 'empresa-a')).toHaveLength(0);
-    // Las 251 semillas intactas.
+    // Catálogo semilla intacto.
     expect(almacen.snapshotSeeds()).toEqual(semillasAntes);
   });
 
@@ -687,7 +690,7 @@ describe('Validaciones previas (nada toca la BD)', () => {
     lote.push(borrador('extra', 'Extra', 'other', null));
     expect(() => validarBorradoresLote(lote)).toThrow(/excede el límite 200/);
     expect(DOMINIO_UNIT_TYPE).toHaveLength(9);
-    expect(DOMINIO_UNIT_TYPE).toContain('ugel');
+    expect(DOMINIO_UNIT_TYPE).toContain('operativa');
   });
 
   it('rechaza "desde cero" sin borradores, tenant inválido y autorización denegada (sin llamadas BD)', async () => {
@@ -718,7 +721,7 @@ describe('Validaciones previas (nada toca la BD)', () => {
 
     expect(almacen.insertsRealizados).toHaveLength(0);
     expect(almacen.deletesRealizados).toHaveLength(0);
-    expect(almacen.snapshotSeeds()).toHaveLength(251);
+    expect(almacen.snapshotSeeds()).toHaveLength(TOTAL_CATALOGO);
   });
 });
 
@@ -988,31 +991,31 @@ describe('Lectura jerárquica (degradación explícita, nunca silenciosa)', () =
     expect(aNodosJerarquia(unidades).map((n) => n.id)).toEqual(['t-1', 't-2']);
 
     const globales = await listarUnidadesParaJerarquia({ db: almacen });
-    expect(globales).toHaveLength(253);
+    expect(globales).toHaveLength(TOTAL_CATALOGO + 2);
     expect(globales.every((u) => u.ordenDisponible === false)).toBe(true);
   });
 
   it('con columna orden: lectura normal, semillas con orden NULL y fallback (created_at, id)', async () => {
     const almacen = new AlmacenFalso();
     const unidades = await listarUnidadesParaJerarquia({ db: almacen });
-    expect(unidades).toHaveLength(251);
+    expect(unidades).toHaveLength(TOTAL_CATALOGO);
     expect(unidades.every((u) => u.ordenDisponible === true)).toBe(true);
     const primera = unidades.find((u) => u.id === 'unit-001');
     expect(primera?.orden).toBeNull();
     expect(primera?.tenantId).toBeNull();
     const fallback = fallbackInsercionDesde(unidades);
     expect(fallback.get('unit-001')).toBe(0);
-    expect(fallback.get('unit-251')).toBe(250);
+    expect(fallback.get(`unit-${String(TOTAL_CATALOGO).padStart(3, '0')}`)).toBe(TOTAL_CATALOGO - 1);
   });
 });
 
 // ---------------------------------------------------------------------------
-// Integridad de las 251 semillas tras un ciclo de vida completo
+// Integridad del catálogo semilla tras un ciclo de vida completo
 // ---------------------------------------------------------------------------
 
-describe('Integridad de las 251 semillas', () => {
+describe('Integridad del catálogo semilla', () => {
   it('crear, fallar+compensar, crear hija, mover y renombrar: semillas byte a byte', async () => {
-    const semillasIniciales = crearSemillas251();
+    const semillasIniciales = crearSemillasCatalogo();
     const almacen = new AlmacenFalso();
 
     // 1) Creación exitosa (14 filas del tenant).
@@ -1062,7 +1065,7 @@ describe('Integridad de las 251 semillas', () => {
       expect(borrado.some(([col, valor]) => col === 'empresa_id' && valor === 'emp-f')).toBe(true);
     }
 
-    // Las 251 semillas permanecen intactas byte a byte.
+    // El catálogo semilla permanece intacto byte a byte.
     expect(almacen.snapshotSeeds()).toEqual(semillasIniciales);
   });
 });

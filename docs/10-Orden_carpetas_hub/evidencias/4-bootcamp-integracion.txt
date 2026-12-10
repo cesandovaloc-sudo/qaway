@@ -1,0 +1,81 @@
+Registro de verificación — quinta pasada (Bootcamp + limpieza externa)
+Fecha: 02-dic-2026
+Proyecto: 1-qawaylab-web · Servidor: Vite http://localhost:4100
+
+== ORIGEN ==
+C:\LEO\EMPRESAS\QAWAY LAB\1-QawayLab-Digital\4-qawayLab-Proyectos\2- Bootcam
+  rama: main · commit: 8cc40ce · estado: limpio
+  páginas: src/pages/4-academy/bootcamp/{landing,calculadora,ficha-negocio,
+            prompts,links,checklist,dashboard}
+
+== DESTINO ==
+src/pages/4-academy/3-bootcamp/
+  BootcampLayout.jsx
+  BootcampHomePage.jsx
+  landing/BootcampLandingPage.jsx
+  calculadora/CalculadoraCostosPage.jsx
+  ficha-negocio/FichaNegocioPage.jsx
+  prompts/PromptsPage.jsx
+  links/LinksPage.jsx
+  checklist/ChecklistPage.jsx
+  dashboard/DashboardPage.jsx
+
+Las 7 páginas se copiaron sin modificar. Solo importan react, framer-motion y
+lucide-react (ya instalados). No hay imports relativos ni imágenes externas.
+
+== RUTAS (AppRouter.jsx) ==
+/academy/bootcamp              índice
+/academy/bootcamp/landing      landing de venta
+/academy/bootcamp/calculadora  calculadora de costos
+/academy/bootcamp/ficha-negocio
+/academy/bootcamp/prompts
+/academy/bootcamp/links
+/academy/bootcamp/checklist
+/academy/bootcamp/dashboard
+
+Se sirven fuera de <Layout /> (sin navbar ni footer públicos), igual que
+/epc y /proyectos/coravet.
+
+== ROUTES REGISTRY ==
+Suite "Bootcamp \"Cero a Despliegue\"" dentro de la tarjeta Academy: 8 subpáginas.
+Exclusión añadida: '!/src/pages/4-academy/3-bootcamp/**'
+hierarchicalRoutes: 247 rutas · 8 del bootcamp · 0 rutas falsas del bootcamp.
+
+== VALIDACION 4100 (Chrome headless, viewport 1440x900) ==
+/academy/bootcamp              200 · 510 car.  · 0 errores
+/academy/bootcamp/landing      200 · 2864 car. · 0 errores
+/academy/bootcamp/calculadora  200 · 771 car.  · 0 errores
+/academy/bootcamp/ficha-negocio 200 · 679 car. · 0 errores
+/academy/bootcamp/prompts      200 · 2593 car. · 0 errores
+/academy/bootcamp/links        200 · 906 car.  · 0 errores
+/academy/bootcamp/checklist    200 · 1102 car. · 0 errores
+/academy/bootcamp/dashboard    200 · 1796 car. · 0 errores
+
+Navegación: 7/7 tarjetas del índice abren su ruta.
+Móvil 375x812: scrollWidth = clientWidth en índice, landing, calculadora y
+dashboard (sin desbordamiento horizontal).
+Dependencias nuevas: ninguna.
+SQL: sin cambios en supabase/migrations/.
+
+== LIMPIEZA EXTERNA: C:\LEO\EMPRESAS\Qawa Lab Proyectos ==
+Comprobaciones previas:
+  Bootcamp externo vs interno: 7/7 páginas con SHA-256 idéntico.
+  Transcripción externa vs interna: 33 archivos idénticos · 0 diferencias.
+  1-Qaway-Academy: 0.1 MB de restos (2 scaffolds vacíos + estándar v3).
+  Estándar: v4 (65 KB, 22-sep-2026) ya contiene las secciones 37-52.
+  4-Landign Dental externo: carpeta vacía; el interno tiene 20 elementos.
+
+Acciones:
+  2026-07-09_1-Qaway-Academy.zip (47.1 MB) -> movido a 1-QawayLab-Digital\BACKUPS\
+  1-Qaway-Academy/            -> eliminado
+  2- Bootcam/                 -> eliminado
+  3-Proyecto transcripción/   -> eliminado
+  4-Landign Dental/           -> eliminado
+  Qawa Lab Proyectos/         -> eliminada (vacía)
+
+Conservados:
+  1-QawayLab-Digital\4-qawayLab-Proyectos\2- Bootcam
+  1-QawayLab-Digital\4-qawayLab-Proyectos\3-Proyecto transcripción
+  1-QawayLab-Digital\4-qawayLab-Proyectos\4-Landign Dental (20 elementos)
+  1-QawayLab-Digital\2-qawaylab-app-academy-real (con .git)
+  1-QawayLab-Digital\2-qawaylab-academy_2026-08-02.zip (55.2 MB)

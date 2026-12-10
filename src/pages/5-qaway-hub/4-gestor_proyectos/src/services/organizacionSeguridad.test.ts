@@ -125,13 +125,13 @@ function filasGestorUnidades(): Array<Record<string, unknown>> {
       direccion: null, estado: 'active', is_deleted: false, metadata: {}, orden: 1,
     },
     {
-      id: 'unit-001', empresa_id: null, sede_padre_id: null, nombre: 'DRE AMAZONAS',
-      codigo: 'DRE-AMAZONAS', tipo_codigo: 'dre', departamento: 'AMAZONAS', macrodepartamento: null,
+      id: 'unit-001', empresa_id: null, sede_padre_id: null, nombre: 'Sede Amazonas',
+      codigo: 'SEDE-AMAZONAS', tipo_codigo: 'sede_operativa', departamento: 'AMAZONAS', macrodepartamento: null,
       direccion: null, estado: 'active', is_deleted: false, metadata: { source: 'catalogo' }, orden: null,
     },
     {
-      id: 'unit-002', empresa_id: null, sede_padre_id: null, nombre: 'UGEL BAGUA',
-      codigo: 'UGEL-BAGUA', tipo_codigo: 'ugel', departamento: 'AMAZONAS', macrodepartamento: null,
+      id: 'unit-002', empresa_id: null, sede_padre_id: null, nombre: 'Sede Bagua',
+      codigo: 'SEDE-BAGUA', tipo_codigo: 'sede_operativa', departamento: 'AMAZONAS', macrodepartamento: null,
       direccion: null, estado: 'active', is_deleted: false, metadata: { source: 'catalogo' }, orden: null,
     },
     {
@@ -311,6 +311,9 @@ function instalarSesion(parche: Partial<EstadoSesion> = {}): void {
 // AlmacenFalso (adaptador in-memory fiel al DDL; patrón de organizacionEscritura.test)
 // ---------------------------------------------------------------------------
 
+/** Tamaño del catálogo semilla de prueba (no replica datos de producción). */
+const TOTAL_CATALOGO = 8;
+
 class AlmacenFalso implements AdaptadorBD {
   filas: Array<Record<string, unknown>>;
   columnaOrden = true;
@@ -321,7 +324,7 @@ class AlmacenFalso implements AdaptadorBD {
 
   constructor() {
     this.filas = [
-      ...Array.from({ length: 251 }, (_, i) => {
+      ...Array.from({ length: TOTAL_CATALOGO }, (_, i) => {
         const n = String(i + 1).padStart(3, '0');
         return {
           id: `unit-${n}`,
@@ -329,7 +332,7 @@ class AlmacenFalso implements AdaptadorBD {
           sede_padre_id: null,
           nombre: `Semilla ${n}`,
           codigo: `SEED-${n}`,
-          tipo_codigo: i % 2 === 0 ? 'ugel' : 'dre',
+          tipo_codigo: i % 2 === 0 ? 'sede_operativa' : 'oficina',
           departamento: null,
           macrodepartamento: null,
           direccion: null,
@@ -512,7 +515,7 @@ describe('5 · Usuario con rol admin', () => {
     expect(await verificarAutorizacionSesion(TENANT_B)).toBe(false);
 
     // Escritura runtime completa (sin db inyectada: adaptador por defecto sobre el cliente falso)
-    const unidad = await crearUnidad({ tenantId: TENANT_A, name: 'Sede Admin', unitType: 'ugel' });
+    const unidad = await crearUnidad({ tenantId: TENANT_A, name: 'Sede Admin', unitType: 'operativa' });
     expect(unidad.name).toBe('Sede Admin');
     expect(grab.inserts).toHaveLength(1);
     expect(grab.inserts[0]?.['empresa_id']).toBe(TENANT_A);
@@ -548,7 +551,7 @@ describe('6 · Administrador de plataforma', () => {
       rolApp: null,
       puedeUsarApp: false,
     });
-    const nacional = await createGestorUnit({ name: 'Nueva GRE', unitType: 'dre' });
+    const nacional = await createGestorUnit({ name: 'Nueva Sede Regional', unitType: 'regional' });
     expect(grab.inserts[0]?.['empresa_id']).toBeNull();
 
     const deB = await createGestorUnit({ name: 'Sede B Plataforma', unitType: 'central', tenantId: TENANT_B });
@@ -591,7 +594,7 @@ describe('8 · Empresa A modificando/eliminando unidades de B', () => {
       crearUnidad({
         tenantId: TENANT_B,
         name: 'Unidad pirata',
-        unitType: 'ugel',
+        unitType: 'operativa',
         db: almacen,
         verificarAutorizacion: () => false,
       }),
@@ -605,7 +608,7 @@ describe('8 · Empresa A modificando/eliminando unidades de B', () => {
       crearUnidad({
         tenantId: TENANT_A,
         name: 'Hija pirata',
-        unitType: 'ugel',
+        unitType: 'operativa',
         parentUnitId: 'ajena-b',
         db: almacen,
       }),
@@ -613,7 +616,7 @@ describe('8 · Empresa A modificando/eliminando unidades de B', () => {
   });
 });
 
-describe('9 · Intento de modificar las 251 unidades nacionales (tenant NULL)', () => {
+describe('9 · Intento de modificar las unidades del catálogo nacional (tenant NULL)', () => {
   it('renombrar una semilla desde una cuenta de empresa ⇒ FUERA_DE_TENANT y semillas intactas', async () => {
     instalarSesion({ rolApp: 'admin' });
     const almacen = new AlmacenFalso();
@@ -622,7 +625,7 @@ describe('9 · Intento de modificar las 251 unidades nacionales (tenant NULL)', 
       renombrarUnidad({ tenantId: TENANT_A, unidadId: 'unit-001', nuevoNombre: 'Semilla Hack', db: almacen }),
     ).rejects.toMatchObject({ codigoError: 'FUERA_DE_TENANT' });
     expect(almacen.conteoSemillas()).toBe(antes);
-    expect(antes).toBe(251);
+    expect(antes).toBe(TOTAL_CATALOGO);
   });
 
   it('colgar empresa bajo semilla ⇒ rechazado (sin hijos de empresa bajo el catálogo)', async () => {
@@ -632,7 +635,7 @@ describe('9 · Intento de modificar las 251 unidades nacionales (tenant NULL)', 
       crearUnidad({
         tenantId: TENANT_A,
         name: 'Hija de semilla',
-        unitType: 'ugel',
+        unitType: 'operativa',
         parentUnitId: 'unit-002',
         db: almacen,
       }),
@@ -651,7 +654,7 @@ describe('10 · Insert sin tenant', () => {
     instalarSesion({ rolApp: 'editor' });
     const almacen = new AlmacenFalso();
     await expect(
-      crearUnidad({ tenantId: '   ', name: 'X', unitType: 'ugel', db: almacen }),
+      crearUnidad({ tenantId: '   ', name: 'X', unitType: 'operativa', db: almacen }),
     ).rejects.toMatchObject({ codigoError: 'TENANT_INVALIDO' });
   });
 });
@@ -683,7 +686,7 @@ describe('12 · Fallos de persistencia y compensación de lotes', () => {
     expect(grab.inserts).toHaveLength(0); // el fallo llegó al cliente: nada se "fingió" guardado
   });
 
-  it('fallo a mitad de lote ⇒ INSERCION_LOTE con compensación verificada (0 restos, 251 semillas intactas)', async () => {
+  it('fallo a mitad de lote ⇒ INSERCION_LOTE con compensación verificada (0 restos, catálogo intacto)', async () => {
     instalarSesion({ rolApp: 'admin' });
     const almacen = new AlmacenFalso();
     almacen.falloEnInsert = 2; // el 2º INSERT del lote falla
@@ -701,7 +704,7 @@ describe('12 · Fallos de persistencia y compensación de lotes', () => {
       crearEstructuraDesdePlantilla({ origen: 'desde-cero', tenantId: TENANT_A, borradoresPersonalizados: borradores, db: almacen }),
     ).rejects.toMatchObject({ codigoError: 'INSERCION_LOTE' });
     expect(almacen.filas.filter((f) => f['empresa_id'] === TENANT_A)).toHaveLength(0); // lote revertido
-    expect(almacen.conteoSemillas()).toBe(251);
+    expect(almacen.conteoSemillas()).toBe(TOTAL_CATALOGO);
     expect(grab.upserts).toBe(0);
   });
 

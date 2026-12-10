@@ -1,0 +1,26 @@
+Seleccionar o crear marca (Tenant) en AgentesHubPage.tsx
+
+Eliges el workspace de la marca/empresa activa (o creas una nueva marca desde el modal).
+La Capa 0 (declaración de IA, traspaso humano, anti-prompt-injection y prohibición de datos financieros/sensibles bajo Ley 31814) permanece bloqueada e inviolable.
+
+Configurar identidad y voz (Capa 1)
+
+Identidad & Motor LLM (/identidad): defines rol, tono, proveedor y temperatura del motor LLM.
+Voz, Tono & PAIR (/voz): calibras arquetipo de voz, palabras de derivación y consistencia PAIR.
+
+Cargar conocimiento y ejemplos de oro (Capa 2)
+
+Catálogo & Traspaso Humano (/catalogo): gestionas catálogo, FAQs y reglas de traspaso humano que alimentan el contexto recuperado por turno.
+Entrenador de Oro (Few-Shot) (/entrenamiento): inyectas pares pregunta difícil → respuesta ideal aprobada para fijar el criterio comercial sin reentrenar el modelo.
+
+Probar y auditar antes de publicar
+
+Simulador WhatsApp & Web (/simulador): pruebas conversaciones con el prompt compilado e inspeccionas el contexto recuperado turno por turno.
+Batería de Estrés (Red Teaming) (/estres): ejecutas pruebas en 4 rondas (happy path, fuera de catálogo, derivación humana e insultos/manipulación).
+Notas de Corrección (/correcciones): registras respuestas incorrectas y su corrección humana para convertirlas en Ejemplos de Oro.
+
+Desplegar y supervisar en operación
+
+Despliegue WABA & Web (/despliegue): conectas WhatsApp Business (WABA) y el widget web, y verificas el webhook.
+Entrenamiento en Vivo (/entrenamiento-vivo): apruebas, rechazas o corriges respuestas de conversaciones reales antes de publicarlas.
+Dashboard Ejecutivo (/dashboard): revisas métricas de conversaciones, simulaciones, derivaciones y cumplimiento normativo.{\rtf1}

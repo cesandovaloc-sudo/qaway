@@ -38,7 +38,7 @@ export default function SedeNuevaModal({
   const [codigo, setCodigo] = useState('');
   const [unitType, setUnitType] = useState<GestorUnitType>('central');
   const [parentUnitId, setParentUnitId] = useState<string>('');
-  const [region, setRegion] = useState('JUNÍN');
+  const [region, setRegion] = useState('');
   const [responsable, setResponsable] = useState('');
   const [direccion, setDireccion] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -47,7 +47,7 @@ export default function SedeNuevaModal({
 
   // Lista de sedes superiores elegibles (matrices regionales o sedes centrales)
   const sedesSuperiores = useMemo(() => {
-    return unidadesExistentes.filter((u) => u.unitType === 'central' || u.unitType === 'dre' || !u.unitType);
+    return unidadesExistentes.filter((u) => u.unitType === 'central' || u.unitType === 'regional' || !u.unitType);
   }, [unidadesExistentes]);
 
   // Reinicia el error al reabrir el modal (los datos locales siguen intactos).
@@ -80,7 +80,7 @@ export default function SedeNuevaModal({
       metadata: {
         responsable: responsable.trim() || null,
         created_via: 'SedeNuevaModal',
-        tipo_oficial: unitType === 'central' ? 'Sede Central Matriz' : unitType === 'dre' ? 'Sede Regional Matriz' : 'Sede Operativa / Frente Local',
+        tipo_oficial: unitType === 'central' ? 'Sede Central Matriz' : unitType === 'regional' ? 'Sede Regional Matriz' : 'Sede Operativa / Frente Local',
       },
     };
 
@@ -241,57 +241,57 @@ export default function SedeNuevaModal({
               {/* 2. Sede Regional (Sede Principal de Monitoreo / Dirección Regional) */}
               <button
                 type="button"
-                onClick={() => setUnitType('dre')}
+                onClick={() => setUnitType('regional')}
                 style={{
                   padding: '9px 10px',
                   borderRadius: '8px',
                   border: '1.5px solid',
-                  borderColor: unitType === 'dre' ? '#1e40af' : '#e2e8f0',
-                  background: unitType === 'dre' ? '#eff6ff' : '#ffffff',
-                  color: unitType === 'dre' ? '#1e40af' : '#475569',
+                  borderColor: unitType === 'regional' ? '#1e40af' : '#e2e8f0',
+                  background: unitType === 'regional' ? '#eff6ff' : '#ffffff',
+                  color: unitType === 'regional' ? '#1e40af' : '#475569',
                   fontWeight: 650,
                   fontSize: '12px',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
                   cursor: 'pointer',
-                  boxShadow: unitType === 'dre' ? '0 1px 3px rgba(30,64,175,0.1)' : 'none',
+                  boxShadow: unitType === 'regional' ? '0 1px 3px rgba(30,64,175,0.1)' : 'none',
                 }}
               >
-                <Building2 size={15} color={unitType === 'dre' ? '#1e40af' : '#64748b'} />
+                <Building2 size={15} color={unitType === 'regional' ? '#1e40af' : '#64748b'} />
                 <span>2. Sede Regional</span>
               </button>
 
               {/* 3. Sede Operativa / Mini-sede (Oficina Local / Frente de Obra) */}
               <button
                 type="button"
-                onClick={() => setUnitType('ugel')}
+                onClick={() => setUnitType('operativa')}
                 style={{
                   padding: '9px 10px',
                   borderRadius: '8px',
                   border: '1.5px solid',
-                  borderColor: unitType === 'ugel' ? '#0284c7' : '#e2e8f0',
-                  background: unitType === 'ugel' ? '#f0f9ff' : '#ffffff',
-                  color: unitType === 'ugel' ? '#0284c7' : '#475569',
+                  borderColor: unitType === 'operativa' ? '#0284c7' : '#e2e8f0',
+                  background: unitType === 'operativa' ? '#f0f9ff' : '#ffffff',
+                  color: unitType === 'operativa' ? '#0284c7' : '#475569',
                   fontWeight: 650,
                   fontSize: '12px',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
                   cursor: 'pointer',
-                  boxShadow: unitType === 'ugel' ? '0 1px 3px rgba(2,132,199,0.1)' : 'none',
+                  boxShadow: unitType === 'operativa' ? '0 1px 3px rgba(2,132,199,0.1)' : 'none',
                 }}
               >
-                <Building size={15} color={unitType === 'ugel' ? '#0284c7' : '#64748b'} />
+                <Building size={15} color={unitType === 'operativa' ? '#0284c7' : '#64748b'} />
                 <span>3. Sede Operativa</span>
               </button>
             </div>
             <p style={{ margin: '5px 0 0', fontSize: '11px', color: '#64748b' }}>
               {unitType === 'central'
                 ? '★ Sede Principal / Jefatura General: Desde donde se centraliza la coordinación y monitoreo maestro.'
-                : unitType === 'dre'
+                : unitType === 'regional'
                 ? '◆ Sede Regional Matriz: Sede principal departamental o de monitoreo intermedio.'
-                : '● Sede Operativa / Mini-sede: Oficina territorial local, frente de obra o punto de intervención.'}
+                : '● Sede Operativa / Mini-sede: Oficina operativa local, frente de obra o punto de intervención.'}
             </p>
           </div>
 
@@ -306,8 +306,8 @@ export default function SedeNuevaModal({
               placeholder={
                 unitType === 'central'
                   ? 'Ej. Sede Central (Jefatura / Gerencia General)'
-                  : unitType === 'dre'
-                  ? 'Ej. Sede Regional Junín (Dirección de Monitoreo)'
+                  : unitType === 'regional'
+                  ? 'Ej. Sede Regional (Dirección de Monitoreo)'
                   : 'Ej. Sede Operativa Huancayo (Oficina Local / Frente de Obra)'
               }
               value={nombre}
@@ -329,7 +329,7 @@ export default function SedeNuevaModal({
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-                Región / Ámbito Territorial *
+                Región / ámbito operativo *
               </label>
               <select
                 value={region}
@@ -438,7 +438,7 @@ export default function SedeNuevaModal({
           {/* Dirección o Ubicación */}
           <div>
             <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-              Dirección o Referencia Territorial (Opcional)
+              Dirección o referencia operativa (opcional)
             </label>
             <input
               type="text"

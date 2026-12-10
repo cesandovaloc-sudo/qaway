@@ -123,7 +123,7 @@ export default function Topbar({
     notify(
       newRole === 'coordinador'
         ? 'Perspectiva cambiada: Carlos Sandoval (Coordinador General · Creación de Proyectos y Gantt)'
-        : 'Perspectiva cambiada: María Salazar (Gestora Territorial · Monitoreo Operativo)'
+        : 'Perspectiva cambiada: María Salazar (Gestora de campo · Monitoreo Operativo)'
     );
   };
 
@@ -397,7 +397,7 @@ export default function Topbar({
                 onClick={() => {
                   setIsProfileMenuOpen(false);
                   if (onOpenConfig) onOpenConfig('preferencias');
-                  else notify('Configuración de cuenta y notificaciones territoriales');
+                  else notify('Configuración de cuenta y notificaciones de sedes');
                 }}
               >
                 <div style={{ width: '28px', height: '28px', borderRadius: '7px', background: '#f1f5f9', display: 'grid', placeItems: 'center', color: '#475569', flexShrink: 0 }}>

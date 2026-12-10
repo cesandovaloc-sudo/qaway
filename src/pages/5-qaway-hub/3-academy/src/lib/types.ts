@@ -5,6 +5,7 @@ export interface Profile {
   email?: string | null
   full_name?: string | null
   avatar_url?: string | null
+  phone?: string | null
   role?: 'student' | 'teacher' | 'admin' | 'support' | null
   bio?: string | null
   headline?: string | null

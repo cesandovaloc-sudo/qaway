@@ -192,12 +192,12 @@ export default function SedesGeneralView({
     return map;
   }, [items]);
 
-  // 1. Datos completos de entidades vinculadas a Supabase (gestor_unidades) con fallback
+  // 1. Datos completos de entidades vinculadas a Supabase (gp_sedes) con fallback
   const entidadesAsignadas = useMemo(() => {
     if (unidades && unidades.length > 0) {
       return unidades.map((u: any, idx: number) => {
         const uType = (u.unitType || '').toLowerCase();
-        const isDre = uType === 'dre' || uType === 'central' || uType === 'regional' || u.name?.startsWith('DRE') || u.name?.startsWith('GRE');
+        const esMatriz = uType === 'central' || uType === 'regional' || uType === 'matriz';
         const reg = u.region || '';
         const rNorm = normRegKey(reg);
         let macro = 'centro';
@@ -217,9 +217,9 @@ export default function SedesGeneralView({
         return {
           id: u.id || `u-${idx + 1}`,
           name: u.name,
-          code: u.code || (isDre ? 'DRE' : 'UGEL'),
-          type: isDre ? 'DRE' : 'UGEL',
-          unitType: u.unitType || (isDre ? 'dre' : 'ugel'),
+          code: u.code || (esMatriz ? 'MATRIZ' : 'SEDE'),
+          type: esMatriz ? 'Matriz' : 'Sede',
+          unitType: u.unitType || (esMatriz ? 'matriz' : 'operativa'),
           region: reg,
           macro: macro,
           progress,
@@ -231,7 +231,7 @@ export default function SedesGeneralView({
       });
     }
 
-    // Sin unidades del tenant: carátula vacía, nunca sedes MINEDU de otro tenant.
+    // Sin unidades del tenant: carátula vacía, nunca sedes de otro tenant.
     return [];
   }, [unidades, itemsProgressByName]);
 
@@ -257,8 +257,8 @@ export default function SedesGeneralView({
 
   // 2. Conteos por macrorregión y resumen compacto SOLO sobre DREs / Sedes Matrices
   const macroStats = useMemo(() => {
-    const dreOnly = entidadesAsignadas.filter((e) => e.type === 'DRE');
-    const source = dreOnly.length > 0 ? dreOnly : entidadesAsignadas;
+    const matrizOnly = entidadesAsignadas.filter((e) => e.type === 'Matriz');
+    const source = matrizOnly.length > 0 ? matrizOnly : entidadesAsignadas;
     const calc = (m: string) => {
       const list = source.filter((e) => e.macro === m);
       const regs = new Set(list.map((e) => normRegKey(e.region)));
@@ -280,7 +280,7 @@ export default function SedesGeneralView({
     };
   }, [entidadesAsignadas]);
 
-  // Detección automática de Sede Única (ej. solo Sede Central, sin despliegue territorial nacional)
+  // Detección automática de Sede Única (ej. solo Sede Central, sin despliegue operativo nacional)
   const singleSedeInfo = useMemo(() => {
     if (!unidades || unidades.length === 0) {
       return { isSingle: false, central: null as any, areas: [] as any[] };
@@ -497,8 +497,8 @@ export default function SedesGeneralView({
 
     if (pinsLayerGroupRef.current && L) {
       pinsLayerGroupRef.current.clearLayers();
-      const drePins = entidadesAsignadas.filter((e) => e.type === 'DRE');
-      drePins.forEach((ent) => {
+      const matrizPins = entidadesAsignadas.filter((e) => e.type === 'Matriz');
+      matrizPins.forEach((ent) => {
         const regKey = normRegKey(ent.region);
         const geoKey = toGeoDepKey(ent.region);
         const coords: [number, number] | undefined =
@@ -647,42 +647,42 @@ export default function SedesGeneralView({
     };
   }, [mapMode, mapRows, isMapFullscreen]);
 
-  // Agrupación jerárquica por DRE / Sede Matriz (colapsada por defecto, acordeón)
+  // Agrupación jerárquica por Sede Matriz (colapsada por defecto, acordeón)
   const groupedDres = useMemo(() => {
-    const groups = new Map<string, { key: string; dre: any | null; ugels: any[] }>();
+    const groups = new Map<string, { key: string; matriz: any | null; sedes: any[] }>();
     filteredEntidades.forEach((ent) => {
       const regKey = normRegKey(ent.region) || 'GENERAL';
       if (!groups.has(regKey)) {
-        groups.set(regKey, { key: regKey, dre: null, ugels: [] });
+        groups.set(regKey, { key: regKey, matriz: null, sedes: [] });
       }
       const g = groups.get(regKey)!;
-      if (ent.type === 'DRE' && !g.dre) {
-        g.dre = ent;
+      if (ent.type === 'Matriz' && !g.matriz) {
+        g.matriz = ent;
       } else {
-        g.ugels.push(ent);
+        g.sedes.push(ent);
       }
     });
 
     return Array.from(groups.values()).map((g, idx) => {
-      const allInGroup = g.dre ? [g.dre, ...g.ugels] : g.ugels;
+      const allInGroup = g.matriz ? [g.matriz, ...g.sedes] : g.sedes;
       const avgProgress = allInGroup.length
         ? Math.round(allInGroup.reduce((s, x) => s + (x.progress || 0), 0) / allInGroup.length)
         : 0;
-      const dreEntity = g.dre || {
-        id: `dre-group-${g.key}`,
-        name: `DRE ${g.key}`,
-        code: `DRE-${g.key}`,
-        type: 'DRE',
-        unitType: 'dre',
-        region: g.ugels[0]?.region || g.key,
+      const matrizEntity = g.matriz || {
+        id: `matriz-group-${g.key}`,
+        name: `Sede Matriz ${g.key}`,
+        code: `MATRIZ-${g.key}`,
+        type: 'Matriz',
+        unitType: 'matriz',
+        region: g.sedes[0]?.region || g.key,
         progress: avgProgress,
       };
       const estadoAvance = avgProgress >= 80 ? 'Cumple' : avgProgress > 0 ? 'En proceso' : 'Pendiente';
       return {
         index: idx + 1,
         key: g.key,
-        dre: { ...dreEntity, progress: avgProgress, estadoAvance },
-        ugels: g.ugels,
+        matriz: { ...matrizEntity, progress: avgProgress, estadoAvance },
+        sedes: g.sedes,
       };
     });
   }, [filteredEntidades]);
@@ -955,7 +955,7 @@ export default function SedesGeneralView({
             minHeight: 0,
             width: '100%',
           }}>
-            {/* Vista 1: Cobertura Macrorregional (Carátula original) */}
+            {/* Vista 1: Cobertura por región (Carátula original) */}
             <div
               ref={mapContainerRef}
               style={{
@@ -1027,13 +1027,13 @@ export default function SedesGeneralView({
             )}
 
             {/* DOCK FLOTANTE CON LAS 5 VISTAS DENTRO DE LA CÁPSULA */}
-            <div className="territorial-floating-dock" role="tablist" aria-label="Vistas del Mapa en Carátula">
+            <div className="sedes-floating-dock" role="tablist" aria-label="Vistas del Mapa en Carátula">
               <button
                 type="button"
                 className={`floating-dock-btn ${mapMode === 'macro' ? 'is-active' : ''}`}
                 onClick={() => setMapMode('macro')}
-                title="Vista 1: Cobertura Macrorregional"
-                aria-label="Cobertura Macrorregional"
+                title="Vista 1: Cobertura por región"
+                aria-label="Cobertura por región"
               >
                 <Compass size={16} />
               </button>
@@ -1062,7 +1062,7 @@ export default function SedesGeneralView({
                 type="button"
                 className={`floating-dock-btn ${mapMode === 'powerbi-analitico' ? 'is-active' : ''}`}
                 onClick={() => setMapMode('powerbi-analitico')}
-                title="Vista 4: Tablero Analítico Territorial (Power BI)"
+                title="Vista 4: Tablero analítico (Power BI)"
                 aria-label="Analítica Power BI"
               >
                 <BarChart3 size={16} />
@@ -1096,7 +1096,7 @@ export default function SedesGeneralView({
 
       {!showSingleAreasLayout && (
       <>
-      {/* Divisor móvil invisible en reposo entre Mapa y Panel Macrorregional */}
+      {/* Divisor móvil invisible en reposo entre Mapa y Panel regional */}
       <div
         role="separator"
         aria-orientation="vertical"
@@ -1144,10 +1144,10 @@ export default function SedesGeneralView({
         boxSizing: 'border-box',
         overflowY: 'auto',
       }}>
-        {/* 1. Cobertura por macrorregión */}
+        {/* 1. Cobertura por región */}
         <div>
           <h3 style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a', margin: '0 0 8px', letterSpacing: '-0.01em' }}>
-            Cobertura por macrorregión
+            Cobertura por región
           </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             <button
@@ -1267,12 +1267,12 @@ export default function SedesGeneralView({
               <span style={{ width: 15, height: 15, borderRadius: '50%', background: '#0f172a', display: 'grid', placeItems: 'center', color: '#fff', flexShrink: 0 }}>
                 <MapPin size={8} />
               </span>
-              <span>Sede principal (DRE)</span>
+              <span>Sede principal</span>
             </div>
           </div>
         </div>
 
-        {/* 3. Indicador compacto de avance territorial (Solo DREs) */}
+        {/* 3. Indicador compacto de avance operativo (Solo DREs) */}
         <div style={{
           marginTop: 'auto',
           background: '#f8fafc',
@@ -1284,7 +1284,7 @@ export default function SedesGeneralView({
           gap: '6px',
         }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569', textTransform: 'uppercase' }}>Avance territorial</span>
+            <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569', textTransform: 'uppercase' }}>Avance operativo</span>
             <strong style={{ fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>{macroStats.avg}%</strong>
           </div>
           <div style={{ height: 7, borderRadius: 99, background: '#e2e8f0', overflow: 'hidden' }}>
@@ -1299,7 +1299,7 @@ export default function SedesGeneralView({
       </>
       )}
 
-      {/* Divisor móvil invisible en reposo entre Panel Macrorregional y Tabla de Sedes */}
+      {/* Divisor móvil invisible en reposo entre Panel regional y Tabla de Sedes */}
       <div
         role="separator"
         aria-orientation="vertical"

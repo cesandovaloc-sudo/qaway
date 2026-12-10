@@ -52,8 +52,8 @@ export const DEFAULT_KANBAN_BOARD_PREFS: KanbanBoardPrefs = {
 };
 
 const KANBAN_KEEP_UPPER = new Set([
-  'DRE', 'UGEL', 'MINEDU', 'IIEE', 'II.EE.', 'IE', 'DNI', 'TIC', 'SIGA', 'SIAF',
-  'PECOSA', 'PDF', 'PMO', 'EDT', 'OTI', 'DIGERE', 'OGRH', 'INEI', 'WIP', 'QA',
+  'II.EE.', 'DNI', 'TIC',
+  'PECOSA', 'PDF', 'PMO', 'EDT', 'OTI', 'INEI', 'WIP', 'QA',
 ]);
 
 /** Convierte títulos en mayúsculas sostenidas a formato oración amigable conservando siglas. */
@@ -1359,7 +1359,7 @@ export default function CronogramaKanbanView({
                           const regionLabel = boardPrefs.showRegion && item.region
                             ? (typeof item.region === 'string'
                                 ? item.region
-                                : (item.region as any)?.name || (item.region as any)?.dre || '')
+                                : (item.region as any)?.name || (item.region as any)?.matriz || '')
                             : '';
                           const isCompact = boardPrefs.cardSize === 'compact';
                           return (

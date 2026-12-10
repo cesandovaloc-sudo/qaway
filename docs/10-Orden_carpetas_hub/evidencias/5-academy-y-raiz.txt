@@ -1,0 +1,205 @@
+EVIDENCIA 5 - Academy (código vs backend) y raíz de QAWAY LAB
+Fecha: 02-dic-2026
+Servidor: http://localhost:4100 (Vite)
+Navegador de prueba: Chrome headless vía Puppeteer, viewport 1440x900
+
+=====================================================================
+1. RUTAS DE LA ACADEMY MONTADA EN EL WEB
+=====================================================================
+
+ruta                                   destino                                HTTP  errores  nota
+/academy                               /academy                               200   0        sin .academy-app-root (landing publica del web)
+/academy/app/acceder                   /academy/app/acceder                   200   0        monta la app
+/academy/app/registro                  /academy/app/registro                  200   0        monta la app
+/academy/app/recuperar                 /academy/app/recuperar                 200   0        monta la app
+/academy/app/cursos                    /academy/app/cursos                    200   16       net::ERR_NAME_NOT_RESOLVED
+/academy/app/cursos/ia-para-negocios   /academy/app/cursos/ia-para-negocios   200   8        net::ERR_NAME_NOT_RESOLVED
+/academy/app/panel                     /academy/app/acceder                   200   0        monta la app (redirige sin sesion)
+/academy/app/admin                     /academy/app/acceder                   200   0        monta la app (redirige sin sesion)
+/academy/app/docente                   /academy/app/acceder                   200   0        monta la app (redirige sin sesion)
+
+Lectura: las 3 pantallas publicas de acceso renderizan. Las 3 pantallas
+protegidas redirigen correctamente a /academy/app/acceder. El unico fallo
+es el consumo del backend cuando la vista intenta traer datos.
+
+=====================================================================
+2. PETICIONES QUE FALLAN (16 en /academy/app/cursos)
+=====================================================================
+
+Todas contra el host jkstekoaiwdjpivkrsil.supabase.co:
+
+  net::ERR_NAME_NOT_RESOLVED  /rest/v1/courses?select=id,title,slug,description,...   (x4)
+  net::ERR_NAME_NOT_RESOLVED  /rest/v1/categories?select=*&order=sort_order.asc&is_active=eq.true  (x4)
+  net::ERR_NAME_NOT_RESOLVED  (resto: repeticiones de las mismas consultas por reintentos)
+
+En /academy/app/cursos/ia-para-negocios: 8 fallos del mismo tipo.
+La vista queda en estado "Cargando cursos...".
+
+=====================================================================
+3. DNS Y CONECTIVIDAD
+=====================================================================
+
+node:dns resolve4
+  jkstekoaiwdjpivkrsil.supabase.co -> ERROR ENOTFOUND
+  qrusdsqgygfolxfrafyd.supabase.co -> 104.18.38.10, 172.64.149.246
+
+fetch https://<host>/rest/v1/
+  jkstekoaiwdjpivkrsil.supabase.co -> ERROR ENOTFOUND
+  qrusdsqgygfolxfrafyd.supabase.co -> HTTP 401  (viva, exige clave)
+
+nslookup con DNS de Google (8.8.8.8)
+  *** dns.google no encuentra jkstekoaiwdjpivkrsil.supabase.co: Non-existent domain
+
+nslookup con DNS del ISP (ns47.wowperu.pe / 187.86.167.47)
+  *** ns47.wowperu.pe no encuentra jkstekoaiwdjpivkrsil.supabase.co: Non-existent domain
+
+Conclusion: no es un corte local ni un fallo de cache DNS. El proyecto
+Supabase de la Academy ya no existe en el DNS publico.
+
+=====================================================================
+4. CODIGO MONTADO vs RESPALDO EXTERNO
+=====================================================================
+
+1-qawaylab-web\src\pages\4-academy\2-qawaylab-app-academy-real
+  archivos: 156   MB: 8.62   ultimo cambio: 21-sep-2026
+
+1-QawayLab-Digital\2-qawaylab-app-academy-real  (respaldo previo)
+  archivos: 151   MB: 8.58   ultimo cambio: 09-sep-2026
+
+La copia montada es la mas nueva y es la que sirve el 4100 en /academy/app/*.
+Su .env interno solo aplica si la app se ejecuta standalone; montada en el
+web usa las variables del .env del proyecto.
+
+Claves de Academy en 1-qawaylab-web\.env (sin valores):
+  VITE_ACADEMY_URL = (vacio)
+  VITE_ACADEMY_SUPABASE_URL = jkstekoaiwdjpivkrsil.supabase.co
+  VITE_ACADEMY_SUPABASE_ANON_KEY = <46 chars>
+  VITE_PUBLIC_ASSETS_URL = (vacio)
+
+=====================================================================
+5. BASE DE DATOS PRINCIPAL: NO TIENE EL ESQUEMA LMS
+=====================================================================
+
+Consulta a information_schema.tables de qrusdsqgygfolxfrafyd (public),
+filtrando course/academy/lesson/enroll/certif/module/student/teacher:
+
+  subscription_plan_courses   <-- unica coincidencia
+
+No existen courses, lessons, modules, enrollments, certificates, profiles.
+
+Dump 5-Backups\NO BORRAR WEB QAWAY 2026_ANTIGUA\base_datos_qawaylab_09-07-2026.gz
+(2.8 MB): 0 tablas de Academy detectadas.
+
+=====================================================================
+6. ZIP: 5-Backups\git-backup-2026-06-30.zip
+=====================================================================
+
+  tamano en disco:        962.7 MB
+  entradas:               26 656
+  tamano comprimido:      957.9 MB
+  tamano descomprimido:   1 040.6 MB
+  contenido:              solo la carpeta .git\  (no hay codigo fuente suelto)
+
+  .git\HEAD   -> ref: refs/heads/feature/sistemas-hover-reveal
+  .git\config -> [core] ... ; [user] Qaway Lab <qaway@qawaylab.com>
+                 SIN seccion [remote] (no hay repositorio remoto)
+  .git\logs\HEAD (ultimo registro):
+    5a73da2 -> 5a73da2  reset: moving to HEAD    (30-jun-2026)
+
+  Ramas presentes: master, feature/academy-v2, feature/academy-v2-hero-optimization,
+  feature/estudio-page, feature/footer-unify, feature/identidad-visual-metodo,
+  feature/nuevo-inicio, feature/optimizacion-copy-automatizacion,
+  feature/reestructuracion-assets, feature/seccion-aprende-convierte,
+  feature/sistemas-digitales, feature/sistemas-hover-reveal,
+  cambios-landing, greeting-chat-initialization, redesign-inicio-taste-skill,
+  restructure-ops-ia, stash
+
+Repo activo hoy:
+  1-qawaylab-web\.git\HEAD -> ref: refs/heads/main-web
+  ultimo commit: 4f87c1e3 chore(skills): consolida las skills en el home y saca las rutas locales del artefacto
+
+Lectura: el ZIP es una copia del .git antiguo (historial superado), no del
+codigo. No tiene remoto. No lo usa el servidor de desarrollo.
+
+=====================================================================
+7. RAIZ C:\LEO\EMPRESAS\QAWAY LAB
+=====================================================================
+
+Contenido de nivel 1:
+  DIR  .agents, .antigravitycli, .codex, 0-MOTOR, 1-QawayLab-Digital,
+       4-Proyectos-Trabajos, 5-Backups
+  FILE .env (955 B), .gitignore (574 B), nul (0 B)
+
+7.1 .env  (solo marca; claves de proyecto vacias)
+  VITE_BRAND_NAME = Qaway
+  VITE_BRAND_SUFFIX = LAB
+  VITE_BRAND_TAGLINE = Gestion inteligente de clientes y campanas
+  VITE_BRAND_COLOR = #FFD200
+  VITE_BRAND_COLOR_DARK = #D4B000
+  VITE_BRAND_LOGO = (vacio)
+  VITE_SUPABASE_URL = (vacio)
+  VITE_SUPABASE_ANON_KEY = (vacio)
+  VITE_WEB3FORMS_ACCESS_KEY = (vacio)
+
+  El web NO lee este archivo: usa 1-qawaylab-web\.env.
+
+7.2 .gitignore
+  Ignora: 4-Backups/, *.zip, *.rar, *.tar.gz, node_modules/, jspm_packages/,
+  dist/, build/, out/, .env, .env.*, .env.local, .env.development.local,
+  .env.test.local, .env.production.local, logs/, *.log, npm-debug.log*,
+  yarn-debug.log*, yarn-error.log*, .pnpm-debug.log*, *.db, *.sqlite,
+  .DS_Store, Thumbs.db, .idea/, .vscode/, *.suo, *.ntvs*, *.njsproj,
+  *.sln, *.swp, .agents/skills-lock.json, skills-lock.json,
+  .antigravitycli/, .gstack/, nul, /nul, **/nul
+
+  En esa raiz NO existe carpeta .git: el archivo no gobierna ningun repo hoy.
+
+7.3 nul
+  Archivo real de 0 bytes (26-may-2026). Artefacto de Windows al redirigir
+  una salida a "nul" dentro de una ruta. Ya esta cubierto por el .gitignore.
+
+=====================================================================
+8. QUE NO SE TOCÓ
+=====================================================================
+
+- Ningun archivo de 2-qawaylab-app-academy-real fue modificado.
+- No se aplicaron migraciones ni se escribio en ninguna base de datos.
+- No se movio ni borro nada de 5-Backups.
+- No se tocaron .env, .gitignore ni nul de la raiz.
+
+=====================================================================
+9. AMPLIACION 02-dic-2026 21:26 - EL PROYECTO EXISTE
+=====================================================================
+
+Origen de la URL que el usuario consulto:
+  src/pages/4-academy/2-qawaylab-app-academy-real/scripts/seed-test-users.js:20
+    console.error('   https://supabase.com/dashboard/project/jkstekoaiwdjpivkrsil/settings/api')
+  src/pages/4-academy/2-qawaylab-app-academy-real/supabase/.temp/linked-project.json
+    {"ref":"jkstekoaiwdjpivkrsil","name":"Qaway-Academy","organization_id":"qyxidaknqturwwxkumli"}
+
+supabase projects list (CLI 2.109.1, sesion iniciada):
+  id/ref      : jkstekoaiwdjpivkrsil
+  nombre      : Qaway-Academy
+  organizacion: qyxidaknqturwwxkumli
+  creado      : 2026-07-06T21:13:29Z
+  region      : us-west-2
+  estado      : COMING_UP
+  linked      : false
+
+Segunda comprobacion de red (21:28):
+  resolve4 jkstekoaiwdjpivkrsil.supabase.co -> 172.64.149.246, 104.18.38.10  (ya resuelve)
+  GET https://jkstekoaiwdjpivkrsil.supabase.co/auth/v1/health -> HTTP 401
+  GET .../rest/v1/courses?... (con anon key) -> HTTP 521 (Cloudflare: origen caido/arrancando)
+  GET .../rest/v1/public_course_catalog?... -> HTTP 521
+
+Lectura: no es un proyecto borrado. Estaba dormido y se esta restaurando.
+Mientras el estado siga en COMING_UP la API devuelve 521. Al pasar a
+ACTIVE_HEALTHY debe volver el login y el catalogo sin cambiar codigo.
+
+Relacion con la web principal:
+  - Organizacion compartida: qyxidaknqturwwxkumli.
+  - Proyecto separado a proposito. Documentado en
+    supabase/BIBLIA_ARQUITECTURA_SUPABASE_Y_MULTITENANCY.md:19
+    ("BD Academy (LMS Educativo) ... NO [compartida] - Aislada por diseno").
+  - Academia declara 15 cursos reales publicados en
+    2-qawaylab-app-academy-real/_docs/APP_IMPLEMENTACION.md:14.

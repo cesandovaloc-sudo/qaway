@@ -9,7 +9,6 @@ import { OrganigramaCanvas, type OrganigramaCanvasActions } from './organigrama/
 import { OrganigramaDetailPanel } from './organigrama/OrganigramaDetailPanel';
 import EquipoExpedienteModal from './EquipoExpedienteModal';
 import { usePerfilGp } from '../../services/gpPermisosService';
-import { esTenantMineduPrincipal } from '../../services/gestorTareasLocalService';
 
 const EMPTY_ORGANIGRAMA_DATASET: OrganigramaDataset = {
   nodes: [],
@@ -29,10 +28,9 @@ export default function EquipoOrganigramaFlowView({
   dataset: externalDataset,
   onOpenIntegrante,
 }: EquipoOrganigramaFlowViewProps) {
-  const { perfil, cargando: cargandoPerfilGp } = usePerfilGp();
-  const esDigerePrincipal = esTenantMineduPrincipal(perfil?.tenantId);
+  const { cargando: cargandoPerfilGp } = usePerfilGp();
   const effectiveDataset =
-    externalDataset ?? (esDigerePrincipal ? undefined : EMPTY_ORGANIGRAMA_DATASET);
+    externalDataset ?? EMPTY_ORGANIGRAMA_DATASET;
 
   const {
     dataset,
@@ -109,7 +107,7 @@ export default function EquipoOrganigramaFlowView({
     );
   }
 
-  if (!externalDataset && !esDigerePrincipal && totalCount === 0) {
+  if (!externalDataset && totalCount === 0) {
     return (
       <div style={{ padding: '70px 24px', textAlign: 'center', color: '#64748b', fontSize: '14px', background: '#ffffff', width: '100%' }}>
         <strong style={{ display: 'block', color: '#0f172a', fontSize: '15px', marginBottom: '4px' }}>

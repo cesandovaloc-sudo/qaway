@@ -1,0 +1,251 @@
+Para avanzar, necesitamos desarrollar un **Creador de Cursos dentro de Qaway Lab Academy**, pero hay que separar dos cosas:
+
+1. **Crear el curso:** producir módulos, lecciones, presentaciones, evaluaciones, documentos, recursos y materiales.
+2. **Impartir el curso:** que Academy consuma ese contenido y lo muestre al participante sin tener que generarlo nuevamente.
+
+Mi recomendación es que no dependamos de la IA para renderizar las clases. La IA puede ayudarte a producir contenido, pero la plataforma debe mostrarlo mediante componentes y bibliotecas convencionales. Así no consumes tokens cada vez que un alumno abre una lección.
+
+## **1. Cómo debería funcionar el creador de cursos**
+
+**CREADOR DE CURSOS**
+
+Entorno privado del administrador o docente.
+
+**Contenido**
+
+Módulos, temas y lecciones.
+
+**Presentaciones**
+
+Diapositivas y materiales visuales.
+
+**Evaluaciones**
+
+Preguntas, pruebas y respuestas.
+
+**Documentos**
+
+PDF, guías y plantillas.
+
+**Multimedia**
+
+Videos y grabaciones.
+
+**Recursos**
+
+Enlaces y bibliografía.
+
+**Publicar curso en Academy**
+
+El contenido queda almacenado y disponible para los participantes autorizados.
+
+La clave es que cada módulo pueda tener diferentes tipos de contenido. No todos necesitan PPT, video, PDF o evaluación.
+
+## **2. Qué bibliotecas utilizaría**
+
+No necesitamos una biblioteca que haga absolutamente todo. Cada formato tiene una solución especializada.
+
+| Necesidad                  | Biblioteca / herramienta    | Función                                  |
+| -------------------------- | --------------------------- | ---------------------------------------- |
+| Presentaciones web         | Slidev                      | Crear y mostrar diapositivas             |
+| Presentaciones automáticas | PptxGenJS                   | Generar archivos PPTX                    |
+| Visor de PDF               | PDF.js / React-PDF          | Mostrar documentos                       |
+| Documentos Word            | docx                        | Generar documentos DOCX                  |
+| Gráficos                   | Recharts                    | Gráficos y visualizaciones               |
+| Diagramas                  | Mermaid                     | Procesos, mapas y flujos                 |
+| Evaluaciones               | React + componentes propios | Pruebas, preguntas y calificación        |
+| Contenido interactivo      | H5P                         | Cuestionarios y actividades interactivas |
+
+Algunas referencias:
+
+- [Slidev](https://slidev.org/?utm_source=chatgpt.com): permite crear presentaciones con Markdown y exportarlas.
+- [Exportación de Slidev](https://github.com/slidevjs/slidev/blob/main/docs/guide/exporting.md?utm_source=chatgpt.com): permite exportar PDF y PPTX, incluso editable con ciertas limitaciones.
+- [H5P](https://h5p.org/documentation/for-authors/?utm_source=chatgpt.com): dispone de diferentes tipos de contenido educativo interactivo.
+
+**Mi selección para Academy:** React para la experiencia educativa, PDF.js para documentos, componentes propios para evaluaciones, Mermaid para diagramas y Slidev como alternativa para presentaciones automatizadas.
+
+No instalaría todas las bibliotecas desde el inicio. Primero implementaría las que realmente necesitamos.
+
+## **3. ¿Canva o crear los PPT dentro de Academy?**
+
+Para tu caso recomiendo Canva.
+
+[Mentimeter vs Canva: Complete Presentation Software Comparison](https://images.openai.com/static-rsc-4/IZ4SXi45QFP38jvrBP_QXuQ7UzsF7Ex8F-SV5HHC55GeTFDHDr25_e5Nh62btGQzZAHWDl0Ij0LEa6Afot2it9NjGYng_sOyISVOjt4OfRIN0BxJYL0OBlSebBxoeq8WzPDOhmKrujUVg9nDt1E7Y2YF6JQsHvw89COzGztRAII?purpose=inline)
+
+**Canva**
+
+Recomendado
+
+Diseño visual, fotografías, composición, tipografía y animaciones.
+
+[Integrated Editor | Slidev](https://images.openai.com/static-rsc-4/ikDUiKtUVCkZpc_gdrAJNP4TlmH_h3G4FeKPBZnEcEfVgHV43LXJ0mn0zpZTofZmZR0lbw1117f-m58BuKzwGY8ROagMBZ3qTv5N9BXZ77rjTO5jVF9m58RRG0db6n7_UDIm5woRmJnoyaPu0cmYsq0Ibr0X2-vZ5j4ljsAMaJg?purpose=inline)
+
+**Slidev**
+
+Automatización de presentaciones, contenido estructurado y demostraciones técnicas.
+
+¿Por qué Canva?
+
+- Ya tienes una cuenta de pago.
+- No necesitas programar las diapositivas.
+- Puedes mantener una línea gráfica uniforme.
+- Puedes crear presentaciones modernas con fotografías y diagramas.
+- Puedes corregir y actualizar las presentaciones visualmente.
+
+El proceso sería:
+
+1. Preparas la teoría del módulo.
+2. Organizas el guion de diapositivas.
+3. Diseñas el PPT en Canva.
+4. Exportas a PDF para Academy.
+5. Subes el PDF al creador de cursos.
+6. Academy lo muestra dentro de la lección.
+
+También puedes conservar el PPTX original como archivo descargable.
+
+No recomiendo depender de un enlace editable de Canva para que los alumnos visualicen las clases. Es preferible controlar el material publicado desde Academy.
+
+## **4. ¿Cómo se crearían resúmenes, evaluaciones y documentos?**
+
+Aquí sí podemos incorporar IA, pero solamente como asistente de producción.
+
+Por ejemplo, dentro del creador de cursos tendrías:
+
+**Asistente de creación de contenido**
+
+A partir del contenido de una lección puedes solicitar:
+
+**Resumen de la lección**
+
+Generable
+
+**Evaluación de conocimientos**
+
+Generable
+
+**Guía de estudio**
+
+Generable
+
+**PDF de apoyo**
+
+Generable
+
+**Bibliografía y recursos**
+
+Asistido
+
+El docente revisa, edita y aprueba cada resultado antes de publicarlo.
+
+Ejemplo: introduces el contenido de la lección «Costos y precio de venta».
+
+El asistente puede preparar:
+
+- Resumen de conceptos.
+- Fórmulas y ejemplos resueltos.
+- Diez preguntas de evaluación.
+- Una guía descargable.
+- Glosario de términos.
+- Recursos bibliográficos.
+
+Pero hay una regla: **todo se genera una vez, se revisa y se guarda**. El alumno no consume tokens al abrir el resumen ni al responder la evaluación.
+
+Además, las fórmulas y los resultados financieros deben verificarse mediante lógica de cálculo, no confiarse únicamente a la IA.
+
+## **5. ¿Cómo grabarías las clases?**
+
+Aquí hay dos modalidades distintas.
+
+[『教育格差』を著した松岡亮二・早大准教授「９月入学で学力格差は埋まらない」|9月入学は是か非か|朝日新聞EduA](https://images.openai.com/static-rsc-4/L-SdYkBz9BPsFNREl7sN_2RTbeWPWjmpM1aRdT1KYutQWMu4SMcvH1V4oVB_LQk5dNfVg2_g99jaudyOwu6xmq3fOLOJgVqJkFMoChv23mmQb6seKhg0BwsQeJgtf1W6Sh6DdjXXZdTfaFhRjpZl1qh8y-MkndToSrgoRS7kVqg?purpose=inline)
+
+**A. Clase en vivo**
+
+Utilizas Google Meet. Compartes la presentación de Canva, muestras las herramientas de Academy y haces demostraciones.
+
+Si tu edición de Google Workspace permite grabar, activas la grabación desde Meet.
+
+[Online Course Creator | japprends.com](https://images.openai.com/static-rsc-4/P57Q7B8E3s3QHVVlYI5vcKVUhNlVk0Y1r9W4pOq50SHaN5VWTsA5NmTqh_AzrdruS80L2rmoQWzs11JddOqbt9eM_XNfj6JzL_HwfoJhAoSrs11prIaDuzGWJi_qPnfw9dvq0qzpb7YPr-PdJAgXek37F0XMyayFuU30K8SH0BA?purpose=inline)
+
+**B. Clase pregrabada**
+
+Grabas una explicación previamente, con pantalla y voz. Puedes utilizar OBS Studio o una herramienta de grabación de pantalla.
+
+Después editas el video y lo subes al alojamiento multimedia.
+
+Academy debe poder recibir ambas modalidades.
+
+No desarrollaría un sistema de videoconferencias propio. Tampoco almacenaría videos pesados directamente en PostgreSQL. Utilizaría almacenamiento multimedia especializado y guardaría en Supabase las referencias, metadatos y permisos.
+
+## **6. El flujo de trabajo que recomiendo desde ahora**
+
+Esta sería nuestra cadena de producción:
+
+1. **Diseñar el contenido curricular**
+
+   Definir módulos, objetivos, lecciones, conceptos, fórmulas, ejemplos y actividades.
+2. **Preparar el material maestro**
+
+   Crear el documento de contenido desarrollado de cada lección. Este será la fuente de referencia.
+3. **Crear las presentaciones en Canva**
+
+   Diseñar los PPT con una plantilla gráfica uniforme de Qaway Lab.
+4. **Preparar materiales complementarios**
+
+   Generar resúmenes, guías, fórmulas, evaluaciones y recursos.
+5. **Grabar las demostraciones**
+
+   Meet para clases en vivo; OBS u otra herramienta para grabaciones independientes.
+6. **Cargar el contenido en Academy**
+
+   Adjuntar archivos, videos, enlaces y configurar las actividades.
+7. **Previsualizar como alumno**
+
+   Comprobar navegación, visualización, evaluaciones y descargas.
+8. **Publicar**
+
+   El participante accede a la versión aprobada del módulo.
+
+## **7. Qué desarrollaría primero dentro de Academy**
+
+No empezaría por una IA que crea cursos completos. Primero construiría el entorno de producción.
+
+Orden recomendado
+
+| Prioridad | Componente                | Resultado                         |
+| --------- | ------------------------- | --------------------------------- |
+| 1         | Creador de cursos         | Crear módulos y lecciones         |
+| 2         | Editor de contenido       | Organizar teoría y explicaciones  |
+| 3         | Gestor de presentaciones  | Subir PDF y PPTX                  |
+| 4         | Gestor multimedia         | Subir y organizar videos          |
+| 5         | Generador de evaluaciones | Crear pruebas y cuestionarios     |
+| 6         | Generador documental      | Resúmenes, guías y PDF            |
+| 7         | Biblioteca de recursos    | Enlaces, bibliografía y descargas |
+| 8         | Publicador                | Revisar y publicar módulos        |
+
+### **Una decisión importante: no confundir el creador con el reproductor**
+
+El creador es tu entorno de trabajo como docente. El reproductor es lo que ve el alumno.
+
+No necesitan tener la misma interfaz.
+
+[Mentori - Online Course Creator (Edit Course) by Zaim Maulana for Elux Space on Dribbble](https://images.openai.com/static-rsc-4/kiOrLJ8oUoIlTd09QjkCNM-pEcfRPvXHRI-4U7DLD020CnS6XCq6Lxf7D-7cFScnKQqc6R0bHhLTRA7TPpfNavVur3NUBP7iBkjY_O3hNRAyq_uBE9UZ0-RB0tcMZKvJIpEleU2ixq8ckJeHXo_iYCP6fLXX_UYegqiaO8Yv1Us?purpose=inline)
+
+**Creador**
+
+Construyes, organizas, editas y publicas.
+
+[EDEARN - Online Learning Platform Web app by Oyegoke Praise on Dribbble](https://images.openai.com/static-rsc-4/ZXH8f_emgRnhmWOxx2ocgU5HxZmVCrSUi9IUbEYJMUOnnJVxBh1h69WqgNhckZzy-406uy__wuwFVGV4ddkSAgBvBz7EfNaR2YxM3HlN8AL5zMIGzizClQeymywT-GTeqkt35aOgsD61aIV1BD-Lnh5gvjF8Z6U7ojSrSSJYTmw?purpose=inline)
+
+**Reproductor**
+
+El alumno estudia, practica y entrega.
+
+## **Mi decisión para Qaway Lab**
+
+- Canva será el estudio de diseño de las presentaciones.
+- Academy será el creador, gestor y reproductor de cursos.
+- Supabase almacenará la estructura, los datos y las relaciones.
+- Las bibliotecas se encargarán de visualizar y generar documentos.
+- La IA será un asistente opcional de producción, no un requisito para consumir el curso.
+
+**El siguiente paso debería ser diseñar visualmente el Creador de Cursos de Academy**, antes de pedirle al agente que programe. Así definimos una herramienta que te permita producir el curso completo sin depender de desarrolladores para cada módulo.

@@ -245,7 +245,7 @@ export default function EquipoExpedienteModal({
                       style={{ width: '100%', height: '36px', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '0 10px', fontSize: '13px', background: '#fff' }}
                     >
                       <option value="Colaborador">Colaborador (Reporte de avance y consultas)</option>
-                      <option value="Gestor">Gestor (Gestión de equipo y edición territorial)</option>
+                      <option value="Gestor">Gestor (Gestión de equipo y edición de sedes)</option>
                       <option value="Administrador">Administrador (Control total del proyecto)</option>
                       <option value="Consulta">Consulta (Visualización sin edición)</option>
                     </select>
@@ -327,7 +327,7 @@ export default function EquipoExpedienteModal({
             <div style={{ maxWidth: '800px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
               <div style={{ background: '#ffffff', borderRadius: '10px', border: '1px solid #e2e8f0', padding: '22px 24px', boxShadow: '0 1px 3px rgba(0,0,0,0.03)' }}>
                 <h2 style={{ margin: '0 0 16px 0', fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>
-                  Asignación Orgánica y Frente Territorial
+                  Asignación Orgánica y Frente operativo
                 </h2>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '18px' }}>
@@ -443,7 +443,7 @@ export default function EquipoExpedienteModal({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {[
                     { nombre: 'Acta de Designación Operativa.pdf', tam: '1.2 MB', fecha: '01 ago. 2026' },
-                    { nombre: 'Credencial Territorial Autorizada.pdf', tam: '480 KB', fecha: '15 ago. 2026' },
+                    { nombre: 'Credencial operativa autorizada.pdf', tam: '480 KB', fecha: '15 ago. 2026' },
                     { nombre: 'Ficha de Registro y Declaración.pdf', tam: '850 KB', fecha: '10 set. 2026' },
                   ].map((doc, idx) => (
                     <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', border: '1px solid #e2e8f0', borderRadius: '8px', background: '#f8fafc' }}>

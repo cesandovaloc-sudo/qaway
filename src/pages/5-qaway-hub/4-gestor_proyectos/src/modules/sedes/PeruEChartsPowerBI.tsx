@@ -56,8 +56,8 @@ echarts.registerMap('peru-departamental', ECHARTS_PERU_GEOJSON);
 export interface PeruEChartsPowerBIProps {
   rows?: any[];
   selectedRegion?: string;
-  selectedUgelId?: string | null;
-  onUgelSelect?: (ugel: any) => void;
+  selectedUnidadId?: string | null;
+  onUnidadSelect?: (unidades: any) => void;
   onRegionSelect?: (regionName: string) => void;
   compact?: boolean;
 }
@@ -65,8 +65,8 @@ export interface PeruEChartsPowerBIProps {
 export default function PeruEChartsPowerBI({
   rows = [],
   selectedRegion,
-  selectedUgelId,
-  onUgelSelect,
+  selectedUnidadId,
+  onUnidadSelect,
   onRegionSelect,
   compact = false,
 }: PeruEChartsPowerBIProps) {
@@ -76,7 +76,7 @@ export default function PeruEChartsPowerBI({
     name: string;
     progress: number;
     status: string;
-    ugelCount: number;
+    unidadCount: number;
     region?: string;
   } | null>(null);
 
@@ -108,14 +108,14 @@ export default function PeruEChartsPowerBI({
   const summary = useMemo(() => {
     const list = Object.values(regionStats);
     const avg = list.length ? list.reduce((s, x) => s + x.progress, 0) / list.length : 0;
-    const totalUgel = list.reduce((s, x) => s + x.count, 0);
+    const totalUnidades = list.reduce((s, x) => s + x.count, 0);
     const cumple = list.filter((x) => x.progress >= 80).length;
     const proceso = list.filter((x) => x.progress > 0 && x.progress < 80).length;
     const critico = list.filter((x) => x.progress === 0 || x.progress < 40).length;
 
     return {
       average: avg,
-      ugel: totalUgel,
+      unidades: totalUnidades,
       cumple,
       proceso,
       critico,
@@ -138,10 +138,10 @@ export default function PeruEChartsPowerBI({
     const mapSeriesData = Object.entries(regionStats).map(([regName, stat]) => ({
       name: regName,
       value: stat.progress,
-      ugelCount: stat.count,
+      unidadCount: stat.count,
     }));
 
-    // 2. Datos de puntos/burbujas para las UGEL individuales (o centroides departamentales)
+    // 2. Datos de puntos/burbujas para las unidades individuales (o centroides departamentales)
     const scatterData: any[] = [];
     rows.forEach((r) => {
       if (r.coords && Array.isArray(r.coords) && r.coords.length >= 2) {
@@ -173,7 +173,7 @@ export default function PeruEChartsPowerBI({
         formatter: (params: any) => {
           if (params.seriesType === 'map') {
             const val = params.value ?? 0;
-            const ugels = params.data?.ugelCount ?? 0;
+            const sedes = params.data?.unidadCount ?? 0;
             const statusColor = val >= 80 ? '#10b981' : val >= 50 ? '#f59e0b' : '#ef4444';
             return `
               <div style="font-weight: 700; font-size: 13px; color: #ffffff; margin-bottom: 4px;">
@@ -181,7 +181,7 @@ export default function PeruEChartsPowerBI({
               </div>
               <div style="display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: #cbd5e1;">
                 <div>Avance regional: <b style="color: ${statusColor};">${val}%</b></div>
-                <div>Entidades / Sedes: <b style="color: #ffffff;">${ugels}</b></div>
+                <div>Entidades / Sedes: <b style="color: #ffffff;">${sedes}</b></div>
                 <div>Estado: <b style="color: ${statusColor};">${val >= 80 ? 'En Meta' : val >= 50 ? 'En Proceso' : 'Crítico'}</b></div>
               </div>
             `;
@@ -327,7 +327,7 @@ export default function PeruEChartsPowerBI({
           name: name,
           progress: stat ? stat.progress : 0,
           status: (stat?.progress ?? 0) >= 80 ? 'Cumple' : 'En proceso',
-          ugelCount: stat ? stat.count : 0,
+          unidadCount: stat ? stat.count : 0,
         });
         onRegionSelect?.(name);
       } else if (params.seriesType === 'scatter' || params.seriesType === 'effectScatter') {
@@ -336,12 +336,12 @@ export default function PeruEChartsPowerBI({
           name: d.name,
           progress: d.progress,
           status: d.state,
-          ugelCount: 1,
+          unidadCount: 1,
           region: d.region,
         });
         if (d.id) {
           const matchedRow = rows.find((r) => r.id === d.id);
-          if (matchedRow) onUgelSelect?.(matchedRow);
+          if (matchedRow) onUnidadSelect?.(matchedRow);
         }
       }
     };
@@ -358,7 +358,7 @@ export default function PeruEChartsPowerBI({
       resizeObserver.disconnect();
       chart.off('click');
     };
-  }, [regionStats, rows, onUgelSelect, onRegionSelect]);
+  }, [regionStats, rows, onUnidadSelect, onRegionSelect]);
 
   useEffect(() => {
     return () => {
@@ -426,7 +426,7 @@ export default function PeruEChartsPowerBI({
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#2563eb' }} />
             Tablero Analítico Power BI
           </h4>
-          <span style={{ fontSize: 11, color: '#64748b' }}>Inteligencia Territorial de Cobertura</span>
+          <span style={{ fontSize: 11, color: '#64748b' }}>Inteligencia de cobertura</span>
         </div>
 
         {/* KPI 1: Avance Promedio Nacional */}
@@ -453,7 +453,7 @@ export default function PeruEChartsPowerBI({
           padding: '12px 14px',
         }}>
           <span style={{ fontSize: 26, fontWeight: 850, color: '#2563eb', display: 'block', letterSpacing: '-0.02em' }}>
-            {summary.ugel}
+            {summary.unidades}
           </span>
           <span style={{ fontSize: 11.5, color: '#64748b', fontWeight: 600 }}>
             Sedes y unidades monitoreadas
@@ -511,9 +511,9 @@ export default function PeruEChartsPowerBI({
             <p style={{ margin: '0 0 4px', fontSize: 12, color: '#334155' }}>
               Nivel de cumplimiento: <b style={{ color: '#0f172a' }}>{selectedEntity.progress}%</b>
             </p>
-            {selectedEntity.ugelCount > 1 && (
+            {selectedEntity.unidadCount > 1 && (
               <p style={{ margin: 0, fontSize: 12, color: '#334155' }}>
-                Unidades operativas: <b>{selectedEntity.ugelCount}</b>
+                Unidades operativas: <b>{selectedEntity.unidadCount}</b>
               </p>
             )}
           </div>

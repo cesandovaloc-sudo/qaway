@@ -1,0 +1,37 @@
+Registro de verificación — sesión 02-dic-2026
+Proyecto: 1-qawaylab-web · Servidor: Vite en http://localhost:4100
+Método: Puppeteer (Chrome) + Invoke-WebRequest sobre el servidor de desarrollo.
+
+== RUTAS ==
+/landings/inventario           -> 200 · len=6430 · errores JS=0
+   texto: "qaway.inventario SISTEMA ERP & INVENTARIO COMERCIAL Tu stock bajo control..."
+/hub/landings/inventario       -> 200 · len=6430 · errores JS=0
+   texto: idéntico (misma landing, ruta del hub)
+/landings                      -> 200 · len=1191 · errores JS=0
+   texto: "Qaway Lab · Cuéntanos tu proyecto · LANDINGS · Páginas enfocadas en conversión..."
+/hub/notificaciones            -> redirección a /login (ruta protegida, esperado)
+
+== MÓDULOS SERVIDOS ==
+GET /src/router/AppRouter.jsx                                     -> 200
+GET /src/config/routesRegistry.js                                 -> 200
+GET /src/pages/8-landings/0-hub/3-inventario/MondayInventarioLandingPage.jsx -> 200
+
+== INCIDENCIA DURANTE LA SESIÓN ==
+Al renombrar la carpeta "hub" -> "0-hub":
+   /landings/inventario -> len=412 · "Failed to fetch dynamically imported module:
+   .../src/pages/8-landings/hub/3-inventario/MondayInventarioLandingPage.jsx"
+Corrección: AppRouter.jsx y la exclusión glob de routesRegistry.js apuntaron a 0-hub/.
+Resultado posterior: 200 · len=6430 · errores JS=0 en las dos rutas.
+
+== DIST (verificación única) ==
+Archivos .md/.txt en dist/:           solo robots.txt
+Carpetas docs/doc en dist/:           ninguna
+vite.config.js:                       emptyOutDir: true
+build:                                vite build --mode public && node scripts/prerender-articles.mjs
+git check-ignore docs:                exit 1 (docs/ sigue trackeada)
+archivos de dist/ trackeados en git:  1260
+
+Conclusión: docs/ NO se publica en dist. No repetir esta comprobación.
+
+== SQL ==
+Sin cambios. Nada creado en supabase/migrations/.

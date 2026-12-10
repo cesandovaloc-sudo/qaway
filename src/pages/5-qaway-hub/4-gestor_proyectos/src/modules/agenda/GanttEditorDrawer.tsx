@@ -45,12 +45,6 @@ import { getEdtNodeDisplayLabel, resolveEdtNodeType, PROJECT_PHASES_CATALOG, EDT
 import { getLinkedTasksSummary } from '../../shared/cronograma-core/wbsHierarchy';
 export { sortWbsHierarchy } from '../../shared/cronograma-core/wbsHierarchy';
 
-import {
-  REGIONES_PROYECTO,
-  MACROREGIONES,
-  getRegionCoordinador,
-  getMacroById,
-} from '../../shared/cronograma-core/regionalCoordinationModel';
 
 
 // ── Helpers locales para aislar completamente el Drawer y evitar dependencias circulares ──

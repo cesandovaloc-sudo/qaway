@@ -32,7 +32,7 @@ export const CRONOGRAMA_EXCEL_HEADERS: ExcelHeaderSpec[] = [
     label: 'Nombre del elemento',
     required: true,
     description: 'Nombre del componente, producto, paquete de trabajo o hito.',
-    example: 'Planificación y levantamiento territorial',
+    example: 'Planificación y levantamiento de campo',
   },
   {
     key: 'entregable',
@@ -73,7 +73,7 @@ export const CRONOGRAMA_EXCEL_HEADERS: ExcelHeaderSpec[] = [
     key: 'ambito',
     label: 'Ámbito',
     required: false,
-    description: 'Cobertura territorial: Todas las regiones, Nacional, Regional o Local.',
+    description: 'Cobertura del proyecto: Todas las regiones, Nacional, Regional o Local.',
     example: 'Nacional',
   },
   {

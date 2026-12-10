@@ -66,8 +66,8 @@ function barajar<T>(origen: T[], rng: () => number): T[] {
 /** Espejo de runtime del enum GestorUnitType (gestorOrganizacionService.ts L3-12). */
 const DOMINIO_UNIT_TYPE = [
   'central',
-  'dre',
-  'ugel',
+  'oficina',
+  'operativa',
   'obra',
   'jefatura',
   'tienda',
@@ -328,11 +328,10 @@ describe('Plantillas organizacionales (organizacionPlantillas)', () => {
       'administracion', 'apoyo', 'asesoramiento', 'asesoria-juridica', 'entidad',
       'linea', 'linea-a', 'planeamiento', 'recursos-humanos',
     ].sort());
-    // Padres activados conservan sus enlaces; DRE/UGEL no están en la plantilla.
+    // Padres activados conservan sus enlaces.
     expect(activos.find((b) => b.key === 'recursos-humanos')?.parentKey).toBe('administracion');
     expect(activos.find((b) => b.key === 'linea-a')?.parentKey).toBe('linea');
     expect(activos.find((b) => b.key === 'oci')).toBeUndefined();
-    expect(activos.some((b) => b.key === 'dre' || b.key === 'ugel-principal')).toBe(false);
   });
 
   it('soloActivadas re-resuelve padres excluidos a raíz (privado: Directorio opcional)', () => {

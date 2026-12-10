@@ -271,9 +271,7 @@ export default function PermisosTab() {
         const filaPorId = new Map(rows.map((r) => [r.id, r]));
         const esExternaDirecta = (u: (typeof rows)[number]): boolean => {
           const tipo = (u.unitType ?? '').toLowerCase();
-          if (tipo === 'dre' || tipo === 'gre' || tipo === 'ugel' || tipo === 'red' || tipo === 'externa' || tipo === 'sede_operativa') return true;
-          const nom = u.name.trim().toUpperCase();
-          return nom.startsWith('DRE ') || nom.startsWith('GRE ') || nom.startsWith('UGEL ');
+          return tipo !== '' && tipo !== 'central' && tipo !== 'matriz';
         };
         const resolverScope = (u: (typeof rows)[number]): 'principal' | 'externas' => {
           let cur: (typeof rows)[number] | undefined = u;

@@ -25,16 +25,26 @@ export interface AcademyNavItem {
   renderExtra?: () => React.ReactNode
 }
 
+export interface AcademyNavSection {
+  id: string
+  title: string
+  items: AcademyNavItem[]
+  collapsible?: boolean
+  defaultCollapsed?: boolean
+}
+
 interface AcademyShellProps {
   roleLabel: string
   homeTo: string
   navItems: AcademyNavItem[]
+  navSections?: AcademyNavSection[]
   user: User | null
   profile: Profile | { id: string; full_name: string; role: string } | null
   signOut: () => Promise<void>
   showNotifications?: boolean
   headerExtra?: React.ReactNode
   sidebarWidget?: React.ReactNode
+  bottomNavItems?: AcademyNavItem[]
   rightPanel?: React.ReactNode
   rightOffsetClass?: string
   forceCollapsed?: boolean
@@ -45,12 +55,14 @@ export default function AcademyShell({
   roleLabel,
   homeTo,
   navItems,
+  navSections,
   user,
   profile,
   signOut,
   showNotifications = false,
   headerExtra,
   sidebarWidget,
+  bottomNavItems = [],
   rightPanel,
   rightOffsetClass = '',
   forceCollapsed = false,
@@ -59,6 +71,13 @@ export default function AcademyShell({
   const location = useLocation()
   const [manualCollapsed, setManualCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>(() => {
+    const init: Record<string, boolean> = {}
+    navSections?.forEach((sec) => {
+      if (sec.defaultCollapsed) init[sec.id] = true
+    })
+    return init
+  })
 
   const isCollapsed = forceCollapsed || manualCollapsed
 
@@ -70,14 +89,24 @@ export default function AcademyShell({
     }
   }
 
+  // Las rutas raíz de cada portal (/panel, /docente, /admin) solo coinciden de
+  // forma exacta para no capturar subrutas hermanas en el breadcrumb/footer.
+  const ROOT_PATHS = ['/academy/app/panel', '/academy/app/docente', '/academy/app/admin']
   const isItemActive = (item: AcademyNavItem) => {
     if (location.pathname === item.to) return true
+    if (ROOT_PATHS.includes(item.to)) return false
     if (item.to !== homeTo && location.pathname.startsWith(item.to + '/')) return true
     return false
   }
 
-  const activeItem = navItems.find((item) => isItemActive(item)) || navItems[0]
+  const sectionItems = navSections ? navSections.flatMap((s) => s.items) : navItems
+  const allNavItems = [...sectionItems, ...bottomNavItems]
+  const activeItem = allNavItems.find((item) => isItemActive(item)) || sectionItems[0] || navItems[0]
   const activeLabel = activeItem?.label || roleLabel
+
+  const toggleSection = (id: string) => {
+    setCollapsedSections((prev) => ({ ...prev, [id]: !prev[id] }))
+  }
 
   const sidebarContent = (isMobileDrawer: boolean) => {
     const collapsed = !isMobileDrawer && isCollapsed
@@ -115,19 +144,119 @@ export default function AcademyShell({
           )}
         </div>
 
-        {!collapsed && <div className="acad-side-label">MÓDULOS</div>}
+        {!collapsed && !navSections && <div className="acad-side-label">MÓDULOS</div>}
 
         {/* Navegación principal */}
         <nav className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-1 space-y-1">
-          {navItems.map((item, idx) => {
-            const Icon = item.icon
-            const active = isItemActive(item)
-            return (
-              <div
-                key={item.to}
-                className={item.separator && idx > 0 ? 'mt-2.5 pt-2.5 border-t border-white/10' : ''}
-              >
+          {navSections ? (
+            <div className="space-y-3">
+              {navSections.map((section, secIdx) => {
+                const isSecCollapsed = Boolean(collapsedSections[section.id])
+                const hasActiveChild = section.items.some((it) => isItemActive(it))
+                const showItems = collapsed || !section.collapsible || !isSecCollapsed || hasActiveChild
+                return (
+                  <div
+                    key={section.id}
+                    className={secIdx > 0 ? 'pt-2.5 border-t border-white/10' : ''}
+                  >
+                    {!collapsed && (
+                      section.collapsible ? (
+                        <button
+                          type="button"
+                          onClick={() => toggleSection(section.id)}
+                          className="acad-side-label flex w-full items-center justify-between !px-2 !py-1.5 hover:text-white transition-colors cursor-pointer"
+                        >
+                          <span>{section.title}</span>
+                          <ChevronRight
+                            className={`h-3.5 w-3.5 transition-transform ${
+                              showItems ? 'rotate-90' : ''
+                            }`}
+                          />
+                        </button>
+                      ) : (
+                        <div className="acad-side-label !px-2 !pt-1 !pb-1.5">{section.title}</div>
+                      )
+                    )}
+                    {showItems && (
+                      <div className="space-y-1">
+                        {section.items.map((item) => {
+                          const Icon = item.icon
+                          const active = isItemActive(item)
+                          return (
+                            <div key={item.to}>
+                              <Link
+                                to={item.to}
+                                onClick={() => setMobileOpen(false)}
+                                title={collapsed ? item.label : undefined}
+                                className={`acad-side-link ${active ? 'active' : ''} ${
+                                  collapsed ? 'justify-center px-0' : ''
+                                }`}
+                              >
+                                <Icon className="h-4 w-4 shrink-0" strokeWidth={2} />
+                                {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                                {!collapsed && item.badge && (
+                                  <span className="rounded px-1.5 py-0.5 text-xs font-semibold bg-white/15 text-white">
+                                    {item.badge}
+                                  </span>
+                                )}
+                              </Link>
+                              {!collapsed && item.renderExtra?.()}
+                            </div>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            navItems.map((item, idx) => {
+              const Icon = item.icon
+              const active = isItemActive(item)
+              return (
+                <div
+                  key={item.to}
+                  className={item.separator && idx > 0 ? 'mt-2.5 pt-2.5 border-t border-white/10' : ''}
+                >
+                  <Link
+                    to={item.to}
+                    onClick={() => setMobileOpen(false)}
+                    title={collapsed ? item.label : undefined}
+                    className={`acad-side-link ${active ? 'active' : ''} ${
+                      collapsed ? 'justify-center px-0' : ''
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" strokeWidth={2} />
+                    {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                    {!collapsed && item.badge && (
+                      <span className="rounded px-1.5 py-0.5 text-xs font-semibold bg-white/15 text-white">
+                        {item.badge}
+                      </span>
+                    )}
+                  </Link>
+                  {!collapsed && item.renderExtra?.()}
+                </div>
+              )
+            })
+          )}
+
+          {!collapsed && sidebarWidget && (
+            <div className="pt-4">
+              {sidebarWidget}
+            </div>
+          )}
+        </nav>
+
+        {/* Ítems inferiores junto al pie del Sidebar (separados de Mi progreso) */}
+        {bottomNavItems.length > 0 && (
+          <div className="px-3 pb-2 space-y-1">
+            {bottomNavItems.map((item) => {
+              const Icon = item.icon
+              const active = isItemActive(item)
+              return (
                 <Link
+                  key={item.to}
                   to={item.to}
                   onClick={() => setMobileOpen(false)}
                   title={collapsed ? item.label : undefined}
@@ -137,23 +266,11 @@ export default function AcademyShell({
                 >
                   <Icon className="h-4 w-4 shrink-0" strokeWidth={2} />
                   {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
-                  {!collapsed && item.badge && (
-                    <span className="rounded px-1.5 py-0.5 text-xs font-semibold bg-white/15 text-white">
-                      {item.badge}
-                    </span>
-                  )}
                 </Link>
-                {!collapsed && item.renderExtra?.()}
-              </div>
-            )
-          })}
-
-          {!collapsed && sidebarWidget && (
-            <div className="pt-4">
-              {sidebarWidget}
-            </div>
-          )}
-        </nav>
+              )
+            })}
+          </div>
+        )}
 
         {/* Pie obligatorio del Sidebar (estilo GP oscuro) */}
         <div className="border-t border-white/10 p-3 space-y-2">
@@ -228,6 +345,8 @@ export default function AcademyShell({
               )}
             </button>
 
+            {headerExtra}
+
             <nav className="flex items-center gap-1.5 text-[13px] min-w-0" aria-label="Breadcrumb">
               <Link
                 to={homeTo}
@@ -238,8 +357,6 @@ export default function AcademyShell({
               <ChevronRight className="h-3.5 w-3.5 text-surface-400 shrink-0 hidden sm:inline" />
               <span className="font-bold text-surface-900 truncate">{activeLabel}</span>
             </nav>
-
-            {headerExtra}
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">

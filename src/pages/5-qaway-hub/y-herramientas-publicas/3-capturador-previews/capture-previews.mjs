@@ -5,6 +5,7 @@
  * Uso:
  *   node src/pages/5-qaway-hub/y-herramientas-publicas/3-capturador-previews/capture-previews.mjs --all
  *   node src/pages/5-qaway-hub/y-herramientas-publicas/3-capturador-previews/capture-previews.mjs --route /academy/app/cursos --out preview-academy.webp --webp
+ *   node src/pages/5-qaway-hub/y-herramientas-publicas/3-capturador-previews/capture-previews.mjs --route /academy/app/cursos --out preview-academy.webp --webp --pause
  */
 import puppeteer from 'puppeteer'
 import sharp from 'sharp'
@@ -12,6 +13,7 @@ import { existsSync } from 'fs'
 import { mkdir } from 'fs/promises'
 import os from 'os'
 import path from 'path'
+import readline from 'readline'
 import { fileURLToPath } from 'url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -21,21 +23,26 @@ const defaultOutDir = path.join(repoRoot, 'public', 'assets', 'hub-previews')
 const BASE = process.env.PREVIEW_BASE_URL || 'http://localhost:4100'
 
 const HUB_APPS = [
-  { slug: 'agentes', path: '/hub/agentes', file: 'preview-agentes.png' },
-  { slug: 'agenda', path: '/hub/agenda', file: 'preview-agenda.png' },
-  { slug: 'pagos', path: '/hub/pagos', file: 'preview-pagos.png' },
-  { slug: 'inventario', path: '/hub/inventario', file: 'preview-inventario.png' },
-  { slug: 'academy', path: '/hub/academy', file: 'preview-academy.png' },
-  { slug: 'creador-contenido', path: '/hub/creador-contenido', file: 'preview-creador.png' },
+  { slug: 'agentes', path: '/hub/agentes', file: 'preview-agentes.webp' },
+  { slug: 'agenda', path: '/hub/agenda', file: 'preview-agenda.webp' },
+  { slug: 'crm', path: '/hub/crm', file: 'preview-crm.webp' },
+  { slug: 'inventario', path: '/hub/inventario', file: 'preview-inventario.webp' },
+  { slug: 'gestor-proyectos', path: '/hub/gestor_proyectos', file: 'preview-gestor-proyectos.webp' },
+  { slug: 'blog-editor', path: '/hub/blog-editor', file: 'preview-blog-editor.webp' },
+  { slug: 'creative-studio', path: '/hub/creative-studio', file: 'preview-creative-studio.webp' },
+  { slug: 'rag', path: '/hub/rag', file: 'preview-rag.webp' },
+  { slug: 'clinica', path: '/hub/clinica', file: 'preview-clinica.webp' },
+  { slug: 'academy', path: '/academy/app/panel', file: 'preview-academy.webp' },
 ]
 
 function parseArgs(argv) {
-  const args = { all: false, auth: false, route: '', out: '', webp: false, width: 1440, height: 900 }
+  const args = { all: false, auth: false, pause: false, route: '', out: '', webp: false, width: 1440, height: 900 }
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i]
     const v = argv[i + 1]
     if (k === '--all') args.all = true
     else if (k === '--auth') args.auth = true
+    else if (k === '--pause') args.pause = true
     else if (k === '--webp') args.webp = true
     else if (k === '--route' && v) { args.route = v; i++ }
     else if (k === '--out' && v) { args.out = v; i++ }
@@ -76,10 +83,12 @@ async function hideFloatingNoise(page) {
     const vh = window.innerHeight
     document.querySelectorAll('body *').forEach((el) => {
       if (!(el instanceof HTMLElement)) return
+      if (el.tagName === 'ASIDE' || el.tagName === 'NAV') return
       const cs = window.getComputedStyle(el)
       if (cs.position !== 'fixed') return
       const rect = el.getBoundingClientRect()
-      const isBottomCorner = rect.bottom > vh - 160 && (rect.right > vw - 180 || rect.left < 180)
+      if (rect.height > vh * 0.5) return
+      const isBottomCorner = rect.height < 260 && rect.width < 420 && rect.bottom > vh - 160 && (rect.right > vw - 180 || rect.left < 180)
       const isCookieBanner = rect.height < 220 && rect.bottom >= vh - 20 && rect.width > vw * 0.4
       if (isBottomCorner || isCookieBanner) {
         el.style.setProperty('display', 'none', 'important')
@@ -88,12 +97,26 @@ async function hideFloatingNoise(page) {
   })
 }
 
-async function captureTarget(browser, targetUrl, destPath, { width, height, webp, auth }) {
+function waitForEnter(promptText) {
+  return new Promise((resolve) => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout })
+    rl.question(promptText, () => {
+      rl.close()
+      resolve()
+    })
+  })
+}
+
+async function captureTarget(browser, targetUrl, destPath, { width, height, webp, auth, pause }) {
   const page = await browser.newPage()
   await page.setViewport({ width, height })
   try {
     await page.goto(targetUrl, { waitUntil: 'networkidle2', timeout: 25000 })
-    if (auth && page.url().includes('/login')) {
+    if (pause) {
+      await waitForEnter('→ Inicia sesión (marca "Recordarme"), ubícate en la vista y presiona ENTER para capturar... ')
+      await page.waitForNetworkIdle({ idleTime: 500, timeout: 10000 }).catch(() => {})
+      await page.setViewport({ width, height })
+    } else if (auth && page.url().includes('/login')) {
       console.log('→ Inicia sesión en la ventana abierta; capturando automáticamente al ingresar...')
       await page.waitForFunction(() => !window.location.pathname.includes('/login'), { timeout: 120000 })
       await page.waitForNetworkIdle({ idleTime: 600, timeout: 15000 }).catch(() => {})
@@ -134,12 +157,13 @@ async function main() {
 
   await mkdir(defaultOutDir, { recursive: true })
   const executablePath = resolveExecutablePath()
-  const userDataDir = args.auth ? path.join(os.tmpdir(), 'qaway-preview-profile') : undefined
+  const userDataDir = path.join(os.homedir(), '.qaway-preview-profile')
+  const showBrowser = args.auth || args.pause
   const browser = await puppeteer.launch({
-    headless: args.auth ? false : true,
-    ...(userDataDir ? { userDataDir } : {}),
+    headless: showBrowser ? false : true,
+    userDataDir,
     ...(executablePath ? { executablePath } : {}),
-    ...(args.auth ? { defaultViewport: null } : {}),
+    ...(showBrowser ? { defaultViewport: null } : {}),
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
   })
 

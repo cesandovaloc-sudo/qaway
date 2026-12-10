@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import React, { useMemo, useState, useEffect } from 'react';
 import {
   CalendarDays,
   X,
@@ -14,7 +14,6 @@ import {
   Check
 } from 'lucide-react';
 import type { Item } from './TareasView';
-import { MACROREGIONES, REGIONES_PROYECTO } from '../../shared/cronograma-core/regionalCoordinationModel';
 import PrioridadCatalogoSelect from './PrioridadCatalogoSelect';
 
 interface Props {
@@ -50,11 +49,19 @@ export default function AsignarTareaDrawer({
   };
 
   const currentItem = item || fallbackItem;
+  const personasDisponibles = useMemo(() => {
+    const set = new Set<string>();
+    allSubprocesos.forEach((sp) => {
+      if (sp.gestor) set.add(sp.gestor);
+      (sp.gestores || []).forEach((g) => { if (g) set.add(g); });
+    });
+    if (currentItem.gestor) set.add(currentItem.gestor);
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'es'));
+  }, [allSubprocesos, currentItem.gestor]);
   const itemTitle = `${currentItem.code ? (currentItem.code.endsWith('.') ? currentItem.code : `${currentItem.code} `) : ''}${currentItem.name || ''}`.trim();
 
   // Estados del formulario
   const [taskTitle, setTaskTitle] = useState('');
-  const [assigneeType, setAssigneeType] = useState<'macro' | 'gestor'>(() => (initialRole === 'gestor' ? 'gestor' : 'macro'));
   const [selectedPerson, setSelectedPerson] = useState('');
   const [dueDate, setDueDate] = useState(currentItem.end || '2026-11-30');
   const [priority, setPriority] = useState<'Alta' | 'Media' | 'Baja'>('Media');
@@ -74,24 +81,9 @@ export default function AsignarTareaDrawer({
       setDueDate(currentItem.end || '2026-11-30');
       setExpectedResult(`${currentItem.name} validado y registrado con la evidencia correspondiente.`);
       setLinkedSubprocesoId(currentItem.id);
-      if (initialRole === 'gestor') {
-        setAssigneeType('gestor');
-        setSelectedPerson(REGIONES_PROYECTO[0]?.coordinadorRegional || 'María Salazar');
-      } else {
-        setAssigneeType('macro');
-        setSelectedPerson(MACROREGIONES[0]?.coordinador || 'Carlos Sandoval');
-      }
+      setSelectedPerson(personasDisponibles[0] || currentItem.gestor || '');
     }
   }, [currentItem?.id, initialRole]);
-
-  const handleTypeChange = (type: 'macro' | 'gestor') => {
-    setAssigneeType(type);
-    if (type === 'macro') {
-      setSelectedPerson(MACROREGIONES[0]?.coordinador || 'Carlos Sandoval');
-    } else {
-      setSelectedPerson(REGIONES_PROYECTO[0]?.coordinadorRegional || 'Carlos Sandoval');
-    }
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -270,53 +262,7 @@ export default function AsignarTareaDrawer({
             >
               Asignar a <span style={{ color: '#ef4444' }}>*</span>
             </label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-              <button
-                type="button"
-                onClick={() => handleTypeChange('macro')}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  padding: '9px 12px',
-                  borderRadius: '8px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  border: assigneeType === 'macro' ? '1px solid #2563eb' : '1px solid #e2e8f0',
-                  backgroundColor: assigneeType === 'macro' ? '#eff6ff' : '#ffffff',
-                  color: assigneeType === 'macro' ? '#1d4ed8' : '#64748b',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <UserCheck size={15} />
-                <span>Por Nivel / Cargo</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleTypeChange('gestor')}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  padding: '9px 12px',
-                  borderRadius: '8px',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  border: assigneeType === 'gestor' ? '1px solid #2563eb' : '1px solid #e2e8f0',
-                  backgroundColor: assigneeType === 'gestor' ? '#eff6ff' : '#ffffff',
-                  color: assigneeType === 'gestor' ? '#1d4ed8' : '#64748b',
-                  transition: 'all 0.15s ease',
-                }}
-              >
-                <User size={15} />
-                <span>Individual</span>
-              </button>
-            </div>
+            <div style={{ fontSize: '12px', color: '#64748b' }}>Se elige entre los gestores registrados en el proyecto.</div>
           </div>
 
           {/* Responsable */}
@@ -349,17 +295,10 @@ export default function AsignarTareaDrawer({
                   backgroundColor: '#ffffff',
                 }}
               >
-                {assigneeType === 'macro'
-                  ? MACROREGIONES.map((m) => (
-                      <option key={m.id} value={m.coordinador}>
-                        {m.coordinador} ({m.name})
-                      </option>
-                    ))
-                  : REGIONES_PROYECTO.map((r) => (
-                      <option key={r.name} value={r.coordinadorRegional}>
-                        {r.coordinadorRegional} ({r.name} - {r.dre})
-                      </option>
-                    ))}
+                {personasDisponibles.map((persona) => (
+                  <option key={persona} value={persona}>{persona}</option>
+                ))}
+
               </select>
               <User
                 size={16}

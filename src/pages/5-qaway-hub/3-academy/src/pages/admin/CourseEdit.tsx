@@ -4,6 +4,8 @@ import { Paperclip } from 'lucide-react'
 import { getCourseBySlug, updateCourse, getCategories } from '@/lib/services'
 import { getLessonResources, type StudentResource } from '@/lib/services/resources'
 import type { Course, Category, Resource } from '@/lib/types'
+import { TeacherPreviewProvider } from '@/contexts/TeacherPreviewContext'
+import CourseManage from '@/pages/teacher/CourseManage'
 
 const STATUS_OPTIONS = [
   { value: 'draft', label: 'Borrador' },
@@ -49,6 +51,7 @@ export default function CourseEdit() {
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState('')
+  const [activeTab, setActiveTab] = useState<'general' | 'contenido'>('general')
 
   // Form state
   const [form, setForm] = useState<CourseForm>({
@@ -202,6 +205,29 @@ export default function CourseEdit() {
         </div>
       </div>
 
+      {/* Tabs de unificación */}
+      <div className="mb-6 flex gap-2 border-b border-surface-200">
+        <button
+          type="button"
+          onClick={() => setActiveTab('general')}
+          className={`px-4 py-2 text-sm font-medium ${activeTab === 'general' ? 'border-b-2 border-primary-600 text-primary-600' : 'text-surface-500 hover:text-surface-700'}`}
+        >
+          General y Precios
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('contenido')}
+          className={`px-4 py-2 text-sm font-medium ${activeTab === 'contenido' ? 'border-b-2 border-primary-600 text-primary-600' : 'text-surface-500 hover:text-surface-700'}`}
+        >
+          Currículo y Contenido
+        </button>
+      </div>
+
+      {activeTab === 'contenido' ? (
+        <TeacherPreviewProvider>
+          <CourseManage />
+        </TeacherPreviewProvider>
+      ) : (
       <div className="max-w-4xl space-y-6">
 
         {/* Edit Form */}
@@ -396,6 +422,7 @@ export default function CourseEdit() {
           )}
         </div>
       </div>
+      )}
     </div>
   )
 }

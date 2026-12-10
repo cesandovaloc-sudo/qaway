@@ -11,13 +11,13 @@ export interface ConfigurableModuleInfo {
 export const CONFIGURABLE_MODULES: ConfigurableModuleInfo[] = [
   { key: 'resumen', name: 'Resumen', defaultSubtitle: 'Métricas clave y estado general del proyecto.' },
   { key: 'cronograma', name: 'Cronograma', defaultSubtitle: 'Línea de tiempo oficial y calibración de entregables.' },
-  { key: 'sedes', name: 'Sedes', defaultSubtitle: 'Seguimiento territorial de DRE y UGEL en tiempo real.' },
-  { key: 'usuarios', name: 'Equipo', defaultSubtitle: 'Padrón operativo y frentes territoriales.' },
+  { key: 'sedes', name: 'Sedes', defaultSubtitle: 'Seguimiento de sedes y unidades en tiempo real.' },
+  { key: 'usuarios', name: 'Equipo', defaultSubtitle: 'Padrón operativo y equipos de trabajo.' },
   { key: 'tareas2', name: 'Tareas', defaultSubtitle: 'Tablero operativo de tareas.' },
   { key: 'reuniones', name: 'Reuniones', defaultSubtitle: 'Coordinación de sesiones de trabajo y agenda.' },
   { key: 'reuniones2', name: 'Reuniones 2', defaultSubtitle: 'Segunda perspectiva de coordinación y actas.' },
-  { key: 'reportes', name: 'Reportes', defaultSubtitle: 'Consolidado de informes territoriales.' },
-  { key: 'reportes2', name: 'Reportes', defaultSubtitle: 'Consolidado de informes territoriales y analítica.' },
+  { key: 'reportes', name: 'Reportes', defaultSubtitle: 'Consolidado de informes del proyecto.' },
+  { key: 'reportes2', name: 'Reportes', defaultSubtitle: 'Consolidado de informes y analítica del proyecto.' },
   { key: 'moduloModelo', name: 'Módulo Modelo', defaultSubtitle: 'Plantilla base vacía lista para construir nuevos módulos manteniendo el diseño oficial.' },
 ];
 
@@ -120,7 +120,7 @@ export const resolveArchetypeFromRole = (role: UserRole): GovernanceArchetype =>
 // 2. Definición opcional de cargos dinámicos (2 a N niveles de cascada)
 export interface GovernanceRoleDefinition {
   id: string;
-  name: string;                         // Ej: "Coordinador Macroregional", "Jefe de Zona", "Especialista UGEL"
+  name: string;                         // Ej: "Coordinador Regional", "Jefe de Zona", "Especialista de sede"
   archetype: GovernanceArchetype;        // 'RECTOR' | 'SUPERVISOR' | 'EJECUTOR'
   level?: number;                       // 1 (Central), 2..N-1 (Táctico), N (Sede/Campo)
   parentRoleId?: string;                // Para cascadas de reporte anidadas
@@ -163,7 +163,7 @@ export interface AppNotification {
   tenantId?: string;
   senderName?: string;
   targetModule?: ModuleKey;             // Módulo destino al hacer clic (ej. 'sedes', 'cronograma')
-  targetEntityId?: string;              // ID de la tarea, UGEL o sede relacionada
+  targetEntityId?: string;              // ID de la tarea, unidad o sede relacionada
   read: boolean;
   createdAt: string;
 }

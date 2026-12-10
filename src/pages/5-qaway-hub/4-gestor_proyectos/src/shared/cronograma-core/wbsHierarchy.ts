@@ -34,7 +34,7 @@ export type {
   normalizeEdtType,
   resolveEdtNodeType,
   getEdtNodeDisplayLabel,
-  DRE_JUNIN_DOTACION_2027_EDT,
+  CATALOGO_EDT_REFERENCIA,
   compareWbsCodes,
   isLegacyCronogramaItem,
 } from './edtPmbokModel';
@@ -123,16 +123,20 @@ export function computeWbsHierarchy(
     }
   });
 
-  // Cálculo de profundidad para procesamiento bottom-up estricto
+  // Cálculo de profundidad para procesamiento bottom-up estricto (con guardia anti-ciclos)
   const depthMap = new Map<string, number>();
+  const visiting = new Set<string>();
   const getDepth = (id: string): number => {
     if (depthMap.has(id)) return depthMap.get(id)!;
+    if (visiting.has(id)) return 0;
     const item = itemsById.get(id);
     if (!item || !item.parentId) {
       depthMap.set(id, 0);
       return 0;
     }
+    visiting.add(id);
     const d = 1 + getDepth(item.parentId);
+    visiting.delete(id);
     depthMap.set(id, d);
     return d;
   };

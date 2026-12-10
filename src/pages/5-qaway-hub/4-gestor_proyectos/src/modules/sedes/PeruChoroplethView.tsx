@@ -39,18 +39,18 @@ const BASE_REGION_PCTS: Record<string, number> = {
 export interface PeruChoroplethViewProps {
   rows?: any[];
   selectedRegion?: string;
-  selectedUgelId?: string | null;
-  onRegionSelect?: (region: { name: string; progress: number; status: string; ugel: number }) => void;
-  onUgelSelect?: (ugel: any) => void;
+  selectedUnidadId?: string | null;
+  onRegionSelect?: (region: { name: string; progress: number; status: string; unidades: number }) => void;
+  onUnidadSelect?: (unidades: any) => void;
   compact?: boolean;
 }
 
 export default function PeruChoroplethView({
   rows = [],
   selectedRegion,
-  selectedUgelId,
+  selectedUnidadId,
   onRegionSelect,
-  onUgelSelect,
+  onUnidadSelect,
   compact = false,
 }: PeruChoroplethViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -61,7 +61,7 @@ export default function PeruChoroplethView({
     name: string;
     progress: number;
     status: string;
-    ugelCount: number;
+    unidadCount: number;
   } | null>(null);
 
   // Mapeo consolidado por región desde rows reales
@@ -147,7 +147,7 @@ export default function PeruChoroplethView({
           const stat = regionStats[normName];
           const progress = stat ? stat.progress : (BASE_REGION_PCTS[normName] ?? 50);
           const status = progress >= 80 ? 'Cumple' : progress > 0 ? 'En proceso' : 'No cumple';
-          const ugelCount = stat?.count || 1;
+          const unidadCount = stat?.count || 1;
 
           layer.bindTooltip(
             `<div style="font-family: inherit; font-size: 12px; line-height: 1.4; padding: 2px 4px;">
@@ -157,7 +157,7 @@ export default function PeruChoroplethView({
                 status === 'Cumple' ? '#16a36a' : status === 'En proceso' ? '#d97706' : '#dc2626'
               }">${status}</span>
             </div>`,
-            { sticky: true, className: 'leaflet-territorial-tooltip' }
+            { sticky: true, className: 'leaflet-sedes-tooltip' }
           );
 
           layer.on({
@@ -176,8 +176,8 @@ export default function PeruChoroplethView({
               geoJsonLayer.resetStyle(e.target);
             },
             click: () => {
-              const res = { name, progress, status, ugel: ugelCount };
-              setSelected({ name, progress, status, ugelCount });
+              const res = { name, progress, status, unidades: unidadCount };
+              setSelected({ name, progress, status, unidadCount });
               onRegionSelect?.(res);
             },
           });
@@ -206,7 +206,7 @@ export default function PeruChoroplethView({
         } catch (_) {}
       }
 
-      // Renderizar pines de las UGEL sobre el mapa temático
+      // Renderizar pines de las unidades sobre el mapa temático
       markersRef.current.clear();
       rows.forEach((row) => {
         if (!row.coords || !Array.isArray(row.coords) || row.coords.length < 2) return;
@@ -216,7 +216,7 @@ export default function PeruChoroplethView({
             : row.state === 'En proceso'
             ? '#fa8c16'
             : '#ef4444';
-        const isSelected = row.id === selectedUgelId;
+        const isSelected = row.id === selectedUnidadId;
 
         const customIconHtml = `
           <div class="qaway-map-pin ${isSelected ? 'is-selected' : ''}" style="--pin-color: ${pinColor}">
@@ -251,7 +251,7 @@ export default function PeruChoroplethView({
           .bindPopup(popupContent, { closeButton: true });
 
         marker.on('click', () => {
-          onUgelSelect?.(row);
+          onUnidadSelect?.(row);
         });
 
         markersRef.current.set(row.id, marker);
@@ -272,21 +272,21 @@ export default function PeruChoroplethView({
         leafletMapRef.current = null;
       }
     };
-  }, [regionStats, selectedRegion, rows, onRegionSelect, onUgelSelect]);
+  }, [regionStats, selectedRegion, rows, onRegionSelect, onUnidadSelect]);
 
-  // Reaccionar inmediatamente cuando cambia la UGEL seleccionada
+  // Reaccionar inmediatamente cuando cambia la unidad seleccionada
   useEffect(() => {
-    if (!leafletMapRef.current || !selectedUgelId) return;
-    const selectedRow = rows.find((r) => r.id === selectedUgelId);
+    if (!leafletMapRef.current || !selectedUnidadId) return;
+    const selectedRow = rows.find((r) => r.id === selectedUnidadId);
     if (selectedRow && selectedRow.coords) {
       const map = leafletMapRef.current;
       map.flyTo(selectedRow.coords, Math.max(map.getZoom(), 8), { duration: 0.6 });
-      const m = markersRef.current.get(selectedUgelId);
+      const m = markersRef.current.get(selectedUnidadId);
       if (m) {
         m.openPopup();
       }
     }
-  }, [selectedUgelId, rows]);
+  }, [selectedUnidadId, rows]);
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: compact ? 0 : 400 }}>
@@ -322,7 +322,7 @@ export default function PeruChoroplethView({
           </div>
           <div style={{ fontSize: 12, color: '#475569', display: 'flex', flexDirection: 'column', gap: 3 }}>
             <div>Avance consolidado: <b style={{ color: '#0f172a' }}>{selected.progress}%</b></div>
-            <div>UGEL / Sedes: <b style={{ color: '#0f172a' }}>{selected.ugelCount}</b></div>
+            <div>Unidades / Sedes: <b style={{ color: '#0f172a' }}>{selected.unidadCount}</b></div>
           </div>
         </div>
       )}

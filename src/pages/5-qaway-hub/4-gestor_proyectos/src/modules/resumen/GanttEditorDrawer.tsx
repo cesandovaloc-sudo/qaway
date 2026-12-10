@@ -82,12 +82,6 @@ const getEquipoIntegrantesCached = (): Promise<Integrante[]> => {
 };
 import type { Integrante } from '../../shared/equipos/types';
 
-import {
-  REGIONES_PROYECTO,
-  MACROREGIONES,
-  getRegionCoordinador,
-  getMacroById,
-} from './regionalCoordinationModel';
 
 // ── Helpers locales para aislar completamente el Drawer y evitar dependencias circulares ──
 const RANGE_MIN = '2026-09-01';

@@ -39,16 +39,16 @@ const BASE_REGION_STATS: Record<string, { progress: number; count: number; cente
 export interface PeruPowerBIMapViewProps {
   rows?: any[];
   selectedRegion?: string;
-  selectedUgelId?: string | null;
-  onUgelSelect?: (ugel: any) => void;
+  selectedUnidadId?: string | null;
+  onUnidadSelect?: (unidades: any) => void;
   compact?: boolean;
 }
 
 export default function PeruPowerBIMapView({
   rows = [],
   selectedRegion,
-  selectedUgelId,
-  onUgelSelect,
+  selectedUnidadId,
+  onUnidadSelect,
   compact = false,
 }: PeruPowerBIMapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -57,7 +57,7 @@ export default function PeruPowerBIMapView({
     name: string;
     progress: number;
     status: string;
-    ugel: number;
+    unidades: number;
   } | null>(null);
 
   const regionData = useMemo(() => {
@@ -86,14 +86,14 @@ export default function PeruPowerBIMapView({
   const summary = useMemo(() => {
     const list = Object.values(regionData);
     const avg = list.length ? list.reduce((s, x) => s + x.progress, 0) / list.length : 0;
-    const totalUgel = list.reduce((s, x) => s + x.count, 0);
+    const totalUnidades = list.reduce((s, x) => s + x.count, 0);
     const cumple = list.filter((x) => x.progress >= 80).length;
     const proceso = list.filter((x) => x.progress > 0 && x.progress < 80).length;
     const noCumple = list.filter((x) => x.progress === 0).length;
 
     return {
       average: avg,
-      ugel: totalUgel,
+      unidades: totalUnidades,
       cumple,
       proceso,
       noCumple,
@@ -171,7 +171,7 @@ export default function PeruPowerBIMapView({
           `<div style="font-family: inherit; font-size: 12px; line-height: 1.4; padding: 2px 4px;">
             <strong style="font-size: 13px; color: #0f172a;">${regKey}</strong><br/>
             <span style="color: #64748b;">Avance analítico:</span> <b>${progress}%</b><br/>
-            <span style="color: #64748b;">UGEL / Sedes:</span> <b>${item.count}</b>
+            <span style="color: #64748b;">Unidades / Sedes:</span> <b>${item.count}</b>
           </div>`,
           { sticky: true }
         );
@@ -181,7 +181,7 @@ export default function PeruPowerBIMapView({
             name: regKey,
             progress,
             status: progress >= 80 ? 'Cumple' : progress > 0 ? 'En proceso' : 'No cumple',
-            ugel: item.count,
+            unidades: item.count,
           });
         });
       });
@@ -261,10 +261,10 @@ export default function PeruPowerBIMapView({
           padding: '12px 14px',
         }}>
           <span style={{ fontSize: 24, fontWeight: 800, color: '#0066ff', display: 'block' }}>
-            {summary.ugel}
+            {summary.unidades}
           </span>
           <span style={{ fontSize: 11.5, color: '#64748b', fontWeight: 500 }}>
-            Sedes / UGEL evaluadas
+            Sedes / Unidades evaluadas
           </span>
         </div>
 
@@ -295,7 +295,7 @@ export default function PeruPowerBIMapView({
               Cumplimiento: <b>{selected.progress}%</b>
             </p>
             <p style={{ margin: 0, fontSize: 12, color: '#334155' }}>
-              UGEL activas: <b>{selected.ugel}</b>
+              Unidades activas: <b>{selected.unidades}</b>
             </p>
           </div>
         ) : (

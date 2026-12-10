@@ -1,7 +1,7 @@
 /**
  * organizacionJerarquiaLectura.ts
  * ===============================
- * Lectura jerárquica de `gestor_unidades` + infraestructura común de acceso a
+ * Lectura jerárquica de `gp_sedes` + infraestructura común de acceso a
  * datos (AdaptadorBD inyectable) usada también por organizacionEscritura.ts.
  * Justificación de la integración: lectura y escritura comparten la única vía
  * de acceso a BD del subsistema (inyectable para pruebas sin red) y la lectura
@@ -15,8 +15,8 @@
  *   · La ESCRITURA (organizacionEscritura.ts) SÍ bloquea con error si `orden`
  *     no existe (ErrorOrganizacion codigoError 'MIGRACION_0005_PENDIENTE').
  *   · Con adaptador inyectado (pruebas): con tenantId se filtra por `tenant_id`
- *     (aislamiento); sin tenantId → vista global del adaptador (incluye las 251
- *     semillas con tenant_id NULL). Contrato Etapa 2b intacto.
+ *     (aislamiento); sin tenantId → vista global del adaptador (incluye el
+ *     catálogo de plataforma con tenant_id NULL). Contrato Etapa 2b intacto.
  *   · RUNTIME (sin adaptador): la vista la define la sesión REAL del Hub
  *     (Etapa 4): plataforma → todas (o el tenant pedido); empresa autorizada →
  *     SOLO su empresa (el catálogo nacional NO se mezcla aquí para no corromper
@@ -205,8 +205,8 @@ async function listarViaAdaptador(db: AdaptadorBD, tenantId?: string | null): Pr
  * Etapa 4: sin `db` inyectada (RUNTIME) la vista la define la sesión real:
  *  · plataforma → todas las unidades, o solo las del tenant pedido;
  *  · empresa autorizada → SOLO las unidades de su empresa (exigirContextoLectura
- *    valida sesión + acceso a la app; las 251 semillas NO se mezclan aquí para
- *    no corromper la numeración 1..n entre raíces del tenant);
+ *    valida sesión + acceso a la app; el catálogo de plataforma NO se mezcla aquí
+ *    para no corromper la numeración 1..n entre raíces del tenant);
  *  · tenantId de parámetro ≠ empresa autenticada ⇒ TENANT_AJENO (el parámetro
  *    nunca sustituye a la identidad);
  *  · sin sesión ⇒ ErrorSesion SIN_SESION (fail-closed; nunca vista global).

@@ -189,7 +189,7 @@ export default function MeetingFormModal({
                   </div>
                   <div>
                     <b>Presencial</b>
-                    <small>Sede o visita territorial</small>
+                    <small>Sede o visita operativa</small>
                   </div>
                   {form.modality === 'Presencial' && <CheckCircle2 size={17} />}
                 </button>
@@ -200,10 +200,9 @@ export default function MeetingFormModal({
                     <label className="field">
                       <span>Región</span>
                       <select
-                        value={form.region || 'Junín'}
+                        value={form.region || ''}
                         onChange={(e) => setForm({ ...form, region: e.target.value })}
                       >
-                        <option>Junín</option>
                         <option>Pasco</option>
                         <option>Huancavelica</option>
                         <option>Ayacucho</option>

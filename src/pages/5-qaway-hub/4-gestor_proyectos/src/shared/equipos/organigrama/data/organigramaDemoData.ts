@@ -406,7 +406,7 @@ const DEMO_NODES: OrganigramaRawNode[] = [
     kind: 'frente',
     code: 'FRT-S1',
     title: 'Frente de Intervención Sur',
-    subtitle: 'Frente territorial de cobertura continua',
+    subtitle: 'Frente operativo de cobertura continua',
     leadName: 'Patricia León Morales',
     locationLabel: 'Zona Sur',
     memberCount: 2,
@@ -580,7 +580,7 @@ const DEMO_EDGES: OrganigramaRawEdge[] = [
     source: 'node-unit-ops',
     target: 'node-frente-sur',
     relationKind: 'asignacion_frente',
-    label: 'Frente territorial',
+    label: 'Frente operativo',
     isPrimaryHierarchy: true,
   },
   {
@@ -666,7 +666,7 @@ const DEMO_EDGES: OrganigramaRawEdge[] = [
     isPrimaryHierarchy: true,
   },
 
-  // Relaciones transversales / matriciales / territoriales independientes del árbol de mando
+  // Relaciones transversales / matriciales / operativas independientes del árbol de mando
   {
     id: 'edge-colab-calidad-ops',
     source: 'node-int-10',

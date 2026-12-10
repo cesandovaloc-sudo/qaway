@@ -27,9 +27,8 @@ import {
   useTableEngine,
   type ColumnDef,
 } from '../../shared/table-engine';
-import { TerritoryReporterV2Tab } from './territory-reporter/TerritoryReporterV2View';
 import { usePerfilGp } from '../../services/gpPermisosService';
-import { esTenantMineduPrincipal } from '../../services/gestorTareasLocalService';
+import type { GanttItemData } from '../../services/gestorCronogramaService';
 import '../../shared/reportesAnalytics.css';
 
 type Sub = {
@@ -51,109 +50,6 @@ type Milestone = {
   presentation: string;
   children: Sub[];
 };
-
-const initialMilestones: Milestone[] = [
-  {
-    id: '1.4',
-    name: 'Preparación de la distribución regional',
-    description: 'Conformación de comités operativos y validación del plan',
-    dates: '04 sep. – 30 oct. 2026',
-    progress: 100,
-    status: 'Cumple',
-    presentation: 'Matriz de entregables',
-    children: [
-      { id: '1.4.1', name: 'Conformación de comités UGEL', dates: '04–18 sep. 2026', progress: 100, status: 'Cumple' },
-      { id: '1.4.2', name: 'Planificación regional validada', dates: '19 sep.–30 oct. 2026', progress: 100, status: 'Cumple' },
-    ],
-  },
-  {
-    id: '1.6',
-    name: 'Elaboración del CDL en MC SIGA',
-    description: 'Corte regional: Fase 1, Fase 2 y validación DEI',
-    dates: '12 oct. – 30 nov. 2026',
-    progress: 67,
-    status: 'En proceso',
-    presentation: 'Línea de tiempo',
-    children: [
-      { id: '1.6.1', name: 'Fase 1 · Planificación y CDL preliminar', dates: '14–30 oct. 2026', progress: 100, status: 'Cumple' },
-      { id: '1.6.2', name: 'Fase 2 · Registro en MC SIGA (RAR / NEA)', dates: '02–20 nov. 2026', progress: 50, status: 'En proceso' },
-      { id: '1.6.3', name: 'Fase 3 · Validación DEI – Nivel Inicial', dates: '21–30 nov. 2026', progress: 0, status: 'Pendiente' },
-    ],
-  },
-  {
-    id: '1.7',
-    name: 'Comunicaciones y capacitación a II.EE. (Directores y COGECO)',
-    description: 'Difusión de pautas y capacitación para recepción y resguardo',
-    dates: '02 nov. – 04 dic. 2026',
-    progress: 25,
-    status: 'En proceso',
-    presentation: 'Matriz de entregables',
-    children: [
-      { id: '1.7.1', name: 'Comunicación a las II.EE. (Directores y COGECO) sobre pautas y distribución del ME Dotación 2027', dates: '02–27 nov. 2026', progress: 50, status: 'En proceso' },
-      { id: '1.7.2', name: 'Capacitación a directores e integrantes de COGECO sobre pautas de recepción, verificación y resguardo', dates: '23 nov.–04 dic. 2026', progress: 0, status: 'Pendiente' },
-    ],
-  },
-  {
-    id: '2.1',
-    name: 'Gestión de Almacenes y Recepción RAR / NEA',
-    description: 'Control de recepción física y pecosas de materiales',
-    dates: '11 sep. 2026 – 30 ene. 2027',
-    progress: 42,
-    status: 'En proceso',
-    presentation: 'Matriz de entregables',
-    children: [
-      { id: '2.1.1', name: 'Recepción de archivos RAR', dates: 'Sep.–nov. 2026', progress: 65, status: 'En proceso' },
-      { id: '2.1.2', name: 'Registro de NEA en almacén', dates: 'Nov. 2026–ene. 2027', progress: 20, status: 'En proceso' },
-    ],
-  },
-  {
-    id: '3.1',
-    name: 'Distribución a Instituciones Educativas',
-    description: 'Entrega final y actas de recepción con directores',
-    dates: '05 nov. 2026 – 28 feb. 2027',
-    progress: 18,
-    status: 'En proceso',
-    presentation: 'Registro de cantidades',
-    children: [
-      { id: '3.1.1', name: 'Despacho a sedes UGEL', dates: '05 nov.–15 dic. 2026', progress: 35, status: 'En proceso' },
-      { id: '3.1.2', name: 'Entrega en II. EE. focalizadas', dates: '16 dic. 2026–28 feb. 2027', progress: 0, status: 'Pendiente' },
-    ],
-  },
-  {
-    id: '4.1',
-    name: 'Monitoreo y Verificación en Campo',
-    description: 'Supervisión de uso efectivo y stock en instituciones',
-    dates: '01 feb. – 31 mar. 2027',
-    progress: 0,
-    status: 'Pendiente',
-    presentation: 'Matriz de entregables',
-    children: [
-      { id: '4.1.1', name: 'Visitas de verificación UGEL', dates: '01–28 feb. 2027', progress: 0, status: 'Pendiente' },
-      { id: '4.1.2', name: 'Consolidación de actas de campo', dates: '01–31 mar. 2027', progress: 0, status: 'Pendiente' },
-    ],
-  },
-  {
-    id: '5.1',
-    name: 'Solicitud y remisión del padrón de personal de apoyo en II.EE.',
-    description: 'Oficio de solicitud UGEL y remisión de respuestas de las II.EE.',
-    dates: '01 oct. – 27 nov. 2026',
-    progress: 0,
-    status: 'Pendiente',
-    presentation: 'Matriz de entregables',
-    children: [
-      { id: '5.1.1', name: 'Envío de oficio de UGEL solicitando el listado de personal de apoyo a COGECO en II.EE.', dates: '01–30 oct. 2026', progress: 0, status: 'Pendiente' },
-      { id: '5.1.2', name: 'Remisión de respuesta con el listado de personal de apoyo por parte de las II.EE. a la UGEL', dates: '02–27 nov. 2026', progress: 0, status: 'Pendiente' },
-    ],
-  },
-];
-
-const generalTrend = [
-  { date: '01 oct.', v: 18 },
-  { date: '08 oct.', v: 31 },
-  { date: '15 oct.', v: 49 },
-  { date: '22 oct.', v: 61 },
-  { date: '30 oct.', v: 67 },
-];
 
 const colorFor = (s: string) =>
   s === 'Cumple' ? 'green' : s === 'En proceso' ? 'amber' : 'slate';
@@ -190,29 +86,62 @@ export interface ReportSaveState {
 
 export default function ReportesAnalyticsCanvas({
   notify,
-  activeView = 'reportes',
-  onViewChange,
+  items = [],
   selectedRegions = [],
   onRegisterPrintAction,
-  onRegisterHeaderSelector,
   onRegisterSaveState,
 }: {
   notify?: (m: string) => void;
-  activeView?: 'reportes' | 'analitica';
-  onViewChange?: (view: 'reportes' | 'analitica') => void;
+  items?: GanttItemData[];
   selectedRegions?: string[];
   onRegisterPrintAction?: (fn: (() => void) | null) => void;
-  onRegisterHeaderSelector?: (config: ReportHeaderSelectorConfig | null) => void;
   onRegisterSaveState?: (state: ReportSaveState | null) => void;
 }) {
-  const { perfil, cargando: cargandoPerfilGp } = usePerfilGp();
-  const esDigerePrincipal = esTenantMineduPrincipal(perfil?.tenantId);
-  const [activeReportItem, setActiveReportItem] = useState<{ id: string; name: string } | null>(null);
-  const milestones = useMemo<Milestone[]>(
-    () => (esDigerePrincipal ? initialMilestones : []),
-    [esDigerePrincipal]
-  );
-  const [expanded, setExpanded] = useState<string[]>(['1.6']);
+  const { cargando: cargandoPerfilGp } = usePerfilGp();
+  const milestones = useMemo<Milestone[]>(() => {
+    const toStatus = (status: string): Sub['status'] =>
+      status === 'Completado' || status === 'Cumple'
+        ? 'Cumple'
+        : status === 'En proceso'
+          ? 'En proceso'
+          : 'Pendiente';
+    const periodo = (start: string, end: string) =>
+      [start, end].filter(Boolean).join(' – ');
+    const roots = items.filter((it) => !it.parentId);
+    return roots.map((it) => ({
+      id: it.code || it.id,
+      name: it.name,
+      description: it.description || it.deliverable || '',
+      dates: periodo(it.start, it.end),
+      progress: Number(it.progress) || 0,
+      status: toStatus(it.status),
+      presentation: it.reportType || 'Matriz de entregables',
+      children: items
+        .filter((child) => child.parentId === it.id)
+        .map((child) => ({
+          id: child.code || child.id,
+          name: child.name,
+          dates: periodo(child.start, child.end),
+          progress: Number(child.progress) || 0,
+          status: toStatus(child.status),
+        })),
+    }));
+  }, [items]);
+  const hitosConDatos = milestones.length;
+  const cumplidos = milestones.filter((m) => m.status === 'Cumple').length;
+  const enProceso = milestones.filter((m) => m.status === 'En proceso').length;
+  const pendientes = milestones.filter((m) => m.status === 'Pendiente').length;
+  const avancePorHito = milestones.map((m) => ({ id: m.id, name: m.name, v: m.progress }));
+  const pctDe = (n: number) => (hitosConDatos > 0 ? Math.round((n / hitosConDatos) * 100) : 0);
+  const tendencia = useMemo(() => {
+    const orden = [...milestones].sort((a, b) => (a.dates || '').localeCompare(b.dates || ''));
+    let acumulado = 0;
+    return orden.map((m, i) => {
+      acumulado += m.progress;
+      return { date: m.dates || m.id, v: Math.round(acumulado / (i + 1)) };
+    });
+  }, [milestones]);
+  const [expanded, setExpanded] = useState<string[]>([]);
 
   const engine = useTableEngine<Milestone>({
     tableId: 'reportes-2-hitos',
@@ -229,63 +158,10 @@ export default function ReportesAnalyticsCanvas({
     setExpanded((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
-  const hitoOptions = useMemo(
-    () =>
-      initialMilestones.flatMap((m) => [
-        { id: m.id, name: m.name, isChild: false },
-        ...m.children.map((sub) => ({ id: sub.id, name: sub.name, isChild: true })),
-      ]),
-    []
-  );
-
-  const handleOpenReport = (item: { id: string; name: string }) => {
-    setActiveReportItem(item);
-    onViewChange?.('analitica');
-    notify?.(`Abriendo reporte territorial: Hito ${item.id} · ${item.name}`);
-  };
-
-  const showAnalitica = activeView === 'analitica';
-
-  useEffect(() => {
-    if (!showAnalitica) {
-      onRegisterPrintAction?.(null);
-      onRegisterHeaderSelector?.(null);
-      onRegisterSaveState?.(null);
-    } else {
-      onRegisterHeaderSelector?.({
-        options: hitoOptions,
-        activeId: activeReportItem?.id || '1.7.1',
-        onChange: (id, name) => setActiveReportItem({ id, name }),
-      });
-    }
-  }, [showAnalitica, onRegisterPrintAction, onRegisterHeaderSelector, onRegisterSaveState, hitoOptions, activeReportItem?.id]);
-
   if (cargandoPerfilGp) {
     return (
       <div className="rep-analytics-canvas" style={{ padding: '70px 24px', textAlign: 'center', color: '#64748b', fontSize: '14px' }}>
         Cargando reportes...
-      </div>
-    );
-  }
-
-  if (showAnalitica) {
-    return (
-      <div className="rep-analytics-canvas">
-        <TerritoryReporterV2Tab
-          key={activeReportItem?.id || '1.7.1'}
-          initialHito={activeReportItem?.id || '1.7.1'}
-          reportTitle={activeReportItem?.name || 'Comunicación a las II.EE. (Directores y COGECO) sobre pautas y distribución del ME Dotación 2027'}
-          hitoOptions={hitoOptions}
-          onChangeHito={(id, name) => setActiveReportItem({ id, name })}
-          selectedRegions={selectedRegions}
-          onBack={() => {
-            setActiveReportItem(null);
-            onViewChange?.('reportes');
-          }}
-          notify={notify}
-          onRegisterPrintAction={onRegisterPrintAction}
-          onRegisterSaveState={onRegisterSaveState}
-        />
       </div>
     );
   }
@@ -298,24 +174,12 @@ export default function ReportesAnalyticsCanvas({
         <section className="panel">
           <div className="panel-head">
             <h2>Avance regional por hito</h2>
-            <p>{esDigerePrincipal ? 'Porcentaje promedio de cumplimiento en las 13 UGEL.' : 'Sin datos de cumplimiento registrados aún.'}</p>
+            <p>Porcentaje de avance registrado por hito del proyecto.</p>
           </div>
           <div className="bar-chart">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
-                data={
-                  esDigerePrincipal
-                    ? [
-                        { id: '1.4', name: 'Preparación', v: 100 },
-                        { id: '1.6', name: 'CDL SIGA', v: 67 },
-                        { id: '1.7', name: 'Comunicaciones', v: 25 },
-                        { id: '2.1', name: 'Recepción', v: 42 },
-                        { id: '3.1', name: 'Distribución', v: 18 },
-                        { id: '4.1', name: 'Cierre', v: 0 },
-                        { id: '5.1', name: 'Personal apoyo', v: 0 },
-                      ]
-                    : []
-                }
+                data={avancePorHito}
                 margin={{ top: 14, right: 8, bottom: 0, left: -18 }}
               >
                 <CartesianGrid stroke="#e2e8f0" vertical={false} strokeDasharray="3 4" />
@@ -352,29 +216,29 @@ export default function ReportesAnalyticsCanvas({
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Tooltip
-                    formatter={(v: any, name: any) => [`${v} hitos (${Math.round((Number(v) / 6) * 100)}%)`, name]}
+                    formatter={(v: any, name: any) => [`${v} hitos (${pctDe(Number(v))}%)`, name]}
                     contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px', boxShadow: '0 4px 14px rgba(15,23,42,0.08)' }}
                   />
                   <Pie
                     data={
-                      esDigerePrincipal
+                      hitosConDatos > 0
                         ? [
-                            { name: 'Cumplidos', value: 1 },
-                            { name: 'En proceso', value: 3 },
-                            { name: 'Pendientes', value: 2 },
+                            { name: 'Cumplidos', value: cumplidos },
+                            { name: 'En proceso', value: enProceso },
+                            { name: 'Pendientes', value: pendientes },
                           ]
                         : [{ name: 'Sin hitos', value: 1 }]
                     }
                     innerRadius={42}
                     outerRadius={65}
-                    paddingAngle={esDigerePrincipal ? 3 : 0}
+                    paddingAngle={hitosConDatos > 0 ? 3 : 0}
                     dataKey="value"
                     isAnimationActive={true}
                     animationBegin={200}
                     animationDuration={1100}
                     animationEasing="ease-out"
                   >
-                    {esDigerePrincipal ? (
+                    {hitosConDatos > 0 ? (
                       <>
                         <Cell fill="#10b981" />
                         <Cell fill="#f59e0b" />
@@ -387,7 +251,7 @@ export default function ReportesAnalyticsCanvas({
                 </PieChart>
               </ResponsiveContainer>
               <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-                <b style={{ fontSize: '22px', fontWeight: 800, color: '#0f172a', lineHeight: 1 }}>{esDigerePrincipal ? '06' : '00'}</b>
+                <b style={{ fontSize: '22px', fontWeight: 800, color: '#0f172a', lineHeight: 1 }}>{String(hitosConDatos).padStart(2, '0')}</b>
                 <small style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>hitos</small>
               </div>
             </div>
@@ -395,17 +259,17 @@ export default function ReportesAnalyticsCanvas({
               <div className="legend-row">
                 <span className="legend-dot green" />
                 <span>Cumplidos</span>
-                <b>{esDigerePrincipal ? '1 (17%)' : '0 (0%)'}</b>
+                <b>{`${cumplidos} (${pctDe(cumplidos)}%)`}</b>
               </div>
               <div className="legend-row">
                 <span className="legend-dot amber" />
                 <span>En proceso</span>
-                <b>{esDigerePrincipal ? '3 (50%)' : '0 (0%)'}</b>
+                <b>{`${enProceso} (${pctDe(enProceso)}%)`}</b>
               </div>
               <div className="legend-row">
                 <span className="legend-dot red" />
                 <span>Pendientes</span>
-                <b>{esDigerePrincipal ? '2 (33%)' : '0 (0%)'}</b>
+                <b>{`${pendientes} (${pctDe(pendientes)}%)`}</b>
               </div>
             </div>
           </div>
@@ -419,7 +283,7 @@ export default function ReportesAnalyticsCanvas({
           </div>
           <div className="line-chart">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={esDigerePrincipal ? generalTrend : []} margin={{ top: 14, right: 8, bottom: 0, left: -18 }}>
+              <LineChart data={tendencia} margin={{ top: 14, right: 8, bottom: 0, left: -18 }}>
                 <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 4" vertical={false} />
                 <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
                 <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
@@ -452,14 +316,14 @@ export default function ReportesAnalyticsCanvas({
           <div>
             <h2 style={{ fontSize: '15px', fontWeight: 700, color: '#0f172a', margin: 0 }}>Hitos y Subprocesos Reportables</h2>
             <p style={{ fontSize: '12.5px', color: '#64748b', margin: '2px 0 0' }}>
-              Estructura WBS desglosada. Haz clic en "Abrir reporte" para consultar el cumplimiento y evidencias por UGEL.
+              Estructura WBS desglosada. Haz clic en "Abrir reporte" para consultar el cumplimiento y evidencias por sede.
             </p>
           </div>
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
             <button
               type="button"
               className="btn secondary"
-              onClick={() => setExpanded(expanded.length > 0 ? [] : ['1.4', '1.6', '2.1', '3.1', '4.1', '5.1'])}
+              onClick={() => setExpanded(expanded.length > 0 ? [] : milestones.map((m) => m.id))}
               style={{ padding: '6px 12px', fontSize: '12px' }}
             >
               {expanded.length > 0 ? 'Colapsar todo' : 'Expandir todo'}
@@ -503,7 +367,6 @@ export default function ReportesAnalyticsCanvas({
                         <button
                           type="button"
                           className="name-button"
-                          onClick={() => handleOpenReport(m)}
                         >
                           <span className={`row-icon ${colorFor(m.status)}`}>
                             <FileText size={16} />
@@ -585,7 +448,7 @@ export default function ReportesAnalyticsCanvas({
                           <span className={`status ${colorFor(sub.status)}`} style={{ fontSize: '11px', padding: '2px 8px' }}>{sub.status}</span>
                         </td>
                         <td>
-                          <small style={{ color: '#94a3b8', fontSize: '11.5px' }}>Subproceso operativo territorial</small>
+                          <small style={{ color: '#94a3b8', fontSize: '11.5px' }}>Subproceso operativo</small>
                         </td>
                         <td style={{ textAlign: 'right', paddingRight: '20px' }}>
                           <button

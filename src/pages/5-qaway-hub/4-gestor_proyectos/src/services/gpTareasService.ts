@@ -3,7 +3,7 @@
  * ==========================================================================
  * Sustituye al almacén global `localStorage['qaway-tasks-v1']` en los módulos
  * Tareas y Reportes. La fuente de verdad pasa a ser la BD: RLS por empresa_id
- * garantiza que un tenant nuevo arranque sin tareas y que DIGERE conserve las
+ * garantiza que un tenant nuevo arranque sin tareas y que cada tenant conserve las
  * suyas (migradas una sola vez desde el storage legado).
  *
  * El modelo del frontend es dinámico (checklist, comments, history, ...). Esos
@@ -13,7 +13,6 @@
 
 import { supabase } from './supabaseClient';
 import { exigirContextoLectura, exigirContextoEscritura } from './contextoSesion';
-import { esTenantMineduPrincipal } from './gestorTareasLocalService';
 import { validateTareaPayload } from '../validations/tareas.schema';
 
 export interface TareaOperativa {
@@ -21,7 +20,6 @@ export interface TareaOperativa {
   [clave: string]: any;
 }
 
-const CLAVE_LEGADA = 'qaway-tasks-v1';
 const SELECT = 'id,legacy_source_id,titulo,descripcion,estado_codigo,prioridad_codigo,fecha_vencimiento,progreso,orden,metadata,is_deleted';
 
 const cacheUuidProyecto = new Map<string, Promise<string | null>>();
@@ -142,55 +140,12 @@ function aFila(t: TareaOperativa, proyectoUuid: string, empresaId: string, userI
   };
 }
 
-/** Migración única del storage legado de DIGERE → gp_tareas (idempotente por legacy_source_id). */
-async function migrarLegado(proyectoId: string, proyectoUuid: string, tenantId: string, userId: string): Promise<void> {
-  if (!esTenantMineduPrincipal(tenantId) || !supabase) return;
-  const clave = `${tenantId}::${proyectoId}`;
-  const enCurso = migracionesEnCurso.get(clave);
-  if (enCurso) return enCurso;
-
-  const promesa = (async () => {
-    let legado: TareaOperativa[] = [];
-    try {
-      const raw = localStorage.getItem(CLAVE_LEGADA);
-      const parsed = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(parsed)) legado = parsed;
-    } catch {
-      return;
-    }
-    if (!legado.length) return;
-
-    const db = supabase!;
-    const { data: existentes } = await db
-      .from('gp_tareas')
-      .select('legacy_source_id')
-      .eq('empresa_id', tenantId)
-      .eq('proyecto_id', proyectoUuid);
-    const ya = new Set((existentes ?? []).map((r: any) => String(r.legacy_source_id)));
-    const nuevos = legado
-      .filter((t) => t && t.id != null && !ya.has(String(t.id)))
-      .map((t, i) => aFila(t, proyectoUuid, tenantId, userId, i));
-    if (!nuevos.length) return;
-    const { error } = await db.from('gp_tareas').insert(nuevos);
-    if (error) {
-      console.warn('[gpTareas] no se pudo migrar el legado de DIGERE:', error.message);
-    }
-  })();
-  migracionesEnCurso.set(clave, promesa);
-  try {
-    await promesa;
-  } finally {
-    migracionesEnCurso.delete(clave);
-  }
-}
-
 /** Lee todas las tareas del tenant+proyecto. Lanza fail-closed si no hay sesión válida. */
 export async function leerTareasGp(proyectoId: string): Promise<TareaOperativa[]> {
   const ctx = await exigirContextoLectura();
   if (!supabase || !ctx.tenantId) return [];
   const uuid = await resolverUuidProyecto(proyectoId);
   if (!uuid) return [];
-  await migrarLegado(proyectoId, uuid, ctx.tenantId, ctx.userId);
   const { data, error } = await supabase
     .from('gp_tareas')
     .select(SELECT)

@@ -10,7 +10,7 @@
  * Fuentes (informe de investigación A-K, 2026-11):
  *   · Público: DS 054-2018-PCM, SERVIR (ROF/RRHH) y la lista completa del Estado
  *     (doc2/8-8-Estructura-organizacional_carlos/5-estructuras-convencionales-investigadas.md:37-58).
- *     DRE/UGEL son sedes externas (Paso 1), no áreas de la sede central.
+ *     Las sedes externas se registran en el Paso 1, no como áreas.
  *   · Privado: Cosapi (Directorio + Gerencia General + gerencias; Auditoría
  *     Interna reporta al Directorio = enlace matricial) y Ferreycorp
  *     (holding con filiales/sucursales y red de tiendas).
@@ -35,12 +35,11 @@ export type PlantillaSector = 'publico' | 'privado';
  * Nodos que representan sedes externas (no áreas de la sede central).
  * Se excluyen cuando la empresa declara una sola sede. Se excluye el padre
  * junto a sus hijos para que la re-resolución de padres no cree raíces sueltas
- * (p. ej. UGEL sin DRE). Las claves DRE/UGEL ya no están en la plantilla pública:
- * las sedes externas se registran en el Paso 1, no como áreas de la sede central.
+ * (p. ej. una unidad operativa sin su matriz). Las sedes externas se registran
+ * en el Paso 1, no como áreas de la sede central.
  */
 export const CLAVES_SEDES_EXTERNAS: ReadonlySet<string> = new Set([
-  'dre', 'ugel-principal', 'ugel-secundaria',
-  'obra-1', 'obra-2', 'tienda-1', 'tienda-2', 'sucursal-provincia',
+  'tienda-1', 'tienda-2', 'sucursal-provincia',
 ]);
 
 /** Versión de las plantillas: se sella en metadata.plantilla.version al copiar. */
@@ -82,16 +81,16 @@ export interface GestorUnitBorrador {
  * Sector público / Estado — lista completa trabajada (14 nodos).
  * Fuente: doc2/8-8-Estructura-organizacional_carlos/5-estructuras-convencionales-investigadas.md:37-58
  *         y doc2/8-8-Estructura-organizacional_carlos/1-concepto.txt:20-64.
- * DRE y UGEL NO son áreas de la sede central: son sedes externas y se registran
+ * Las sedes externas NO son áreas de la sede central: se registran
  * en el Paso 1, por eso no aparecen aquí. El orden de definición produce la
  * numeración 1, 1.1, 1.1.1, 1.2, 1.3, 1.4 sin tocar el render.
  *
  * REGLA CANÓNICA (no negociable): ESTA es la única lista del sector público.
  * Si necesitas cambiarla, edita primero el documento fuente y luego este array.
  * NO crear otra lista, ni en este archivo, ni en Supabase, ni en tests, ni en
- * doc2. No reintroducir "Entidad (raíz)", "Despacho de Alta Dirección", DRE,
- * UGEL, "Unidad sin clasificar" ni "(Misionales)": ya fueron extirpados.
- * Las sedes externas (DRE/UGEL) van en el Paso 1, nunca en el organigrama.
+ * doc2. No reintroducir "Entidad (raíz)" ni "Despacho de Alta Dirección",
+ * "Unidad sin clasificar" ni "(Misionales)": ya fueron extirpados.
+ * Las sedes externas van en el Paso 1, nunca en el organigrama.
  */
 export const PLANTILLA_SECTOR_PUBLICO: PlantillaNodoDef[] = [
   {

@@ -1,5 +1,4 @@
-﻿import { esTenantMineduPrincipal } from '../../services/gestorTareasLocalService';
-import { leerTareasGp, guardarTareasGp } from '../../services/gpTareasService';
+﻿import { leerTareasGp, guardarTareasGp } from '../../services/gpTareasService';
 import { GanttEditorDrawer } from './GanttEditorDrawer';
 // @ts-nocheck
 import React, { useMemo, useRef, useState, useEffect, useCallback } from 'react';
@@ -47,24 +46,13 @@ import {
   EDT_NODE_LABELS,
   resolveEdtNodeType,
   getEdtNodeDisplayLabel,
-  DRE_JUNIN_DOTACION_2027_EDT,
+  CATALOGO_EDT_REFERENCIA,
   sortWbsHierarchy,
   compareWbsCodes,
   isLegacyCronogramaItem,
 } from '../../shared/cronograma-core/edtPmbokModel';
 import { computeWbsHierarchy, getLinkedTasksSummary } from '../../shared/cronograma-core/wbsHierarchy';
-import {
-  MACROREGIONES,
-  REGIONES_PROYECTO,
-  REGIONAL_NODE_SEEDS,
-  MULTI_REGION_VALUE,
-  getRegionalSeed,
-  getRegionCoordinador,
-  getMacroById,
-  resolveItemRegion,
-  MACROREGIONES_NACIONAL,
-  normalizeRegionKey,
-} from '../../shared/cronograma-core/regionalCoordinationModel';
+import { MULTI_REGION_VALUE, buildRegionGroups, normalizeRegionKey } from '../../shared/cronograma-core/regionalCoordinationModel';
 import { listGestorUnits } from '../../services/gestorOrganizacionService';
 import { usePerfilGp } from '../../services/gpPermisosService';
 import { usePerfilVisible } from '../../services/perfilVisibleService';
@@ -74,7 +62,7 @@ import {
 } from '../../services/gpNotificacionesService';
 import { emitTaskAssignmentHubNotification } from '../../../../y-librerías/services/hubNotificationService';
 
-type UnidadRemota = { name: string; region: string; unitType: string; status: string };
+type UnidadRemota = { name: string; region: string; unitType: string; status: string; gestor?: string };
 
 /** Cache a nivel de módulo, aislada por tenant: un solo fetch por empresa autenticada. */
 const UNIDADES_REMOTAS_POR_TENANT = new Map<string, UnidadRemota[]>();
@@ -86,7 +74,7 @@ export {
   EDT_NODE_LABELS,
   resolveEdtNodeType,
   getEdtNodeDisplayLabel,
-  DRE_JUNIN_DOTACION_2027_EDT,
+  CATALOGO_EDT_REFERENCIA,
   sortWbsHierarchy,
   compareWbsCodes,
   isLegacyCronogramaItem,
@@ -267,7 +255,7 @@ export const OFFICIAL_WBS_DEPENDENCIES: Record<string, string[]> = {
   'pt-1.7b': ['pt-1.7.1'], // retrocompatibilidad
 
   // Dependencias macro entre componentes rectores
-  'comp-3': ['comp-2'],   // Recepción en DRE/UGEL depende de Habilitación de Almacenes
+  'comp-3': ['comp-2'],   // Recepción en sede depende de Habilitación de Almacenes
   'comp-4': ['comp-1'],   // Contratos de transporte depende de Planificación y CDL
   'comp-5': ['comp-4'],   // Distribución a IIEE depende de Contratación de Transporte
   'comp-6': ['comp-5'],   // Recepción en IIEE depende de Distribución a IIEE
@@ -279,33 +267,8 @@ export const OFFICIAL_WBS_DEPENDENCIES: Record<string, string[]> = {
 /* Motor WBS centralizado en cronograma-core: sin copia local. */
 export { computeWbsHierarchy, getLinkedTasksSummary };
 
-const resolveDefaultGestor = (code: string, name: string): string => {
-  const c = code || '';
-  const n = (name || '').toLowerCase();
-  if (c === '1.1') return 'María Rojas';
-  if (c === '1.2') return 'Carlos Mendoza';
-  if (c === '1.3') return 'Ana Beltrán';
-  if (c === '1.4') return 'María Rojas';
-  if (c === '1.5' || c === '1.6') return 'Lucía Flores';
-  if (c === '1.7') return 'Carlos Mendoza';
-  if (n.includes('dre junín') || n.includes('dre junin') || n.includes('comité regional') || n.includes('plan de monitoreo regional')) return 'María Rojas';
-  if (n.includes('chanchamayo') || n.includes('pichanaki') || n.includes('perené') || n.includes('perene') || n.includes('satipo') || n.includes('río tambo') || n.includes('rio tambo') || n.includes('pangoa')) {
-    return 'Lucía Flores';
-  }
-  if (n.includes('huancayo') || n.includes('jauja') || n.includes('tarma') || n.includes('yauli') || n.includes('chupaca') || n.includes('concepción') || n.includes('concepcion') || n.includes('plan de distribución local') || n.includes('comité de distribución')) {
-    return 'Javier Ruiz';
-  }
-  if (n.includes('siga') || n.includes('código') || n.includes('cdl') || n.includes('matriz')) return 'Lucía Flores';
-  if (c.startsWith('1.') || c === '1.') {
-    if (n.includes('comunicación') || n.includes('capacitación')) return 'Carlos Mendoza';
-    return 'Javier Ruiz';
-  }
-  if (c.startsWith('2.') || c === '2.' || n.includes('almacén') || n.includes('pecosa')) return 'Javier Ruiz';
-  if (c.startsWith('3.') || c === '3.' || n.includes('transporte') || n.includes('distribución') || n.includes('ruta')) return 'Juan Pérez';
-  if (c.startsWith('4.') || c === '4.' || n.includes('cierre') || n.includes('auditoría')) return 'Ana Beltrán';
-  if (c.startsWith('5.') || c === '5.' || n.includes('informe') || n.includes('balance')) return 'María Rojas';
-  return 'Javier Ruiz';
-};
+/** Responsable por defecto: lo define el tenant. El codigo no fija personas. */
+const resolveDefaultGestor = (_code: string, _name: string): string => '';
 
 const resolveDefaultGestores = (code: string, name: string): string[] => {
   const c = code || '';
@@ -318,21 +281,17 @@ const resolveDefaultGestores = (code: string, name: string): string[] => {
 };
 
 const baseEdtIds = new Set([
-  ...DRE_JUNIN_DOTACION_2027_EDT.map((r) => r.id),
-  ...REGIONAL_NODE_SEEDS.map((s) => s.row.id),
+  ...CATALOGO_EDT_REFERENCIA.map((r) => r.id),
 ]);
 
 const extraSedesItems: Item[] = [];
 
-// Cronograma Maestro de Proyecto: contiene exclusivamente los Componentes y Paquetes de Trabajo de entregables (cero sedes territoriales)
+// Cronograma Maestro de Proyecto: contiene exclusivamente los Componentes y Paquetes de Trabajo de entregables (cero sedes ni unidades)
 export const MASTER_INITIAL_ITEMS: Item[] = computeWbsHierarchy(sortWbsHierarchy(([
-  ...DRE_JUNIN_DOTACION_2027_EDT.filter((r) => !r.id.startsWith('pt-1.6-') && r.parentId !== 'pt-1.6'),
+  ...CATALOGO_EDT_REFERENCIA.filter((r) => !r.id.startsWith('pt-1.6-') && r.parentId !== 'pt-1.6'),
 ].map((r) => {
-  // Paquetes regionales (DRE fuera de Junín): responsable = Coordinador Regional de su región
-  const regionalSeed = getRegionalSeed(r.id);
-  const defaultGestor = regionalSeed
-    ? getRegionCoordinador(regionalSeed.region) || resolveDefaultGestor(r.code, r.name)
-    : resolveDefaultGestor(r.code, r.name);
+  // Paquetes regionales: responsable = Coordinador Regional de su región
+  const defaultGestor = resolveDefaultGestor(r.code, r.name);
   const defaultGestores = resolveDefaultGestores(r.code, r.name);
   return {
     id: r.id,
@@ -345,12 +304,8 @@ export const MASTER_INITIAL_ITEMS: Item[] = computeWbsHierarchy(sortWbsHierarchy
     start: r.start,
     end: r.end,
     dependencies: OFFICIAL_WBS_DEPENDENCIES[r.id] || [],
-    progress: regionalSeed
-      ? regionalSeed.progress
-      : r.kind === 'hito' ? 18 : (r.code === '1.1' || r.code === '2.1' ? 100 : (r.code.startsWith('1.') ? 50 : 0)),
-    status: (regionalSeed
-      ? regionalSeed.status
-      : r.code === '1.1' || r.code === '2.1' ? 'Completado' : (r.code.startsWith('1.') ? 'En proceso' : 'Pendiente')) as Status,
+    progress: r.kind === 'hito' ? 18 : (r.code === '1.1' || r.code === '2.1' ? 100 : (r.code.startsWith('1.') ? 50 : 0)),
+    status: (r.code === '1.1' || r.code === '2.1' ? 'Completado' : (r.code.startsWith('1.') ? 'En proceso' : 'Pendiente')) as Status,
     expanded: true,
     description: r.entregableVerificable ? `Entregable oficial: ${r.entregableVerificable}` : '',
     deliverable: r.entregableVerificable || '',
@@ -359,36 +314,30 @@ export const MASTER_INITIAL_ITEMS: Item[] = computeWbsHierarchy(sortWbsHierarchy
       name: r.entregableVerificable,
       type: r.entregableVerificable.toLowerCase().includes('resolución') || r.entregableVerificable.toLowerCase().includes('informe') || r.entregableVerificable.toLowerCase().includes('oficio') ? 'document' : (r.entregableVerificable.toLowerCase().includes('excel') || r.entregableVerificable.toLowerCase().includes('directorio') || r.entregableVerificable.toLowerCase().includes('cuadro') ? 'spreadsheet' : 'document'),
     }] : [],
-    region: resolveItemRegion(r.id),
-    sede: r.name.includes('UGEL') || r.name.includes('DRE') ? r.name : undefined,
+    region: MULTI_REGION_VALUE,
+    sede: undefined,
     gestor: defaultGestor,
     gestores: defaultGestores,
     entidadResponsable: r.entidadResponsable,
   };
 }) as unknown as Item[])));
 
-const baseTerritorialComponents: Item[] = MASTER_INITIAL_ITEMS.filter((it) => !it.parentId).map((c) => ({
+const baseSedesComponents: Item[] = MASTER_INITIAL_ITEMS.filter((it) => !it.parentId).map((c) => ({
   ...c,
   expanded: false,
 }));
 
-export const TERRITORIAL_INITIAL_ITEMS: Item[] = computeWbsHierarchy(
-  sortWbsHierarchy([...baseTerritorialComponents, ...extraSedesItems])
+export const SEDES_INITIAL_ITEMS: Item[] = computeWbsHierarchy(
+  sortWbsHierarchy([...baseSedesComponents, ...extraSedesItems])
 );
 
-export const INITIAL_ITEMS: Item[] = TERRITORIAL_INITIAL_ITEMS;
+export const INITIAL_ITEMS: Item[] = SEDES_INITIAL_ITEMS;
 
 const extraSedesIdSet = new Set(extraSedesItems.map((s) => s.id));
-export function isTerritorialSedeOnlyItem(item: { id: string; name?: string | undefined; edtType?: string | undefined; sede?: string | undefined; parentId?: string | undefined }): boolean {
+export function isSedeOnlyItem(item: { id: string; name?: string | undefined; edtType?: string | undefined; sede?: string | undefined; parentId?: string | undefined; unitType?: string | undefined }): boolean {
   if (extraSedesIdSet.has(item.id)) return true;
-  if (item.id.includes('-unit-')) return true;
-  if (item.id.includes('-dre-')) return true;
-  if (item.id.startsWith('pt-1.6-') || item.parentId === 'pt-1.6') return true;
-  if (REGIONAL_NODE_SEEDS.some((s) => s.row.id === item.id)) return true;
-  if (item.edtType === 'PAQUETE_TRABAJO' && (item.name?.startsWith('UGEL') || item.name?.startsWith('DRE '))) {
-    return true;
-  }
-  return false;
+  if (item.unitType) return true;
+  return Boolean(item.sede);
 }
 
 const MONTHS = [
@@ -415,91 +364,6 @@ export const STATUS_CLASS: Record<Status, string> = {
    como señal de retrocompatibilidad para datos persistidos previos. */
 const STATUS_OPTIONS: Status[] = ['Completado', 'En curso', 'En proceso', 'Con retraso', 'Pendiente'];
 
-export interface LocationHierarchyNode {
-  name: string;
-  count: number;
-  distritos: {
-    distrito: string;
-    sede: string;
-    count: number;
-  }[];
-}
-
-const LOCATION_HIERARCHY: LocationHierarchyNode[] = [
-  {
-    name: 'Junín',
-    count: 18,
-    distritos: [
-      { distrito: 'Tarma', sede: 'UGEL Tarma', count: 8 },
-      { distrito: 'Concepción', sede: 'UGEL Concepción', count: 6 },
-      { distrito: 'Huancayo', sede: 'UGEL Huancayo', count: 4 },
-    ],
-  },
-  {
-    name: 'Lima',
-    count: 10,
-    distritos: [
-      { distrito: 'San Juan de Miraflores', sede: 'UGEL 01 San Juan', count: 6 },
-      { distrito: 'Huaral', sede: 'UGEL 10 Huaral', count: 4 },
-    ],
-  },
-  {
-    name: 'Tumbes',
-    count: 8,
-    distritos: [
-      { distrito: 'Tumbes', sede: 'UGEL Tumbes', count: 5 },
-      { distrito: 'Zarumilla', sede: 'UGEL Zarumilla', count: 3 },
-    ],
-  },
-  {
-    name: 'Loreto',
-    count: 2,
-    distritos: [
-      { distrito: 'Maynas', sede: 'UGEL Maynas', count: 2 },
-    ],
-  },
-  {
-    name: 'Huancavelica',
-    count: 1,
-    distritos: [
-      { distrito: 'Tayacaja', sede: 'UGEL Tayacaja', count: 1 },
-    ],
-  },
-];
-
-const REGION_OPTIONS = [
-  { value: 'Todas', label: 'Todas las Ubicaciones' },
-  { value: 'Junín', label: 'Junín' },
-  { value: 'Lima', label: 'Lima' },
-  { value: 'Tumbes', label: 'Tumbes' },
-  { value: 'Loreto', label: 'Loreto' },
-  { value: 'Huancavelica', label: 'Huancavelica' },
-  { value: 'Todas las Regiones', label: 'Multi-región / Nacional' },
-];
-
-const GESTOR_OPTIONS = [
-  { value: 'Todos', label: 'Todos los Responsables' },
-  { value: 'Sin asignar', label: 'Sin asignar' },
-  { value: 'María Jara', label: 'María Jara (Directora de Operaciones)' },
-  { value: 'Lucía Flores', label: 'Lucía Flores (Especialista SIGA)' },
-  { value: 'Javier Ruiz', label: 'Javier Ruiz (Logística y Almacenes)' },
-  { value: 'Juan Pérez', label: 'Juan Pérez (Responsable Operativo)' },
-  { value: 'Ana Torres', label: 'Ana Torres (Supervisora Territorial)' },
-  { value: 'Elena Rojas', label: 'Elena Rojas (Base Logística)' },
-];
-
-const GESTOR_COLORS: Record<string, string> = {
-  'Sin asignar': '#0284c7',
-  'María Jara': '#2563eb',
-  'Lucía Flores': '#7c3aed',
-  'Javier Ruiz': '#059669',
-  'Juan Pérez': '#d97706',
-  'Ana Torres': '#dc2626',
-  'Elena Rojas': '#475569',
-  'María Salazar': '#2563eb',
-  'Lucía Ramos': '#7c3aed',
-};
-
 const getGestorInitials = (name: string): string => {
   if (!name) return '??';
   const parts = name.trim().split(/\s+/);
@@ -510,90 +374,13 @@ const getGestorInitials = (name: string): string => {
 };
 
 const getGestorColor = (name: string): string => {
-  if (GESTOR_COLORS[name]) return GESTOR_COLORS[name];
   const colors = ['#2563eb', '#0284c7', '#7c3aed', '#059669', '#d97706', '#dc2626'];
   let hash = 0;
   for (let i = 0; i < name.length; i++) hash += name.charCodeAt(i);
   return colors[Math.abs(hash) % colors.length] ?? '#2563eb';
 };
 
-export const getPersonInstitutionalRole = (name: string): string => {
-  switch (name) {
-    case 'Carlos Mendoza':
-    case 'Sin asignar':
-      return 'Sin asignar';
-    case 'María Salazar':
-      return 'Coordinadora Regional Junín';
-    case 'Javier Ruiz':
-      return 'Gestor Territorial de Campo (Valle / Andina)';
-    case 'Lucía Ramos':
-      return 'Gestora Territorial de Campo (Selva Central)';
-    case 'Lucía Flores':
-      return 'Especialista SIGA / CDL';
-    case 'Rosa Quispe':
-      return 'Coord. Macro-regional (Centro)';
-    case 'Ana Torres':
-      return 'Coord. Macro-regional (Centro Sur)';
-    case 'Miguel Paredes':
-      return 'Coord. Macro-regional (Oriente)';
-    case 'Luis Ccori':
-      return 'Coordinador Regional Pasco';
-    case 'Elena Rojas':
-      return 'Coordinadora Regional Huancavelica';
-    case 'Jorge Huamán':
-      return 'Coordinador Regional Ayacucho';
-    case 'Patricia Vela':
-      return 'Coordinadora Regional Huánuco';
-    case 'Renzo Tapia':
-      return 'Coordinador Regional Ucayali';
-    case 'Roberto Méndez':
-      return 'Gestor Territorial Áncash';
-    case 'Gabriel Delgado':
-      return 'Gestor Territorial Arequipa';
-    case 'Ronald Quispe':
-      return 'Gestor Territorial Cusco';
-    case 'Carlos Vílchez':
-      return 'Gestor Territorial Piura';
-    case 'Walter Mamani':
-      return 'Gestor Territorial Puno';
-    case 'Segundo Díaz':
-      return 'Gestor Territorial Cajamarca';
-    case 'Víctor Chávez':
-      return 'Gestor Territorial La Libertad';
-    case 'Miguel Benites':
-      return 'Gestor Territorial Lambayeque';
-    case 'Marcos Reátegui':
-      return 'Gestor Territorial Loreto';
-    case 'Dante Arévalo':
-      return 'Gestor Territorial San Martín';
-    case 'Wilson Valqui':
-      return 'Gestor Territorial Amazonas';
-    case 'Julio Morales':
-      return 'Gestor Territorial Ica';
-    case 'Edwin Palomino':
-      return 'Gestor Territorial Apurímac';
-    case 'Hernán Castro':
-      return 'Gestor Territorial Lima Provincias';
-    case 'César Farfán':
-      return 'Gestor Territorial Lima Metro';
-    case 'Jorge Barreto':
-      return 'Gestor Territorial Callao';
-    case 'Daniel Condori':
-      return 'Gestor Territorial Moquegua';
-    case 'Óscar Calizaya':
-      return 'Gestor Territorial Tacna';
-    case 'Pedro Morán':
-      return 'Gestor Territorial Tumbes';
-    case 'Néstor Rengifo':
-      return 'Gestor Territorial Madre de Dios';
-    case 'María Jara':
-      return 'Directora de Operaciones';
-    case 'Juan Pérez':
-      return 'Gestor Logístico / Transporte';
-    default:
-      return 'Gestor Territorial de Campo';
-  }
-};
+export const getPersonInstitutionalRole = (_name: string): string => 'Integrante del equipo';
 
 const getItemGestores = (item: Item): string[] => {
   if (item.gestores && item.gestores.length > 0) return item.gestores;
@@ -976,7 +763,7 @@ const getSystemTodayIso = () => {
   return '2026-10-28';
 };
 
-/* Línea "Hoy" dinámica calibrada con zona horaria o fecha de corte operativa MINEDU */
+/* Línea "Hoy" dinámica calibrada con zona horaria o fecha de corte operativa del proyecto */
 const TODAY_ISO = getSystemTodayIso();
 
 const MONTH_NAMES = [
@@ -1252,7 +1039,7 @@ export default function TareasView({
     descProyecto?: string | undefined;
     descSedes?: string | undefined;
   } | undefined;
-  perspective?: 'maestro' | 'territorial' | 'equipo';
+  perspective?: 'maestro' | 'sedes' | 'equipo';
   isActive?: boolean;
 }) {
   const projectId = activeProject?.id || '';
@@ -1264,7 +1051,7 @@ export default function TareasView({
   const tenantKey = perfilGp?.tenantId ?? '__sin_tenant__';
 
   // Estado reactivo de tareas operativas. Fuente de verdad: gp_tareas (RLS por
-  // tenant). Un tenant nuevo no hereda nada; DIGERE migra su legado una sola vez.
+  // tenant). Un tenant nuevo no hereda nada; el legado se migra una sola vez por tenant.
   const [rawTasks, setRawTasks] = useState<any[]>([]);
 
   useEffect(() => {
@@ -1283,7 +1070,6 @@ export default function TareasView({
 
   const loadProjectItems = (pid: string, tasksOverride?: any[]): Item[] => {
     const isMaestro = perspective === 'maestro';
-    const targetInitialItems = isMaestro ? MASTER_INITIAL_ITEMS : TERRITORIAL_INITIAL_ITEMS;
     const storageKey = isMaestro ? `qaway-gantt-items-${pid}-maestro` : `qaway-gantt-items-${pid}`;
 
     try {
@@ -1291,74 +1077,33 @@ export default function TareasView({
       if (saved) {
         let parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
+          parsed = parsed.filter((it: Item) => !isLegacyCronogramaItem(it));
           if (isMaestro) {
-            parsed = parsed.filter((it: Item) => !isTerritorialSedeOnlyItem(it));
-            const hasAllComponents = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].every((n) =>
-              parsed.some((it: Item) => it.id === `comp-${n}`)
-            );
-            if (!esTenantMineduPrincipal(tenantKey) && (!hasAllComponents || parsed.length < 50)) {
-              try {
-                localStorage.setItem(storageKey, JSON.stringify([]));
-              } catch {}
-              return [];
-            }
+            parsed = parsed.filter((it: Item) => !isSedeOnlyItem(it));
           }
-          if (pid !== 'p1') {
-            const isPolluted = parsed.some((it: Item) => it.id === 's11' || it.code === '1.1');
-            if (!esTenantMineduPrincipal(tenantKey) && isPolluted) {
-              localStorage.setItem(storageKey, JSON.stringify([]));
-              return [];
-            }
-          } else {
-            // Detectar si el proyecto activo p1 contiene datos obsoletos de prueba (h1..h5, s11..s52, 'Nuevo hito', 'Nuevo subproceso', huérfanos)
-            const hasLegacyMocks = parsed.some(
-              (it: Item) =>
-                isLegacyCronogramaItem(it) ||
-                (Boolean(it.parentId) && !parsed.some((p: Item) => p.id === it.parentId)) ||
-                it.name.toLowerCase().includes('husyan') ||
-                it.name.toLowerCase().includes('adad')
-            );
-            if (!esTenantMineduPrincipal(tenantKey) && !isMaestro && (hasLegacyMocks || parsed.length > 3000 || !parsed.some((it: Item) => it.id === 'comp-11') || !parsed.some((it: Item) => it.id === 'comp-1-dre-ancash') || parsed.some((it: Item) => it.id === 'pt-2.1-unit-001'))) {
-              // Limpieza y migración automática y definitiva a los registros oficiales con desglose territorial de sedes completas
-              try {
-                localStorage.setItem(storageKey, JSON.stringify([]));
-                localStorage.removeItem(LS_COLLAPSED_BY_MODE);
-              } catch {}
-              return [];
-            }
-            if (!esTenantMineduPrincipal(tenantKey) && isMaestro && (hasLegacyMocks || !parsed.some((it: Item) => it.id === 'comp-11') || parsed.some((it: Item) => isTerritorialSedeOnlyItem(it)))) {
-              try {
-                localStorage.setItem(storageKey, JSON.stringify([]));
-              } catch {}
-              return [];
-            }
-          }
-          // Sincronizar dependencias maestras para ítems persistidos sin campo dependencies
-          const initialMap = new Map(targetInitialItems.map((x) => [x.id, x]));
+          if (parsed.length === 0) return [];
           const upgraded = parsed.map((it: Item) => {
-            const init = initialMap.get(it.id);
-            const isEntity = it.gestor === 'DRE / UGEL' || it.gestor === 'DRE' || it.gestor === 'UGEL' || it.gestor === 'DRE/UGEL' || !it.gestor;
-            const finalGestor = isEntity ? (init?.gestor || resolveDefaultGestor(it.code, it.name)) : (it.gestor ?? '');
+            const isEntity = it.gestor === 'Sede / unidad' || !it.gestor;
+            const finalGestor = isEntity ? resolveDefaultGestor(it.code, it.name) : (it.gestor ?? '');
             const defaultGestores = resolveDefaultGestores(it.code, it.name);
             const finalGestores = (it.gestores && it.gestores.length > 1)
               ? it.gestores
-              : (defaultGestores.length > 1 ? defaultGestores : (it.gestores && it.gestores.length > 0 ? it.gestores : [finalGestor]));
+              : (defaultGestores.length > 1 ? defaultGestores : (it.gestores && it.gestores.length > 0 ? it.gestores : (finalGestor ? [finalGestor] : [])));
             return {
               ...it,
-              edtType: it.edtType || init?.edtType || resolveEdtNodeType(it, parsed),
-              faseId: it.faseId !== undefined ? it.faseId : (init?.faseId ?? null),
+              edtType: it.edtType || resolveEdtNodeType(it, parsed),
+              faseId: it.faseId !== undefined ? it.faseId : null,
               dependencies: (it.dependencies && it.dependencies.length > 0)
                 ? it.dependencies
-                : (init?.dependencies && init.dependencies.length > 0 ? init.dependencies : (OFFICIAL_WBS_DEPENDENCIES[it.id] || [])),
+                : (OFFICIAL_WBS_DEPENDENCIES[it.id] || []),
               gestor: finalGestor,
               gestores: finalGestores,
-              entidadResponsable: it.entidadResponsable || init?.entidadResponsable,
             };
           });
           return computeWbsHierarchy(sortWbsHierarchy(upgraded), tasksOverride || rawTasks);
         }
       }
-      return []; // Sin proyecto del tenant: vacío, nunca semillas de DIGERE
+      return []; // Sin filas en Supabase/caché: vacío, nunca semillas locales
     } catch {
       return [];
     }
@@ -1384,81 +1129,55 @@ export default function TareasView({
   useEffect(() => {
     const hasAnyDep = items.some((it) => it.dependencies && it.dependencies.length > 0);
     if (!hasAnyDep && items.length > 0) {
-      const targetInitial = perspective === 'maestro' ? MASTER_INITIAL_ITEMS : TERRITORIAL_INITIAL_ITEMS;
-      const initialMap = new Map(targetInitial.map((x) => [x.id, x]));
-      setItems((prev) =>
-        prev.map((it) => {
-          const init = initialMap.get(it.id);
+      setItems((prev) => {
+        let changed = false;
+        const next = prev.map((it) => {
+          if (it.dependencies && it.dependencies.length > 0) return it;
           const official = OFFICIAL_WBS_DEPENDENCIES[it.id] || [];
-          return {
-            ...it,
-            dependencies: it.dependencies && it.dependencies.length > 0 ? it.dependencies : (init?.dependencies && init.dependencies.length > 0 ? init.dependencies : official),
-          };
-        })
-      );
+          if (!official || official.length === 0) return it;
+          changed = true;
+          return { ...it, dependencies: official };
+        });
+        return changed ? next : prev;
+      });
     }
-  }, [items, perspective]);
+  }, [items]);
 
-  // Carga asíncrona de datos desde Supabase (respaldo en nube permanente)
+  // Carga asíncrona de datos desde Supabase (fuente única de verdad, sin semillas locales)
   useEffect(() => {
-    if (!isActive || perspective === 'territorial') return;
+    if (!isActive || !projectId) return;
     let isCancelled = false;
-    fetchCronogramaFromSupabase(projectId).then((cloudItems) => {
-      if (!isCancelled && cloudItems && cloudItems.length > 0) {
-        const isMaestro = perspective === 'maestro';
-        const storageKey = isMaestro ? `qaway-gantt-items-${projectId}-maestro` : `qaway-gantt-items-${projectId}`;
-
-        // Filtrar datos contaminados obsoletos si provienen de sesiones anteriores en BD y ordenar canónicamente
-        let cleanCloudItems = sortWbsHierarchy(
-          cloudItems.filter(
-            (it) =>
-              !isLegacyCronogramaItem(it) &&
-              (!it.parentId || cloudItems.some((p) => p.id === it.parentId))
-          ) as Item[]
-        );
-
-        if (isMaestro) {
-          cleanCloudItems = cleanCloudItems.filter((it) => !isTerritorialSedeOnlyItem(it));
-          // Reconciliar sobre MASTER_INITIAL_ITEMS garantizando los 11 componentes completos siempre
-          const cloudMap = new Map(cleanCloudItems.map((c) => [c.id, c]));
-          const merged: Item[] = MASTER_INITIAL_ITEMS.map((masterItem) => {
-            const cloud = cloudMap.get(masterItem.id);
-            if (!cloud) return masterItem;
-            const updated: Item = { ...masterItem };
-            if (typeof cloud.progress === 'number') updated.progress = cloud.progress;
-            if (cloud.status) updated.status = cloud.status;
-            if (cloud.start) updated.start = cloud.start;
-            if (cloud.end) updated.end = cloud.end;
-            if (cloud.actualStart) updated.actualStart = cloud.actualStart;
-            if (cloud.actualEnd) updated.actualEnd = cloud.actualEnd;
-            if (cloud.baselineStart) updated.baselineStart = cloud.baselineStart;
-            if (cloud.baselineEnd) updated.baselineEnd = cloud.baselineEnd;
-            return updated;
-          });
-          const recomputed = computeWbsHierarchy(merged, rawTasks);
-          setItems(recomputed);
-          try {
-            localStorage.setItem(storageKey, JSON.stringify(recomputed));
-            window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
-          } catch {}
-          return;
-        }
-
-        if (projectId === 'p1' && (cleanCloudItems.length < 5000 || !cleanCloudItems.some((it) => it.id === 'pt-2.1-unit-001'))) {
-          setItems(TERRITORIAL_INITIAL_ITEMS);
-          try {
-            localStorage.setItem(storageKey, JSON.stringify(TERRITORIAL_INITIAL_ITEMS));
-            window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
-          } catch {}
-        } else if (cleanCloudItems.length >= 5000) {
-          const recomputed = computeWbsHierarchy(cleanCloudItems, rawTasks);
-          setItems(recomputed);
-          try {
-            localStorage.setItem(storageKey, JSON.stringify(recomputed));
-            window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
-          } catch {}
-        }
+    const isMaestro = perspective === 'maestro';
+    const storageKey = isMaestro ? `qaway-gantt-items-${projectId}-maestro` : `qaway-gantt-items-${projectId}`;
+    fetchCronogramaFromSupabase(projectId, { maestroOnly: isMaestro }).then((cloudItems) => {
+      if (isCancelled || cloudItems === null) return;
+      if (cloudItems.length === 0) {
+        setItems([]);
+        try {
+          localStorage.setItem(storageKey, JSON.stringify([]));
+          window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
+        } catch {}
+        return;
       }
+
+      let cleanCloudItems = sortWbsHierarchy(
+        cloudItems.filter((it) => !isLegacyCronogramaItem(it)) as Item[]
+      );
+      if (isMaestro) {
+        cleanCloudItems = cleanCloudItems.filter((it) => !isSedeOnlyItem(it));
+      }
+
+      const cloudIds = new Set(cleanCloudItems.map((it) => it.id));
+      const normalized = cleanCloudItems.map((it) => ({
+        ...it,
+        parentId: it.parentId && cloudIds.has(it.parentId) ? it.parentId : undefined,
+      }));
+      const recomputed = computeWbsHierarchy(normalized, rawTasks);
+      setItems(recomputed);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(recomputed));
+        window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
+      } catch {}
     });
     return () => {
       isCancelled = true;
@@ -2414,7 +2133,7 @@ export default function TareasView({
   const toggleMacroRegions = (regiones: string[]) => {
     setSelectedRegions((prev) => {
       if (prev.length === 0) {
-        const allRegs = MACROREGIONES_NACIONAL.flatMap((m) => m.regiones);
+        const allRegs = regionGroups.flatMap((m) => m.regiones);
         return allRegs.filter((r) => !regiones.includes(r));
       }
       const cleanPrev = prev.filter((r) => r !== '__NONE__');
@@ -2515,10 +2234,19 @@ export default function TareasView({
 
 
 
-  // Unidades operativas (DRE / UGEL) del filtro territorial: SOLO las del tenant
+  // Unidades operativas (Sede / unidad) del filtro de sedes: SOLO las del tenant
   // autenticado, leídas desde Supabase. Sin catálogo local de respaldo: un tenant
-  // nuevo debe ver el filtro vacío, nunca las sedes de DIGERE/MINEDU.
+  // nuevo debe ver el filtro vacío, nunca las sedes de otro tenant.
   const [unidades, setUnidades] = useState<UnidadRemota[]>([]);
+
+  const regionGroups = useMemo(
+    () => buildRegionGroups(unidades.map((u) => u.region)),
+    [unidades]
+  );
+  const regionesProyecto = useMemo(
+    () => (regionGroups[0]?.regiones ?? []).map((name) => ({ name })),
+    [regionGroups]
+  );
 
   useEffect(() => {
     if (cargandoPerfilGp) return;
@@ -2536,7 +2264,7 @@ export default function TareasView({
           .map((u) => ({
             name: u.name,
             region: u.region ?? '',
-            unitType: u.unitType ?? 'ugel',
+            unitType: u.unitType ?? 'operativa',
             status: u.status ?? 'active',
           }));
         UNIDADES_REMOTAS_POR_TENANT.set(tenantKey, mapped);
@@ -2560,7 +2288,6 @@ export default function TareasView({
     if (items && Array.isArray(items)) {
       items.forEach((it) => {
         if (it?.sede) set.add(it.sede);
-        if (it?.name?.startsWith('UGEL ')) set.add(it.name);
       });
     }
     return Array.from(set);
@@ -2604,7 +2331,7 @@ export default function TareasView({
     });
     const grupos: { region: string; sedes: string[] }[] = [];
     const enGrupo = new Set<string>();
-    MACROREGIONES_NACIONAL.forEach((macro) => {
+    regionGroups.forEach((macro) => {
       macro.regiones.forEach((regName) => {
         const key = normalizeRegionKey(regName);
         const sedes = availableSedesCascaded
@@ -2619,7 +2346,7 @@ export default function TareasView({
     const resto = availableSedesCascaded.filter((s) => !enGrupo.has(s));
     if (resto.length > 0) {
       if (grupos.length > 0) grupos.push({ region: 'Otras sedes', sedes: resto });
-      else grupos.push({ region: 'Sedes / UGEL Operativas', sedes: resto });
+      else grupos.push({ region: 'Sedes y unidades operativas', sedes: resto });
     }
     return grupos;
   }, [unidades, availableSedesCascaded]);
@@ -2633,9 +2360,6 @@ export default function TareasView({
         });
       });
     }
-    GESTOR_OPTIONS.forEach((g) => {
-      if (g.value !== 'Todos' && g.value !== 'Sin asignar') set.add(g.value);
-    });
     return Array.from(set);
   }, [items]);
 
@@ -2707,8 +2431,6 @@ export default function TareasView({
     }
 
     const formatted = sentence
-      .replace(/\bdre\b/gi, 'DRE')
-      .replace(/\bugel\b/gi, 'UGEL')
       .replace(/\bii\.ee\.\b/gi, 'II.EE.')
       .replace(/\biiee\b/gi, 'II.EE.')
       .replace(/\bmc siga\b/gi, 'MC SIGA')
@@ -2835,7 +2557,7 @@ export default function TareasView({
     return counts;
   }, [items]);
 
-  // Verificación en pantalla: número de sedes (DRE/UGEL) del catálogo por región.
+  // Verificación en pantalla: número de sedes del catálogo por región.
   const sedesPorRegion = useMemo(() => {
     const m = new Map<string, number>();
     unidades.forEach((u) => {
@@ -4067,7 +3789,7 @@ export default function TareasView({
     notify(`Línea base fijada en ${pending} registro${pending === 1 ? '' : 's'} (Ctrl+Z para deshacer)`);
   };
 
-  /* Recalibra o limpia la línea base contractual en caso de adenda formal MINEDU */
+  /* Recalibra o limpia la línea base contractual en caso de adenda formal del proyecto */
   const resetBaselines = () => {
     const withBaseline = items.filter((x) => hasBaseline(x)).length;
     if (withBaseline === 0) {
@@ -4202,8 +3924,8 @@ export default function TareasView({
   const dragCleanupRef = useRef<(() => void) | null>(null);
   useEffect(() => () => dragCleanupRef.current?.(), []);
 
-  // D1: conteo territorial DINÁMICO desde la BD (antes: "251" fijo en 4 sitios del UI; la BD puede ganar/perder unidades)
-  const countTerritorial = unidades.length;
+  // D1: conteo territorial DINÁMICO desde la BD (sin valores fijos en el UI; la BD puede ganar/perder unidades)
+  const countSedes = unidades.length;
 
   const isItemLate = (x: Item) => {
     if (x.status === 'Con retraso') return true;
@@ -4362,7 +4084,7 @@ export default function TareasView({
       return !modeMap[id];
     }
     // En perspectiva territorial (Módulo Sedes), las regiones y sedes inician colapsadas para evitar carga masiva de inicio
-    if (perspective === 'territorial') {
+    if (perspective === 'sedes') {
       return false;
     }
     return defaultExpanded;
@@ -4528,7 +4250,7 @@ export default function TareasView({
   const shownBase = useMemo(() => {
     const isMaestro = perspective === 'maestro';
     return items.filter((x) => {
-      if (isMaestro && isTerritorialSedeOnlyItem(x)) {
+      if (isMaestro && isSedeOnlyItem(x)) {
         return false;
       }
       const parent = items.find((p) => p.id === x.parentId);
@@ -4573,7 +4295,7 @@ export default function TareasView({
         isExplicitSedeMatch ||
         (matchingGestorIds ? matchingGestorIds.has(x.id) : false);
 
-      const macroDef = macroFilter !== 'Todos' ? getMacroById(macroFilter) : undefined;
+      const macroDef = macroFilter !== 'Todos' ? regionGroups.find((g) => g.id === macroFilter) : undefined;
       const matchMacro =
         !macroDef || !x.region || x.region === MULTI_REGION_VALUE || macroDef.regiones.includes(x.region);
       const targetPhaseDef =
@@ -5393,7 +5115,7 @@ export default function TareasView({
               toggleSelectRow(x.id);
             }}
           />
-          <span className="code-num">{x.code || (x.sede ? (x.name.startsWith('DRE') || x.name.startsWith('GRE') ? 'DRE' : 'UGEL') : '')}</span>
+          <span className="code-num">{x.code || (x.sede ? 'SEDE' : '')}</span>
         </div>
       );
     }
@@ -6043,7 +5765,7 @@ export default function TareasView({
               }}
               onBlur={closeEdit}
             >
-              <option value="María Rojas">María Rojas (Gestora Territorial)</option>
+              <option value="María Rojas">María Rojas (Gestora de campo)</option>
               <option value="Carlos Mendoza">Carlos Mendoza (Especialista Operativo)</option>
               <option value="Ana Beltrán">Ana Beltrán (Supervisión y Control)</option>
               <option value="Javier Ruiz">Javier Ruiz (Logística y Almacenes)</option>
@@ -6240,7 +5962,6 @@ export default function TareasView({
               <option value="Huancavelica">Huancavelica</option>
               <option value="Huánuco">Huánuco</option>
               <option value="Ica">Ica</option>
-              <option value="Junín">Junín</option>
               <option value="La Libertad">La Libertad</option>
               <option value="Lambayeque">Lambayeque</option>
               <option value="Lima">Lima</option>
@@ -6263,14 +5984,13 @@ export default function TareasView({
     }
 
     if (colKey === 'sede') {
-      const rawVal = x.sede || (x.name?.startsWith('UGEL') || x.name?.startsWith('DRE') || x.name?.startsWith('GRE') ? x.name : undefined);
-      const isDre = rawVal && (rawVal.startsWith('DRE') || rawVal.startsWith('GRE') || rawVal.includes('Regional Matriz'));
-      const isUgel = rawVal && rawVal.startsWith('UGEL');
+      const rawVal = x.sede || undefined;
+      const esMatriz = Boolean((x as any).unitType && String((x as any).unitType).toLowerCase().includes('matriz'));
       return (
         <div key="sede" className="sede-cell-col" style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-          {isDre ? (
+          {esMatriz ? (
             <Building2 size={13} style={{ color: '#1e40af', flexShrink: 0 }} />
-          ) : isUgel ? (
+          ) : rawVal ? (
             <Building size={13} style={{ color: '#0284c7', flexShrink: 0 }} />
           ) : null}
           <span className="cell-text" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -6316,7 +6036,7 @@ export default function TareasView({
         <div
           key="reportType"
           className="report-type-cell"
-          title={isHeaderLevel ? `Formato: ${x.reportType || 'Matriz de entregables'}` : 'Subproceso operativo territorial'}
+          title={isHeaderLevel ? `Formato: ${x.reportType || 'Matriz de entregables'}` : 'Subproceso operativo'}
           onClick={(e) => {
             e.stopPropagation();
             if (isHeaderLevel) {
@@ -6331,7 +6051,7 @@ export default function TareasView({
             </span>
           ) : (
             <small className="subproceso-text">
-              Subproceso operativo territorial
+              Subproceso operativo
             </small>
           )}
         </div>
@@ -6484,15 +6204,15 @@ export default function TareasView({
           title={
             perspective === 'equipo'
               ? `Equipo del Proyecto · ${activeProject?.name || 'Proyecto'}`
-              : perspective === 'territorial'
+              : perspective === 'sedes'
               ? `Sedes · ${activeProject?.name || 'Gestión del Proyecto'}`
               : `Tareas · ${activeProject?.name || 'Gestión del Proyecto'}`
           }
           description={
             perspective === 'equipo'
-              ? 'Padrón operativo y frentes territoriales.'
-              : perspective === 'territorial'
-              ? (activeProject?.descSedes || 'Seguimiento territorial de DRE y UGEL en tiempo real.')
+              ? 'Padrón operativo y equipos de trabajo.'
+              : perspective === 'sedes'
+              ? (activeProject?.descSedes || 'Seguimiento de sedes y unidades en tiempo real.')
               : (activeProject?.descProyecto || 'Línea de tiempo oficial y calibración de entregables.')
           }
           actions={
@@ -6760,7 +6480,7 @@ export default function TareasView({
                   closeMenus();
                 }}
               >
-                Todos <span>({perspective === 'territorial' ? countTerritorial : items.length})</span>
+                Todos <span>({perspective === 'sedes' ? countSedes : items.length})</span>
               </button>
 
               {/* Filtro Universal 2: Estado de avance (Multiselección) + plazos de vencimiento */}
@@ -7195,7 +6915,7 @@ export default function TareasView({
                 )}
               </div>
 
-              {/* Filtro Universal 3: Región / DRE (Subido a la Fila 1) */}
+              {/* Filtro Universal 3: Región / Sede (Subido a la Fila 1) */}
               <div className="filter-dropdown-wrap contextual-filter-wrap region-filter-wrap tabs-filter-wrap">
                 <button
                   type="button"
@@ -7203,7 +6923,7 @@ export default function TareasView({
                     selectedRegions.length > 0 ? 'filtered' : ''
                   }`}
                   onClick={() => toggleMenu('region')}
-                  title="Filtrar por región (DRE) del proyecto"
+                  title="Filtrar por región del proyecto"
                 >
                   <div className="filter-card-copy">
                     <small>Región</small>
@@ -7266,7 +6986,7 @@ export default function TareasView({
                       </div>
 
                       {/* Grupos de Macro-regiones con Chevrones para Desplegar/Colapsar (Colapsados por defecto) */}
-                      {MACROREGIONES_NACIONAL.map((macro) => {
+                      {regionGroups.map((macro) => {
                         const totalSedesMacro = macro.regiones.reduce(
                           (acc, reg) => acc + (sedesPorRegion.get(normalizeRegionKey(reg)) || 0),
                           0
@@ -7375,7 +7095,7 @@ export default function TareasView({
                             {isExpanded && macro.regiones.map((regName) => {
                               const isChecked = selectedRegions.includes(regName);
                               const numSedes = sedesPorRegion.get(normalizeRegionKey(regName)) || 0;
-                              const coordinador = getRegionCoordinador(regName);
+                              const coordinador = unidades.find((u) => normalizeRegionKey(u.region) === normalizeRegionKey(regName))?.gestor;
 
                               return (
                                 <div
@@ -7620,7 +7340,7 @@ export default function TareasView({
                         const rStr = roleLabels[wbsRoleFilter];
 
                         if (wbsDepthFilter === 'todos' && wbsRoleFilter === 'todos') {
-                          return `Todos los niveles (${perspective === 'territorial' ? countTerritorial : items.length})`;
+                          return `Todos los niveles (${perspective === 'sedes' ? countSedes : items.length})`;
                         }
                         if (wbsDepthFilter !== 'todos' && wbsRoleFilter === 'todos') {
                           return dStr;
@@ -7687,7 +7407,7 @@ export default function TareasView({
                             <strong>Todos los niveles</strong>
                           </span>
                         </span>
-                        <span className="wbs-level-badge">{perspective === 'territorial' ? countTerritorial : items.length}</span>
+                        <span className="wbs-level-badge">{perspective === 'sedes' ? countSedes : items.length}</span>
                       </button>
 
                       {/* Niveles dinámicos 1..n existentes en el proyecto (no se renderizan si el conteo es 0) */}
@@ -7758,8 +7478,8 @@ export default function TareasView({
                 )}
               </div>
 
-            {/* Filtro Contextual 2 (Vista Territorial): Sede Territorial / UGEL o Gestor de Campo */}
-            {perspective === 'territorial' ? (
+            {/* Filtro Contextual 2 (Vista de sedes): Sede o gestor de campo */}
+            {perspective === 'sedes' ? (
               <div className="filter-dropdown-wrap contextual-filter-wrap sede-filter-wrap">
                 <button
                   type="button"
@@ -7767,10 +7487,10 @@ export default function TareasView({
                     selectedSedes.length > 0 || gestorFilter !== 'Todos' ? 'filtered' : ''
                   }`}
                   onClick={() => toggleMenu('sede')}
-                  title="Filtrar por Sede Territorial / UGEL o Gestor de Campo"
+                  title="Filtrar por sede o gestor de campo"
                 >
                   <div className="filter-card-copy">
-                    <small>Sede / UGEL</small>
+                    <small>Sede / unidad</small>
                     <span>{sedeButtonText}</span>
                   </div>
                   <ChevronDown size={14} className="filter-chevron" />
@@ -7804,9 +7524,9 @@ export default function TareasView({
                       )}
                     </div>
                     <div className="filter-popover-list" style={{ maxHeight: 360 }}>
-                      {/* Sección 1: Sedes / UGEL */}
+                      {/* Sección 1: Sedes */}
                       <div className="filter-popover-group-label" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span>Sedes / UGEL Operativas</span>
+                        <span>Sedes y unidades operativas</span>
                         <span className="wbs-level-badge">{availableSedesCascaded.length}</span>
                       </div>
                       {(() => {
@@ -8070,7 +7790,7 @@ export default function TareasView({
             {/* Bloque 3: Navegación temporal y selector de escala para todas las vistas */}
             {viewMode === 'mapa' ? (
               /* En Modo Mapa: Conmutador Oficial de Sub-Vistas Territoriales (Geográfico, Temático Poligonal, Analítica Power BI) */
-              <div className="zoom map-subview-switcher" title="Modo de representación del mapa territorial">
+              <div className="zoom map-subview-switcher" title="Modo de representación del mapa de cobertura">
                 <button
                   type="button"
                   className={mapSubView === 'geo-real' ? 'active' : ''}
@@ -8093,7 +7813,7 @@ export default function TareasView({
                   type="button"
                   className={mapSubView === 'powerbi-analitico' ? 'active' : ''}
                   onClick={() => setMapSubView('powerbi-analitico')}
-                  title="Vista 3: Tablero Analítico Territorial tipo Power BI"
+                  title="Vista 3: Tablero analítico tipo Power BI"
                 >
                   <BarChart3 size={13} style={{ marginRight: 4 }} />
                   Analítica Power BI
@@ -9665,7 +9385,7 @@ export default function TareasView({
           )}
 
           {/* Barra de Cálculos al pie Notion / Excel */}
-          {(perspective === 'maestro' || perspective === 'territorial') && Object.keys(colCalculations).length > 0 && (
+          {(perspective === 'maestro' || perspective === 'sedes') && Object.keys(colCalculations).length > 0 && (
             <div className="te-table-calc-bar" role="status" aria-label="Cálculos de columna activos">
               <div className="te-calc-bar-header">
                 <Sigma size={13} className="te-calc-bar-icon" />
@@ -9695,7 +9415,7 @@ export default function TareasView({
             <span>
               {perspective === 'equipo'
                 ? `Mostrando ${equipoIntegrantes.length ? 1 : 0}–${equipoIntegrantes.length} de ${equipoIntegrantes.length} integrantes registrados`
-                : `Mostrando ${shown.length ? 1 : 0}–${shown.length} de ${perspective === 'territorial' ? countTerritorial : items.length} ${perspective === 'territorial' ? 'sedes territoriales' : 'registros'}`}
+                : `Mostrando ${shown.length ? 1 : 0}–${shown.length} de ${perspective === 'sedes' ? countSedes : items.length} ${perspective === 'sedes' ? 'sedes' : 'registros'}`}
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <button
@@ -10011,20 +9731,20 @@ export default function TareasView({
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="filter-popover-title">Responsable de Tarea</div>
-                          {GESTOR_OPTIONS.filter((g) => g.value !== 'Todos').map((g) => {
-                            const isSelected = newTaskForm.owner === g.value;
+                          {availableGestores.map((name) => {
+                            const isSelected = newTaskForm.owner === name;
                             return (
                               <button
-                                key={g.value}
+                                key={name}
                                 type="button"
                                 className={`filter-item-btn ${isSelected ? 'selected' : ''}`}
                                 onClick={() => {
-                                  setNewTaskForm((p) => ({ ...p, owner: g.value }));
+                                  setNewTaskForm((p) => ({ ...p, owner: name }));
                                   setTaskOwnerOpen(false);
                                 }}
                                 style={{ width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
                               >
-                                <span style={{ fontSize: '12px' }}>{g.label}</span>
+                                <span style={{ fontSize: '12px' }}>{name}</span>
                                 {isSelected && <Check size={14} className="item-check" style={{ color: '#0284c7', flexShrink: 0 }} />}
                               </button>
                             );

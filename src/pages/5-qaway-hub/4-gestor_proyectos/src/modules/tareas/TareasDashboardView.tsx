@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 import { usePerfilGp } from "../../services/gpPermisosService";
-import { esTenantMineduPrincipal } from "../../services/gestorTareasLocalService";
 import {
   House,
   CalendarDays,
@@ -291,8 +290,7 @@ export default function TareasDashboardView({
     [visible]
   );
 
-  const { perfil, cargando: cargandoPerfilGp } = usePerfilGp();
-  const esDigerePrincipal = esTenantMineduPrincipal(perfil?.tenantId);
+  const { cargando: cargandoPerfilGp } = usePerfilGp();
 
   const tabs = [
     { id: "general", label: "Vista general", icon: LayoutDashboard },
@@ -309,7 +307,7 @@ export default function TareasDashboardView({
     );
   }
 
-  if (!esDigerePrincipal && (!items || items.length === 0)) {
+  if (!items || items.length === 0) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
         <h3 className="text-base font-semibold text-slate-900">Sin tareas registradas</h3>

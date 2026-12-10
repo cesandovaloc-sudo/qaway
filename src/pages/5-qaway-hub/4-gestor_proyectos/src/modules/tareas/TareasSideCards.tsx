@@ -18,7 +18,7 @@ export default function TareasSideCards({ onOpenAsignar, onViewAll, onSelectTask
 
   // Lista de colaboradores y conteo de tareas asignadas a cada uno
   const colaboradoresCatalogo = [
-    { name: 'María Rojas', role: 'Gestora Territorial', avatar: PERSON_AVATARS['María Rojas'] },
+    { name: 'María Rojas', role: 'Gestora de campo', avatar: PERSON_AVATARS['María Rojas'] },
     { name: 'Carlos Mendoza', role: 'Especialista Operativo', avatar: PERSON_AVATARS['Carlos Mendoza'] },
     { name: 'Ana Beltrán', role: 'Supervisión y Control', avatar: PERSON_AVATARS['Ana Beltrán'] },
     { name: 'Javier Ruiz', role: 'Logística y Almacenes', avatar: PERSON_AVATARS['Javier Ruiz'] },

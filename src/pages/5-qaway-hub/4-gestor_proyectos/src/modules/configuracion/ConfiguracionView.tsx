@@ -55,7 +55,7 @@ import PerfilTab from './PerfilTab';
 import PreferenciasTab from './PreferenciasTab';
 import EmpresaTab from './EmpresaTab';
 import SelectEstilizado from './SelectEstilizado';
-import { MiniCalendar, isTerritorialSedeOnlyItem } from '../cronograma/CronogramaView';
+import { MiniCalendar, isSedeOnlyItem } from '../cronograma/CronogramaView';
 import {
   DIAS_SEMANA_ORDEN,
   EVENTO_ALERTAS_COLCHON,
@@ -333,7 +333,7 @@ export default function ConfiguracionView({
 
   // Proyecto activo en configuración
   const currentProj = useMemo(() => {
-    // Sin proyectos del tenant: vacío. Nunca un proyecto MINEDU/DIGERE.
+    // Sin proyectos del tenant: vacío. Nunca un proyecto de otro tenant.
     return projects.find((p) => p.id === activeProjectId) || projects[0] || {
       id: '',
       code: '',
@@ -617,7 +617,7 @@ export default function ConfiguracionView({
         baseItems = [];
       }
     }
-    const maestroItems = (baseItems || []).filter((it) => !isTerritorialSedeOnlyItem(it));
+    const maestroItems = (baseItems || []).filter((it) => !isSedeOnlyItem(it));
     if (maestroItems.length === 0) {
       setAlertasColchon([]);
       setResumenColchon(
@@ -731,7 +731,7 @@ export default function ConfiguracionView({
           <div className="heading-copy">
             <h1>Configuración y Parámetros del Sistema</h1>
             <p>
-              Ajuste de zona horaria oficial, calibración de fecha operativa para seguimiento territorial y parámetros de tolerancia.
+              Ajuste de zona horaria oficial, calibración de fecha operativa para seguimiento operativo y parámetros de tolerancia.
             </p>
           </div>
           {/* Botón global solo visible cuando la pestaña activa está en modo edición. */}
@@ -985,7 +985,7 @@ export default function ConfiguracionView({
                               )}
                             </div>
                             <span style={{ fontSize: '12px', color: '#64748b' }}>
-                              Fecha actual de seguimiento territorial: <strong>{customDate}</strong>
+                              Fecha actual de seguimiento operativo: <strong>{customDate}</strong>
                             </span>
                           </div>
                         )}
@@ -2088,7 +2088,7 @@ export default function ConfiguracionView({
                   <Bot size={20} />
                 </div>
                 <div>
-                  <h2>Perfil y Comportamiento del Agente Territorial</h2>
+                  <h2>Perfil y comportamiento del agente operativo</h2>
                   <p>Define la personalidad, enfoque analítico y nivel de rigor en las respuestas del asistente.</p>
                 </div>
               </div>
@@ -2186,7 +2186,7 @@ export default function ConfiguracionView({
               <div className="form-row">
                 <div className="field-info">
                   <label htmlFor="cfg-agent-directives">Instrucciones del Sistema Personalizadas</label>
-                  <p>Añade reglas de negocio regionales (ej. nombres de UGEL prioritarias, formatos de actas, directivas MINEDU).</p>
+                  <p>Añade reglas de negocio regionales (ej. sedes prioritarias, formatos de actas, directivas del proyecto).</p>
                 </div>
                 <div className="field-control">
                   <textarea

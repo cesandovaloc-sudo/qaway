@@ -1,8 +1,8 @@
 /**
  * organizacionJerarquia.ts
  * ========================
- * Numeración jerárquica DETERMINISTA para el bosque de `gestor_unidades`
- * (múltiples raíces; hoy: los 251 seeds DRE/UGEL con parent_unit_id NULL).
+ * Numeración jerárquica DETERMINISTA para el bosque de `gp_sedes`
+ * (múltiples raíces).
  *
  * Módulo PURO: sin Supabase, sin React, sin efectos. Reutilizable por el
  * servicio, la vista de verificación y el futuro bridge al organigrama.
