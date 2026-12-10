@@ -53,6 +53,8 @@ interface ConfigGestionRow {
 
 type ModoSedes = '' | 'una' | 'varias' | 'sin_sede';
 
+const ORG_CACHE = new Map<string, { sRes: any; gRes: any; jerarquia: any[] }>();
+
 export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: boolean) => void }> = ({
   onSedePrincipalStatusChange,
 }) => {
@@ -60,7 +62,9 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
   const [sector, setSector] = useState<PlantillaSector>('publico');
   const [unidades, setUnidades] = useState<UnidadRow[]>([]);
   const [sedes, setSedes] = useState<SedeRow[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(() => !(perfil?.tenantId && ORG_CACHE.has(perfil.tenantId)));
+  const hasOrgCache = Boolean(perfil?.tenantId && ORG_CACHE.has(perfil.tenantId));
+  const effectiveLoading = loading && !hasOrgCache;
   const [saving, setSaving] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -440,11 +444,119 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
     }
   };
 
-  const cargarEstado = async () => {
+  const aplicarDatos = (sRes: any, gRes: any, jerarquia: any[]) => {
+    const jerarquiaAreas = jerarquia.filter(
+      (u) => u.unitType !== 'sede_principal' && u.unitType !== 'sede_operativa' && u.unitType !== 'sucursal',
+    );
+    const numeracionMap = jerarquiaAreas.length > 0
+      ? calcularNumeracion(aNodosJerarquia(jerarquiaAreas), fallbackInsercionDesde(jerarquiaAreas))
+      : null;
+
+    const comparadorRuta = (ra: string, rb: string) => {
+      const pa = ra.split('.').map(Number);
+      const pb = rb.split('.').map(Number);
+      for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
+        if (diff !== 0) return diff;
+      }
+      return 0;
+    };
+
+    const filasUnidades: UnidadRow[] = jerarquiaAreas
+      .map((u) => {
+        const num = numeracionMap?.get(u.id);
+        return {
+          id: u.id,
+          codigo_jerarquico: u.code || null,
+          nombre_estandar: u.name,
+          alias: null,
+          nivel: num?.nivel ?? (u.parentUnitId ? 2 : 1),
+          ruta: num?.ruta ?? '',
+          parentUnitId: u.parentUnitId,
+          unitType: u.unitType,
+        };
+      })
+      .sort((a, b) => {
+        if (a.ruta && b.ruta) return comparadorRuta(a.ruta, b.ruta);
+        if (a.ruta) return -1;
+        if (b.ruta) return 1;
+        return 0;
+      });
+
+    setUnidades(filasUnidades);
+    const meta = (gRes.data?.metadata && typeof gRes.data.metadata === 'object' ? gRes.data.metadata : {}) as Record<string, unknown>;
+    const sectorMeta = meta.sector === 'privado' || meta.sector === 'publico' ? (meta.sector as PlantillaSector) : null;
+    const sectorPlantilla = (jerarquiaAreas[0]?.metadata as { plantilla?: { origen?: string } } | undefined)?.plantilla?.origen;
+    const sectorResuelto: PlantillaSector | null =
+      sectorMeta ?? (sectorPlantilla === 'privado' || sectorPlantilla === 'publico' ? sectorPlantilla : null);
+    if (sectorResuelto) {
+      setSector(sectorResuelto);
+    }
+    if (!sRes.error && Array.isArray(sRes.data)) {
+      const filas = sRes.data as SedeRow[];
+      setSedes(filas);
+      const principal = filas.find((s) => s.es_principal);
+      if (principal) {
+        setSedeCentral({
+          nombre: principal.nombre,
+          pais: principal.pais || 'Perú',
+          departamento: principal.departamento || '',
+          provincia: principal.provincia || '',
+          distrito: principal.distrito || '',
+          ubigeo: principal.ubigeo || '',
+          direccion: principal.direccion || '',
+          referencia: principal.referencia_ubicacion || '',
+          latitud: principal.latitud != null ? String(principal.latitud) : '',
+          longitud: principal.longitud != null ? String(principal.longitud) : '',
+        });
+      }
+      const modalidadGuardada = (meta.modalidad_sedes as ModoSedes) || '';
+      const cantidadDb = Number(meta.cantidad_sedes);
+      const cantidadValida = Number.isFinite(cantidadDb) && cantidadDb >= 0;
+      const cantidadEfectiva = cantidadValida ? Math.max(cantidadDb, filas.length) : filas.length;
+      setModoSedes((prev) => prev || modalidadGuardada || (filas.length === 0 ? '' : filas.length === 1 ? 'una' : 'varias'));
+      setCantidadSedes(String(cantidadEfectiva));
+      setCantidadGuardada(cantidadEfectiva > 0 ? cantidadEfectiva : null);
+      setReplicarEstructuraSedes(Boolean(meta.replicar_estructura_sedes));
+      const areaGenId = typeof meta.area_sucursales_id === 'string' ? meta.area_sucursales_id : '';
+      setAreaGeneralSucursalesId(areaGenId);
+      setAreaGeneralColapsada(Boolean(areaGenId));
+      setVinculoSedeArea(
+        meta.vinculo_sede_area && typeof meta.vinculo_sede_area === 'object'
+          ? (meta.vinculo_sede_area as Record<string, string>)
+          : {},
+      );
+      setMapaSedeCentralAbierto(false);
+      setOmitirRegistroExternas(false);
+    }
+    if (!gRes.error && gRes.data) {
+      const g = gRes.data as ConfigGestionRow;
+      setConfigGestion(g);
+      setUnidadResponsableId(g.unidad_responsable_id || '');
+      setAlcanceAsignacion(g.alcance_asignacion_tareas || 'ninguna');
+      setPuedeDarSeguimiento(g.puede_dar_seguimiento !== false);
+      setPuedeProgramarReuniones(g.puede_programar_reuniones !== false);
+      setPuedeGestionarParticipantes(g.puede_gestionar_participantes !== false);
+      setPuedeSolicitarInformacion(g.puede_solicitar_informacion !== false);
+    }
+  };
+
+  const cargarEstado = async (usarCache = false, aliveCheck: () => boolean = () => true) => {
     if (!supabase || !perfil?.tenantId) {
-      setLoading(false);
+      if (aliveCheck()) setLoading(false);
       return;
     }
+    const tenantId = perfil.tenantId;
+    if (usarCache) {
+      const cached = ORG_CACHE.get(tenantId);
+      if (cached) {
+        if (!aliveCheck()) return;
+        aplicarDatos(cached.sRes, cached.gRes, cached.jerarquia);
+        if (aliveCheck()) setLoading(false);
+        return;
+      }
+    }
+    if (!aliveCheck()) return;
     setLoading(true);
     try {
       const [sRes, gRes, jerarquia] = await Promise.all([
@@ -465,108 +577,20 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
           .maybeSingle(),
         listarUnidadesParaJerarquia({ tenantId: perfil.tenantId }).catch(() => []),
       ]);
-
-      const jerarquiaAreas = jerarquia.filter(
-        (u) => u.unitType !== 'sede_principal' && u.unitType !== 'sede_operativa' && u.unitType !== 'sucursal',
-      );
-      const numeracionMap = jerarquiaAreas.length > 0
-        ? calcularNumeracion(aNodosJerarquia(jerarquiaAreas), fallbackInsercionDesde(jerarquiaAreas))
-        : null;
-
-      const comparadorRuta = (ra: string, rb: string) => {
-        const pa = ra.split('.').map(Number);
-        const pb = rb.split('.').map(Number);
-        for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-          const diff = (pa[i] ?? 0) - (pb[i] ?? 0);
-          if (diff !== 0) return diff;
-        }
-        return 0;
-      };
-
-      const filasUnidades: UnidadRow[] = jerarquiaAreas
-        .map((u) => {
-          const num = numeracionMap?.get(u.id);
-          return {
-            id: u.id,
-            codigo_jerarquico: u.code || null,
-            nombre_estandar: u.name,
-            alias: null,
-            nivel: num?.nivel ?? (u.parentUnitId ? 2 : 1),
-            ruta: num?.ruta ?? '',
-            parentUnitId: u.parentUnitId,
-            unitType: u.unitType,
-          };
-        })
-        .sort((a, b) => {
-          if (a.ruta && b.ruta) return comparadorRuta(a.ruta, b.ruta);
-          if (a.ruta) return -1;
-          if (b.ruta) return 1;
-          return 0;
-        });
-
-      setUnidades(filasUnidades);
-      const meta = (gRes.data?.metadata && typeof gRes.data.metadata === 'object' ? gRes.data.metadata : {}) as Record<string, unknown>;
-      const sectorMeta = meta.sector === 'privado' || meta.sector === 'publico' ? (meta.sector as PlantillaSector) : null;
-      const sectorPlantilla = (jerarquiaAreas[0]?.metadata as { plantilla?: { origen?: string } } | undefined)?.plantilla?.origen;
-      const sectorResuelto: PlantillaSector | null =
-        sectorMeta ?? (sectorPlantilla === 'privado' || sectorPlantilla === 'publico' ? sectorPlantilla : null);
-      if (sectorResuelto) {
-        setSector(sectorResuelto);
-      }
-      if (!sRes.error && Array.isArray(sRes.data)) {
-        const filas = sRes.data as SedeRow[];
-        setSedes(filas);
-        const principal = filas.find((s) => s.es_principal);
-        if (principal) {
-          setSedeCentral({
-            nombre: principal.nombre,
-            pais: principal.pais || 'Perú',
-            departamento: principal.departamento || '',
-            provincia: principal.provincia || '',
-            distrito: principal.distrito || '',
-            ubigeo: principal.ubigeo || '',
-            direccion: principal.direccion || '',
-            referencia: principal.referencia_ubicacion || '',
-            latitud: principal.latitud != null ? String(principal.latitud) : '',
-            longitud: principal.longitud != null ? String(principal.longitud) : '',
-          });
-        }
-        const modalidadGuardada = (meta.modalidad_sedes as ModoSedes) || '';
-        const cantidadDb = Number(meta.cantidad_sedes);
-        const cantidadValida = Number.isFinite(cantidadDb) && cantidadDb >= 0;
-        const cantidadEfectiva = cantidadValida ? Math.max(cantidadDb, filas.length) : filas.length;
-        setModoSedes((prev) => prev || modalidadGuardada || (filas.length === 0 ? '' : filas.length === 1 ? 'una' : 'varias'));
-        setCantidadSedes(String(cantidadEfectiva));
-        setCantidadGuardada(cantidadEfectiva > 0 ? cantidadEfectiva : null);
-        setReplicarEstructuraSedes(Boolean(meta.replicar_estructura_sedes));
-        const areaGenId = typeof meta.area_sucursales_id === 'string' ? meta.area_sucursales_id : '';
-        setAreaGeneralSucursalesId(areaGenId);
-        setAreaGeneralColapsada(Boolean(areaGenId));
-        setVinculoSedeArea(
-          meta.vinculo_sede_area && typeof meta.vinculo_sede_area === 'object'
-            ? (meta.vinculo_sede_area as Record<string, string>)
-            : {},
-        );
-        setMapaSedeCentralAbierto(false);
-        setOmitirRegistroExternas(false);
-      }
-      if (!gRes.error && gRes.data) {
-        const g = gRes.data as ConfigGestionRow;
-        setConfigGestion(g);
-        setUnidadResponsableId(g.unidad_responsable_id || '');
-        setAlcanceAsignacion(g.alcance_asignacion_tareas || 'ninguna');
-        setPuedeDarSeguimiento(g.puede_dar_seguimiento !== false);
-        setPuedeProgramarReuniones(g.puede_programar_reuniones !== false);
-        setPuedeGestionarParticipantes(g.puede_gestionar_participantes !== false);
-        setPuedeSolicitarInformacion(g.puede_solicitar_informacion !== false);
-      }
+      if (!aliveCheck()) return;
+      ORG_CACHE.set(tenantId, { sRes, gRes, jerarquia });
+      aplicarDatos(sRes, gRes, jerarquia);
     } finally {
-      setLoading(false);
+      if (aliveCheck()) setLoading(false);
     }
   };
 
   useEffect(() => {
-    void cargarEstado();
+    let alive = true;
+    void cargarEstado(true, () => alive);
+    return () => {
+      alive = false;
+    };
   }, [perfil?.tenantId]);
 
   const handlePrecargarPlantilla = async () => {
@@ -1409,7 +1433,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
       )}
 
       {/* Bloque 2: Paso 2: sector público / privado */}
-      {!loading && (
+      {!effectiveLoading && (
         <div className="cfg-card" style={{ gridColumn: '1 / -1' }}>
           <div
           className="card-header"
@@ -2319,7 +2343,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
               {modoSedes === 'varias' && <div style={{ color: '#334155', fontWeight: 600 }}>Múltiples sedes · Sede principal y sucursales</div>}
               {modoSedes === 'sin_sede' && <div style={{ color: '#334155', fontWeight: 600 }}>Sin sede física · Operación sin sede asignada</div>}
               <div>
-                Sedes registradas: <strong style={{ color: '#0f172a', fontWeight: 600 }}>{loading ? 'Cargando...' : sedes.length}</strong>
+                Sedes registradas: <strong style={{ color: '#0f172a', fontWeight: 600 }}>{effectiveLoading ? 'Cargando...' : sedes.length}</strong>
                 {' · '}Sede Principal:{' '}
                 {sedePrincipal ? (
                   <span style={{ color: '#059669', fontWeight: 600 }}>{sedePrincipal.nombre}</span>

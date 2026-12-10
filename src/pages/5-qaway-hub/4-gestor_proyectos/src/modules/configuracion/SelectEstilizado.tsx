@@ -47,7 +47,10 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
   const [highlightedIdx, setHighlightedIdx] = useState<number>(-1);
   const [expandidos, setExpandidos] = useState<Record<string, boolean>>({});
   const [query, setQuery] = useState('');
-  const [activeScope, setActiveScope] = useState<'principal' | 'externas'>('principal');
+  const [openScopes, setOpenScopes] = useState<{ principal: boolean; externas: boolean }>({
+    principal: false,
+    externas: false,
+  });
   const [popoverWidth, setPopoverWidth] = useState<number | null>(null);
   const [coords, setCoords] = useState<{ top?: number; bottom?: number; left: number; width: number }>({ left: 0, width: 320 });
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -110,9 +113,7 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
       return options.filter((o) => o.value !== '' && incluidos.has(o.value));
     }
 
-    const base = hasBothScopes
-      ? options.filter((o) => o.value === '' || !o.scope || o.scope === activeScope)
-      : options;
+    const base = options;
 
     if (!esJerarquico) return base;
     return base.filter((o) => {
@@ -126,7 +127,7 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
       }
       return true;
     });
-  }, [esJerarquico, options, expandidos, searchable, query, hasBothScopes, activeScope]);
+  }, [esJerarquico, options, expandidos, searchable, query]);
 
   const iniciarRedimension = (e: React.MouseEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -204,14 +205,9 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
       return;
     }
     const sel = options.find((o) => o.value === value);
-    if (sel?.scope) setActiveScope(sel.scope);
+    setOpenScopes({ principal: false, externas: false });
     if (esJerarquico) {
       const nextExp: Record<string, boolean> = {};
-      for (const o of options) {
-        if (o.value !== '' && !o.parentValue && padresConHijos.has(o.value)) {
-          nextExp[o.value] = true;
-        }
-      }
       if (sel?.parentValue) {
         const padreDe = new Map(options.map((o) => [o.value, o.parentValue]));
         let cur: string | null | undefined = sel.parentValue;
@@ -234,8 +230,12 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
     const activeIdx = opcionesVisibles.findIndex((o) => o.value === value);
     const idx = activeIdx >= 0 ? activeIdx : 0;
     setHighlightedIdx(idx);
-    requestAnimationFrame(() => centrarOpcion(idx));
-  }, [open, value, opcionesVisibles]);
+    if (activeIdx >= 0) {
+      requestAnimationFrame(() => centrarOpcion(idx));
+    }
+    // Solo centrar al abrir o cambiar búsqueda/selección, nunca al expandir/contraer nodos.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, value, query]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const enInputBusqueda = e.target instanceof HTMLInputElement;
@@ -395,51 +395,6 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
                 backgroundColor: '#ffffff',
               }}
             >
-              {hasBothScopes && (
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr 1fr',
-                    gap: '6px',
-                    padding: '4px',
-                    borderRadius: '9px',
-                    backgroundColor: '#e2e8f0',
-                    border: '1px solid #cbd5e1',
-                  }}
-                >
-                  {([
-                    { id: 'principal', label: `Sede principal (${countPrincipal})` },
-                    { id: 'externas', label: `Sedes externas (${countExternas})` },
-                  ] as const).map((tab) => {
-                    const isTabActive = activeScope === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveScope(tab.id);
-                        }}
-                        style={{
-                          padding: '6px 10px',
-                          borderRadius: '6px',
-                          border: isTabActive ? '1px solid #2563eb' : '1px solid #cbd5e1',
-                          backgroundColor: isTabActive ? '#2563eb' : '#ffffff',
-                          color: isTabActive ? '#ffffff' : '#1e293b',
-                          boxShadow: isTabActive ? '0 1px 3px rgba(37, 99, 235, 0.28)' : '0 1px 1px rgba(15, 23, 42, 0.04)',
-                          fontSize: '12px',
-                          fontWeight: isTabActive ? 600 : 500,
-                          cursor: 'pointer',
-                          whiteSpace: 'nowrap',
-                          transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
-                        }}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
               {searchable && (
                 <div className="te-search">
                   <Search size={13} />
@@ -502,8 +457,8 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
               <div style={{ padding: '14px 10px', textAlign: 'center', fontSize: '12.5px', color: '#94a3b8' }}>
                 Sin coincidencias
               </div>
-            ) : (
-              opcionesVisibles.map((opt, idx) => {
+            ) : (() => {
+              const renderOpcion = (opt: SelectOption, idx: number) => {
                 const active = opt.value === value;
                 const highlighted = idx === highlightedIdx;
                 const tieneHijos = padresConHijos.has(opt.value);
@@ -662,8 +617,95 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
                   )}
                 </React.Fragment>
               );
-            })
-            )}
+              };
+
+              if ((countPrincipal > 0 || countExternas > 0) && !query.trim()) {
+                const neutras = opcionesVisibles.filter((o) => o.value === '' || !o.scope);
+                const gruposScope: Array<{ id: 'principal' | 'externas'; label: string; count: number; items: SelectOption[] }> = (
+                  [
+                    {
+                      id: 'principal' as const,
+                      label: 'Sede principal',
+                      count: countPrincipal,
+                      items: opcionesVisibles.filter((o) => o.value !== '' && o.scope === 'principal'),
+                    },
+                    {
+                      id: 'externas' as const,
+                      label: 'Sucursales',
+                      count: countExternas,
+                      items: opcionesVisibles.filter((o) => o.value !== '' && o.scope === 'externas'),
+                    },
+                  ]
+                ).filter((g) => g.count > 0);
+
+                return (
+                  <>
+                    {neutras.map((opt, idx) => renderOpcion(opt, idx))}
+                    {gruposScope.map((g) => {
+                      const abierto = openScopes[g.id];
+                      return (
+                        <div key={g.id} style={{ display: 'flex', flexDirection: 'column', gap: '2px', marginTop: '2px' }}>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenScopes((prev) => ({ ...prev, [g.id]: !prev[g.id] }));
+                            }}
+                            style={{
+                              width: '100%',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '8px',
+                              padding: '8px 10px',
+                              borderRadius: '8px',
+                              border: '1px solid #e2e8f0',
+                              background: abierto ? '#f0f9ff' : '#f8fafc',
+                              color: abierto ? '#0369a1' : '#0f172a',
+                              fontSize: '12.5px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              textAlign: 'left',
+                            }}
+                          >
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                              <ChevronRight
+                                size={14}
+                                style={{
+                                  transform: abierto ? 'rotate(90deg)' : 'rotate(0deg)',
+                                  transition: 'transform 0.15s ease',
+                                  flexShrink: 0,
+                                }}
+                              />
+                              <span>{g.label}</span>
+                            </span>
+                            <span
+                              style={{
+                                fontSize: '11px',
+                                fontWeight: 600,
+                                color: abierto ? '#0284c7' : '#64748b',
+                                background: abierto ? '#e0f2fe' : '#e2e8f0',
+                                borderRadius: '999px',
+                                padding: '1px 8px',
+                              }}
+                            >
+                              {g.count}
+                            </span>
+                          </button>
+                          {abierto && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', paddingLeft: '6px' }}>
+                              {g.items.map((opt, idx) => renderOpcion(opt, idx))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </>
+                );
+              }
+
+              return opcionesVisibles.map((opt, idx) => renderOpcion(opt, idx));
+            })()}
           </div>
           {esJerarquico && (
             <div

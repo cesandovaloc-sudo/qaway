@@ -142,13 +142,29 @@ const ESQUEMA_PERMISOS: DefinicionPermisoEsquema[] = [
   },
 ];
 
+const PERMISOS_CACHE = new Map<string, UsuarioEmpresa[]>();
+
 export default function PermisosTab() {
   const { perfil, capacidades } = usePerfilGp();
-  const [estado, setEstado] = useState<EstadoCarga>({ fase: 'cargando' });
-  const [borradores, setBorradores] = useState<Record<string, Borrador>>({});
+  const [estado, setEstado] = useState<EstadoCarga>(() => {
+    const t = perfil?.tenantId;
+    const cached = t ? PERMISOS_CACHE.get(t) : undefined;
+    if (cached) return { fase: 'lista', usuarios: cached };
+    return { fase: 'cargando' };
+  });
+  const [borradores, setBorradores] = useState<Record<string, Borrador>>(() => {
+    const t = perfil?.tenantId;
+    const cached = t ? PERMISOS_CACHE.get(t) : undefined;
+    if (!cached) return {};
+    const iniciales: Record<string, Borrador> = {};
+    cached.forEach((u) => {
+      iniciales[u.id] = { rol: u.rol ?? 'visor', permisos: [...u.permisos] };
+    });
+    return iniciales;
+  });
   const [guardandoId, setGuardandoId] = useState<string | null>(null);
   const [llaveEditando, setLlaveEditando] = useState<LlavePermiso | null>(null);
-  const [subTabPermisos, setSubTabPermisos] = useState<'usuarios' | 'llaves'>('usuarios');
+  const [subTabPermisos, setSubTabPermisos] = useState<'registrar' | 'llaves' | 'usuarios'>('registrar');
   const [rolSeleccionado, setRolSeleccionado] = useState<'admin' | 'editor' | 'operativo' | 'visor'>('admin');
   const [usuarioSeleccionadoId, setUsuarioSeleccionadoId] = useState<string>('');
   const [invitarAbierto, setInvitarAbierto] = useState(false);
@@ -210,11 +226,25 @@ export default function PermisosTab() {
 
   const puedeAdministrar = Boolean(perfil) && capacidades.administrarPermisos;
 
-  const cargar = () => {
+  const cargar = (usarCache = false) => {
+    const tenantId = perfil?.tenantId;
+    if (usarCache && tenantId) {
+      const cached = PERMISOS_CACHE.get(tenantId);
+      if (cached) {
+        setEstado({ fase: 'lista', usuarios: cached });
+        const iniciales: Record<string, Borrador> = {};
+        cached.forEach((u) => {
+          iniciales[u.id] = { rol: u.rol ?? 'visor', permisos: [...u.permisos] };
+        });
+        setBorradores(iniciales);
+        return;
+      }
+    }
     setEstado({ fase: 'cargando' });
     listarUsuariosEmpresa()
       .then((r) => {
         if (r.estado === 'lista') {
+          if (tenantId) PERMISOS_CACHE.set(tenantId, r.usuarios);
           setEstado({ fase: 'lista', usuarios: r.usuarios });
           const iniciales: Record<string, Borrador> = {};
           r.usuarios.forEach((u) => {
@@ -231,8 +261,9 @@ export default function PermisosTab() {
   };
 
   useEffect(() => {
+    let alive = true;
     if (!puedeAdministrar) return;
-    cargar();
+    cargar(true);
     if (perfil?.tenantId) {
       Promise.all([
         listarUnidadesParaJerarquia({ tenantId: perfil.tenantId }).catch(() => []),
@@ -261,9 +292,47 @@ export default function PermisosTab() {
               .then((res) => (typeof res.data?.country === 'string' && res.data.country.trim() ? res.data.country.trim() : 'Perú'), () => 'Perú')
           : Promise.resolve('Perú'),
       ]).then(([rows, miembros, respId, paisEmpresa]) => {
+        if (!alive) return;
         setUnidadResponsableId(respId);
         setTenantCountry(paisEmpresa);
-        const mapa = calcularNumeracion(aNodosJerarquia(rows));
+        const filaPorId = new Map(rows.map((r) => [r.id, r]));
+        const tieneHijos = new Set(rows.map((r) => r.parentUnitId).filter((id): id is string => Boolean(id)));
+        const esPrincipalFisica = (u: (typeof rows)[number]): boolean => {
+          const tipo = (u.unitType ?? '').toLowerCase();
+          return (
+            tipo === 'sede_principal' ||
+            Boolean((u as { isMain?: boolean }).isMain) ||
+            (!u.parentUnitId && /^sede\s+(principal|central)\b/i.test(u.name.trim()))
+          );
+        };
+        const haySedePrincipal = rows.some(esPrincipalFisica);
+        const haySucursalExplicita = rows.some((u) => (u.unitType ?? '').toLowerCase() === 'sucursal');
+        const esSucursalDirecta = (u: (typeof rows)[number]): boolean => {
+          const tipo = (u.unitType ?? '').toLowerCase();
+          if (tipo === 'sucursal') return true;
+          if (!haySucursalExplicita && haySedePrincipal && !u.parentUnitId && !esPrincipalFisica(u)) {
+            return tipo !== 'area';
+          }
+          return false;
+        };
+        const resolverScope = (u: (typeof rows)[number]): 'principal' | 'externas' => {
+          let cur: (typeof rows)[number] | undefined = u;
+          const visitados = new Set<string>();
+          while (cur && !visitados.has(cur.id)) {
+            if (esPrincipalFisica(cur)) return 'principal';
+            if (esSucursalDirecta(cur)) return 'externas';
+            visitados.add(cur.id);
+            cur = cur.parentUnitId ? filaPorId.get(cur.parentUnitId) : undefined;
+          }
+          return 'principal';
+        };
+        const hayAreasEnPrincipal = rows.some(
+          (u) => resolverScope(u) === 'principal' && !esPrincipalFisica(u),
+        );
+        const rowsVisibles = hayAreasEnPrincipal
+          ? rows.filter((u) => !(esPrincipalFisica(u) && !tieneHijos.has(u.id)))
+          : rows;
+        const mapa = calcularNumeracion(aNodosJerarquia(rowsVisibles));
         const ordenarPorRuta = (aId: string, bId: string): number => {
           const pa = (mapa.get(aId)?.ruta ?? '9999').split('.').map(Number);
           const pb = (mapa.get(bId)?.ruta ?? '9999').split('.').map(Number);
@@ -275,22 +344,7 @@ export default function PermisosTab() {
           }
           return 0;
         };
-        const ordenadas = [...rows].sort((a, b) => ordenarPorRuta(a.id, b.id));
-        const filaPorId = new Map(rows.map((r) => [r.id, r]));
-        const esExternaDirecta = (u: (typeof rows)[number]): boolean => {
-          const tipo = (u.unitType ?? '').toLowerCase();
-          return tipo === 'sede_operativa' || tipo === 'sucursal';
-        };
-        const resolverScope = (u: (typeof rows)[number]): 'principal' | 'externas' => {
-          let cur: (typeof rows)[number] | undefined = u;
-          const visitados = new Set<string>();
-          while (cur && !visitados.has(cur.id)) {
-            if (esExternaDirecta(cur)) return 'externas';
-            visitados.add(cur.id);
-            cur = cur.parentUnitId ? filaPorId.get(cur.parentUnitId) : undefined;
-          }
-          return 'principal';
-        };
+        const ordenadas = [...rowsVisibles].sort((a, b) => ordenarPorRuta(a.id, b.id));
         const opciones: SelectOption[] = ordenadas.map((u) => {
           const info = mapa.get(u.id);
           return {
@@ -311,6 +365,9 @@ export default function PermisosTab() {
         setMiembrosUnidad(mapaMiembros);
       });
     }
+    return () => {
+      alive = false;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [puedeAdministrar, perfil?.tenantId]);
 
@@ -407,7 +464,7 @@ export default function PermisosTab() {
     return (
       <div style={estiloPanel}>
         <Aviso icono={<ShieldCheck size={18} />} titulo="No disponible" texto={estado.mensaje} />
-        <button type="button" style={estiloBotonSecundario} onClick={cargar}>Reintentar</button>
+        <button type="button" style={estiloBotonSecundario} onClick={() => cargar()}>Reintentar</button>
       </div>
     );
   }
@@ -733,8 +790,9 @@ export default function PermisosTab() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', borderBottom: '1px solid #e2e8f0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
           {([
+            { id: 'registrar', label: 'Registrar integrante', icon: <UserPlus size={15} /> },
             { id: 'llaves', label: 'Roles y permisos', icon: <Layers size={15} /> },
-            { id: 'usuarios', label: 'Asignación a usuarios', icon: <Users size={15} /> },
+            { id: 'usuarios', label: 'Equipo y accesos', icon: <Users size={15} /> },
           ] as const).map((tab) => {
             const active = subTabPermisos === tab.id;
             return (
@@ -752,7 +810,7 @@ export default function PermisosTab() {
                   background: 'transparent',
                   color: active ? '#2563eb' : '#64748b',
                   fontSize: '13.5px',
-                  fontWeight: active ? 600 : 500,
+                  fontWeight: 600,
                   cursor: 'pointer',
                   marginBottom: '-1px',
                 }}
@@ -763,138 +821,21 @@ export default function PermisosTab() {
             );
           })}
         </div>
-        {(capacidades.administrarPermisos || capacidades.registrarPersonas) && (
-          <button
-            type="button"
-            onClick={() => {
-              setAviso(null);
-              setInvitarAbierto(true);
-            }}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '7px 14px',
-              borderRadius: '8px',
-              border: 'none',
-              background: '#2563eb',
-              color: '#ffffff',
-              fontSize: '12.5px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              marginBottom: '6px',
-            }}
-          >
-            <UserPlus size={14} />
-            <span>Invitar usuario</span>
-          </button>
-        )}
       </div>
 
-    {subTabPermisos === 'usuarios' && (
-    <div style={estiloPanel}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap', marginBottom: '16px', paddingBottom: '14px', borderBottom: '1px solid #f1f5f9' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px' }}>
-          <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#eff6ff', color: '#0066ff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <Users size={20} />
-          </div>
-          <div>
-            <b style={{ fontSize: '16px', fontWeight: 700, color: '#0f172a', display: 'block', marginBottom: '4px' }}>
-              Asignación a usuarios
-            </b>
-            <span style={{ fontSize: '13px', color: '#64748b', lineHeight: 1.45, display: 'block' }}>
-              Selecciona un integrante a la izquierda para editar su área, rol base o permisos adicionales.
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {aviso && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 20,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            zIndex: 9999,
-            background: '#ffffff',
-            color: '#0f172a',
-            border: '1px solid #e2e8f0',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
-            padding: '10px 18px',
-            borderRadius: '10px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            fontSize: '13px',
-            fontWeight: 600,
-          }}
-        >
-          {aviso.tipo === 'ok' ? (
-            <CheckCircle2 size={16} color="#00b96b" />
-          ) : aviso.tipo === 'pendiente' ? (
-            <Clock size={16} color="#d97706" />
-          ) : (
-            <ShieldAlert size={16} color="#dc2626" />
-          )}
-          <span>{aviso.texto}</span>
-        </div>
-      )}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        {estado.usuarios
-          .filter((u) => (u.rol ?? 'visor') === 'admin')
-          .map((u) => (
-            <div key={u.id} style={estiloFila}>
-              <div style={{ minWidth: '220px', flex: 1 }}>
-                <b style={{ fontSize: '13px', color: '#0f172a' }}>{u.nombre ?? 'Sin nombre'}</b>
-                <div style={{ fontSize: '11.5px', color: '#64748b' }}>{u.email ?? u.id}</div>
-              </div>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '5px 12px', borderRadius: '999px', background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1d4ed8', fontSize: '12px', fontWeight: 600 }}>
-                <ShieldCheck size={14} />
-                <span>Admin de empresa · Acceso total (todas las llaves incluidas)</span>
-              </span>
-            </div>
-          ))}
-
-        {invitarAbierto && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Registrar o invitar integrante"
-            onClick={() => setInvitarAbierto(false)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') setInvitarAbierto(false);
-            }}
-            style={{
-              position: 'fixed',
-              inset: 0,
-              zIndex: 9999,
-              background: 'rgba(15, 23, 42, 0.52)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '16px',
-            }}
-          >
+    {subTabPermisos === 'registrar' && (
             <form
               onSubmit={enviarInvitacion}
-              onClick={(e) => e.stopPropagation()}
               style={{
+                ...estiloPanel,
                 width: '100%',
-                maxWidth: '900px',
-                maxHeight: '90vh',
-                overflowY: 'auto',
-                padding: '20px 22px',
-                borderRadius: '14px',
-                border: '1px solid #e2e8f0',
-                background: '#ffffff',
-                boxShadow: '0 24px 48px rgba(15, 23, 42, 0.22)',
+                boxSizing: 'border-box',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '14px',
+                gap: '16px',
               }}
             >
-              {/* Cabecera del modal */}
+              {/* Cabecera */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', paddingBottom: '12px', borderBottom: '1px solid #f1f5f9' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -911,93 +852,93 @@ export default function PermisosTab() {
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setInvitarAbierto(false)}
-                  aria-label="Cerrar ventana"
-                  style={{
-                    width: '32px',
-                    height: '32px',
-                    borderRadius: '8px',
-                    border: '1px solid #e2e8f0',
-                    background: '#ffffff',
-                    color: '#64748b',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    flexShrink: 0,
-                  }}
-                >
-                  <X size={16} />
-                </button>
               </div>
 
-              {/* Cápsula Forma de acceso */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', padding: '10px 14px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                  <span style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>Forma de acceso</span>
-                  <span style={{ fontSize: '12px', color: '#64748b' }}>Define el método de alta y si es individual o por lote.</span>
+              {/* Cápsula Forma de acceso (estilo tarjetas en fila sin saltos) */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '14px 16px', borderRadius: '10px', background: '#ffffff', border: '1px solid #e2e8f0' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                  <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#0f172a' }}>Forma de acceso</span>
+                  <span style={{ fontSize: '12.5px', color: '#64748b' }}>Define el método de alta y si es individual o por lote.</span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                  <div style={{ display: 'inline-flex', gap: '4px', padding: '4px', borderRadius: '10px', background: '#e2e8f0', border: '1px solid #cbd5e1' }}>
-                    {([
-                      { id: 'directo', label: 'Invitación directa' },
-                      { id: 'correo', label: 'Invitación por correo' },
-                    ] as const).map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setMetodoAlta(m.id)}
-                        style={{
-                          height: '32px',
-                          padding: '0 12px',
-                          borderRadius: '7px',
-                          border: metodoAlta === m.id ? '1px solid #cbd5e1' : '1px solid transparent',
-                          background: metodoAlta === m.id ? '#ffffff' : 'transparent',
-                          color: metodoAlta === m.id ? '#0f172a' : '#475569',
-                          boxShadow: metodoAlta === m.id ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
-                          fontSize: '12.5px',
-                          fontWeight: 600,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          whiteSpace: 'nowrap',
-                          cursor: 'pointer',
-                          transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
-                        }}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
+                <div style={{ display: 'flex', alignItems: 'stretch', gap: '14px', flexWrap: 'wrap' }}>
+                  <div style={{ flex: '1 1 340px', padding: '10px 12px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700, color: '#1d4ed8' }}>
+                      <KeyRound size={13} />
+                      <span>Método de alta</span>
+                    </span>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(150px, 1fr))', gap: '8px' }}>
+                      {([
+                        { id: 'directo', label: 'Invitación directa', icon: <KeyRound size={15} />, active: metodoAlta === 'directo', onClick: () => setMetodoAlta('directo') },
+                        { id: 'correo', label: 'Invitación por correo', icon: <Mail size={15} />, active: metodoAlta === 'correo', onClick: () => setMetodoAlta('correo') },
+                      ] as const).map((btn) => (
+                        <button
+                          key={btn.id}
+                          type="button"
+                          onClick={btn.onClick}
+                          style={{
+                            height: '40px',
+                            padding: '0 14px',
+                            boxSizing: 'border-box',
+                            borderRadius: '9px',
+                            border: btn.active ? '1.5px solid #3b82f6' : '1.5px solid #e2e8f0',
+                            background: btn.active ? '#eff6ff' : '#ffffff',
+                            color: btn.active ? '#1d4ed8' : '#334155',
+                            fontSize: '13px',
+                            fontWeight: 600,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '8px',
+                            whiteSpace: 'nowrap',
+                            cursor: 'pointer',
+                            transition: 'border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease',
+                          }}
+                        >
+                          {btn.icon}
+                          <span>{btn.label}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div style={{ display: 'inline-flex', gap: '4px', padding: '4px', borderRadius: '10px', background: '#e2e8f0', border: '1px solid #cbd5e1' }}>
-                    {(['uno', 'varios'] as const).map((modo) => (
-                      <button
-                        key={modo}
-                        type="button"
-                        onClick={() => setInviteModo(modo)}
-                        style={{
-                          height: '32px',
-                          padding: '0 12px',
-                          borderRadius: '7px',
-                          border: inviteModo === modo ? '1px solid #cbd5e1' : '1px solid transparent',
-                          background: inviteModo === modo ? '#ffffff' : 'transparent',
-                          color: inviteModo === modo ? '#0f172a' : '#475569',
-                          boxShadow: inviteModo === modo ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
-                          fontSize: '12.5px',
-                          fontWeight: 600,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          whiteSpace: 'nowrap',
-                          cursor: 'pointer',
-                          transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
-                        }}
-                      >
-                        {modo === 'uno' ? 'Un usuario' : 'Varios usuarios'}
-                      </button>
-                    ))}
+                  <div style={{ width: '1px', background: '#e2e8f0', flexShrink: 0, alignSelf: 'stretch' }} />
+                  <div style={{ flex: '1 1 310px', padding: '10px 12px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700, color: '#6d28d9' }}>
+                      <Users size={13} />
+                      <span>Alcance de registro</span>
+                    </span>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(140px, 1fr))', gap: '8px' }}>
+                      {([
+                        { id: 'uno', label: 'Un usuario', icon: <UserPlus size={15} />, active: inviteModo === 'uno', onClick: () => setInviteModo('uno') },
+                        { id: 'varios', label: 'Varios usuarios', icon: <Users size={15} />, active: inviteModo === 'varios', onClick: () => setInviteModo('varios') },
+                      ] as const).map((btn) => (
+                        <button
+                          key={btn.id}
+                          type="button"
+                          onClick={btn.onClick}
+                          style={{
+                            height: '40px',
+                            padding: '0 14px',
+                            boxSizing: 'border-box',
+                            borderRadius: '9px',
+                            border: btn.active ? '1.5px solid #3b82f6' : '1.5px solid #e2e8f0',
+                            background: btn.active ? '#eff6ff' : '#ffffff',
+                            color: btn.active ? '#1d4ed8' : '#334155',
+                            fontSize: '13px',
+                            fontWeight: 600,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '8px',
+                            whiteSpace: 'nowrap',
+                            cursor: 'pointer',
+                            transition: 'border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease',
+                          }}
+                        >
+                          {btn.icon}
+                          <span>{btn.label}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1380,8 +1321,58 @@ export default function PermisosTab() {
               </div>
             )}
           </form>
+    )}
+
+    {subTabPermisos === 'usuarios' && (
+    <div style={estiloPanel}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap', marginBottom: '16px', paddingBottom: '14px', borderBottom: '1px solid #f1f5f9' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px' }}>
+          <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#eff6ff', color: '#0066ff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Users size={20} />
+          </div>
+          <div>
+            <b style={{ fontSize: '16px', fontWeight: 700, color: '#0f172a', display: 'block', marginBottom: '4px' }}>
+              Equipo y accesos
+            </b>
+            <span style={{ fontSize: '13px', color: '#64748b', lineHeight: 1.45, display: 'block' }}>
+              Selecciona un integrante a la izquierda para editar su área, rol base o permisos adicionales.
+            </span>
+          </div>
         </div>
-        )}
+      </div>
+
+      {aviso && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 20,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 9999,
+            background: '#ffffff',
+            color: '#0f172a',
+            border: '1px solid #e2e8f0',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
+            padding: '10px 18px',
+            borderRadius: '10px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            fontSize: '13px',
+            fontWeight: 600,
+          }}
+        >
+          {aviso.tipo === 'ok' ? (
+            <CheckCircle2 size={16} color="#00b96b" />
+          ) : aviso.tipo === 'pendiente' ? (
+            <Clock size={16} color="#d97706" />
+          ) : (
+            <ShieldAlert size={16} color="#dc2626" />
+          )}
+          <span>{aviso.texto}</span>
+        </div>
+      )}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
 
         {inviteFeedback && (
           <div
@@ -1574,783 +1565,933 @@ export default function PermisosTab() {
           </div>
         )}
 
-        {estado.usuarios.filter((u) => (u.rol ?? 'visor') !== 'admin').length > 0 && (
-          <div style={{ marginLeft: '20px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <div style={{ position: 'relative', flex: '1 1 240px', maxWidth: '340px' }}>
-              <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', pointerEvents: 'none' }} />
-              <input
-                type="text"
-                value={busquedaUsuario}
-                onChange={(e) => setBusquedaUsuario(e.target.value)}
-                placeholder="Buscar integrante por nombre o correo..."
-                style={{ width: '100%', height: '38px', padding: '0 12px 0 32px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', color: '#0f172a' }}
-              />
-            </div>
-            <div style={{ flex: '1 1 220px', maxWidth: '320px' }}>
-              <SelectEstilizado
-                value={filtroAreaId}
-                placeholder="Todas las áreas"
-                searchable
-                searchPlaceholder="Filtrar por área..."
-                options={[
-                  { value: '', label: 'Todas las áreas' },
-                  { value: '__SIN_AREA__', label: 'Sin área asignada' },
-                  ...unidadesArea,
-                ]}
-                onChange={(val) => setFiltroAreaId(val)}
-              />
-            </div>
-            <span style={{ fontSize: '12px', color: '#64748b' }}>
-              {gruposPorArea.length} {gruposPorArea.length === 1 ? 'grupo' : 'grupos'} por área
-            </span>
-          </div>
-        )}
+        {(() => {
+          const q = busquedaUsuario.trim().toLowerCase();
+          const usuariosFiltrados = estado.usuarios.filter((u) => {
+            if (q) {
+              const texto = `${u.nombre ?? ''} ${u.email ?? ''} ${u.id}`.toLowerCase();
+              if (!texto.includes(q)) return false;
+            }
+            if (filtroAreaId === '__SIN_AREA__') {
+              return !(miembrosUnidad[u.id] ?? '');
+            }
+            if (filtroAreaId !== '') {
+              return (miembrosUnidad[u.id] ?? '') === filtroAreaId;
+            }
+            return true;
+          });
+          const usuarioActivo =
+            usuariosFiltrados.find((u) => u.id === usuarioSeleccionadoId) ??
+            usuariosFiltrados[0] ??
+            null;
 
-        {gruposPorArea.length === 0 && (filtroAreaId !== '' || busquedaUsuario.trim() !== '') && (
-          <div style={{ marginLeft: '20px', padding: '14px', borderRadius: '10px', border: '1px solid #e2e8f0', background: '#f8fafc', fontSize: '13px', color: '#64748b' }}>
-            No hay integrantes que coincidan con el filtro seleccionado.
-          </div>
-        )}
+          if (estado.usuarios.length === 0) {
+            return (
+              <p style={estiloTexto}>La empresa no tiene usuarios en el directorio (public.users del tenant).</p>
+            );
+          }
 
-        {gruposPorArea.map((grupo) => {
-          const abierta = filtroAreaId !== '' || busquedaUsuario.trim() !== '' || Boolean(areasAbiertas[grupo.key]);
           return (
-            <div key={grupo.key} style={{ marginLeft: '20px', border: '1px solid #e2e8f0', borderRadius: '10px', background: '#f8fafc' }}>
-              <button
-                type="button"
-                onClick={() => setAreasAbiertas((prev) => ({ ...prev, [grupo.key]: !prev[grupo.key] }))}
+            <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+              {/* Columna izquierda: lista maestra de integrantes */}
+              <div
                 style={{
-                  width: '100%',
+                  flex: '0 0 330px',
+                  maxWidth: '100%',
+                  background: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '12px',
+                  padding: '16px',
                   display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
+                  flexDirection: 'column',
                   gap: '10px',
-                  padding: '10px 14px',
-                  border: 'none',
-                  background: 'transparent',
-                  cursor: 'pointer',
-                  textAlign: 'left',
+                  boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
                 }}
               >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                  <ChevronRight
-                    size={15}
-                    style={{
-                      color: '#64748b',
-                      flexShrink: 0,
-                      transform: abierta ? 'rotate(90deg)' : 'rotate(0deg)',
-                      transition: 'transform 0.15s ease',
-                    }}
-                  />
-                  {grupo.badge && (
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#1d4ed8', background: '#dbeafe', borderRadius: '5px', padding: '2px 7px', flexShrink: 0 }}>
-                      {grupo.badge}
-                    </span>
-                  )}
-                  <b style={{ fontSize: '13px', color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {grupo.label}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                  <b style={{ fontSize: '14px', color: '#0f172a' }}>
+                    Integrantes ({usuariosFiltrados.length})
                   </b>
-                  {unidadResponsableId && grupo.key === unidadResponsableId && (
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: '#1d4ed8', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '999px', padding: '1px 8px', flexShrink: 0 }}>
-                      Área responsable
-                    </span>
+                  {(filtroAreaId !== '' || busquedaUsuario.trim() !== '') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFiltroAreaId('');
+                        setBusquedaUsuario('');
+                      }}
+                      style={{ border: 'none', background: 'transparent', color: '#0284c7', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                    >
+                      Limpiar filtros
+                    </button>
                   )}
-                </span>
-                <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#475569', background: '#e2e8f0', borderRadius: '999px', padding: '2px 9px', flexShrink: 0 }}>
-                  {grupo.usuarios.length} {grupo.usuarios.length === 1 ? 'usuario' : 'usuarios'}
-                </span>
-              </button>
-              {abierta && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '0 10px 10px' }}>
-                  {grupo.usuarios.map((u) => {
-                    const borrador = borradores[u.id] ?? { rol: 'visor', permisos: [] };
-                    const areaBorrador = borradoresUnidad[u.id] ?? (miembrosUnidad[u.id] ?? '');
-                    const sucio =
-                      areaBorrador !== (miembrosUnidad[u.id] ?? '') ||
-                      borrador.rol !== (u.rol ?? 'visor') ||
-                      borrador.permisos.length !== u.permisos.length ||
-                      borrador.permisos.some((k) => !u.permisos.includes(k));
-                    const nombreLimpio = u.nombre && u.nombre.trim().toLowerCase() !== (u.email ?? '').trim().toLowerCase()
-                      ? u.nombre
-                      : null;
-                    const menuLlavesAbierto = llavesMenuAbiertoId === u.id;
-                    const primeraLlave = borrador.permisos[0] ?? '';
-                    const resumenLlaves = borrador.permisos.length === 0
-                      ? 'Sin llaves delicadas'
-                      : borrador.permisos.length === 1
-                        ? (ETIQUETAS_LLAVE[primeraLlave] ?? primeraLlave)
-                        : `${borrador.permisos.length} llaves activas`;
-                    const opcionesRol = [
-                      ...ROLES_GP.filter((r) => r !== 'admin').map((r) => ({ value: r, label: r })),
-                      ...(!ROLES_GP.includes(borrador.rol as (typeof ROLES_GP)[number]) && borrador.rol
-                        ? [{ value: borrador.rol, label: `${borrador.rol} (actual)` }]
-                        : []),
-                    ];
-                    return (
-                      <div key={u.id} style={{ ...estiloFila, background: '#ffffff', alignItems: 'flex-end' }}>
-                        <div style={{ minWidth: '210px', flex: '1.5 1 210px', alignSelf: 'center' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                            <b style={{ fontSize: '13px', color: '#0f172a' }}>{nombreLimpio ?? (u.email ?? u.id)}</b>
-                            <span
-                              style={{
-                                fontSize: '11px',
-                                fontWeight: 600,
-                                padding: '2px 8px',
-                                borderRadius: '999px',
-                                background: (u.membershipStatus === 'invited' || u.mustChangePassword) ? '#fef3c7' : '#ecfdf5',
-                                color: (u.membershipStatus === 'invited' || u.mustChangePassword) ? '#b45309' : '#059669',
-                                border: `1px solid ${(u.membershipStatus === 'invited' || u.mustChangePassword) ? '#fde68a' : '#a7f3d0'}`,
-                              }}
-                            >
-                              {u.membershipStatus === 'invited'
-                                ? 'Pendiente de aceptación'
-                                : u.mustChangePassword
-                                  ? 'Pendiente de ingreso'
-                                  : 'Activo'}
-                            </span>
-                          </div>
-                          <div style={{ fontSize: '11.5px', color: nombreLimpio ? '#64748b' : '#94a3b8', marginTop: '2px' }}>
-                            {nombreLimpio ? (u.email ?? u.id) : 'Pendiente de nombre (invitado)'}
-                            {u.phone ? ` · ${u.phone}` : ''}
-                          </div>
-                        </div>
-                        <div style={{ flex: '1 1 190px', maxWidth: '240px', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '11px', color: '#64748b' }}>
-                          <span style={{ fontWeight: 600 }}>Área / Unidad</span>
-                          <SelectEstilizado
-                            value={areaBorrador}
-                            placeholder="Sin área asignada"
-                            searchable
-                            searchPlaceholder="Buscar área..."
-                            options={[
-                              { value: '', label: 'Sin área asignada' },
-                              ...unidadesArea,
-                            ]}
-                            onChange={(val) =>
-                              setBorradoresUnidad((prev) => ({ ...prev, [u.id]: val }))
-                            }
-                          />
-                        </div>
-                        <div style={{ flex: '0 0 140px', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '11px', color: '#64748b' }}>
-                          <span style={{ fontWeight: 600 }}>Rol</span>
-                          <SelectEstilizado
-                            value={borrador.rol}
-                            options={opcionesRol}
-                            onChange={(val) =>
-                              setBorradores((prev) => ({ ...prev, [u.id]: { ...borrador, rol: val } }))
-                            }
-                          />
-                        </div>
-                        <div
-                          data-llaves-menu="true"
-                          style={{ position: 'relative', flex: '1 1 210px', maxWidth: '260px', display: 'flex', flexDirection: 'column', gap: '4px' }}
+                </div>
+
+                <div style={{ position: 'relative' }}>
+                  <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', pointerEvents: 'none' }} />
+                  <input
+                    type="text"
+                    value={busquedaUsuario}
+                    onChange={(e) => setBusquedaUsuario(e.target.value)}
+                    placeholder="Buscar integrante..."
+                    style={{ width: '100%', height: '36px', padding: '0 12px 0 32px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', color: '#0f172a' }}
+                  />
+                </div>
+
+                <SelectEstilizado
+                  value={filtroAreaId}
+                  placeholder="Todas las áreas"
+                  searchable
+                  searchPlaceholder="Filtrar por área..."
+                  options={[
+                    { value: '', label: 'Todas las áreas' },
+                    { value: '__SIN_AREA__', label: 'Sin área asignada' },
+                    ...unidadesArea,
+                  ]}
+                  onChange={(val) => setFiltroAreaId(val)}
+                />
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '500px', overflowY: 'auto', paddingRight: '2px' }}>
+                  {usuariosFiltrados.length === 0 ? (
+                    <div style={{ padding: '14px', borderRadius: '8px', border: '1px dashed #cbd5e1', background: '#f8fafc', fontSize: '12.5px', color: '#64748b', textAlign: 'center' }}>
+                      No hay integrantes que coincidan con el filtro.
+                    </div>
+                  ) : (
+                    usuariosFiltrados.map((u) => {
+                      const borradorItem = borradores[u.id] ?? { rol: u.rol ?? 'visor', permisos: u.permisos ?? [] };
+                      const esAdminItem = (u.rol ?? 'visor') === 'admin';
+                      const esSeleccionado = usuarioActivo?.id === u.id;
+                      const nombreLimpio = u.nombre && u.nombre.trim().toLowerCase() !== (u.email ?? '').trim().toLowerCase()
+                        ? u.nombre
+                        : null;
+                      const rolBadge = esAdminItem
+                        ? 'Admin'
+                        : borradorItem.permisos.length > 0
+                          ? 'Personalizado'
+                          : (borradorItem.rol.charAt(0).toUpperCase() + borradorItem.rol.slice(1));
+                      return (
+                        <button
+                          key={u.id}
+                          type="button"
+                          onClick={() => setUsuarioSeleccionadoId(u.id)}
+                          style={{
+                            width: '100%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '10px',
+                            padding: '10px 12px',
+                            borderRadius: '10px',
+                            border: esSeleccionado ? '1px solid #93c5fd' : '1px solid #e2e8f0',
+                            background: esSeleccionado ? '#eff6ff' : '#ffffff',
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            transition: 'all 0.12s ease',
+                          }}
                         >
-                          <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748b', display: 'inline-flex', gap: '4px', alignItems: 'center' }}>
-                            <Key size={11} /> Llaves delicadas (v1)
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setLlavesMenuAbiertoId((prev) => (prev === u.id ? null : u.id))}
-                            style={{
-                              width: '100%',
-                              height: '38px',
-                              padding: '0 12px',
-                              boxSizing: 'border-box',
-                              borderRadius: '8px',
-                              border: '1px solid #cbd5e1',
-                              background: '#ffffff',
-                              color: borrador.permisos.length > 0 ? '#0f172a' : '#64748b',
-                              fontSize: '13px',
-                              fontWeight: borrador.permisos.length > 0 ? 500 : 400,
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: '8px',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{resumenLlaves}</span>
-                            <ChevronDown
-                              size={14}
-                              style={{
-                                color: '#64748b',
-                                flexShrink: 0,
-                                transform: menuLlavesAbierto ? 'rotate(180deg)' : 'none',
-                                transition: 'transform 0.15s ease',
-                              }}
-                            />
-                          </button>
-                          {menuLlavesAbierto && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
                             <div
                               style={{
-                                position: 'absolute',
-                                top: 'calc(100% + 6px)',
-                                left: 0,
-                                minWidth: '250px',
-                                zIndex: 1200,
-                                background: '#ffffff',
-                                border: '1px solid #e2e8f0',
-                                borderRadius: '10px',
-                                boxShadow: '0 12px 28px -6px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.06)',
-                                padding: '8px',
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '999px',
+                                background: esSeleccionado ? '#dbeafe' : '#f1f5f9',
+                                color: esSeleccionado ? '#1d4ed8' : '#64748b',
                                 display: 'flex',
-                                flexDirection: 'column',
-                                gap: '2px',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                flexShrink: 0,
                               }}
                             >
-                              {LLAVES_V1.map((llave) => {
-                                const activa = borrador.permisos.includes(llave);
-                                return (
-                                  <button
-                                    key={llave}
-                                    type="button"
-                                    onClick={() =>
-                                      setBorradores((prev) => ({
-                                        ...prev,
-                                        [u.id]: {
-                                          ...borrador,
-                                          permisos: activa
-                                            ? borrador.permisos.filter((k) => k !== llave)
-                                            : [...borrador.permisos, llave],
-                                        },
-                                      }))
-                                    }
+                              {esAdminItem ? <ShieldCheck size={15} /> : <Users size={15} />}
+                            </div>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {nombreLimpio ?? (u.email ?? u.id)}
+                              </div>
+                              <div style={{ fontSize: '11.5px', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {u.email ?? u.id}
+                              </div>
+                            </div>
+                          </div>
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 600,
+                              padding: '3px 8px',
+                              borderRadius: '999px',
+                              flexShrink: 0,
+                              background: esAdminItem
+                                ? '#eef2ff'
+                                : borradorItem.permisos.length > 0
+                                  ? '#dbeafe'
+                                  : '#f1f5f9',
+                              color: esAdminItem
+                                ? '#4338ca'
+                                : borradorItem.permisos.length > 0
+                                  ? '#1d4ed8'
+                                  : '#475569',
+                              border: `1px solid ${esAdminItem ? '#c7d2fe' : borradorItem.permisos.length > 0 ? '#bfdbfe' : '#e2e8f0'}`,
+                            }}
+                          >
+                            {rolBadge}
+                          </span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+
+              {/* Columna derecha: detalle de asignación del integrante seleccionado */}
+              <div
+                style={{
+                  flex: '1 1 520px',
+                  minWidth: '300px',
+                  background: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '12px',
+                  padding: '20px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '16px',
+                  boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+                }}
+              >
+                {!usuarioActivo ? (
+                  <div style={{ padding: '32px 16px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
+                    Selecciona un integrante de la lista para gestionar su área, rol y llaves de acceso.
+                  </div>
+                ) : (() => {
+                  const u = usuarioActivo;
+                  const esAdmin = (u.rol ?? 'visor') === 'admin';
+                  const borrador = borradores[u.id] ?? { rol: 'visor', permisos: [] };
+                  const areaBorrador = borradoresUnidad[u.id] ?? (miembrosUnidad[u.id] ?? '');
+                  const areaGuardada = miembrosUnidad[u.id] ?? '';
+                  const areaActualObj = unidadesArea.find((opt) => opt.value === areaBorrador);
+                  const sucio =
+                    areaBorrador !== areaGuardada ||
+                    borrador.rol !== (u.rol ?? 'visor') ||
+                    borrador.permisos.length !== u.permisos.length ||
+                    borrador.permisos.some((k) => !u.permisos.includes(k));
+                  const nombreLimpio = u.nombre && u.nombre.trim().toLowerCase() !== (u.email ?? '').trim().toLowerCase()
+                    ? u.nombre
+                    : null;
+                  const opcionesRol = [
+                    ...ROLES_GP.filter((r) => r !== 'admin').map((r) => ({ value: r, label: r.charAt(0).toUpperCase() + r.slice(1) })),
+                    ...(!ROLES_GP.includes(borrador.rol as (typeof ROLES_GP)[number]) && borrador.rol
+                      ? [{ value: borrador.rol, label: `${borrador.rol} (actual)` }]
+                      : []),
+                  ];
+                  const esPersonalizado = !esAdmin && borrador.permisos.length > 0;
+                  const waHref = (() => {
+                    const link = `${window.location.origin}/login?redirect=${encodeURIComponent('/hub/gestor_proyectos')}`;
+                    const saludo = nombreLimpio ? `Hola ${nombreLimpio},` : 'Hola,';
+                    const msg = u.mustChangePassword
+                      ? `${saludo} recuerda ingresar al Gestor de Proyectos con tu correo ${u.email ?? ''} y cambiar tu clave provisional en tu primer acceso: ${link}`
+                      : `${saludo} puedes ingresar al Gestor de Proyectos aquí: ${link}`;
+                    const telWa = u.phone ? normalizarTelefonoWa(u.phone) : '';
+                    return telWa
+                      ? `https://wa.me/${telWa}?text=${encodeURIComponent(msg)}`
+                      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+                  })();
+
+                  return (
+                    <>
+                      {/* Cabecera del integrante */}
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', paddingBottom: '14px', borderBottom: '1px solid #f1f5f9' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                          <div
+                            style={{
+                              width: '40px',
+                              height: '40px',
+                              borderRadius: '999px',
+                              background: '#eff6ff',
+                              color: '#1d4ed8',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
+                            }}
+                          >
+                            {esAdmin ? <ShieldCheck size={18} /> : <Users size={18} />}
+                          </div>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                              <b style={{ fontSize: '15px', color: '#0f172a' }}>{nombreLimpio ?? (u.email ?? u.id)}</b>
+                              <span
+                                style={{
+                                  fontSize: '11px',
+                                  fontWeight: 600,
+                                  padding: '2px 8px',
+                                  borderRadius: '999px',
+                                  background: (u.membershipStatus === 'invited' || u.mustChangePassword) ? '#fef3c7' : '#ecfdf5',
+                                  color: (u.membershipStatus === 'invited' || u.mustChangePassword) ? '#b45309' : '#059669',
+                                  border: `1px solid ${(u.membershipStatus === 'invited' || u.mustChangePassword) ? '#fde68a' : '#a7f3d0'}`,
+                                }}
+                              >
+                                {u.membershipStatus === 'invited'
+                                  ? 'Pendiente de aceptación'
+                                  : u.mustChangePassword
+                                    ? 'Pendiente de ingreso'
+                                    : 'Activo'}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
+                              {u.email ?? u.id}
+                              {u.phone ? ` · ${u.phone}` : ''}
+                              {` · Área: ${areaActualObj ? areaActualObj.label : 'Sin área asignada'}`}
+                            </div>
+                          </div>
+                        </div>
+
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            padding: '5px 12px',
+                            borderRadius: '999px',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            background: esAdmin ? '#eef2ff' : esPersonalizado ? '#f5f3ff' : '#f1f5f9',
+                            color: esAdmin ? '#4338ca' : esPersonalizado ? '#6d28d9' : '#334155',
+                            border: `1px solid ${esAdmin ? '#c7d2fe' : esPersonalizado ? '#ddd6fe' : '#e2e8f0'}`,
+                          }}
+                        >
+                          {esAdmin ? (
+                            <>
+                              <ShieldCheck size={13} />
+                              <span>Admin de empresa</span>
+                            </>
+                          ) : esPersonalizado ? (
+                            <>
+                              <Key size={13} />
+                              <span>Acceso personalizado ({borrador.permisos.length})</span>
+                            </>
+                          ) : (
+                            <span>Rol: {borrador.rol.charAt(0).toUpperCase() + borrador.rol.slice(1)}</span>
+                          )}
+                        </span>
+                      </div>
+
+
+
+                      {esAdmin ? (
+                        <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', padding: '12px 14px', borderRadius: '10px', background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1e40af', fontSize: '12.5px', lineHeight: 1.5 }}>
+                          <ShieldCheck size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
+                          <span>
+                            Este integrante es <b>Administrador de empresa</b>. Tiene acceso total a todos los módulos y llaves de Gestor de Proyectos; no requiere configuración adicional.
+                          </span>
+                        </div>
+                      ) : (
+                        <>
+                          {/* Nivel de acceso: 2 tarjetas */}
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>Nivel de acceso</span>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '10px' }}>
+                              <div
+                                onClick={() =>
+                                  setBorradores((prev) => ({
+                                    ...prev,
+                                    [u.id]: { ...borrador, permisos: [] },
+                                  }))
+                                }
+                                style={{
+                                  padding: '12px 14px',
+                                  borderRadius: '10px',
+                                  border: !esPersonalizado ? '1.5px solid #0284c7' : '1px solid #e2e8f0',
+                                  background: !esPersonalizado ? '#f0f9ff' : '#ffffff',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: '8px',
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <span
                                     style={{
-                                      width: '100%',
+                                      width: '15px',
+                                      height: '15px',
+                                      borderRadius: '999px',
+                                      border: !esPersonalizado ? '5px solid #0284c7' : '1.5px solid #94a3b8',
+                                      boxSizing: 'border-box',
+                                      flexShrink: 0,
+                                    }}
+                                  />
+                                  <b style={{ fontSize: '13px', color: '#0f172a' }}>Rol del sistema</b>
+                                </div>
+                                <span style={{ fontSize: '11.5px', color: '#64748b' }}>Usa un rol predefinido.</span>
+                                <div onClick={(e) => e.stopPropagation()}>
+                                  <SelectEstilizado
+                                    value={borrador.rol}
+                                    options={opcionesRol}
+                                    onChange={(val) =>
+                                      setBorradores((prev) => ({ ...prev, [u.id]: { ...borrador, rol: val } }))
+                                    }
+                                  />
+                                </div>
+                              </div>
+
+                              <div
+                                style={{
+                                  padding: '12px 14px',
+                                  borderRadius: '10px',
+                                  border: esPersonalizado ? '1.5px solid #0284c7' : '1px solid #e2e8f0',
+                                  background: esPersonalizado ? '#f0f9ff' : '#ffffff',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  gap: '6px',
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <span
+                                    style={{
+                                      width: '15px',
+                                      height: '15px',
+                                      borderRadius: '999px',
+                                      border: esPersonalizado ? '5px solid #0284c7' : '1.5px solid #94a3b8',
+                                      boxSizing: 'border-box',
+                                      flexShrink: 0,
+                                    }}
+                                  />
+                                  <b style={{ fontSize: '13px', color: '#0f172a' }}>Acceso personalizado</b>
+                                </div>
+                                <span style={{ fontSize: '11.5px', color: '#64748b', lineHeight: 1.4 }}>
+                                  Define llaves específicas sin darle todos los permisos de Admin. Marca abajo las llaves que necesita.
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Tabla de llaves dedicadas (v1) */}
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                              <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                <Key size={13} />
+                                <span>Llaves dedicadas (v1)</span>
+                              </span>
+                              {borrador.permisos.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setBorradores((prev) => ({ ...prev, [u.id]: { ...borrador, permisos: [] } }))
+                                  }
+                                  style={{ border: 'none', background: 'transparent', color: '#64748b', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                                >
+                                  Limpiar llaves
+                                </button>
+                              )}
+                            </div>
+
+                            <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflow: 'hidden', background: '#ffffff' }}>
+                              {LLAVES_V1.map((llave, idx) => {
+                                const activa = borrador.permisos.includes(llave);
+                                const infoEsquema = ESQUEMA_PERMISOS.find((p) => p.llaveCurable === llave);
+                                return (
+                                  <label
+                                    key={llave}
+                                    style={{
                                       display: 'flex',
                                       alignItems: 'center',
                                       justifyContent: 'space-between',
-                                      gap: '10px',
-                                      padding: '8px 10px',
-                                      border: 'none',
-                                      borderRadius: '7px',
-                                      background: activa ? '#eff6ff' : 'transparent',
-                                      color: activa ? '#1d4ed8' : '#334155',
-                                      fontSize: '13px',
-                                      fontWeight: activa ? 500 : 400,
+                                      gap: '12px',
+                                      padding: '10px 14px',
+                                      borderTop: idx === 0 ? 'none' : '1px solid #f1f5f9',
+                                      background: activa ? '#f8fafc' : '#ffffff',
                                       cursor: 'pointer',
-                                      textAlign: 'left',
-                                      whiteSpace: 'nowrap',
                                     }}
                                   >
-                                    <span>{ETIQUETAS_LLAVE[llave] ?? llave}</span>
-                                    {activa && <Check size={14} />}
-                                  </button>
+                                    <div style={{ minWidth: 0 }}>
+                                      <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>
+                                        {ETIQUETAS_LLAVE[llave] ?? llave}
+                                      </div>
+                                      {infoEsquema && (
+                                        <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>
+                                          {infoEsquema.grupo} · {infoEsquema.descripcion}
+                                        </div>
+                                      )}
+                                    </div>
+                                    <input
+                                      type="checkbox"
+                                      checked={activa}
+                                      onChange={() =>
+                                        setBorradores((prev) => ({
+                                          ...prev,
+                                          [u.id]: {
+                                            ...borrador,
+                                            permisos: activa
+                                              ? borrador.permisos.filter((k) => k !== llave)
+                                              : [...borrador.permisos, llave],
+                                          },
+                                        }))
+                                      }
+                                      style={{ width: '16px', height: '16px', accentColor: '#0284c7', cursor: 'pointer', flexShrink: 0 }}
+                                    />
+                                  </label>
                                 );
                               })}
                             </div>
-                          )}
-                        </div>
+                          </div>
+                        </>
+                      )}
+
+                      {/* Pie de acciones */}
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', paddingTop: '12px', borderTop: '1px solid #f1f5f9' }}>
                         <a
-                          href={(() => {
-                            const link = `${window.location.origin}/login?redirect=${encodeURIComponent('/hub/gestor_proyectos')}`;
-                            const saludo = nombreLimpio ? `Hola ${nombreLimpio},` : 'Hola,';
-                            const msg = u.mustChangePassword
-                              ? `${saludo} recuerda ingresar al Gestor de Proyectos con tu correo ${u.email ?? ''} y cambiar tu clave provisional en tu primer acceso: ${link}`
-                              : `${saludo} puedes ingresar al Gestor de Proyectos aquí: ${link}`;
-                            const telWa = u.phone ? normalizarTelefonoWa(u.phone) : '';
-                            return telWa
-                              ? `https://wa.me/${telWa}?text=${encodeURIComponent(msg)}`
-                              : `https://wa.me/?text=${encodeURIComponent(msg)}`;
-                          })()}
+                          href={waHref}
                           target="_blank"
                           rel="noopener noreferrer"
                           title={u.phone ? `Enviar mensaje por WhatsApp a ${u.phone}` : 'Enviar mensaje por WhatsApp'}
                           style={{
                             ...estiloBotonSecundario,
-                            height: '38px',
-                            padding: '0 12px',
+                            marginTop: 0,
+                            height: '36px',
+                            padding: '0 14px',
                             boxSizing: 'border-box',
                             borderRadius: '8px',
                             fontSize: '12.5px',
-                            lineHeight: '1',
                             textDecoration: 'none',
                           }}
                         >
                           <Send size={13} />
                           <span>WhatsApp</span>
                         </a>
-                        <button
-                          type="button"
-                          style={{ ...estiloBotonPrimario, height: '38px', padding: '0 14px', boxSizing: 'border-box', borderRadius: '8px', opacity: sucio ? 1 : 0.5, cursor: sucio ? 'pointer' : 'default' }}
-                          disabled={!sucio || guardandoId === u.id}
-                          onClick={() => guardar(u)}
-                        >
-                          <Save size={13} />
-                          {guardandoId === u.id ? 'Guardando…' : 'Guardar'}
-                        </button>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <button
+                            type="button"
+                            disabled={!sucio || guardandoId === u.id}
+                            onClick={() => {
+                              setBorradores((prev) => ({
+                                ...prev,
+                                [u.id]: { rol: u.rol ?? 'visor', permisos: u.permisos ?? [] },
+                              }));
+                              setBorradoresUnidad((prev) => ({
+                                ...prev,
+                                [u.id]: miembrosUnidad[u.id] ?? '',
+                              }));
+                            }}
+                            style={{
+                              ...estiloBotonSecundario,
+                              marginTop: 0,
+                              height: '36px',
+                              padding: '0 14px',
+                              borderRadius: '8px',
+                              opacity: sucio ? 1 : 0.45,
+                              cursor: sucio ? 'pointer' : 'default',
+                            }}
+                          >
+                            Cancelar
+                          </button>
+                          <button
+                            type="button"
+                            style={{
+                              ...estiloBotonPrimario,
+                              height: '36px',
+                              padding: '0 16px',
+                              borderRadius: '8px',
+                              opacity: sucio ? 1 : 0.5,
+                              cursor: sucio ? 'pointer' : 'default',
+                            }}
+                            disabled={!sucio || guardandoId === u.id}
+                            onClick={() => guardar(u)}
+                          >
+                            <Save size={13} />
+                            <span>{guardandoId === u.id ? 'Guardando…' : 'Guardar cambios'}</span>
+                          </button>
+                        </div>
                       </div>
-                    );
-                  })}
-                </div>
-              )}
+                    </>
+                  );
+                })()}
+              </div>
             </div>
           );
-        })}
-        {estado.usuarios.length === 0 && (
-          <p style={estiloTexto}>La empresa no tiene usuarios en el directorio (public.users del tenant).</p>
-        )}
+        })()}
       </div>
     </div>
     )}
 
-      {/* Cápsula independiente: Esquema completo de permisos y llaves */}
-      {subTabPermisos === 'llaves' && (
-      <div style={{ ...estiloPanel, display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', paddingBottom: '16px', borderBottom: '1px solid #f1f5f9', marginBottom: '6px' }}>
-          <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#eff6ff', color: '#0066ff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <ShieldCheck size={20} />
-          </div>
-          <div>
-            <b style={{ fontSize: '16px', fontWeight: 700, color: '#0f172a', display: 'block', marginBottom: '4px' }}>Esquema de Permisos de Gestor de Proyectos</b>
-            <span style={{ fontSize: '13px', color: '#64748b', lineHeight: 1.45, display: 'block' }}>
-              Detalle completo de capacidades por módulo. Los permisos con llave curable permiten otorgar acceso puntual a usuarios específicos.
-            </span>
-          </div>
-        </div>
+      {/* Pestaña 1: Roles y permisos (maestro-detalle) */}
+      {subTabPermisos === 'llaves' && (() => {
+        const metaRoles: Array<{
+          key: 'admin' | 'editor' | 'operativo' | 'visor';
+          titulo: string;
+          resumen: string;
+          descripcion: string;
+          icono: React.ReactNode;
+        }> = [
+          {
+            key: 'admin',
+            titulo: 'Admin',
+            resumen: 'Acceso total al sistema',
+            descripcion: 'Acceso total al sistema y administración de la empresa.',
+            icono: <ShieldCheck size={16} />,
+          },
+          {
+            key: 'editor',
+            titulo: 'Editor',
+            resumen: 'Crea y gestiona proyectos',
+            descripcion: 'Crea proyectos, estructura EDT y gestiona cronogramas.',
+            icono: <Pencil size={16} />,
+          },
+          {
+            key: 'operativo',
+            titulo: 'Operativo',
+            resumen: 'Registra avances y tareas',
+            descripcion: 'Registra avances reales y actualiza tareas asignadas.',
+            icono: <Users size={16} />,
+          },
+          {
+            key: 'visor',
+            titulo: 'Visor',
+            resumen: 'Solo consulta',
+            descripcion: 'Consulta proyectos, reportes y tableros sin modificar datos.',
+            icono: <CheckCircle2 size={16} />,
+          },
+        ];
+        const metaActivo = metaRoles.find((r) => r.key === rolSeleccionado) ?? metaRoles[0];
+        const gruposModulos = ['Proyectos', 'Estructura EDT', 'Tareas y Seguimiento', 'Equipo y Gobernanza'] as const;
 
-        {/* Control de seguridad de Línea Base en Permisos */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px',
-            padding: '10px 14px',
-            borderRadius: '10px',
-            border: '1px solid #e2e8f0',
-            background: '#f8fafc',
-            marginBottom: '10px',
-          }}
-        >
-          <div>
-            <strong style={{ display: 'block', fontSize: '13px', color: '#0f172a' }}>
-              Protección de Línea Base oficial
-            </strong>
-            <span style={{ fontSize: '12px', color: '#64748b' }}>
-              Restringe a administradores el restablecimiento de la Línea Base aprobada en el Gantt (bloquea a editores).
-            </span>
-          </div>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', fontWeight: 600, color: '#0f172a', cursor: 'pointer', flexShrink: 0 }}>
-            <input
-              type="checkbox"
-              checked={bloquearResetLineaBase}
-              onChange={(e) => toggleProteccionLineaBase(e.target.checked)}
-            />
-            <span>Solo administradores</span>
-          </label>
-        </div>
-
-        {(['Proyectos', 'Estructura EDT', 'Tareas y Seguimiento', 'Equipo y Gobernanza'] as const).map((grupo) => {
-          const items = ESQUEMA_PERMISOS.filter((p) => p.grupo === grupo);
-          const grupoAbierto = Boolean(esquemaAbierto[grupo]);
-          const iconoGrupo = grupo === 'Proyectos'
-            ? <FolderKanban size={15} color="#2563eb" />
-            : grupo === 'Estructura EDT'
-              ? <Layers size={15} color="#2563eb" />
-              : grupo === 'Tareas y Seguimiento'
-                ? <CheckSquare size={15} color="#2563eb" />
-                : <Users size={15} color="#2563eb" />;
-          return (
-            <div key={grupo} style={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflow: grupoAbierto ? 'visible' : 'hidden', background: '#ffffff' }}>
-              <button
-                type="button"
-                onClick={() => setEsquemaAbierto((prev) => ({ ...prev, [grupo]: !prev[grupo] }))}
-                style={{
-                  width: '100%',
-                  padding: '13px 16px',
-                  background: '#f8fafc',
-                  border: 'none',
-                  borderRadius: grupoAbierto ? '10px 10px 0 0' : '10px',
-                  borderBottom: grupoAbierto ? '1px solid #e2e8f0' : 'none',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '10px',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                }}
-              >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                  <ChevronRight
-                    size={15}
-                    style={{
-                      color: '#64748b',
-                      transform: grupoAbierto ? 'rotate(90deg)' : 'rotate(0deg)',
-                      transition: 'transform 0.15s ease',
-                    }}
-                  />
-                  {iconoGrupo}
-                  <span style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>{grupo}</span>
-                </span>
-                <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748b', background: '#e2e8f0', borderRadius: '999px', padding: '2px 9px' }}>
-                  {items.length} {items.length === 1 ? 'capacidad' : 'capacidades'}
-                </span>
-              </button>
-              {grupoAbierto && items.map((item, idx) => {
-                const usuariosNoAdmin = estado.usuarios.filter((u) => (u.rol ?? 'visor') !== 'admin');
-                const usuariosConLlave = item.llaveCurable
-                  ? usuariosNoAdmin.filter((u) => u.permisos.includes(item.llaveCurable!))
-                  : [];
-                const editandoEstaLlave = Boolean(item.llaveCurable && llaveEditando === item.llaveCurable);
-                const aplicarLlaveLote = async (objetivos: UsuarioEmpresa[], otorgar: boolean, contexto: string) => {
-                  if (!perfil.tenantId || !item.llaveCurable || objetivos.length === 0) return;
-                  setGuardandoLoteLlave(true);
-                  const res = await Promise.all(
-                    objetivos.map((u) => {
-                      const nuevos = otorgar
-                        ? Array.from(new Set([...u.permisos, item.llaveCurable!]))
-                        : u.permisos.filter((k) => k !== item.llaveCurable);
-                      return guardarRolGp({
-                        userId: u.id,
-                        tenantId: perfil.tenantId!,
-                        rol: u.rol ?? 'visor',
-                        permisos: nuevos,
-                      });
-                    }),
-                  );
-                  setGuardandoLoteLlave(false);
-                  const okCount = res.filter((r) => r.ok).length;
-                  if (okCount > 0) {
-                    setAviso({
-                      tipo: 'ok',
-                      texto: otorgar
-                        ? `Llave otorgada a ${okCount} integrante(s) (${contexto}).`
-                        : `Llave retirada de ${okCount} integrante(s) (${contexto}).`,
-                    });
-                    cargar();
-                  } else {
-                    const primerError = res[0] && !res[0].ok ? res[0].mensaje : null;
-                    setAviso({ tipo: 'error', texto: primerError || 'No se pudo actualizar la llave.' });
-                  }
-                };
+        return (
+          <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+            {/* Columna izquierda: Roles (4) */}
+            <div
+              style={{
+                flex: '0 0 280px',
+                maxWidth: '100%',
+                background: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: '12px',
+                padding: '16px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '10px',
+                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+              }}
+            >
+              <b style={{ fontSize: '14px', color: '#0f172a', marginBottom: '2px' }}>
+                Roles ({metaRoles.length})
+              </b>
+              {metaRoles.map((r) => {
+                const activo = r.key === rolSeleccionado;
+                const cantidadUsuarios = estado.usuarios.filter((u) => (u.rol ?? 'visor') === r.key).length;
                 return (
-                  <div
-                    key={item.id}
+                  <button
+                    key={r.key}
+                    type="button"
+                    onClick={() => setRolSeleccionado(r.key)}
                     style={{
-                      padding: '16px 18px',
-                      borderTop: idx === 0 ? 'none' : '1px solid #f1f5f9',
+                      width: '100%',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
-                      gap: '20px',
-                      flexWrap: 'wrap',
+                      gap: '10px',
+                      padding: '12px',
+                      borderRadius: '10px',
+                      border: activo ? '1px solid #93c5fd' : '1px solid #e2e8f0',
+                      background: activo ? '#eff6ff' : '#ffffff',
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                      transition: 'all 0.12s ease',
                     }}
                   >
-                    <div style={{ flex: '1.2 1 230px', minWidth: '200px' }}>
-                      <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#0f172a' }}>{item.nombre}</div>
-                      <div style={{ fontSize: '12.5px', color: '#64748b', marginTop: '4px', lineHeight: 1.45 }}>{item.descripcion}</div>
-                    </div>
-                    <div style={{ flex: '1 1 220px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      <span style={{ fontSize: '11.5px', fontWeight: 600, color: '#64748b' }}>Otorgado a</span>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                        {item.rolesBase.map((r) => (
-                          <span key={r} style={{ padding: '2px 8px', borderRadius: '999px', background: '#eff6ff', border: '1px solid #bfdbfe', color: '#1d4ed8', fontSize: '11.5px', fontWeight: 600 }}>
-                            Rol: {r}
-                          </span>
-                        ))}
-                        {usuariosConLlave.map((u) => (
-                          <span key={u.id} style={{ padding: '2px 8px', borderRadius: '999px', background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#059669', fontSize: '11.5px', fontWeight: 500 }}>
-                            {u.nombre || u.email}
-                          </span>
-                        ))}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                      <div
+                        style={{
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '8px',
+                          background: activo ? '#dbeafe' : '#f1f5f9',
+                          color: activo ? '#1d4ed8' : '#64748b',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {r.icono}
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#0f172a' }}>{r.titulo}</div>
+                        <div style={{ fontSize: '11.5px', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {r.resumen}
+                        </div>
                       </div>
                     </div>
-                    <div
-                      data-llave-user-menu={editandoEstaLlave && item.llaveCurable ? 'true' : undefined}
-                      style={{ position: 'relative', flex: '0 0 310px', minHeight: '32px', display: 'flex', alignItems: 'center' }}
+                    <span
+                      style={{
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        color: activo ? '#1d4ed8' : '#64748b',
+                        background: activo ? '#dbeafe' : '#f1f5f9',
+                        borderRadius: '999px',
+                        padding: '2px 8px',
+                        flexShrink: 0,
+                      }}
                     >
-                      {item.llaveCurable && (
-                        usuariosNoAdmin.length === 0 ? (
-                          <span style={{ fontSize: '12px', color: editandoEstaLlave ? '#64748b' : '#94a3b8', whiteSpace: 'nowrap' }}>
-                            Sin usuarios adicionales
-                          </span>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              disabled={!editandoEstaLlave || guardandoLoteLlave}
-                              onClick={() => {
-                                if (!editandoEstaLlave) return;
-                                setLlaveUserMenuAbierto((v) => !v);
-                              }}
-                              style={{
-                                width: '100%',
-                                height: '32px',
-                                padding: '0 10px',
-                                boxSizing: 'border-box',
-                                borderRadius: '7px',
-                                border: !editandoEstaLlave
-                                  ? '1px solid #e2e8f0'
-                                  : llaveUserMenuAbierto
-                                    ? '1px solid #2563eb'
-                                    : '1px solid #cbd5e1',
-                                background: !editandoEstaLlave ? '#f8fafc' : '#ffffff',
-                                color: !editandoEstaLlave ? '#94a3b8' : '#0f172a',
-                                fontSize: '12.5px',
-                                fontWeight: 500,
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                gap: '8px',
-                                cursor: !editandoEstaLlave ? 'not-allowed' : guardandoLoteLlave ? 'wait' : 'pointer',
-                              }}
-                            >
-                              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                Área o persona ({usuariosConLlave.length}/{usuariosNoAdmin.length})
-                              </span>
-                              <ChevronDown
-                                size={14}
-                                style={{
-                                  color: !editandoEstaLlave ? '#cbd5e1' : '#64748b',
-                                  flexShrink: 0,
-                                  transform: editandoEstaLlave && llaveUserMenuAbierto ? 'rotate(180deg)' : 'none',
-                                  transition: 'transform 0.15s ease',
-                                }}
-                              />
-                            </button>
-                            {editandoEstaLlave && llaveUserMenuAbierto && (
-                              <div
-                                style={{
-                                  position: 'absolute',
-                                  top: 'calc(100% + 6px)',
-                                  left: 0,
-                                  right: 0,
-                                  width: '100%',
-                                  boxSizing: 'border-box',
-                                  zIndex: 1300,
-                                  background: '#ffffff',
-                                  border: '1px solid #e2e8f0',
-                                  borderRadius: '10px',
-                                  boxShadow: '0 12px 28px -6px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.06)',
-                                  padding: '8px',
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  gap: '6px',
-                                }}
-                              >
-                                <div style={{ position: 'relative' }}>
-                                  <Search size={13} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-                                  <input
-                                    type="text"
-                                    value={llaveUserFiltro}
-                                    onChange={(e) => setLlaveUserFiltro(e.target.value)}
-                                    placeholder="Filtrar área o usuario..."
-                                    style={{ width: '100%', height: '32px', padding: '0 10px 0 28px', boxSizing: 'border-box', borderRadius: '7px', border: '1px solid #cbd5e1', fontSize: '12.5px', color: '#0f172a' }}
-                                  />
-                                </div>
-
-                                {(() => {
-                                  const todosMarcados = usuariosNoAdmin.length > 0 && usuariosConLlave.length === usuariosNoAdmin.length;
-                                  const algunoMarcado = usuariosConLlave.length > 0 && !todosMarcados;
-                                  return (
-                                    <label
-                                      style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'space-between',
-                                        gap: '8px',
-                                        padding: '6px 8px',
-                                        borderRadius: '7px',
-                                        background: '#f8fafc',
-                                        border: '1px solid #f1f5f9',
-                                        cursor: guardandoLoteLlave ? 'wait' : 'pointer',
-                                        fontSize: '12.5px',
-                                        fontWeight: 600,
-                                        color: '#0f172a',
-                                      }}
-                                    >
-                                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                                        <input
-                                          type="checkbox"
-                                          checked={todosMarcados}
-                                          ref={(el) => { if (el) el.indeterminate = algunoMarcado; }}
-                                          disabled={guardandoLoteLlave}
-                                          onChange={() => aplicarLlaveLote(usuariosNoAdmin, !todosMarcados, 'todos los usuarios')}
-                                        />
-                                        <span>Todos los usuarios</span>
-                                      </span>
-                                      <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748b', background: '#e2e8f0', borderRadius: '999px', padding: '1px 7px' }}>
-                                        {usuariosConLlave.length}/{usuariosNoAdmin.length}
-                                      </span>
-                                    </label>
-                                  );
-                                })()}
-
-                                <div style={{ fontSize: '10.5px', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.05em', padding: '2px 4px 0' }}>
-                                  ÁREAS Y USUARIOS
-                                </div>
-
-                                <div style={{ maxHeight: '240px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                                  {(() => {
-                                    const fq = llaveUserFiltro.trim().toLowerCase();
-                                    const lista = usuariosNoAdmin.filter((u) => {
-                                      if (!fq) return true;
-                                      const uArea = unidadesArea.find((a) => a.value === miembrosUnidad[u.id]);
-                                      const areaMatch = uArea ? uArea.label.toLowerCase().includes(fq) : false;
-                                      return areaMatch || (u.nombre ?? '').toLowerCase().includes(fq) || (u.email ?? '').toLowerCase().includes(fq);
-                                    });
-                                    const mapG = new Map<string, UsuarioEmpresa[]>();
-                                    for (const u of lista) {
-                                      const k = miembrosUnidad[u.id] || '__SIN_AREA__';
-                                      const arr = mapG.get(k) ?? [];
-                                      arr.push(u);
-                                      mapG.set(k, arr);
-                                    }
-                                    const gruposMenu: Array<{ key: string; label: string; users: UsuarioEmpresa[] }> = [];
-                                    for (const a of unidadesArea) {
-                                      const us = mapG.get(a.value);
-                                      if (us && us.length > 0) {
-                                        gruposMenu.push({ key: a.value, label: a.badge ? `${a.badge} · ${a.label}` : a.label, users: us });
-                                        mapG.delete(a.value);
-                                      }
-                                    }
-                                    const sinA = mapG.get('__SIN_AREA__');
-                                    if (sinA && sinA.length > 0) gruposMenu.push({ key: '__SIN_AREA__', label: 'Sin área asignada', users: sinA });
-
-                                    if (gruposMenu.length === 0) {
-                                      return <span style={{ padding: '8px', fontSize: '12px', color: '#64748b' }}>Sin coincidencias.</span>;
-                                    }
-                                    return gruposMenu.map((g) => {
-                                      const abiertoG = fq !== '' || Boolean(llaveAreasAbiertas[g.key]);
-                                      const conEnArea = g.users.filter((u) => u.permisos.includes(item.llaveCurable!)).length;
-                                      const areaTodos = conEnArea === g.users.length;
-                                      const areaParcial = conEnArea > 0 && !areaTodos;
-                                      return (
-                                        <div key={g.key} style={{ border: '1px solid #f1f5f9', borderRadius: '7px', overflow: 'hidden' }}>
-                                          <div
-                                            style={{
-                                              width: '100%',
-                                              padding: '6px 8px',
-                                              background: '#f8fafc',
-                                              display: 'flex',
-                                              alignItems: 'center',
-                                              justifyContent: 'space-between',
-                                              gap: '6px',
-                                              boxSizing: 'border-box',
-                                            }}
-                                          >
-                                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minWidth: 0, flex: 1 }}>
-                                              <button
-                                                type="button"
-                                                aria-label={`Expandir ${g.label}`}
-                                                onClick={() => setLlaveAreasAbiertas((prev) => ({ ...prev, [g.key]: !prev[g.key] }))}
-                                                style={{ border: 'none', background: 'transparent', padding: '2px', cursor: 'pointer', display: 'inline-flex', color: '#64748b', flexShrink: 0 }}
-                                              >
-                                                <ChevronRight size={13} style={{ transform: abiertoG ? 'rotate(90deg)' : 'none', transition: 'transform 0.15s ease' }} />
-                                              </button>
-                                              <input
-                                                type="checkbox"
-                                                checked={areaTodos}
-                                                ref={(el) => { if (el) el.indeterminate = areaParcial; }}
-                                                disabled={guardandoLoteLlave}
-                                                onChange={() => aplicarLlaveLote(g.users, !areaTodos, g.label)}
-                                                style={{ cursor: guardandoLoteLlave ? 'wait' : 'pointer', flexShrink: 0 }}
-                                              />
-                                              <button
-                                                type="button"
-                                                onClick={() => setLlaveAreasAbiertas((prev) => ({ ...prev, [g.key]: !prev[g.key] }))}
-                                                style={{ border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', textAlign: 'left', fontSize: '12px', fontWeight: 600, color: '#334155', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}
-                                              >
-                                                {g.label}
-                                              </button>
-                                            </span>
-                                            <span style={{ fontSize: '11px', fontWeight: 600, color: '#64748b', background: '#e2e8f0', borderRadius: '999px', padding: '1px 7px', flexShrink: 0 }}>
-                                              {conEnArea}/{g.users.length}
-                                            </span>
-                                          </div>
-                                          {abiertoG && (
-                                            <div style={{ display: 'flex', flexDirection: 'column', padding: '4px 4px 4px 22px', gap: '2px' }}>
-                                              {g.users.map((u) => {
-                                                const tiene = u.permisos.includes(item.llaveCurable!);
-                                                return (
-                                                  <label
-                                                    key={u.id}
-                                                    style={{
-                                                      display: 'flex',
-                                                      alignItems: 'center',
-                                                      gap: '8px',
-                                                      padding: '5px 8px',
-                                                      borderRadius: '6px',
-                                                      cursor: guardandoId === u.id ? 'wait' : 'pointer',
-                                                      fontSize: '12.5px',
-                                                      color: tiene ? '#1d4ed8' : '#334155',
-                                                      background: tiene ? '#eff6ff' : 'transparent',
-                                                    }}
-                                                  >
-                                                    <input
-                                                      type="checkbox"
-                                                      checked={tiene}
-                                                      disabled={guardandoId === u.id || guardandoLoteLlave}
-                                                      onChange={async () => {
-                                                        if (!perfil.tenantId) return;
-                                                        const nuevosPermisos = tiene
-                                                          ? u.permisos.filter((k) => k !== item.llaveCurable)
-                                                          : [...u.permisos, item.llaveCurable!];
-                                                        setGuardandoId(u.id);
-                                                        const r = await guardarRolGp({
-                                                          userId: u.id,
-                                                          tenantId: perfil.tenantId,
-                                                          rol: u.rol ?? 'visor',
-                                                          permisos: nuevosPermisos,
-                                                        });
-                                                        setGuardandoId(null);
-                                                        if (r.ok) {
-                                                          setAviso({ tipo: 'ok', texto: `Llave actualizada para "${u.nombre ?? u.email}".` });
-                                                          cargar();
-                                                        } else {
-                                                          setAviso({ tipo: 'error', texto: r.mensaje });
-                                                        }
-                                                      }}
-                                                    />
-                                                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                                      {u.nombre || u.email}
-                                                    </span>
-                                                  </label>
-                                                );
-                                              })}
-                                            </div>
-                                          )}
-                                        </div>
-                                      );
-                                    });
-                                  })()}
-                                </div>
-                              </div>
-                            )}
-                          </>
-                        )
-                      )}
-                    </div>
-                    <div style={{ flexShrink: 0, minWidth: '84px', display: 'flex', justifyContent: 'flex-end' }}>
-                      {item.llaveCurable ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (editandoEstaLlave) {
-                              setLlaveEditando(null);
-                              setLlaveUserMenuAbierto(false);
-                            } else {
-                              setLlaveEditando(item.llaveCurable!);
-                              setLlaveUserMenuAbierto(false);
-                            }
-                          }}
-                          style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '5px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a', fontSize: '12px', fontWeight: 500, cursor: 'pointer' }}
-                        >
-                          <Pencil size={12} color="#2563eb" />
-                          <span>{editandoEstaLlave ? 'Cerrar' : 'Editar'}</span>
-                        </button>
-                      ) : (
-                        <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>Según rol asignado</span>
-                      )}
-                    </div>
-                  </div>
+                      {cantidadUsuarios}
+                    </span>
+                  </button>
                 );
               })}
             </div>
-          );
-        })}
-      </div>
-      )}
+
+            {/* Columna derecha: detalle de permisos del rol */}
+            <div
+              style={{
+                flex: '1 1 540px',
+                minWidth: '300px',
+                maxHeight: 'calc(100vh - 260px)',
+                overflowY: 'auto',
+                background: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: '12px',
+                padding: '20px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '16px',
+                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+              }}
+            >
+              {/* Cabecera del rol */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', paddingBottom: '14px', borderBottom: '1px solid #f1f5f9' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div
+                    style={{
+                      width: '40px',
+                      height: '40px',
+                      borderRadius: '10px',
+                      background: '#eff6ff',
+                      color: '#1d4ed8',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {metaActivo.icono}
+                  </div>
+                  <div>
+                    <b style={{ fontSize: '16px', color: '#0f172a', display: 'block' }}>{metaActivo.titulo}</b>
+                    <span style={{ fontSize: '12.5px', color: '#64748b' }}>{metaActivo.descripcion}</span>
+                  </div>
+                </div>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '4px 12px',
+                    borderRadius: '999px',
+                    background: '#ecfdf5',
+                    border: '1px solid #a7f3d0',
+                    color: '#059669',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                  }}
+                >
+                  <CheckCircle2 size={13} />
+                  <span>Rol del sistema</span>
+                </span>
+              </div>
+
+              {/* Control global de Línea Base */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  border: '1px solid #e2e8f0',
+                  background: '#f8fafc',
+                }}
+              >
+                <div>
+                  <strong style={{ display: 'block', fontSize: '13px', color: '#0f172a' }}>
+                    Protección de Línea Base oficial
+                  </strong>
+                  <span style={{ fontSize: '12px', color: '#64748b' }}>
+                    Restringe a administradores el restablecimiento de la Línea Base aprobada en el Gantt (bloquea a editores).
+                  </span>
+                </div>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', fontWeight: 600, color: '#0f172a', cursor: 'pointer', flexShrink: 0 }}>
+                  <input
+                    type="checkbox"
+                    checked={bloquearResetLineaBase}
+                    onChange={(e) => toggleProteccionLineaBase(e.target.checked)}
+                    style={{ accentColor: '#0284c7' }}
+                  />
+                  <span>Solo administradores</span>
+                </label>
+              </div>
+
+              {/* Tabla de permisos por módulo */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <b style={{ fontSize: '14px', color: '#0f172a' }}>Permisos por módulo</b>
+                <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflow: 'hidden', background: '#ffffff' }}>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'minmax(170px, 1fr) minmax(240px, 2fr)',
+                      gap: '12px',
+                      padding: '10px 14px',
+                      background: '#f8fafc',
+                      borderBottom: '1px solid #e2e8f0',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: '#475569',
+                    }}
+                  >
+                    <span>Módulo</span>
+                    <span>Capacidades del rol {metaActivo.titulo}</span>
+                  </div>
+
+                  {gruposModulos.map((grupo, idxGrupo) => {
+                    const items = ESQUEMA_PERMISOS.filter((p) => p.grupo === grupo);
+                    const iconoGrupo = grupo === 'Proyectos'
+                      ? <FolderKanban size={15} color="#2563eb" />
+                      : grupo === 'Estructura EDT'
+                        ? <Layers size={15} color="#2563eb" />
+                        : grupo === 'Tareas y Seguimiento'
+                          ? <CheckSquare size={15} color="#2563eb" />
+                          : <Users size={15} color="#2563eb" />;
+
+                    return (
+                      <div
+                        key={grupo}
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'minmax(170px, 1fr) minmax(240px, 2fr)',
+                          gap: '12px',
+                          padding: '14px',
+                          borderTop: idxGrupo === 0 ? 'none' : '1px solid #f1f5f9',
+                          alignItems: 'start',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingTop: '2px' }}>
+                          <span style={{ width: '28px', height: '28px', borderRadius: '7px', background: '#eff6ff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            {iconoGrupo}
+                          </span>
+                          <div>
+                            <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>{grupo}</div>
+                            <div style={{ fontSize: '11px', color: '#64748b' }}>
+                              {items.length} {items.length === 1 ? 'capacidad' : 'capacidades'}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                          {items.map((item) => {
+                            const incluidoEnRol =
+                              rolSeleccionado === 'admin' ||
+                              item.rolesBase.includes(rolSeleccionado);
+                            return (
+                              <div
+                                key={item.id}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  gap: '10px',
+                                  padding: '6px 10px',
+                                  borderRadius: '8px',
+                                  background: incluidoEnRol ? '#f8fafc' : '#ffffff',
+                                  border: `1px solid ${incluidoEnRol ? '#e2e8f0' : '#f1f5f9'}`,
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                                  <span
+                                    style={{
+                                      width: '16px',
+                                      height: '16px',
+                                      borderRadius: '4px',
+                                      background: incluidoEnRol ? '#2563eb' : '#ffffff',
+                                      border: incluidoEnRol ? '1px solid #2563eb' : '1px solid #cbd5e1',
+                                      color: '#ffffff',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    {incluidoEnRol && <Check size={11} strokeWidth={3} />}
+                                  </span>
+                                  <span style={{ fontSize: '12.5px', fontWeight: incluidoEnRol ? 600 : 400, color: incluidoEnRol ? '#0f172a' : '#64748b' }}>
+                                    {item.nombre}
+                                  </span>
+                                </div>
+                                {item.llaveCurable && !incluidoEnRol && (
+                                  <span
+                                    title="Se puede otorgar de forma puntual en Asignación a usuarios"
+                                    style={{
+                                      fontSize: '10.5px',
+                                      fontWeight: 600,
+                                      padding: '2px 7px',
+                                      borderRadius: '999px',
+                                      background: '#eff6ff',
+                                      color: '#1d4ed8',
+                                      border: '1px solid #bfdbfe',
+                                      whiteSpace: 'nowrap',
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    Permiso adicional
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Caja informativa inferior */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '12px',
+                  flexWrap: 'wrap',
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  background: '#eff6ff',
+                  border: '1px solid #bfdbfe',
+                  color: '#1e40af',
+                  fontSize: '12.5px',
+                }}
+              >
+                <div>
+                  <b style={{ display: 'block', marginBottom: '2px' }}>¿Cómo funciona?</b>
+                  <span>
+                    Cada rol define el nivel de acceso base por módulo. Puedes asignar un rol o permisos adicionales puntuales a cada integrante en <b>Asignación a usuarios</b>.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSubTabPermisos('usuarios')}
+                  style={{
+                    ...estiloBotonSecundario,
+                    marginTop: 0,
+                    height: '32px',
+                    padding: '0 12px',
+                    borderColor: '#93c5fd',
+                    color: '#1d4ed8',
+                  }}
+                >
+                  Ir a Equipo y accesos
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
