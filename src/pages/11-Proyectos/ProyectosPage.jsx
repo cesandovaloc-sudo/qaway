@@ -18,6 +18,7 @@ import mockupEpc from '@/pages/11-Proyectos/2-Sistemas-digitales/3-Webs-y-landin
 import '@/pages/14-web-v2/shared/proyectos-v2.css'
 import WebV2Layout from '@/pages/14-web-v2/shared/WebV2Layout'
 import { WebH1, WebH2, WebCardTitle, WebLead, WebSectionLead } from '@/pages/14-web-v2/shared/WebTypography'
+import { V2_ROUTES } from '@/pages/14-web-v2/config/routes'
 
 const estudioAssets = '/assets/pages/2-estudio/'
 const sistemasAssets = '/assets/pages/3-sistemas-digitales/'
@@ -487,7 +488,7 @@ function ProyectosV2Content() {
 
           <div className="pb-12 flex justify-center">
             <Link
-              to="/landings/desarrollo-web#precios"
+              to={`${V2_ROUTES.desarrolloWeb}#precios`}
               className="qw2-btn-primary !px-9 !py-4"
             >
               <span>Ver precios</span>

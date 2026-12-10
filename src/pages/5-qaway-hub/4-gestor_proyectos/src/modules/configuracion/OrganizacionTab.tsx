@@ -167,6 +167,8 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
   const [estructuraInicialAbierta, setEstructuraInicialAbierta] = useState<boolean>(false);
   const [replicarEstructuraSedes, setReplicarEstructuraSedes] = useState<boolean>(false);
   const [vinculoSedeArea, setVinculoSedeArea] = useState<Record<string, string>>({});
+  const [areaGeneralSucursalesId, setAreaGeneralSucursalesId] = useState<string>('');
+  const [areaGeneralColapsada, setAreaGeneralColapsada] = useState<boolean>(false);
   const [vinculosSedesAbierto, setVinculosSedesAbierto] = useState<boolean>(false);
   const [nuevaSucursalAreaMap, setNuevaSucursalAreaMap] = useState<Record<number, string>>({});
   const [areasLecturaAbiertas, setAreasLecturaAbiertas] = useState<boolean>(false);
@@ -272,6 +274,34 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
       if (v) limpio[k] = v;
     });
     const nextMeta = { ...metadata, vinculo_sede_area: limpio };
+    const { error } = await supabase
+      .from('gp_config_gestion_proyectos')
+      .upsert({
+        empresa_id: perfil.tenantId,
+        ...base,
+        metadata: nextMeta,
+      }, { onConflict: 'empresa_id' });
+    if (!error) {
+      setConfigGestion((prev) => (prev ? { ...prev, metadata: nextMeta } : prev));
+    }
+    return error ? { ok: false, error: error.message } : { ok: true, error: '' };
+  };
+
+  const guardarAreaGeneralSucursales = async (areaId: string) => {
+    if (!supabase || !perfil?.tenantId) return { ok: false, error: 'No se detectó una empresa activa en tu sesión.' };
+    const metadata = (configGestion?.metadata && typeof configGestion.metadata === 'object' ? configGestion.metadata : {}) as Record<string, unknown>;
+    const base = configGestion
+      ? {
+          unidad_responsable_id: configGestion.unidad_responsable_id,
+          alcance_asignacion_tareas: configGestion.alcance_asignacion_tareas,
+          puede_dar_seguimiento: configGestion.puede_dar_seguimiento,
+          puede_programar_reuniones: configGestion.puede_programar_reuniones,
+          puede_gestionar_participantes: configGestion.puede_gestionar_participantes,
+          puede_solicitar_informacion: configGestion.puede_solicitar_informacion,
+          activo: configGestion.activo,
+        }
+      : {};
+    const nextMeta = { ...metadata, area_sucursales_id: areaId || null };
     const { error } = await supabase
       .from('gp_config_gestion_proyectos')
       .upsert({
@@ -501,6 +531,9 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
         setCantidadSedes(String(cantidadEfectiva));
         setCantidadGuardada(cantidadEfectiva > 0 ? cantidadEfectiva : null);
         setReplicarEstructuraSedes(Boolean(meta.replicar_estructura_sedes));
+        const areaGenId = typeof meta.area_sucursales_id === 'string' ? meta.area_sucursales_id : '';
+        setAreaGeneralSucursalesId(areaGenId);
+        setAreaGeneralColapsada(Boolean(areaGenId));
         setVinculoSedeArea(
           meta.vinculo_sede_area && typeof meta.vinculo_sede_area === 'object'
             ? (meta.vinculo_sede_area as Record<string, string>)
@@ -1978,24 +2011,6 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
           </div>
           {sedes.length > 0 && (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexShrink: 0, flexWrap: 'wrap' }}>
-              {editandoSedes && (
-                <SaveHistoryToolbar
-                  canUndo={orderUndoStack.length > 0}
-                  canRedo={orderRedoStack.length > 0}
-                  onUndo={handleUndoOrdenSedes}
-                  onRedo={handleRedoOrdenSedes}
-                  showSave={true}
-                  pendingCount={
-                    sedes.filter((s) => s.id.startsWith('tmp-')).length +
-                    dirtyUpdatedSedeIds.size +
-                    (dirtyOrderSedes ? 1 : 0) +
-                    (MOSTRAR_CONTADOR_SEDES && cantidadGuardada !== null && Number(cantidadSedes) !== cantidadGuardada ? 1 : 0)
-                  }
-                  isSaving={saving}
-                  onSave={() => void handleGuardarTodoPaso1()}
-                  saveTooltip="Guardar todos los cambios de sedes en Supabase"
-                />
-              )}
               {editandoSedes && modoSedes === 'varias' && (
                 <button
                   type="button"
@@ -2224,39 +2239,41 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
           </div>
         ) : (
         <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <span style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>Modalidad operativa de sedes</span>
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-              {([
-                { value: 'una' as ModoSedes, label: 'Sede única' },
-                { value: 'varias' as ModoSedes, label: 'Múltiples sedes' },
-                { value: 'sin_sede' as ModoSedes, label: 'Sin sede física' },
-              ]).map((op) => (
-                <button
-                  key={op.value}
-                  type="button"
-                  className={`tab-item ${modoSedes === op.value ? 'active' : ''}`}
-                  onClick={() => void handleSeleccionarModo(op.value)}
-                  style={{ border: '1px solid #cbd5e1', borderRadius: '8px' }}
-                >
-                  {op.label}
-                </button>
-              ))}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '14px', alignItems: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>Modalidad operativa de sedes</span>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                {([
+                  { value: 'una' as ModoSedes, label: 'Sede única' },
+                  { value: 'varias' as ModoSedes, label: 'Múltiples sedes' },
+                  { value: 'sin_sede' as ModoSedes, label: 'Sin sede física' },
+                ]).map((op) => (
+                  <button
+                    key={op.value}
+                    type="button"
+                    className={`tab-item ${modoSedes === op.value ? 'active' : ''}`}
+                    onClick={() => void handleSeleccionarModo(op.value)}
+                    style={{ border: '1px solid #cbd5e1', borderRadius: '8px' }}
+                  >
+                    {op.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
 
-          <div style={{ fontSize: '12.5px', color: '#64748b', lineHeight: 1.45 }}>
-            {modoSedes === 'una' && <div>Operación centralizada: la estructura se configurará solo con las áreas de tu sede.</div>}
-            {modoSedes === 'varias' && <div>Múltiples sedes: incluye la sede principal y las sucursales de tu organización.</div>}
-            {modoSedes === 'sin_sede' && <div>Sin sede física: operación sin sede asignada.</div>}
-            <div>
-              Sedes registradas: <strong style={{ color: '#0f172a', fontWeight: 500 }}>{loading ? 'Cargando...' : sedes.length}</strong>
-              {' · '}Sede Principal:{' '}
-              {sedePrincipal ? (
-                <span style={{ color: '#059669', fontWeight: 500 }}>{sedePrincipal.nombre}</span>
-              ) : (
-                <span style={{ color: '#d97706', fontWeight: 500 }}>Te hace falta registrar la Sede Principal</span>
-              )}
+            <div style={{ padding: '10px 14px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: '12.5px', color: '#64748b', lineHeight: 1.45 }}>
+              {modoSedes === 'una' && <div style={{ color: '#334155', fontWeight: 600 }}>Sede única · Operación centralizada</div>}
+              {modoSedes === 'varias' && <div style={{ color: '#334155', fontWeight: 600 }}>Múltiples sedes · Sede principal y sucursales</div>}
+              {modoSedes === 'sin_sede' && <div style={{ color: '#334155', fontWeight: 600 }}>Sin sede física · Operación sin sede asignada</div>}
+              <div>
+                Sedes registradas: <strong style={{ color: '#0f172a', fontWeight: 600 }}>{loading ? 'Cargando...' : sedes.length}</strong>
+                {' · '}Sede Principal:{' '}
+                {sedePrincipal ? (
+                  <span style={{ color: '#059669', fontWeight: 600 }}>{sedePrincipal.nombre}</span>
+                ) : (
+                  <span style={{ color: '#d97706', fontWeight: 600 }}>Te hace falta registrar la Sede Principal</span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -2349,24 +2366,45 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
 
           {modoSedes === 'varias' && (
             <>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px 14px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+              {/* Cápsula horizontal única: Organización de áreas en sucursales */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '16px',
+                  flexWrap: 'wrap',
+                  padding: '10px 14px',
+                  borderRadius: '10px',
+                  background: '#f1f5f9',
+                }}
+              >
+                <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#475569' }}>
+                  Organización de áreas en sucursales
+                </span>
                 <label
                   style={{
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '10px',
-                    fontSize: '13.5px',
+                    gap: '7px',
+                    fontSize: '13px',
                     color: '#0f172a',
                     cursor: 'pointer',
                   }}
                 >
                   <input
                     type="checkbox"
+                    style={{ accentColor: '#2563eb' }}
                     checked={replicarEstructuraSedes}
                     onChange={(e) => {
                       const checked = e.target.checked;
                       setReplicarEstructuraSedes(checked);
-                      if (checked) setVinculosSedesAbierto(false);
+                      if (checked) {
+                        setVinculosSedesAbierto(false);
+                        if (areaGeneralSucursalesId) {
+                          setAreaGeneralSucursalesId('');
+                          void guardarAreaGeneralSucursales('');
+                        }
+                      }
                       void guardarReplicacionEstructura(checked).then((res) => {
                         if (res.ok) {
                           setFeedback({
@@ -2379,106 +2417,125 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                       });
                     }}
                   />
-                  <span>Esta sucursal heredará la estructura de áreas de la Sede Principal (Paso 1)</span>
+                  <span>Heredar la estructura de áreas de la Sede Principal (Paso 1)</span>
                 </label>
 
                 <label
                   style={{
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '10px',
-                    fontSize: '13.5px',
+                    gap: '7px',
+                    fontSize: '13px',
                     color: '#0f172a',
                     cursor: 'pointer',
                   }}
                 >
                   <input
                     type="checkbox"
-                    checked={vinculosSedesAbierto || Object.keys(vinculoSedeArea).length > 0}
+                    style={{ accentColor: '#2563eb' }}
+                    checked={!replicarEstructuraSedes && (vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0)}
                     onChange={(e) => {
                       const checked = e.target.checked;
                       setVinculosSedesAbierto(checked);
-                      if (checked && replicarEstructuraSedes) {
-                        setReplicarEstructuraSedes(false);
-                        void guardarReplicacionEstructura(false);
+                      if (checked) {
+                        setAreaGeneralColapsada(false);
+                        if (replicarEstructuraSedes) {
+                          setReplicarEstructuraSedes(false);
+                          void guardarReplicacionEstructura(false);
+                        }
+                      }
+                      if (!checked && areaGeneralSucursalesId) {
+                        setAreaGeneralSucursalesId('');
+                        setAreaGeneralColapsada(false);
+                        void guardarAreaGeneralSucursales('');
                       }
                     }}
                   />
                   <span>Las sucursales pertenecen a áreas de la Sede Principal</span>
-                  {sedesRaiz.length > 0 && (
-                    <span style={{ marginLeft: 'auto', fontSize: '12px', fontWeight: 600, color: '#475569', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '1px 8px' }}>
-                      {Object.keys(vinculoSedeArea).length}/{sedesRaiz.length}
-                    </span>
-                  )}
                 </label>
 
-                {(vinculosSedesAbierto || Object.keys(vinculoSedeArea).length > 0) && (
-                  unidades.length === 0 ? (
-                    <div style={{ fontSize: '12.5px', color: '#b45309', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px', padding: '8px 10px' }}>
-                      Primero aplica la estructura de áreas en el <strong>Paso 1</strong> para poder asignar cada sucursal a un área.
-                    </div>
-                  ) : sedesRaiz.length === 0 ? (
-                    <div style={{ fontSize: '12.5px', color: '#475569', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 10px' }}>
-                      Al agregar una sucursal con <strong>+ Agregar sede</strong>, aparecerá el desplegable para asignarla a su área o gerencia.
-                    </div>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>
-                      {sedesRaiz.map((sede, idx) => (
-                        <div
-                          key={sede.id}
-                          style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'minmax(180px, 1fr) minmax(240px, 1.4fr)',
-                            alignItems: 'center',
-                            gap: '10px',
-                            padding: '8px 10px',
-                            borderRadius: '8px',
-                            background: '#ffffff',
-                            border: '1px solid #e2e8f0',
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                            <Building size={14} color="#0284c7" style={{ flexShrink: 0 }} />
-                            <span style={{ fontSize: '13px', color: '#0f172a', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              Sucursal {idx + 1} · {sede.nombre}
-                            </span>
-                          </div>
-                          <SelectEstilizado
-                            value={vinculoSedeArea[sede.id] ?? ''}
-                            placeholder="Selecciona área o gerencia..."
-                            searchable
-                            searchPlaceholder="Buscar área..."
-                            options={[
-                              { value: '', label: 'Independiente (sin área asignada)' },
-                              ...unidades.map((u) => ({
-                                value: u.id,
-                                label: u.alias || u.nombre_estandar,
-                                ...(u.ruta ? { badge: u.ruta } : {}),
-                                nivel: u.nivel,
-                                parentValue: u.parentUnitId,
-                              })),
-                            ]}
-                            onChange={(areaId) => {
-                              const siguiente = { ...vinculoSedeArea };
-                              if (areaId) siguiente[sede.id] = areaId;
-                              else delete siguiente[sede.id];
-                              setVinculoSedeArea(siguiente);
-                              void guardarVinculoSedeArea(siguiente).then((res) => {
-                                if (res.ok) {
-                                  setFeedback({
-                                    type: 'ok',
-                                    text: `Vínculo de ${sede.nombre} guardado.`,
-                                  });
-                                }
-                              });
-                            }}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  )
+                {sedesRaiz.length > 0 && (
+                  <span style={{ marginLeft: 'auto', fontSize: '11.5px', fontWeight: 600, color: '#475569', background: '#ffffff', borderRadius: '999px', padding: '2px 8px' }}>
+                    {Object.keys(vinculoSedeArea).length}/{sedesRaiz.length}
+                  </span>
                 )}
               </div>
+
+              {/* Selector de Área o gerencia general (se colapsa al elegir un área) */}
+              {!replicarEstructuraSedes && (vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0) && (
+                unidades.length === 0 ? (
+                  <div style={{ fontSize: '12.5px', color: '#b45309', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px', padding: '8px 10px' }}>
+                    Primero aplica la estructura de áreas en el <strong>Paso 1</strong> para poder asignar a qué área pertenecen.
+                  </div>
+                ) : areaGeneralColapsada && areaGeneralSucursalesId ? (
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      background: '#f8fafc',
+                      border: '1px solid #e2e8f0',
+                      fontSize: '13px',
+                    }}
+                  >
+                    <span style={{ color: '#475569' }}>
+                      Adscritas por defecto a:{' '}
+                      <strong style={{ color: '#0f172a' }}>
+                        {(() => {
+                          const u = unidades.find((x) => x.id === areaGeneralSucursalesId);
+                          return u ? `${u.ruta ? `${u.ruta} · ` : ''}${u.alias || u.nombre_estandar}` : 'Área seleccionada';
+                        })()}
+                      </strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setAreaGeneralColapsada(false)}
+                      style={{ border: 'none', background: 'transparent', color: '#2563eb', fontSize: '12.5px', fontWeight: 600, cursor: 'pointer', padding: '2px 6px' }}
+                    >
+                      Cambiar
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155' }}>
+                      Área o gerencia general a la que están adscritas
+                    </span>
+                    <SelectEstilizado
+                      value={areaGeneralSucursalesId}
+                      placeholder="Sin área general (asignar por sucursal)"
+                      searchable
+                      searchPlaceholder="Buscar área..."
+                      options={[
+                        { value: '', label: 'Sin área general (asignar por sucursal)' },
+                        ...unidades.map((u) => ({
+                          value: u.id,
+                          label: u.alias || u.nombre_estandar,
+                          ...(u.ruta ? { badge: u.ruta } : {}),
+                          nivel: u.nivel,
+                          parentValue: u.parentUnitId,
+                        })),
+                      ]}
+                      onChange={(areaId) => {
+                        setAreaGeneralSucursalesId(areaId);
+                        if (areaId) setAreaGeneralColapsada(true);
+                        void guardarAreaGeneralSucursales(areaId).then((res) => {
+                          if (res.ok) {
+                            setFeedback({
+                              type: 'ok',
+                              text: areaId
+                                ? 'Área de adscripción de sucursales guardada.'
+                                : 'Se limpió el área general de adscripción.',
+                            });
+                          }
+                        });
+                      }}
+                    />
+                  </div>
+                )
+              )}
 
               {MOSTRAR_CONTADOR_SEDES && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '10px 14px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
@@ -2837,6 +2894,40 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                             </div>
                           </div>
                         </div>
+                        {nivel === 1 && !replicarEstructuraSedes && (vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0) && unidades.length > 0 && (
+                          <div style={{ flex: '1 1 220px', maxWidth: '280px', minWidth: '180px' }}>
+                            <SelectEstilizado
+                              value={vinculoSedeArea[sede.id] ?? areaGeneralSucursalesId ?? ''}
+                              placeholder="Independiente (sin área asignada)"
+                              searchable
+                              searchPlaceholder="Buscar área..."
+                              options={[
+                                { value: '', label: 'Independiente (sin área asignada)' },
+                                ...unidades.map((u) => ({
+                                  value: u.id,
+                                  label: u.alias || u.nombre_estandar,
+                                  ...(u.ruta ? { badge: u.ruta } : {}),
+                                  nivel: u.nivel,
+                                  parentValue: u.parentUnitId,
+                                })),
+                              ]}
+                              onChange={(areaId) => {
+                                const siguiente = { ...vinculoSedeArea };
+                                if (areaId) siguiente[sede.id] = areaId;
+                                else delete siguiente[sede.id];
+                                setVinculoSedeArea(siguiente);
+                                void guardarVinculoSedeArea(siguiente).then((res) => {
+                                  if (res.ok) {
+                                    setFeedback({
+                                      type: 'ok',
+                                      text: `Vínculo de ${sede.nombre} guardado.`,
+                                    });
+                                  }
+                                });
+                              }}
+                            />
+                          </div>
+                        )}
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', flexShrink: 0 }}>
                           {tieneHijos && (
                             <button
@@ -3023,6 +3114,30 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                   </div>
                 );
               })()}
+
+              {(editandoSedes || sedes.some((s) => s.id.startsWith('tmp-')) || dirtyUpdatedSedeIds.size > 0 || dirtyOrderSedes) && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingTop: '6px' }}>
+                  <button
+                    type="button"
+                    className="btn-save"
+                    disabled={saving}
+                    onClick={() => void handleGuardarTodoPaso1()}
+                  >
+                    <Check size={15} />
+                    <span>
+                      {saving
+                        ? 'Guardando...'
+                        : (() => {
+                            const pendientes =
+                              sedes.filter((s) => s.id.startsWith('tmp-')).length +
+                              dirtyUpdatedSedeIds.size +
+                              (dirtyOrderSedes ? 1 : 0);
+                            return pendientes > 0 ? `Guardar cambios (${pendientes})` : 'Guardar cambios';
+                          })()}
+                    </span>
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>
@@ -3137,8 +3252,16 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
               <Layers size={18} />
             </div>
             <div style={{ flex: 1 }}>
-              <h2>Paso 4 · Gobernanza y Asignación de Tareas</h2>
-              <p>Define el alcance del área responsable para asignar tareas y coordinar entre sedes o áreas.</p>
+              <h2>Paso 4 · Alcance y Permisos del Área Responsable</h2>
+              <p>
+                Define hasta dónde puede coordinar y asignar tareas{' '}
+                <strong>
+                  {unidades.find((u) => u.id === unidadResponsableId)?.alias ||
+                    unidades.find((u) => u.id === unidadResponsableId)?.nombre_estandar ||
+                    'el área responsable'}
+                </strong>{' '}
+                con las demás áreas y sedes.
+              </p>
             </div>
             {configGestion?.unidad_responsable_id && (
               <button
@@ -3169,13 +3292,13 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
             <div className="card-body">
               <div style={{ padding: '10px 12px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: '13.5px', color: '#334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                 <div>
-                  <span style={{ color: '#64748b' }}>Alcance: </span>
+                  <span style={{ color: '#64748b' }}>Asignación de tareas: </span>
                   <span style={{ color: '#0f172a', fontWeight: 500 }}>
                     {alcanceAsignacion === 'todas'
-                      ? 'A todas las sedes y dependencias'
+                      ? 'A todas las áreas y sedes de la organización'
                       : alcanceAsignacion === 'autorizadas'
-                        ? 'Solo a sedes y dependencias autorizadas'
-                        : 'No asignar tareas a otras sedes ni dependencias'}
+                        ? 'Solo a las áreas y sedes autorizadas en cada proyecto'
+                        : 'Solo dentro de su propia área'}
                   </span>
                 </div>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '3px 10px', borderRadius: '999px', background: '#ecfdf5', border: '1px solid #a7f3d0', fontSize: '12px', color: '#059669', fontWeight: 600 }}>
@@ -3187,36 +3310,41 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
           ) : (
             <form onSubmit={handleGuardarGestion} className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <label style={{ fontSize: '13px', fontWeight: 600, color: '#334155', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                Alcance de asignación de tareas a otras dependencias o sedes
+                ¿A qué áreas o sedes puede asignar tareas el área responsable?
                 <SelectEstilizado
                   value={alcanceAsignacion}
                   options={[
-                    { value: 'ninguna', label: 'No asignar tareas a otras sedes ni dependencias' },
-                    { value: 'autorizadas', label: 'Solo a sedes y dependencias autorizadas' },
-                    { value: 'todas', label: 'A todas las sedes y dependencias' },
+                    { value: 'ninguna', label: 'Solo dentro de su propia área (no asigna a otras)' },
+                    { value: 'autorizadas', label: 'Solo a las áreas y sedes autorizadas en cada proyecto' },
+                    { value: 'todas', label: 'A todas las áreas y sedes de la organización' },
                   ]}
                   onChange={(val) => setAlcanceAsignacion(val as 'ninguna' | 'autorizadas' | 'todas')}
                 />
               </label>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', fontSize: '13px', color: '#475569' }}>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={puedeDarSeguimiento} onChange={(e) => setPuedeDarSeguimiento(e.target.checked)} /> Dar seguimiento
-                </label>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={puedeProgramarReuniones} onChange={(e) => setPuedeProgramarReuniones(e.target.checked)} /> Programar reuniones
-                </label>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={puedeGestionarParticipantes} onChange={(e) => setPuedeGestionarParticipantes(e.target.checked)} /> Gestionar participantes
-                </label>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                  <input type="checkbox" checked={puedeSolicitarInformacion} onChange={(e) => setPuedeSolicitarInformacion(e.target.checked)} /> Solicitar información
-                </label>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px 14px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155' }}>
+                  Acciones habilitadas para el área responsable en otras sedes o áreas:
+                </span>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', fontSize: '13px', color: '#0f172a' }}>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                    <input type="checkbox" style={{ accentColor: '#2563eb' }} checked={puedeDarSeguimiento} onChange={(e) => setPuedeDarSeguimiento(e.target.checked)} /> Dar seguimiento a avances
+                  </label>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                    <input type="checkbox" style={{ accentColor: '#2563eb' }} checked={puedeProgramarReuniones} onChange={(e) => setPuedeProgramarReuniones(e.target.checked)} /> Programar reuniones
+                  </label>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                    <input type="checkbox" style={{ accentColor: '#2563eb' }} checked={puedeGestionarParticipantes} onChange={(e) => setPuedeGestionarParticipantes(e.target.checked)} /> Gestionar participantes
+                  </label>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                    <input type="checkbox" style={{ accentColor: '#2563eb' }} checked={puedeSolicitarInformacion} onChange={(e) => setPuedeSolicitarInformacion(e.target.checked)} /> Solicitar información y entregables
+                  </label>
+                </div>
               </div>
 
               <button type="submit" className="btn-save" disabled={guardandoGestion} style={{ alignSelf: 'flex-start' }}>
                 <Check size={15} />
-                <span>{guardandoGestion ? 'Guardando...' : 'Actualizar gobernanza'}</span>
+                <span>{guardandoGestion ? 'Guardando...' : 'Guardar permisos'}</span>
               </button>
             </form>
           )}
