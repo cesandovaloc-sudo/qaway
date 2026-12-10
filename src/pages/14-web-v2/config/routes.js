@@ -10,7 +10,8 @@ export const V2_ROUTES = {
   proyectos: '/v2/proyectos',
   academy: '/v2/academy',
   blog: '/v2/blog',
-  sistemasDigitales: '/v2/sistemas-digitales',
+  // Migrada a ruta canonica el 2026-12-10.
+  sistemasDigitales: '/sistemas-digitales',
   inventario: '/v2/landings/inventario',
   desarrolloWeb: '/v2/landings/desarrollo-web',
   gestorProyectos: '/v2/landings/gestor-proyectos',

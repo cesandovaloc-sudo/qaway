@@ -110,7 +110,6 @@ const DesarrolloWebV2Page = lazy(() => import('@/pages/14-web-v2/landings/desarr
 const AcademyV2Page = lazy(() => import('@/pages/14-web-v2/academy/AcademyV2Page.jsx'))
 const BlogV2Page = lazy(() => import('@/pages/14-web-v2/blog/BlogV2Page.jsx'))
 const ArticleDetailV2Page = lazy(() => import('@/pages/14-web-v2/blog/ArticleDetailV2Page.jsx'))
-const SistemasDigitalesV2Page = lazy(() => import('@/pages/14-web-v2/sistemas/SistemasDigitalesV2Page.jsx'))
 const HubV2Page = lazy(() => import('@/pages/14-web-v2/hub/HubV2Page.jsx'))
 const ProyectosV2Page = lazy(() => import('@/pages/14-web-v2/proyectos/ProyectosV2Page.jsx'))
 const GestorProyectosLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/gestor-proyectos/GestorProyectosLandingV2Page.jsx'))
@@ -385,10 +384,14 @@ export default function AppRouter() {
           path="/v2/blog/articulo/:id"
           element={<RouteSuspense fallback={<GestorRouteLoading />}><ArticleDetailV2Page /></RouteSuspense>}
         />
+        {/* Sistemas Digitales: pagina azul con su propio shell (NavbarV2/FooterV2),
+            por eso se monta top-level y NO dentro de <Layout />. */}
         <Route
-          path="/v2/sistemas-digitales"
-          element={<RouteSuspense fallback={<GestorRouteLoading />}><SistemasDigitalesV2Page /></RouteSuspense>}
+          path="/sistemas-digitales"
+          element={renderPublicPathRoute('sistemasDigitales', '/sistemas-digitales', <SistemasDigitalesPage />)}
         />
+        {/* Alias heredado de la web v2. */}
+        <Route path="/v2/sistemas-digitales" element={<Navigate to="/sistemas-digitales" replace />} />
         <Route
           path="/v2/hub"
           element={<RouteSuspense fallback={<GestorRouteLoading />}><HubV2Page /></RouteSuspense>}
@@ -873,10 +876,9 @@ export default function AppRouter() {
           <Route path="proyectos/horizonte-real" element={renderRoute('proyectos', <HorizontePageReal />)} />
           <Route path="proyectos/horizonte-backup" element={renderRoute('proyectos', <HorizonteBackupPage />)} />
 
-          <Route
-            path="sistemas-digitales"
-            element={renderRoute('sistemasDigitales', <SistemasDigitalesPage />)}
-          />
+          {/* El indice /sistemas-digitales ya es azul y vive top-level (fuera de
+              <Layout />). Sus 7 subpaginas siguen en naranja heredado y por eso
+              permanecen aqui dentro, con el Layout clasico. */}
           <Route
             path="sistemas-digitales/automatizacion"
             element={renderRoute('sistemasDigitales', <AutomatizacionPage />)}
