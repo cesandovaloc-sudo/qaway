@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-BdxMnOeJ.js";import{t}from"./AuthContext-CWGX39mz.js";var n=e();function r({children:e}){return(0,n.jsx)(t,{children:e})}export{r as default};

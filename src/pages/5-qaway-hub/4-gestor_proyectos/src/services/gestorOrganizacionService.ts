@@ -20,14 +20,14 @@ export type GestorUnitType =
 
 /** Traducción de tipo de entidad (tenant) al `tipo_codigo` genérico de gp_sedes. */
 const TIPO_CODIGO_POR_UNIDAD: Record<string, string> = {
-  central: 'oficina',
-  oficina: 'oficina',
-  jefatura: 'oficina',
-  departamento: 'oficina',
-  operativa: 'sede_operativa',
-  obra: 'sede_operativa',
+  central: 'area',
+  oficina: 'area',
+  jefatura: 'area',
+  departamento: 'area',
+  operativa: 'area',
+  obra: 'area',
   sucursal: 'sucursal',
-  tienda: 'sucursal',
+  tienda: 'area',
 };
 
 export interface GestorUnit {

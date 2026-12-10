@@ -277,23 +277,9 @@ async function verificarAcceso(opciones: VerificacionAcceso, tenantId: string): 
   return true;
 }
 
-/** Mapea el unitType organizacional a un código válido de `gp_tipos_sede_c`. */
-function mapearTipoCodigoSede(unitType: string): string {
-  switch (unitType) {
-    case 'central':
-    case 'oficina':
-    case 'jefatura':
-    case 'departamento':
-      return 'oficina';
-    case 'operativa':
-    case 'obra':
-      return 'sede_operativa';
-    case 'sucursal':
-    case 'tienda':
-      return 'sucursal';
-    default:
-      return 'otra';
-  }
+/** Mapea el unitType organizacional al código único de áreas en `gp_tipos_sede_c`. */
+function mapearTipoCodigoSede(_unitType: string): string {
+  return 'area';
 }
 
 /** Probe de la columna `orden`: BLOQUEA la escritura si aún no existe en gp_sedes. */

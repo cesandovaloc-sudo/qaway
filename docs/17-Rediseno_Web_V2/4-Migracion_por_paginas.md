@@ -80,14 +80,16 @@ Todo lo que use `bg-primary-500`, `text-qaway-accent` o herede de `:root` sale n
 | Sección | Carpeta naranja | Página azul de origen | Estado |
 |---|---|---|---|
 | Inicio | `1-inicio/` | `14-web-v2/home/HomeV2Page.jsx` | **[MIGRADO] 2026-12-10** |
-| Estudio | `2-estudio/` | — (por crear) | Pendiente |
-| Sistemas Digitales | `3-sistemas-digitales/` | `14-web-v2/sistemas/` | Pendiente |
-| Recursos | `6-recursos/` | — (por crear) | Pendiente |
-| Blog | `7-blog/` | `14-web-v2/blog/` | Pendiente |
+| Estudio | `2-estudio/` | — (por crear) | **Fuera de la web pública** (`routeVisibility.estudio = false`) |
+| Sistemas Digitales | `3-sistemas-digitales/` | `14-web-v2/sistemas/` | **[MIGRADO] 2026-12-10** (índice; 7 subpáginas heredadas) |
+| Recursos | `6-recursos/` | — (por crear) | **Fuera de la web pública** (`routeVisibility.recursos = false`) |
+| Blog | `7-blog/` | `14-web-v2/blog/` | Siguiente |
 | Landings | `8-landings/` | `14-web-v2/landings/` | **Uno a uno** (ver §7) |
 | Academy | `4-academy/` | `14-web-v2/academy/` | App — al final |
 | Qaway Hub | `5-qaway-hub/` | `14-web-v2/hub/` | App — al final |
 | Proyectos | `11-Proyectos/` | `14-web-v2/proyectos/` | App — al final |
+
+**Prioridad real:** el orden lo marca `V2_NAV_LINKS` de `14-web-v2/config/routes.js`, no la numeración de carpetas. El navbar azul enlaza **Sistemas Digitales, Proyectos, Qaway Hub, Academy y Blog**. `Estudio` y `Recursos` no están en el navbar azul y además están desactivados en modo público, así que no bloquean el rediseño: son decisión de producto, no de migración.
 
 `LandingsPage.jsx` (`/landings`) **no se migra**: es un índice de 6 tarjetas de taxonomía con las 6 rutas en `path: '#'`. Se retira (redirect 301). No es una landing.
 
@@ -154,6 +156,12 @@ Resultado: el canonical de la página azul apunta a una URL que la propia config
 
 ## 9. Historial
 
+- **2026-12-10 — Sistemas Digitales migrado.** Segundo bloque del planteamiento dos:
+  - `14-web-v2/sistemas/SistemasDigitalesV2Page.jsx` → `src/pages/3-sistemas-digitales/SistemasDigitalesPage.jsx`; la naranja → `SistemasDigitalesPageLegacy.jsx`.
+  - `V2_ROUTES.sistemasDigitales` pasa a `/sistemas-digitales`; `/v2/sistemas-digitales` redirige.
+  - El índice se monta top-level (fuera de `<Layout />`); sus 7 subpáginas heredadas siguen dentro del `<Layout />` naranja, sin enlazar y fuera del sitemap.
+  - Se documenta que `Estudio` y `Recursos` están **desactivados en modo público** y no forman parte del navbar azul: no bloquean la migración.
+  - SEO: allowlist, `seoByPath` y sitemap ya cubrían la URL. Build en verde.
 - **2026-12-10 — Home migrada.** Se aplica el planteamiento dos a `1-inicio`:
   - `14-web-v2/home/HomeV2Page.jsx` → `src/pages/1-inicio/InicioPage.jsx` (nombre canónico, componente renombrado a `InicioPage`).
   - La naranja (`InicioPage.jsx` anterior) → `InicioPageLegacy.jsx`; su `inicio.css` queda sin importar.

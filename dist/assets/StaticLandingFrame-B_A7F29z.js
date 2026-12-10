@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-BdxMnOeJ.js";var t=e();function n({src:e,title:n}){return(0,t.jsx)(`div`,{style:{width:`100%`,height:`100vh`,margin:0,padding:0,overflow:`hidden`,background:`#fff`},children:(0,t.jsx)(`iframe`,{src:e,title:n,style:{width:`100%`,height:`100%`,border:0,display:`block`}})})}export{n as default};

@@ -319,7 +319,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
           .from('gp_sedes')
           .delete()
           .eq('empresa_id', perfil.tenantId)
-          .in('tipo_codigo', ['sede_principal', 'sede_operativa']);
+          .in('tipo_codigo', ['sede_principal', 'sucursal', 'sede_operativa']);
         if (delErr) {
           setFeedback({ type: 'err', text: `No se pudieron eliminar las sedes: ${delErr.message}` });
           return;
@@ -346,7 +346,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
           .delete()
           .eq('empresa_id', perfil.tenantId)
           .eq('es_principal', false)
-          .eq('tipo_codigo', 'sede_operativa');
+          .in('tipo_codigo', ['sucursal', 'sede_operativa']);
         if (delErr) {
           setFeedback({ type: 'err', text: `No se pudieron eliminar las sucursales: ${delErr.message}` });
           return;
@@ -382,6 +382,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
           .from('gp_sedes')
           .select('id, nombre, tipo_codigo, es_principal, sede_padre_id, orden, pais, departamento, provincia, distrito, ubigeo, direccion, referencia_ubicacion, latitud, longitud')
           .eq('empresa_id', perfil.tenantId)
+          .in('tipo_codigo', ['sede_principal', 'sucursal', 'sede_operativa'])
           .order('es_principal', { ascending: false })
           .order('orden', { ascending: true, nullsFirst: false })
           .order('created_at', { ascending: true })
@@ -396,7 +397,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
       ]);
 
       const jerarquiaAreas = jerarquia.filter(
-        (u) => u.unitType !== 'sede_principal' && u.unitType !== 'sede_operativa',
+        (u) => u.unitType !== 'sede_principal' && u.unitType !== 'sede_operativa' && u.unitType !== 'sucursal',
       );
       const numeracionMap = jerarquiaAreas.length > 0
         ? calcularNumeracion(aNodosJerarquia(jerarquiaAreas), fallbackInsercionDesde(jerarquiaAreas))
@@ -826,7 +827,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
     const nuevas: SedeRow[] = validas.map((s, idx) => ({
       id: `tmp-${Date.now()}-${idx}`,
       nombre: s.nombre.trim(),
-      tipo_codigo: 'sede_operativa',
+      tipo_codigo: 'sucursal',
       es_principal: false,
       sede_padre_id: null,
       orden: baseOrden + idx + 1,
@@ -916,7 +917,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
           return {
             empresa_id: perfil.tenantId!,
             nombre: s.nombre,
-            tipo_codigo: 'sede_operativa',
+            tipo_codigo: 'sucursal',
             es_principal: false,
             orden: pos >= 0 ? pos + 1 : s.orden ?? 1,
             pais: s.pais,

@@ -1,0 +1,1 @@
+import{n as e}from"./supabaseClient-CrbqPxK4.js";function t(){let t=e();if(!t)throw Error(`Supabase no está configurado en la Academia. Define VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY en el entorno de build.`);return t}var n=new Proxy({},{get(e,n){let r=t(),i=Reflect.get(r,n);return typeof i==`function`?i.bind(r):i}});export{n as t};
