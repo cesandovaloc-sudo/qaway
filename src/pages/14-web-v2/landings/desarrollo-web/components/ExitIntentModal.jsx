@@ -144,7 +144,7 @@ export function ExitIntentModal() {
             </h3>
 
             <p style={{ color: "#52525b", fontSize: "13.5px", lineHeight: "1.5", margin: "0 0 22px" }}>
-              Obtén tu <strong>One Web por solo S/ 79.90</strong> antes de que expire la cuenta regresiva. Cupos limitados por mes.
+              Obtén tu <strong>One Web por solo S/ 149</strong> antes de que expire la cuenta regresiva. Cupos limitados por mes.
             </p>
 
             {/* Temporizador Digital Minimalista */}

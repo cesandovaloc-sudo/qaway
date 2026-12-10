@@ -1,1 +1,0 @@
-import{t as e}from"./jsx-runtime-BdxMnOeJ.js";import{t}from"./WebV2Layout-DTQlruph.js";import n from"./ArticleDetailPageLegacy-CJxcUH3Q.js";var r=e();function i(){return(0,r.jsx)(t,{children:(0,r.jsx)(n,{})})}export{i as default};

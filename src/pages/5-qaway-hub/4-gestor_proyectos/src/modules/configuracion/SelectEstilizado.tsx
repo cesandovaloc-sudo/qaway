@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown, ChevronRight, Info, Search, X } from 'lucide-react';
 
 export interface SelectOption {
@@ -48,7 +49,9 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
   const [query, setQuery] = useState('');
   const [activeScope, setActiveScope] = useState<'principal' | 'externas'>('principal');
   const [popoverWidth, setPopoverWidth] = useState<number | null>(null);
+  const [coords, setCoords] = useState<{ top?: number; bottom?: number; left: number; width: number }>({ left: 0, width: 320 });
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -153,12 +156,42 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    const actualizarPosicion = () => {
+      const el = wrapRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const maxW = Math.min(680, window.innerWidth - 32);
+      const baseW = popoverWidth ?? Math.max(rect.width, esJerarquico ? 380 : rect.width);
+      const finalW = Math.min(baseW, maxW);
+      const left = Math.max(16, Math.min(rect.left, window.innerWidth - finalW - 16));
+      const spaceBelow = window.innerHeight - rect.bottom - 12;
+      const openUp = spaceBelow < 280 && rect.top > spaceBelow;
+      setCoords(
+        openUp
+          ? { bottom: window.innerHeight - rect.top + 6, left, width: finalW }
+          : { top: rect.bottom + 6, left, width: finalW },
+      );
+    };
+    actualizarPosicion();
+    window.addEventListener('resize', actualizarPosicion);
+    window.addEventListener('scroll', actualizarPosicion, true);
     const onDoc = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (
+        wrapRef.current &&
+        !wrapRef.current.contains(target) &&
+        (!popoverRef.current || !popoverRef.current.contains(target))
+      ) {
+        setOpen(false);
+      }
     };
     document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, [open]);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      window.removeEventListener('resize', actualizarPosicion);
+      window.removeEventListener('scroll', actualizarPosicion, true);
+    };
+  }, [open, popoverWidth, esJerarquico]);
 
   useEffect(() => () => {
     if (bufferTimerRef.current) window.clearTimeout(bufferTimerRef.current);
@@ -333,21 +366,21 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
         />
       </button>
 
-      {open && (
+      {open && typeof document !== 'undefined' && createPortal(
         <div
+          ref={popoverRef}
           style={{
-            position: 'absolute',
-            top: 'calc(100% + 6px)',
-            left: alignRight ? 'auto' : 0,
-            right: alignRight || !esJerarquico ? 0 : 'auto',
-            minWidth: esJerarquico ? 'max(340px, 100%)' : '100%',
-            width: popoverWidth ? `${popoverWidth}px` : undefined,
-            maxWidth: 'min(680px, calc(100vw - 32px))',
-            zIndex: 1200,
+            position: 'fixed',
+            ...(coords.top !== undefined ? { top: `${coords.top}px` } : {}),
+            ...(coords.bottom !== undefined ? { bottom: `${coords.bottom}px` } : {}),
+            left: `${coords.left}px`,
+            width: `${coords.width}px`,
+            maxWidth: 'calc(100vw - 32px)',
+            zIndex: 10050,
             backgroundColor: '#ffffff',
             border: '1px solid #e2e8f0',
             borderRadius: '12px',
-            boxShadow: '0 12px 28px -6px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.06)',
+            boxShadow: '0 16px 36px -6px rgba(15, 23, 42, 0.2), 0 4px 12px -2px rgba(15, 23, 42, 0.08)',
             overflow: 'hidden',
           }}
         >
@@ -558,7 +591,6 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
                     >
                       <span style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0, flex: 1, overflow: 'hidden' }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0, overflow: 'hidden' }}>
-                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{opt.label}</span>
                           {opt.badge && (
                             <span
                               style={{
@@ -575,6 +607,7 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
                               {opt.badge}
                             </span>
                           )}
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{opt.label}</span>
                         </span>
                         {opt.description && (
                           <span style={{ fontSize: '11.5px', fontWeight: 400, color: '#64748b', whiteSpace: 'normal', lineHeight: 1.35 }}>
@@ -646,7 +679,8 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
               }}
             />
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

@@ -98,7 +98,7 @@ export function QawayLeadContactForm() {
   const [selectedTimeline, setSelectedTimeline] = useState("1 a 2 semanas");
 
   const budgetOptions = [
-    "S/ 80 – S/ 150 (One Web)",
+    "S/ 149 (One Web)",
     "S/ 250 – S/ 400 (Web Comercial)",
     "S/ 450 – S/ 700 (Tienda Online)",
     "+ S/ 800 (A Medida / Corporativo)",
@@ -183,7 +183,7 @@ export function QawayLeadContactForm() {
           id: 'one-web',
           title: 'One Web (Landing Page de Alto Impacto)',
           slug: 'one-web',
-          price: 79.90,
+          price: 149.0,
           type: 'service',
           category: 'Desarrollo Web',
           quantity: 1,

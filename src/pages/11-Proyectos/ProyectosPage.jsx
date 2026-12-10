@@ -103,8 +103,8 @@ const projects = [
 ]
 
 const categories = [
-  { label: 'Estudio', detail: 'Branding, contenido visual, estrategia digital y presencia profesional.', path: '/estudio', cta: 'Ver servicios de Estudio' },
-  { label: 'Sistemas digitales', detail: 'Automatizacion, canales, webs, CRM, agentes IA y dashboards.', path: '/sistemas-digitales', cta: 'Ver sistemas digitales' },
+  { label: 'Webs y Landings', detail: 'Páginas web, landing pages de conversión y tiendas online listas para vender.', path: '/v2/landings/desarrollo-web', cta: 'Ver planes de desarrollo web' },
+  { label: 'Sistemas digitales', detail: 'Automatización, canales, webs, CRM, agentes IA y dashboards.', path: '/v2/sistemas-digitales', cta: 'Ver sistemas digitales' },
 ]
 
 function useHeroCarousel() {
@@ -678,7 +678,7 @@ function ProyectosV2Content() {
 
       <section className="projects-areas overflow-hidden">
         <div className="projects-shell projects-areas__grid">
-          {categories.filter(c => c.path !== '/estudio' || isRouteEnabled('estudio')).map((category, idx) => (
+          {categories.map((category, idx) => (
             <motion.div
               key={category.label}
               initial={{ opacity: 0, x: idx === 0 ? -60 : 60 }}

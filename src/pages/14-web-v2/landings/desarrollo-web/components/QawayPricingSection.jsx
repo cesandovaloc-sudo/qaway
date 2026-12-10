@@ -15,16 +15,40 @@ export function QawayPricingSection() {
   };
   const plans = [
     {
+      id: "one-web",
+      name: "One Web",
+      price: "149",
+      oldPrice: "S/ 249",
+      discount: "-40% OFF",
+      prefix: "S/ ",
+      desc: "Para emprendedores que necesitan presencia rápida en Google y WhatsApp. Entrega en 3 a 5 días.",
+      popular: false,
+      btnText: "Quiero mi One Web",
+      btnClass: "h-btn-plan-dark",
+      waLink: "https://wa.me/51930756781?text=Hola%20Qaway%20Lab%2C%20quiero%20aprovechar%20la%20oferta%20de%20lanzamiento%20de%20la%20One%20Web%20por%20S%2F%20149.",
+      features: [
+        "1 página de alto impacto",
+        "Diseño adaptado a tu identidad de marca",
+        "Optimizado para móviles y PC",
+        "WhatsApp con mensaje personalizado",
+        "Optimización de imágenes y recursos",
+        "Pruebas de velocidad y carga rápida",
+        "Auditoría técnica de calidad previa",
+        "Publicación y puesta en línea",
+      ],
+    },
+    {
       id: "web-comercial",
       name: "Web Comercial",
       price: "290",
       oldPrice: "S/ 490",
       discount: "-40% OFF",
       prefix: "S/ ",
-      desc: "Una web completa para negocios que necesitan presentar sus servicios y generar consultas.",
-      popular: false,
+      desc: "Una web completa para negocios que necesitan presentar sus servicios y generar consultas. Entrega en 7 a 12 días.",
+      popular: true,
+      badge: "Más elegido",
       btnText: "Quiero mi Web Comercial",
-      btnClass: "h-btn-plan-dark",
+      btnClass: "h-btn-plan-orange",
       waLink: "https://wa.me/51930756781?text=Hola%20Qaway%20Lab%2C%20quiero%20cotizar%20el%20plan%20Web%20Comercial%20por%20S%2F%20290.",
       features: [
         "Hasta 5 secciones / páginas principales",
@@ -40,37 +64,13 @@ export function QawayPricingSection() {
       ],
     },
     {
-      id: "one-web",
-      name: "One Web",
-      price: "79.90",
-      oldPrice: "S/ 149",
-      discount: "-46% OFF",
-      prefix: "S/ ",
-      desc: "Una web de una sola página para presentar un producto, servicio o proyecto.",
-      popular: true,
-      badge: "Más elegido",
-      btnText: "Quiero mi One Web",
-      btnClass: "h-btn-plan-orange",
-      waLink: "https://wa.me/51930756781?text=Hola%20Qaway%20Lab%2C%20quiero%20aprovechar%20la%20oferta%20de%20lanzamiento%20de%20la%20One%20Web%20por%20S%2F%2079.90.",
-      features: [
-        "1 página de alto impacto",
-        "Diseño adaptado a tu identidad de marca",
-        "Optimizado para móviles y PC",
-        "WhatsApp con mensaje personalizado",
-        "Optimización de imágenes y recursos",
-        "Pruebas de velocidad y carga rápida",
-        "Auditoría técnica de calidad previa",
-        "Publicación y puesta en línea",
-      ],
-    },
-    {
       id: "tienda-online",
       name: "Tienda Online",
       price: "490",
       oldPrice: "S/ 890",
       discount: "-45% OFF",
       prefix: "S/ ",
-      desc: "Una tienda online para mostrar productos y gestionar ventas desde la web.",
+      desc: "Una tienda online para mostrar productos y gestionar ventas desde la web. Entrega en 12 a 20 días.",
       popular: false,
       btnText: "Quiero mi Tienda Online",
       btnClass: "h-btn-plan-dark",
@@ -141,18 +141,18 @@ export function QawayPricingSection() {
               >
                 <div>
                   {/* Top Row: Nombre del Plan y Badges */}
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: "28px", marginBottom: "14px" }}>
-                    <h3 style={{ fontSize: "20px", fontWeight: "700", color: "#111111", margin: 0, letterSpacing: "-0.02em" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", minHeight: "28px", marginBottom: "14px" }}>
+                    <h3 style={{ fontSize: "19px", fontWeight: "700", color: "#111111", margin: 0, letterSpacing: "-0.02em", whiteSpace: "nowrap" }}>
                       {p.name}
                     </h3>
-                    <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                    <div style={{ display: "flex", gap: "6px", alignItems: "center", flexShrink: 0 }}>
                       {p.discount && (
-                        <span style={{ background: "#fef2f2", color: "#dc2626", border: "1px solid #fee2e2", fontSize: "11px", fontWeight: "800", padding: "3px 8px", borderRadius: "9999px" }}>
+                        <span style={{ background: "#fef2f2", color: "#dc2626", border: "1px solid #fee2e2", fontSize: "11px", fontWeight: "800", padding: "3px 8px", borderRadius: "9999px", whiteSpace: "nowrap" }}>
                           {p.discount}
                         </span>
                       )}
                       {p.badge && (
-                        <span style={{ background: "var(--qw2-primary)", color: "#ffffff", fontSize: "11px", fontWeight: "700", padding: "3px 10px", borderRadius: "9999px", letterSpacing: "0.02em" }}>
+                        <span style={{ background: "var(--qw2-primary)", color: "#ffffff", fontSize: "11px", fontWeight: "700", padding: "3px 10px", borderRadius: "9999px", letterSpacing: "0.02em", whiteSpace: "nowrap" }}>
                           {p.badge}
                         </span>
                       )}
@@ -237,6 +237,23 @@ export function QawayPricingSection() {
             );
           })}
         </div>
+
+        {/* Nota sutil sobre Dominio y Hosting */}
+        <p
+          style={{
+            marginTop: "28px",
+            textAlign: "center",
+            fontSize: "13px",
+            lineHeight: "1.6",
+            color: "#71717a",
+            maxWidth: "780px",
+            marginLeft: "auto",
+            marginRight: "auto",
+          }}
+        >
+          <strong style={{ color: "#18181b" }}>Incluye:</strong> Diseño profesional + publicación en línea (gratis en Vercel o sobre tu dominio).{" "}
+          <strong style={{ color: "#18181b" }}>No incluye:</strong> Dominio propio (.com / .pe) ni hosting de pago — puedes empezar gratis con un subdominio y te asesoramos para contratar el tuyo cuando lo necesites.
+        </p>
 
       </div>
     </section>

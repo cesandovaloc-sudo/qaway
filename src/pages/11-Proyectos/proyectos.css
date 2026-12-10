@@ -391,26 +391,28 @@
 }
 
 .projects-areas {
-  padding: 12px 0 92px;
+  padding: 64px 0 84px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
 }
 
 .projects-areas__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 20px;
 }
 
 .projects-area-card {
-  min-height: 260px;
+  min-height: 240px;
   padding: 36px;
-  border: 1px solid #2e2e2d;
-  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
   background:
-    radial-gradient(circle at 85% 15%, rgba(254, 102, 18, 0.15), transparent 50%),
-    #20201f;
-  color: #ffffff;
+    radial-gradient(circle at 90% 15%, rgba(0, 87, 255, 0.05), transparent 55%),
+    #ffffff;
+  color: #0f172a;
   text-decoration: none;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 12px 34px rgba(15, 23, 42, 0.05);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -418,13 +420,13 @@
 }
 
 .projects-area-card:hover {
-  border-color: rgba(254, 102, 18, 0.45);
+  border-color: #0057ff;
   transform: translateY(-4px);
-  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 20px 44px rgba(0, 87, 255, 0.10);
 }
 
 .projects-area-card > span {
-  color: #fe6612;
+  color: #0057ff;
   font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
@@ -433,18 +435,18 @@
 }
 
 .projects-area-card h2 {
-  margin: 28px 0 0;
+  margin: 24px 0 0;
   font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-weight: 760;
-  font-size: clamp(1.85rem, 2.4vw, 2.6rem);
+  font-size: clamp(1.85rem, 2.4vw, 2.5rem);
   line-height: 1.1;
   letter-spacing: -0.03em;
-  color: #ffffff;
+  color: #0f172a;
 }
 
 .projects-area-card p {
   max-width: 520px;
-  color: #a1a1aa;
+  color: #475569;
   line-height: 1.6;
   margin: 12px 0 0;
   min-height: 48px;
@@ -454,8 +456,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 28px;
-  color: #fe6612;
+  margin-top: 24px;
+  color: #0057ff;
   font-weight: 800;
   font-size: 14px;
 }

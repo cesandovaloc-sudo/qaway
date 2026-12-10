@@ -47,7 +47,7 @@ const schemaJsonLd = {
         {
           "@type": "Offer",
           "name": "One Web (Landing Page de Alto Impacto)",
-          "price": "79.90",
+          "price": "149.00",
           "priceCurrency": "PEN",
           "description": "1 página todo en uno con mensaje directo, conexión a WhatsApp y diseño responsive optimizado."
         },
@@ -140,7 +140,7 @@ export default function DesarrolloWebV2Page() {
         <meta property="og:type" content="website" />
         <meta property="og:url" content="https://www.qawaylab.com/landings/desarrollo-web-qaway" />
         <meta property="og:title" content="Desarrollo Web & Landings de Alta Conversión | Qaway Lab" />
-        <meta property="og:description" content="Páginas web y tiendas digitales de alto impacto visual y conversión directa a WhatsApp. Planes desde S/ 79.90." />
+        <meta property="og:description" content="Páginas web y tiendas digitales de alto impacto visual y conversión directa a WhatsApp. Planes desde S/ 149." />
         <meta property="og:image" content="https://www.qawaylab.com/assets/og/desarrollo-web.png" />
         
         {/* Twitter Card */}

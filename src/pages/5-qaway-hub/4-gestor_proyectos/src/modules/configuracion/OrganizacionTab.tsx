@@ -101,6 +101,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
   });
   const [cantidadSedes, setCantidadSedes] = useState('1');
   const MOSTRAR_CONTADOR_SEDES = false;
+  const MOSTRAR_PASO_4_ALCANCE = false;
   const [cantidadGuardada, setCantidadGuardada] = useState<number | null>(null);
   const [registrandoExternas, setRegistrandoExternas] = useState(false);
   const [externas, setExternas] = useState<DatosUbicacionSede[]>([]);
@@ -176,7 +177,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
   const calcularColapsadosUnidadesDesdeNivel2 = (lista: typeof unidades, nivelDesde: number = 2): Record<string, boolean> => {
     const res: Record<string, boolean> = {};
     lista.forEach((u) => {
-      if (u.nivel >= nivelDesde && lista.some((c) => c.parent_id === u.id)) {
+      if (u.nivel >= nivelDesde && lista.some((c) => c.parentUnitId === u.id)) {
         res[u.id] = true;
       }
     });
@@ -505,6 +506,13 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
 
       setUnidades(filasUnidades);
       const meta = (gRes.data?.metadata && typeof gRes.data.metadata === 'object' ? gRes.data.metadata : {}) as Record<string, unknown>;
+      const sectorMeta = meta.sector === 'privado' || meta.sector === 'publico' ? (meta.sector as PlantillaSector) : null;
+      const sectorPlantilla = (jerarquiaAreas[0]?.metadata as { plantilla?: { origen?: string } } | undefined)?.plantilla?.origen;
+      const sectorResuelto: PlantillaSector | null =
+        sectorMeta ?? (sectorPlantilla === 'privado' || sectorPlantilla === 'publico' ? sectorPlantilla : null);
+      if (sectorResuelto) {
+        setSector(sectorResuelto);
+      }
       if (!sRes.error && Array.isArray(sRes.data)) {
         const filas = sRes.data as SedeRow[];
         setSedes(filas);
@@ -577,6 +585,27 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
       if (res && (res as any).ok === false) {
         setFeedback({ type: 'err', text: (res as any).error || 'No se pudo aplicar la estructura inicial.' });
       } else {
+        if (supabase) {
+          const metaPrev = (configGestion?.metadata && typeof configGestion.metadata === 'object' ? configGestion.metadata : {}) as Record<string, unknown>;
+          const baseCfg = configGestion
+            ? {
+                unidad_responsable_id: configGestion.unidad_responsable_id,
+                alcance_asignacion_tareas: configGestion.alcance_asignacion_tareas,
+                puede_dar_seguimiento: configGestion.puede_dar_seguimiento,
+                puede_programar_reuniones: configGestion.puede_programar_reuniones,
+                puede_gestionar_participantes: configGestion.puede_gestionar_participantes,
+                puede_solicitar_informacion: configGestion.puede_solicitar_informacion,
+                activo: configGestion.activo,
+              }
+            : {};
+          await supabase
+            .from('gp_config_gestion_proyectos')
+            .upsert({
+              empresa_id: perfil.tenantId,
+              ...baseCfg,
+              metadata: { ...metaPrev, sector },
+            }, { onConflict: 'empresa_id' });
+        }
         setFeedback({
           type: 'ok',
           text: `Estructura de ${sector === 'publico' ? 'Sector Público' : 'Sector Privado'} creada correctamente.`,
@@ -617,8 +646,21 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
         setFeedback({ type: 'err', text: 'Supabase no permitió eliminar las filas (revisa política DELETE/RLS en gp_sedes).' });
         return;
       }
+      if (configGestion) {
+        const metaActual = (configGestion.metadata && typeof configGestion.metadata === 'object' ? configGestion.metadata : {}) as Record<string, unknown>;
+        const { sector: _s, area_sucursales_id: _a, vinculo_sede_area: _v, ...restoMeta } = metaActual;
+        await supabase
+          .from('gp_config_gestion_proyectos')
+          .update({
+            unidad_responsable_id: null,
+            metadata: restoMeta,
+          })
+          .eq('empresa_id', perfil.tenantId);
+      }
       setUnidades([]);
       setUnidadResponsableId('');
+      setAreaGeneralSucursalesId('');
+      setVinculoSedeArea({});
       setEditingId(null);
       setEditandoSector(true);
       setFeedback({ type: 'ok', text: 'Estructura anterior limpiada. Ahora selecciona tu sector y aplica la estructura inicial.' });
@@ -663,12 +705,19 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
   };
 
   const handleGuardarAliasesLote = async () => {
-    if (!supabase) return;
+    if (!supabase || !perfil?.tenantId) return;
+    const vacios = Object.entries(aliasEdits).filter(([id, val]) => {
+      return unidades.some((x) => x.id === id) && val.trim() === '';
+    });
+    if (vacios.length > 0) {
+      setFeedback({ type: 'err', text: 'El nombre de cada área no puede quedar vacío.' });
+      return;
+    }
     const cambios = Object.entries(aliasEdits).filter(([id, val]) => {
       const u = unidades.find((x) => x.id === id);
       if (!u) return false;
       const actual = u.alias || u.nombre_estandar;
-      return val.trim() !== '' && val.trim() !== actual;
+      return val.trim() !== actual;
     });
     if (cambios.length === 0) {
       setEditandoSector(false);
@@ -683,12 +732,16 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
             .from('gp_sedes')
             .update({ nombre: val.trim() })
             .eq('id', id)
-            .eq('empresa_id', perfil?.tenantId ?? ''),
+            .eq('empresa_id', perfil.tenantId!)
+            .select('id'),
         ),
       );
       const err = resultados.find((r) => r.error)?.error;
+      const sinActualizar = resultados.some((r) => !r.error && (!r.data || r.data.length === 0));
       if (err) {
         setFeedback({ type: 'err', text: err.message });
+      } else if (sinActualizar) {
+        setFeedback({ type: 'err', text: 'Supabase no confirmó la actualización de alguna área (revisa permisos RLS o existencia del registro).' });
       } else {
         setAliasEdits({});
         setAliasUndoStack([]);
@@ -1515,9 +1568,9 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                     const nodosLectura: Array<{ u: (typeof unidades)[number]; tieneHijos: boolean }> = [];
                     const idsSet = new Set(unidades.map((u) => u.id));
                     const visitarLectura = (parentId: string | null) => {
-                      const hijos = unidades.filter((u) => (u.parent_id && idsSet.has(u.parent_id) ? u.parent_id : null) === parentId);
+                      const hijos = unidades.filter((u) => (u.parentUnitId && idsSet.has(u.parentUnitId) ? u.parentUnitId : null) === parentId);
                       hijos.forEach((u) => {
-                        const tieneHijos = unidades.some((c) => c.parent_id === u.id);
+                        const tieneHijos = unidades.some((c) => c.parentUnitId === u.id);
                         nodosLectura.push({ u, tieneHijos });
                         if (tieneHijos && !colapsadosUnidades[u.id]) {
                           visitarLectura(u.id);
@@ -1718,9 +1771,9 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                   const nodosUnidades: Array<{ u: (typeof unidades)[number]; tieneHijos: boolean }> = [];
                   const idsSet = new Set(unidades.map((u) => u.id));
                   const visitarUnidades = (parentId: string | null) => {
-                    const hijos = unidades.filter((u) => (u.parent_id && idsSet.has(u.parent_id) ? u.parent_id : null) === parentId);
+                    const hijos = unidades.filter((u) => (u.parentUnitId && idsSet.has(u.parentUnitId) ? u.parentUnitId : null) === parentId);
                     hijos.forEach((u) => {
-                      const tieneHijos = unidades.some((c) => c.parent_id === u.id);
+                      const tieneHijos = unidades.some((c) => c.parentUnitId === u.id);
                       nodosUnidades.push({ u, tieneHijos });
                       if (tieneHijos && !colapsadosUnidades[u.id]) {
                         visitarUnidades(u.id);
@@ -3236,7 +3289,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
       )}
 
       {/* Bloque 4: Paso 4 · Gobernanza y Asignación de Tareas (tarjeta independiente) */}
-      {unidades.length > 0 && (
+      {MOSTRAR_PASO_4_ALCANCE && unidades.length > 0 && (
         <div className="cfg-card" style={{ gridColumn: '1 / -1' }}>
           <div
           className="card-header"

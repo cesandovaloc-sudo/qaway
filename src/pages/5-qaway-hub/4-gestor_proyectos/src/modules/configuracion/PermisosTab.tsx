@@ -148,6 +148,9 @@ export default function PermisosTab() {
   const [borradores, setBorradores] = useState<Record<string, Borrador>>({});
   const [guardandoId, setGuardandoId] = useState<string | null>(null);
   const [llaveEditando, setLlaveEditando] = useState<LlavePermiso | null>(null);
+  const [subTabPermisos, setSubTabPermisos] = useState<'usuarios' | 'llaves'>('usuarios');
+  const [rolSeleccionado, setRolSeleccionado] = useState<'admin' | 'editor' | 'operativo' | 'visor'>('admin');
+  const [usuarioSeleccionadoId, setUsuarioSeleccionadoId] = useState<string>('');
   const [invitarAbierto, setInvitarAbierto] = useState(false);
   const [metodoAlta, setMetodoAlta] = useState<'correo' | 'directo'>('directo');
   const [inviteModo, setInviteModo] = useState<'uno' | 'varios'>('uno');
@@ -159,6 +162,9 @@ export default function PermisosTab() {
   const [inviteRol, setInviteRol] = useState<'editor' | 'viewer' | 'guest'>('editor');
   const [inviteUnidadId, setInviteUnidadId] = useState('');
   const [inviteUnidadLote, setInviteUnidadLote] = useState('');
+  const [inviteRolLote, setInviteRolLote] = useState<'editor' | 'viewer' | 'guest'>('editor');
+  const [pegarLoteAbierto, setPegarLoteAbierto] = useState(false);
+  const [textoPegadoLote, setTextoPegadoLote] = useState('');
   const [unidadesArea, setUnidadesArea] = useState<SelectOption[]>([]);
   const [inviteFilas, setInviteFilas] = useState<Array<{ id: string; nombre: string; apellido: string; email: string; telefono: string; clave: string; rol: 'editor' | 'viewer' | 'guest'; unidadId: string }>>([
     { id: 'fila-1', nombre: '', apellido: '', email: '', telefono: '', clave: '', rol: 'editor', unidadId: '' },
@@ -168,7 +174,9 @@ export default function PermisosTab() {
   const [copiadoResumen, setCopiadoResumen] = useState(false);
   const [llavesMenuAbiertoId, setLlavesMenuAbiertoId] = useState<string | null>(null);
   const [miembrosUnidad, setMiembrosUnidad] = useState<Record<string, string>>({});
+  const [borradoresUnidad, setBorradoresUnidad] = useState<Record<string, string>>({});
   const [busquedaUsuario, setBusquedaUsuario] = useState('');
+  const [filtroAreaId, setFiltroAreaId] = useState('');
   const [areasAbiertas, setAreasAbiertas] = useState<Record<string, boolean>>({});
   const [esquemaAbierto, setEsquemaAbierto] = useState<Record<string, boolean>>({});
   const [bloquearResetLineaBase, setBloquearResetLineaBase] = useState<boolean>(
@@ -271,7 +279,7 @@ export default function PermisosTab() {
         const filaPorId = new Map(rows.map((r) => [r.id, r]));
         const esExternaDirecta = (u: (typeof rows)[number]): boolean => {
           const tipo = (u.unitType ?? '').toLowerCase();
-          return tipo !== '' && tipo !== 'central' && tipo !== 'matriz';
+          return tipo === 'sede_operativa' || tipo === 'sucursal';
         };
         const resolverScope = (u: (typeof rows)[number]): 'principal' | 'externas' => {
           let cur: (typeof rows)[number] | undefined = u;
@@ -332,6 +340,8 @@ export default function PermisosTab() {
     const q = busquedaUsuario.trim().toLowerCase();
     const filtrados = usuarios.filter((u) => {
       if ((u.rol ?? 'visor') === 'admin') return false;
+      if (filtroAreaId === '__SIN_AREA__' && miembrosUnidad[u.id]) return false;
+      if (filtroAreaId !== '' && filtroAreaId !== '__SIN_AREA__' && miembrosUnidad[u.id] !== filtroAreaId) return false;
       if (!q) return true;
       return (u.nombre ?? '').toLowerCase().includes(q) || (u.email ?? '').toLowerCase().includes(q);
     });
@@ -363,7 +373,7 @@ export default function PermisosTab() {
       }
     }
     return resultado;
-  }, [estado, busquedaUsuario, miembrosUnidad, unidadesArea]);
+  }, [estado, busquedaUsuario, filtroAreaId, miembrosUnidad, unidadesArea]);
 
   if (!perfil) {
     return (
@@ -405,6 +415,10 @@ export default function PermisosTab() {
   const guardar = async (u: UsuarioEmpresa) => {
     const borrador = borradores[u.id];
     if (!borrador || !perfil.tenantId) return;
+    const areaActual = miembrosUnidad[u.id] ?? '';
+    const nuevaArea = borradoresUnidad[u.id] ?? areaActual;
+    const cambioArea = nuevaArea !== areaActual;
+
     setGuardandoId(u.id);
     setAviso(null);
     const r = await guardarRolGp({
@@ -413,13 +427,49 @@ export default function PermisosTab() {
       rol: borrador.rol,
       permisos: borrador.permisos,
     });
-    setGuardandoId(null);
-    if (r.ok) {
-      setAviso({ tipo: 'ok', texto: `Permisos de "${u.nombre ?? u.email ?? u.id}" guardados.` });
-      cargar();
-    } else {
+    if (!r.ok) {
+      setGuardandoId(null);
       setAviso({ tipo: 'error', texto: r.mensaje });
+      return;
     }
+
+    if (cambioArea && supabase) {
+      const { error: delErr } = await supabase
+        .from('gp_sede_miembros')
+        .delete()
+        .eq('empresa_id', perfil.tenantId)
+        .eq('user_id', u.id);
+      if (delErr) {
+        setGuardandoId(null);
+        setAviso({ tipo: 'error', texto: `Rol guardado, pero no se pudo actualizar el área: ${delErr.message}` });
+        return;
+      }
+      if (nuevaArea) {
+        const { error: insErr } = await supabase
+          .from('gp_sede_miembros')
+          .insert({
+            empresa_id: perfil.tenantId,
+            sede_id: nuevaArea,
+            user_id: u.id,
+            is_primary: true,
+            status: 'active',
+          });
+        if (insErr) {
+          setGuardandoId(null);
+          setAviso({ tipo: 'error', texto: `Rol guardado, pero no se pudo asignar el área: ${insErr.message}` });
+          return;
+        }
+      }
+      setBorradoresUnidad((prev) => {
+        const next = { ...prev };
+        delete next[u.id];
+        return next;
+      });
+    }
+
+    setGuardandoId(null);
+    setAviso({ tipo: 'ok', texto: `Permisos y área de "${u.nombre ?? u.email ?? u.id}" guardados.` });
+    cargar();
   };
 
   const agregarFilaInvite = (rolBase: 'editor' | 'viewer' | 'guest', unidadBase?: string) => {
@@ -679,47 +729,84 @@ export default function PermisosTab() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-    <div style={estiloPanel}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap', marginBottom: '20px', paddingBottom: '16px', borderBottom: '1px solid #f1f5f9' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px' }}>
-          <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#eff6ff', color: '#0066ff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <Users size={20} />
-          </div>
-          <div>
-            <b style={{ fontSize: '16px', fontWeight: 700, color: '#0f172a', display: 'block', marginBottom: '4px' }}>
-              Roles de Gestor de Proyectos
-            </b>
-            <span style={{ fontSize: '13px', color: '#64748b', lineHeight: 1.45, display: 'block' }}>
-              Asigna roles, áreas y llaves delicadas a los integrantes de tu empresa.
-            </span>
-          </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', borderBottom: '1px solid #e2e8f0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          {([
+            { id: 'llaves', label: 'Roles y permisos', icon: <Layers size={15} /> },
+            { id: 'usuarios', label: 'Asignación a usuarios', icon: <Users size={15} /> },
+          ] as const).map((tab) => {
+            const active = subTabPermisos === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setSubTabPermisos(tab.id)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '7px',
+                  padding: '10px 16px',
+                  border: 'none',
+                  borderBottom: active ? '2px solid #2563eb' : '2px solid transparent',
+                  background: 'transparent',
+                  color: active ? '#2563eb' : '#64748b',
+                  fontSize: '13.5px',
+                  fontWeight: active ? 600 : 500,
+                  cursor: 'pointer',
+                  marginBottom: '-1px',
+                }}
+              >
+                {tab.icon}
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
         {(capacidades.administrarPermisos || capacidades.registrarPersonas) && (
           <button
             type="button"
             onClick={() => {
               setAviso(null);
-              setInvitarAbierto((v) => !v);
+              setInvitarAbierto(true);
             }}
             style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              padding: '7px 13px',
+              padding: '7px 14px',
               borderRadius: '8px',
-              border: invitarAbierto ? '1px solid #cbd5e1' : 'none',
-              background: invitarAbierto ? '#ffffff' : '#2563eb',
-              color: invitarAbierto ? '#0f172a' : '#ffffff',
+              border: 'none',
+              background: '#2563eb',
+              color: '#ffffff',
               fontSize: '12.5px',
               fontWeight: 600,
               cursor: 'pointer',
+              marginBottom: '6px',
             }}
           >
-            {invitarAbierto ? <X size={14} /> : <UserPlus size={14} />}
-            <span>{invitarAbierto ? 'Cerrar' : 'Invitar usuario'}</span>
+            <UserPlus size={14} />
+            <span>Invitar usuario</span>
           </button>
         )}
+      </div>
+
+    {subTabPermisos === 'usuarios' && (
+    <div style={estiloPanel}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '14px', flexWrap: 'wrap', marginBottom: '16px', paddingBottom: '14px', borderBottom: '1px solid #f1f5f9' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px' }}>
+          <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#eff6ff', color: '#0066ff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Users size={20} />
+          </div>
+          <div>
+            <b style={{ fontSize: '16px', fontWeight: 700, color: '#0f172a', display: 'block', marginBottom: '4px' }}>
+              Asignación a usuarios
+            </b>
+            <span style={{ fontSize: '13px', color: '#64748b', lineHeight: 1.45, display: 'block' }}>
+              Selecciona un integrante a la izquierda para editar su área, rol base o permisos adicionales.
+            </span>
+          </div>
+        </div>
       </div>
 
       {aviso && (
@@ -770,97 +857,150 @@ export default function PermisosTab() {
           ))}
 
         {invitarAbierto && (
-          <form
-            onSubmit={enviarInvitacion}
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Registrar o invitar integrante"
+            onClick={() => setInvitarAbierto(false)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setInvitarAbierto(false);
+            }}
             style={{
-              marginLeft: '20px',
-              padding: '14px',
-              borderRadius: '10px',
-              border: '1px solid #bfdbfe',
-              background: '#f8fafc',
+              position: 'fixed',
+              inset: 0,
+              zIndex: 9999,
+              background: 'rgba(15, 23, 42, 0.52)',
               display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '16px',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <div style={{ width: '28px', height: '28px', borderRadius: '7px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {metodoAlta === 'correo' ? <Mail size={14} /> : <KeyRound size={14} />}
+            <form
+              onSubmit={enviarInvitacion}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: '100%',
+                maxWidth: '900px',
+                maxHeight: '90vh',
+                overflowY: 'auto',
+                padding: '20px 22px',
+                borderRadius: '14px',
+                border: '1px solid #e2e8f0',
+                background: '#ffffff',
+                boxShadow: '0 24px 48px rgba(15, 23, 42, 0.22)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '14px',
+              }}
+            >
+              {/* Cabecera del modal */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', paddingBottom: '12px', borderBottom: '1px solid #f1f5f9' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    {metodoAlta === 'correo' ? <Mail size={18} /> : <KeyRound size={18} />}
+                  </div>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+                      {metodoAlta === 'correo' ? 'Invitar integrante(s) por correo' : 'Alta directa con clave provisional'}
+                    </h3>
+                    <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: '#64748b' }}>
+                      {metodoAlta === 'correo'
+                        ? 'Se enviará enlace de invitación por correo vinculado a tu empresa.'
+                        : 'Crea la cuenta al instante con enlace de acceso, clave provisional y cambio obligatorio al entrar.'}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <b style={{ fontSize: '13.5px', color: '#0f172a', display: 'block' }}>
-                    {metodoAlta === 'correo' ? 'Invitar integrante(s) por correo' : 'Alta directa con clave provisional'}
-                  </b>
-                  <span style={{ fontSize: '12px', color: '#64748b' }}>
-                    {metodoAlta === 'correo'
-                      ? 'Se enviará enlace de invitación por correo vinculado a tu empresa.'
-                      : 'Crea la cuenta al instante con enlace de acceso, clave provisional y cambio obligatorio al entrar.'}
-                  </span>
+                <button
+                  type="button"
+                  onClick={() => setInvitarAbierto(false)}
+                  aria-label="Cerrar ventana"
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '8px',
+                    border: '1px solid #e2e8f0',
+                    background: '#ffffff',
+                    color: '#64748b',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* Cápsula Forma de acceso */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', padding: '10px 14px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>Forma de acceso</span>
+                  <span style={{ fontSize: '12px', color: '#64748b' }}>Define el método de alta y si es individual o por lote.</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'inline-flex', gap: '4px', padding: '4px', borderRadius: '10px', background: '#e2e8f0', border: '1px solid #cbd5e1' }}>
+                    {([
+                      { id: 'directo', label: 'Invitación directa' },
+                      { id: 'correo', label: 'Invitación por correo' },
+                    ] as const).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setMetodoAlta(m.id)}
+                        style={{
+                          height: '32px',
+                          padding: '0 12px',
+                          borderRadius: '7px',
+                          border: metodoAlta === m.id ? '1px solid #cbd5e1' : '1px solid transparent',
+                          background: metodoAlta === m.id ? '#ffffff' : 'transparent',
+                          color: metodoAlta === m.id ? '#0f172a' : '#475569',
+                          boxShadow: metodoAlta === m.id ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          whiteSpace: 'nowrap',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
+                        }}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ display: 'inline-flex', gap: '4px', padding: '4px', borderRadius: '10px', background: '#e2e8f0', border: '1px solid #cbd5e1' }}>
+                    {(['uno', 'varios'] as const).map((modo) => (
+                      <button
+                        key={modo}
+                        type="button"
+                        onClick={() => setInviteModo(modo)}
+                        style={{
+                          height: '32px',
+                          padding: '0 12px',
+                          borderRadius: '7px',
+                          border: inviteModo === modo ? '1px solid #cbd5e1' : '1px solid transparent',
+                          background: inviteModo === modo ? '#ffffff' : 'transparent',
+                          color: inviteModo === modo ? '#0f172a' : '#475569',
+                          boxShadow: inviteModo === modo ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
+                          fontSize: '12.5px',
+                          fontWeight: 600,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          whiteSpace: 'nowrap',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
+                        }}
+                      >
+                        {modo === 'uno' ? 'Un usuario' : 'Varios usuarios'}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                <div style={{ display: 'inline-flex', gap: '4px', padding: '4px', borderRadius: '10px', background: '#e2e8f0', border: '1px solid #cbd5e1' }}>
-                  {([
-                    { id: 'directo', label: 'Invitación directa' },
-                    { id: 'correo', label: 'Invitación por correo' },
-                  ] as const).map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setMetodoAlta(m.id)}
-                      style={{
-                        height: '32px',
-                        padding: '0 12px',
-                        borderRadius: '7px',
-                        border: metodoAlta === m.id ? '1px solid #cbd5e1' : '1px solid transparent',
-                        background: metodoAlta === m.id ? '#ffffff' : 'transparent',
-                        color: metodoAlta === m.id ? '#0f172a' : '#475569',
-                        boxShadow: metodoAlta === m.id ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
-                        fontSize: '12.5px',
-                        fontWeight: 600,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        whiteSpace: 'nowrap',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
-                      }}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-                <div style={{ display: 'inline-flex', gap: '4px', padding: '4px', borderRadius: '10px', background: '#e2e8f0', border: '1px solid #cbd5e1' }}>
-                  {(['uno', 'varios'] as const).map((modo) => (
-                    <button
-                      key={modo}
-                      type="button"
-                      onClick={() => setInviteModo(modo)}
-                      style={{
-                        height: '32px',
-                        padding: '0 12px',
-                        borderRadius: '7px',
-                        border: inviteModo === modo ? '1px solid #cbd5e1' : '1px solid transparent',
-                        background: inviteModo === modo ? '#ffffff' : 'transparent',
-                        color: inviteModo === modo ? '#0f172a' : '#475569',
-                        boxShadow: inviteModo === modo ? '0 1px 2px rgba(15, 23, 42, 0.08)' : 'none',
-                        fontSize: '12.5px',
-                        fontWeight: 600,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        whiteSpace: 'nowrap',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
-                      }}
-                    >
-                      {modo === 'uno' ? 'Un usuario' : 'Varios usuarios'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
             {inviteModo === 'uno' ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
@@ -964,10 +1104,10 @@ export default function PermisosTab() {
                 </div>
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', padding: '8px 10px', borderRadius: '8px', background: '#ffffff', border: '1px solid #e2e8f0' }}>
-                  <span style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>Área para todo el lote:</span>
-                  <div style={{ flex: '1 1 240px', maxWidth: '340px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px', padding: '10px 12px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <span style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>Área por defecto para el lote</span>
                     <SelectEstilizado
                       value={inviteUnidadLote}
                       placeholder="Aplicar área a todo el lote"
@@ -979,21 +1119,103 @@ export default function PermisosTab() {
                       }}
                     />
                   </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <span style={{ fontSize: '12px', color: '#475569', fontWeight: 600 }}>Rol por defecto para el lote</span>
+                    <SelectEstilizado
+                      value={inviteRolLote}
+                      options={[
+                        { value: 'editor', label: 'Editor (opera y registra)' },
+                        { value: 'viewer', label: 'Visor (solo lectura)' },
+                        { value: 'guest', label: 'Invitado (consulta limitada)' },
+                      ]}
+                      onChange={(val) => {
+                        const r = val as 'editor' | 'viewer' | 'guest';
+                        setInviteRolLote(r);
+                        setInviteFilas((prev) => prev.map((f) => ({ ...f, rol: r })));
+                      }}
+                    />
+                  </div>
                 </div>
+
+                {pegarLoteAbierto && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px', borderRadius: '10px', background: '#eff6ff', border: '1px solid #bfdbfe' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#1e3a8a' }}>
+                        Pega filas desde Excel, Google Sheets o CSV
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPegarLoteAbierto(false)}
+                        style={{ border: 'none', background: 'transparent', color: '#475569', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
+                      >
+                        Cerrar
+                      </button>
+                    </div>
+                    <span style={{ fontSize: '12px', color: '#475569' }}>
+                      Columnas por línea (separadas por tabulador, coma o punto y coma):{' '}
+                      <code>Nombre, Apellido, Correo, Teléfono{metodoAlta === 'directo' ? `, ${reglaDocumentoPais.dniLabel}` : ''}</code>
+                    </span>
+                    <textarea
+                      rows={4}
+                      value={textoPegadoLote}
+                      onChange={(e) => setTextoPegadoLote(e.target.value)}
+                      placeholder={`Ana\tTorres\tana@empresa.com\t999888777${metodoAlta === 'directo' ? '\t12345678' : ''}\nLuis\tPerez\tluis@empresa.com\t988777666${metodoAlta === 'directo' ? '\t87654321' : ''}`}
+                      style={{ width: '100%', boxSizing: 'border-box', padding: '8px 10px', borderRadius: '8px', border: '1px solid #93c5fd', background: '#ffffff', fontSize: '12.5px', color: '#0f172a', fontFamily: 'inherit', resize: 'vertical' }}
+                    />
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const lineas = textoPegadoLote
+                            .split(/\r?\n/)
+                            .map((l) => l.trim())
+                            .filter(Boolean);
+                          if (lineas.length === 0) return;
+                          const nuevas = lineas.map((linea, i) => {
+                            const sep = linea.includes('\t') ? '\t' : linea.includes(';') ? ';' : ',';
+                            const cols = linea.split(sep).map((c) => c.trim());
+                            return {
+                              id: `fila-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 5)}`,
+                              nombre: cols[0] ?? '',
+                              apellido: cols[1] ?? '',
+                              email: cols[2] ?? '',
+                              telefono: cols[3] ?? '',
+                              clave: (cols[4] ?? '').replace(/\D/g, ''),
+                              rol: inviteRolLote,
+                              unidadId: inviteUnidadLote,
+                            };
+                          });
+                          setInviteFilas((prev) => {
+                            const vacias = prev.every((f) => !f.nombre && !f.apellido && !f.email);
+                            return vacias ? nuevas : [...prev, ...nuevas];
+                          });
+                          setTextoPegadoLote('');
+                          setPegarLoteAbierto(false);
+                        }}
+                        style={{ padding: '6px 14px', borderRadius: '7px', border: 'none', background: '#2563eb', color: '#ffffff', fontSize: '12.5px', fontWeight: 600, cursor: 'pointer' }}
+                      >
+                        Cargar filas a la lista
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '340px', overflowY: 'auto', paddingRight: '2px' }}>
                 {inviteFilas.map((fila, idx) => (
                   <div
                     key={fila.id}
                     style={{
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: '10px',
+                      gap: '8px',
                       padding: '10px 12px',
-                      borderRadius: '8px',
+                      borderRadius: '10px',
                       background: '#ffffff',
                       border: '1px solid #e2e8f0',
                     }}
                   >
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: metodoAlta === 'directo' ? '26px 1fr 1fr 1.6fr 1fr 0.9fr 34px' : '26px 1fr 1fr 1.6fr 1fr 34px', gap: '8px', alignItems: 'center' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748b', textAlign: 'center' }}>#{idx + 1}</span>
                       <input
                         type="text"
                         required
@@ -1003,7 +1225,7 @@ export default function PermisosTab() {
                           setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, nombre: val } : f)));
                         }}
                         placeholder="Nombre"
-                        style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
+                        style={{ minWidth: 0, height: '36px', padding: '0 10px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', color: '#0f172a', fontWeight: 400 }}
                       />
                       <input
                         type="text"
@@ -1014,7 +1236,7 @@ export default function PermisosTab() {
                           setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, apellido: val } : f)));
                         }}
                         placeholder="Apellido"
-                        style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
+                        style={{ minWidth: 0, height: '36px', padding: '0 10px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', color: '#0f172a', fontWeight: 400 }}
                       />
                       <input
                         ref={(el) => { inviteInputRefs.current[fila.id] = el; }}
@@ -1036,8 +1258,8 @@ export default function PermisosTab() {
                             }
                           }
                         }}
-                        placeholder={`correo${idx + 1}@empresa.com (Enter)`}
-                        style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
+                        placeholder={`correo${idx + 1}@empresa.com`}
+                        style={{ minWidth: 0, height: '36px', padding: '0 10px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', color: '#0f172a', fontWeight: 400 }}
                       />
                       <input
                         type="tel"
@@ -1047,34 +1269,9 @@ export default function PermisosTab() {
                           const val = e.target.value;
                           setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, telefono: val } : f)));
                         }}
-                        placeholder="Teléfono (WhatsApp)"
-                        style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
+                        placeholder="WhatsApp"
+                        style={{ minWidth: 0, height: '36px', padding: '0 10px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', color: '#0f172a', fontWeight: 400 }}
                       />
-                    </div>
-                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
-                      <div style={{ flex: '1.3 1 150px' }}>
-                        <SelectEstilizado
-                          value={fila.unidadId}
-                          placeholder="Selecciona área / unidad"
-                          options={unidadesArea}
-                          searchable
-                          onChange={(val) => setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, unidadId: val } : f)))}
-                        />
-                      </div>
-                      <div style={{ flex: '1.1 1 140px' }}>
-                        <SelectEstilizado
-                          value={fila.rol}
-                          options={[
-                            { value: 'editor', label: 'Editor (opera y registra)' },
-                            { value: 'viewer', label: 'Visor (solo lectura)' },
-                            { value: 'guest', label: 'Invitado (consulta limitada)' },
-                          ]}
-                          onChange={(val) => {
-                            const v = val as 'editor' | 'viewer' | 'guest';
-                            setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, rol: v } : f)));
-                          }}
-                        />
-                      </div>
                       {metodoAlta === 'directo' && (
                         <input
                           type="text"
@@ -1086,50 +1283,104 @@ export default function PermisosTab() {
                             const val = e.target.value.replace(/\D/g, '');
                             setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, clave: val } : f)));
                           }}
-                          placeholder={`Clave ${reglaDocumentoPais.dniLabel} (${reglaDocumentoPais.dniDigitos ?? '8+'} dígitos)`}
-                          style={{ flex: '1 1 140px', minWidth: 0, height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
+                          placeholder={`${reglaDocumentoPais.dniLabel} (${reglaDocumentoPais.dniDigitos ?? '8+'})`}
+                          style={{ minWidth: 0, height: '36px', padding: '0 10px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', color: '#0f172a', fontWeight: 400 }}
                         />
                       )}
-                      {inviteFilas.length > 1 && (
+                      {inviteFilas.length > 1 ? (
                         <button
                           type="button"
                           onClick={() => setInviteFilas((prev) => prev.filter((f) => f.id !== fila.id))}
                           title="Quitar fila"
-                          style={{ width: '38px', height: '38px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
+                          style={{ width: '34px', height: '36px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
                         >
                           <Trash2 size={14} />
                         </button>
-                      )}
+                      ) : <span />}
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '8px', paddingLeft: '34px' }}>
+                      <SelectEstilizado
+                        value={fila.unidadId}
+                        placeholder="Selecciona área / unidad"
+                        options={unidadesArea}
+                        searchable
+                        onChange={(val) => setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, unidadId: val } : f)))}
+                      />
+                      <SelectEstilizado
+                        value={fila.rol}
+                        options={[
+                          { value: 'editor', label: 'Editor (opera y registra)' },
+                          { value: 'viewer', label: 'Visor (solo lectura)' },
+                          { value: 'guest', label: 'Invitado (consulta limitada)' },
+                        ]}
+                        onChange={(val) => {
+                          const v = val as 'editor' | 'viewer' | 'guest';
+                          setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, rol: v } : f)));
+                        }}
+                      />
                     </div>
                   </div>
                 ))}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
-                  <button
-                    type="button"
-                    onClick={() => agregarFilaInvite(inviteFilas[inviteFilas.length - 1]?.rol ?? 'editor', inviteFilas[inviteFilas.length - 1]?.unidadId ?? inviteUnidadLote)}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '6px 11px', borderRadius: '7px', border: '1px solid #bfdbfe', background: '#eff6ff', color: '#1d4ed8', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
-                  >
-                    <Plus size={13} />
-                    <span>Agregar fila</span>
-                  </button>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', paddingTop: '6px', borderTop: '1px solid #f1f5f9' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      onClick={() => agregarFilaInvite(inviteFilas[inviteFilas.length - 1]?.rol ?? inviteRolLote, inviteFilas[inviteFilas.length - 1]?.unidadId ?? inviteUnidadLote)}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '6px 11px', borderRadius: '7px', border: '1px solid #bfdbfe', background: '#eff6ff', color: '#1d4ed8', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                    >
+                      <Plus size={13} />
+                      <span>Agregar fila</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const ult = inviteFilas[inviteFilas.length - 1];
+                        const extra = Array.from({ length: 5 }, (_, k) => ({
+                          id: `fila-${Date.now()}-${k}-${Math.random().toString(36).slice(2, 5)}`,
+                          nombre: '',
+                          apellido: '',
+                          email: '',
+                          telefono: '',
+                          clave: '',
+                          rol: ult?.rol ?? inviteRolLote,
+                          unidadId: ult?.unidadId ?? inviteUnidadLote,
+                        }));
+                        setInviteFilas((prev) => [...prev, ...extra]);
+                      }}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '6px 11px', borderRadius: '7px', border: '1px solid #e2e8f0', background: '#ffffff', color: '#334155', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                    >
+                      <Plus size={13} />
+                      <span>+ 5 filas</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPegarLoteAbierto((v) => !v)}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '6px 11px', borderRadius: '7px', border: '1px solid #e2e8f0', background: '#ffffff', color: '#0f172a', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                    >
+                      <Copy size={13} />
+                      <span>Pegar desde Excel / CSV</span>
+                    </button>
+                  </div>
                   <button
                     type="submit"
                     disabled={enviandoInvite}
-                    style={{ ...estiloBotonPrimario, height: '38px', padding: '0 14px', boxSizing: 'border-box', borderRadius: '8px', fontSize: '13.5px', opacity: enviandoInvite ? 0.65 : 1 }}
+                    style={{ ...estiloBotonPrimario, height: '38px', padding: '0 16px', boxSizing: 'border-box', borderRadius: '8px', fontSize: '13.5px', opacity: enviandoInvite ? 0.65 : 1 }}
                   >
                     {metodoAlta === 'correo' ? <Send size={13} /> : <KeyRound size={13} />}
                     <span>
                       {enviandoInvite
                         ? 'Procesando…'
                         : metodoAlta === 'correo'
-                          ? 'Enviar invitaciones'
-                          : 'Crear accesos directos'}
+                          ? `Enviar invitaciones (${inviteFilas.length})`
+                          : `Crear accesos directos (${inviteFilas.length})`}
                     </span>
                   </button>
                 </div>
               </div>
             )}
           </form>
+        </div>
         )}
 
         {inviteFeedback && (
@@ -1325,14 +1576,28 @@ export default function PermisosTab() {
 
         {estado.usuarios.filter((u) => (u.rol ?? 'visor') !== 'admin').length > 0 && (
           <div style={{ marginLeft: '20px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <div style={{ position: 'relative', flex: '1 1 260px', maxWidth: '380px' }}>
+            <div style={{ position: 'relative', flex: '1 1 240px', maxWidth: '340px' }}>
               <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', pointerEvents: 'none' }} />
               <input
                 type="text"
                 value={busquedaUsuario}
                 onChange={(e) => setBusquedaUsuario(e.target.value)}
                 placeholder="Buscar integrante por nombre o correo..."
-                style={{ width: '100%', height: '36px', padding: '0 12px 0 32px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', color: '#0f172a' }}
+                style={{ width: '100%', height: '38px', padding: '0 12px 0 32px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', color: '#0f172a' }}
+              />
+            </div>
+            <div style={{ flex: '1 1 220px', maxWidth: '320px' }}>
+              <SelectEstilizado
+                value={filtroAreaId}
+                placeholder="Todas las áreas"
+                searchable
+                searchPlaceholder="Filtrar por área..."
+                options={[
+                  { value: '', label: 'Todas las áreas' },
+                  { value: '__SIN_AREA__', label: 'Sin área asignada' },
+                  ...unidadesArea,
+                ]}
+                onChange={(val) => setFiltroAreaId(val)}
               />
             </div>
             <span style={{ fontSize: '12px', color: '#64748b' }}>
@@ -1341,8 +1606,14 @@ export default function PermisosTab() {
           </div>
         )}
 
+        {gruposPorArea.length === 0 && (filtroAreaId !== '' || busquedaUsuario.trim() !== '') && (
+          <div style={{ marginLeft: '20px', padding: '14px', borderRadius: '10px', border: '1px solid #e2e8f0', background: '#f8fafc', fontSize: '13px', color: '#64748b' }}>
+            No hay integrantes que coincidan con el filtro seleccionado.
+          </div>
+        )}
+
         {gruposPorArea.map((grupo) => {
-          const abierta = busquedaUsuario.trim() !== '' || Boolean(areasAbiertas[grupo.key]);
+          const abierta = filtroAreaId !== '' || busquedaUsuario.trim() !== '' || Boolean(areasAbiertas[grupo.key]);
           return (
             <div key={grupo.key} style={{ marginLeft: '20px', border: '1px solid #e2e8f0', borderRadius: '10px', background: '#f8fafc' }}>
               <button
@@ -1393,7 +1664,9 @@ export default function PermisosTab() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '0 10px 10px' }}>
                   {grupo.usuarios.map((u) => {
                     const borrador = borradores[u.id] ?? { rol: 'visor', permisos: [] };
+                    const areaBorrador = borradoresUnidad[u.id] ?? (miembrosUnidad[u.id] ?? '');
                     const sucio =
+                      areaBorrador !== (miembrosUnidad[u.id] ?? '') ||
                       borrador.rol !== (u.rol ?? 'visor') ||
                       borrador.permisos.length !== u.permisos.length ||
                       borrador.permisos.some((k) => !u.permisos.includes(k));
@@ -1440,6 +1713,22 @@ export default function PermisosTab() {
                             {nombreLimpio ? (u.email ?? u.id) : 'Pendiente de nombre (invitado)'}
                             {u.phone ? ` · ${u.phone}` : ''}
                           </div>
+                        </div>
+                        <div style={{ flex: '1 1 190px', maxWidth: '240px', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '11px', color: '#64748b' }}>
+                          <span style={{ fontWeight: 600 }}>Área / Unidad</span>
+                          <SelectEstilizado
+                            value={areaBorrador}
+                            placeholder="Sin área asignada"
+                            searchable
+                            searchPlaceholder="Buscar área..."
+                            options={[
+                              { value: '', label: 'Sin área asignada' },
+                              ...unidadesArea,
+                            ]}
+                            onChange={(val) =>
+                              setBorradoresUnidad((prev) => ({ ...prev, [u.id]: val }))
+                            }
+                          />
                         </div>
                         <div style={{ flex: '0 0 140px', display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '11px', color: '#64748b' }}>
                           <span style={{ fontWeight: 600 }}>Rol</span>
@@ -1601,13 +1890,11 @@ export default function PermisosTab() {
           <p style={estiloTexto}>La empresa no tiene usuarios en el directorio (public.users del tenant).</p>
         )}
       </div>
-      <p style={{ ...estiloTexto, marginTop: '16px', fontSize: '12px', lineHeight: 1.5 }}>
-        El rol <b>admin</b> lo ve todo; <b>editor</b> + llaves = totales; <b>operativo</b> registra lo suyo;
-        <b> visor</b> solo consulta. El mando real vive en RLS — aquí se curan las llaves del jsonb.
-      </p>
     </div>
+    )}
 
-      {/* Cápsula independiente: Esquema completo de permisos del Gestor */}
+      {/* Cápsula independiente: Esquema completo de permisos y llaves */}
+      {subTabPermisos === 'llaves' && (
       <div style={{ ...estiloPanel, display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', paddingBottom: '16px', borderBottom: '1px solid #f1f5f9', marginBottom: '6px' }}>
           <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#eff6ff', color: '#0066ff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -2063,6 +2350,7 @@ export default function PermisosTab() {
           );
         })}
       </div>
+      )}
     </div>
   );
 }
