@@ -108,7 +108,6 @@ const MondayInventarioLandingPage = lazy(() => import('@/pages/8-landings/0-hub/
 const InventarioLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/inventario/InventarioLandingV2Page.jsx'))
 const DesarrolloWebV2Page = lazy(() => import('@/pages/14-web-v2/landings/desarrollo-web/DesarrolloWebV2Page.jsx'))
 const AcademyV2Page = lazy(() => import('@/pages/14-web-v2/academy/AcademyV2Page.jsx'))
-const HubV2Page = lazy(() => import('@/pages/14-web-v2/hub/HubV2Page.jsx'))
 const GestorProyectosLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/gestor-proyectos/GestorProyectosLandingV2Page.jsx'))
 const BriefBrandingPage = lazy(() => import('@/pages/10-briefs/BriefBrandingPage.jsx'))
 // RutasPage se usa directo en <Route> (sin RouteSuspense): se deja estático.
@@ -408,14 +407,16 @@ export default function AppRouter() {
         />
         {/* Alias heredado de la web v2. */}
         <Route path="/v2/sistemas-digitales" element={<Navigate to="/sistemas-digitales" replace />} />
+        {/* Hub: portada azul con su propio shell (NavbarV2/FooterV2), por eso se
+            monta top-level y NO dentro de <Layout />. Las apps del Hub
+            (/hub/<modulo>) siguen dentro del Layout clasico, sin cambios. */}
         <Route
-          path="/v2/hub"
-          element={<RouteSuspense fallback={<GestorRouteLoading />}><HubV2Page /></RouteSuspense>}
+          path="/hub"
+          element={renderPublicPathRoute('hub', '/hub', <HubPage />)}
         />
-        <Route
-          path="/v2/hub-gp"
-          element={<RouteSuspense fallback={<GestorRouteLoading />}><HubV2Page themeClass="qw-v2--gp" /></RouteSuspense>}
-        />
+        {/* Alias heredados de la web v2. */}
+        <Route path="/v2/hub" element={<Navigate to="/hub" replace />} />
+        <Route path="/v2/hub-gp" element={<Navigate to="/hub" replace />} />
         {/* Proyectos: indice azul con su propio shell (NavbarV2/FooterV2),
             por eso se monta top-level y NO dentro de <Layout />. Los detalles
             de cada proyecto siguen en naranja dentro del Layout clasico. */}
@@ -846,10 +847,7 @@ export default function AppRouter() {
           <Route path="hub/pagos/purchases" element={<RedirectTo to="/carrito/compras" />} />
           <Route path="hub/pagos/*" element={<RedirectTo to="/carrito" />} />
           <Route path="hub/pagos" element={<RedirectTo to="/carrito" />} />
-          <Route
-            path="hub"
-            element={renderRoute('hub', <HubPage />)}
-          />
+          {/* La portada /hub ya es azul y vive top-level (fuera de <Layout />). */}
           <Route
             path="hub/gestor-proyectos"
             element={<Navigate to="/hub/gestor_proyectos" replace />}

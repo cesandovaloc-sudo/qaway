@@ -7,7 +7,8 @@ export function RouteLoading() {
       aria-label="Cargando página"
       className="min-h-[40vh] w-full flex flex-col items-center justify-center gap-4 select-none"
     >
-      <span className="w-9 h-9 rounded-full border-[3px] border-zinc-300 border-t-[#ff4b0b] animate-spin" />
+      {/* Azul v2 (#0057ff): el loader es global y la web publica ya usa la marca azul. */}
+      <span className="w-9 h-9 rounded-full border-[3px] border-zinc-300 border-t-[#0057ff] animate-spin" />
       <span className="text-xs font-bold uppercase tracking-[0.25em] text-zinc-400">Qaway · Cargando</span>
     </div>
   )

@@ -688,7 +688,7 @@ export default function ArticleDetailPageLegacy() {
       {/* Barra de progreso de lectura pegajosa en el techo exacto de la pantalla */}
       <div className="fixed top-0 left-0 right-0 h-1 bg-zinc-200/80 z-50">
         <div 
-          className="h-full bg-linear-to-r from-qaway-accent to-qaway-accent-dark transition-all duration-100" 
+          className="h-full bg-[var(--qw2-primary)] transition-all duration-100" 
           style={{ width: `${scrollProgress}%` }}
         />
       </div>
@@ -701,9 +701,9 @@ export default function ArticleDetailPageLegacy() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-5 flex items-center gap-2 text-xs font-semibold text-zinc-500"
         >
-          <Link to="/" className="hover:text-[#ff4b0b] transition-colors">Inicio</Link>
+          <Link to="/" className="hover:text-[var(--qw2-primary)] transition-colors">Inicio</Link>
           <ChevronRight className="w-3.5 h-3.5 text-zinc-300" />
-          <Link to="/blog" className="hover:text-[#ff4b0b] transition-colors">Blog</Link>
+          <Link to="/blog" className="hover:text-[var(--qw2-primary)] transition-colors">Blog</Link>
           {article.categoryLabel && (
             <>
               <ChevronRight className="w-3.5 h-3.5 text-zinc-300" />
@@ -718,7 +718,7 @@ export default function ArticleDetailPageLegacy() {
           <motion.span
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="inline-block bg-[#ff4b0b]/10 text-[#ff4b0b] text-[11px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-[#ff4b0b]/20 mb-3 font-mono"
+            className="inline-block bg-[var(--qw2-primary-soft)] text-[var(--qw2-primary)] text-[11px] font-bold uppercase tracking-widest px-3 py-1 rounded-full border border-[var(--qw2-primary-ring)] mb-3 font-mono"
           >
             {article.categoryLabel}
           </motion.span>
@@ -741,23 +741,23 @@ export default function ArticleDetailPageLegacy() {
             className="flex flex-wrap items-center gap-3 text-xs sm:text-[13px] text-zinc-600 mb-6 font-medium"
           >
             <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-[#ff703d] to-[#ff4b0b] flex items-center justify-center text-white text-[10px] font-bold shadow-2xs">
+              <div className="w-6 h-6 rounded-full bg-[var(--qw2-primary)] flex items-center justify-center text-white text-[10px] font-bold shadow-2xs">
                 Q
               </div>
               <span>
                 Escrito por:{' '}
-                <strong className="text-zinc-950 underline decoration-[#ff4b0b] decoration-2 underline-offset-4">
+                <strong className="text-zinc-950 underline decoration-[var(--qw2-primary)] decoration-2 underline-offset-4">
                   Qaway Lab
                 </strong>
               </span>
             </div>
             <span className="text-zinc-300">•</span>
             <span className="flex items-center gap-1.5 text-zinc-500 font-mono">
-              <Calendar className="w-3.5 h-3.5 text-[#ff4b0b]" /> {article.date}
+              <Calendar className="w-3.5 h-3.5 text-[var(--qw2-primary)]" /> {article.date}
             </span>
             <span className="text-zinc-300">•</span>
             <span className="flex items-center gap-1.5 text-zinc-500 font-mono">
-              <Clock className="w-3.5 h-3.5 text-[#ff4b0b]" /> {article.readTime}
+              <Clock className="w-3.5 h-3.5 text-[var(--qw2-primary)]" /> {article.readTime}
             </span>
           </motion.div>
         </div>
@@ -777,9 +777,9 @@ export default function ArticleDetailPageLegacy() {
               className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-zinc-950 text-white hover:bg-zinc-800 px-4 py-1.5 text-xs font-bold shadow-xs transition-all active:scale-95 cursor-pointer"
             >
               {isPlayingAudio && !isPausedAudio ? (
-                <Pause className="h-3.5 w-3.5 text-[#ff4b0b] fill-current" />
+                <Pause className="h-3.5 w-3.5 text-[var(--qw2-primary)] fill-current" />
               ) : (
-                <Play className="h-3.5 w-3.5 text-[#ff4b0b] fill-current" />
+                <Play className="h-3.5 w-3.5 text-[var(--qw2-primary)] fill-current" />
               )}
               <span>{isPlayingAudio ? (isPausedAudio ? 'Pausado' : `Escuchando ${audioProgress}%`) : 'Escuchar audio'}</span>
             </button>
@@ -792,7 +792,7 @@ export default function ArticleDetailPageLegacy() {
                     type="button"
                     onClick={() => changeAudioSpeed(speed)}
                     className={`rounded px-2 py-0.5 text-xs font-bold font-mono ${
-                      audioSpeed === speed ? 'bg-[#ff4b0b] text-white' : 'bg-black/5 text-black/60 hover:bg-black/10'
+                      audioSpeed === speed ? 'bg-[var(--qw2-primary)] text-white' : 'bg-black/5 text-black/60 hover:bg-black/10'
                     }`}
                   >
                     {speed}x
@@ -868,7 +868,7 @@ export default function ArticleDetailPageLegacy() {
               type="button"
               onClick={handleCopyLink}
               title="Copiar enlace"
-              className="p-2 rounded-xl border border-black/10 hover:border-[#ff4b0b] hover:text-[#ff4b0b] bg-white transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-2xs group active:scale-95"
+              className="p-2 rounded-xl border border-black/10 hover:border-[var(--qw2-primary)] hover:text-[var(--qw2-primary)] bg-white transition-all cursor-pointer inline-flex items-center gap-1.5 shadow-2xs group active:scale-95"
             >
               {copied ? (
                 <>
@@ -945,10 +945,10 @@ export default function ArticleDetailPageLegacy() {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.25 }}
-              className="lg:col-span-4 flex flex-col justify-between rounded-2xl border border-[#ff4b0b]/25 bg-gradient-to-br from-[#fff9f6] via-[#fff2eb] to-[#ffe7d9] p-6 sm:p-7 shadow-xs"
+              className="lg:col-span-4 flex flex-col justify-between rounded-2xl border border-[var(--qw2-primary-ring)] bg-[var(--qw2-primary-soft)] p-6 sm:p-7 shadow-xs"
             >
               <div>
-                <div className="inline-block text-xs font-bold uppercase tracking-widest text-[#ff4b0b] bg-[#ff4b0b]/10 px-3 py-1 rounded-md mb-3 font-mono">
+                <div className="inline-block text-xs font-bold uppercase tracking-widest text-[var(--qw2-primary)] bg-[var(--qw2-primary-soft)] px-3 py-1 rounded-md mb-3 font-mono">
                   {article.headerCtaTag || 'Recurso Destacado'}
                 </div>
                 <h4 className="text-base sm:text-lg font-black text-zinc-950 mb-2 leading-snug">
@@ -963,7 +963,7 @@ export default function ArticleDetailPageLegacy() {
                   href={article.headerCtaUrl || '/recursos/primeros-flujos-ia'}
                   target={article.headerCtaUrl && article.headerCtaUrl.startsWith('http') ? '_blank' : undefined}
                   rel="noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-[#ff703d] to-[#ff4b0b] hover:from-[#ff5a22] hover:to-[#e03d00] text-white py-3.5 px-4 rounded-xl text-xs sm:text-sm font-bold shadow-sm shadow-[#ff4b0b]/25 transition-all cursor-pointer no-underline"
+                  className="w-full inline-flex items-center justify-center gap-2 bg-[var(--qw2-primary)] hover:bg-[var(--qw2-primary-hover)] text-white py-3.5 px-4 rounded-xl text-xs sm:text-sm font-bold shadow-sm shadow-[var(--qw2-primary-ring)] transition-all cursor-pointer no-underline"
                 >
                   <span>{article.headerCtaBtnText || 'Descargar Guía Gratis'}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -1005,7 +1005,7 @@ export default function ArticleDetailPageLegacy() {
                 <div className="flex flex-col md:flex-row items-center gap-8 relative z-10">
                   <div className="w-full md:w-1/3 flex justify-center">
                     <div className="relative">
-                      <div className="absolute -inset-4 bg-qaway-accent/20 blur-2xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                      <div className="absolute -inset-4 bg-[var(--qw2-primary-ring)] blur-2xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                       <img 
                         src={article.relatedCta.image} 
                         alt={article.relatedCta.title}
@@ -1023,7 +1023,7 @@ export default function ArticleDetailPageLegacy() {
                     <div className="pt-2">
                       <Link 
                         to={article.relatedCta.link}
-                        className="inline-flex items-center gap-2 bg-qaway-accent hover:bg-[#E5BE3A] text-black font-extrabold uppercase tracking-widest text-[11px] px-6 py-3.5 rounded-xl transition-all hover:scale-105 shadow-lg shadow-qaway-accent/20"
+                        className="inline-flex items-center gap-2 bg-[var(--qw2-primary)] hover:bg-[var(--qw2-primary-hover)] text-white font-extrabold uppercase tracking-widest text-[11px] px-6 py-3.5 rounded-xl transition-all hover:scale-105 shadow-lg shadow-[var(--qw2-primary-ring)]"
                       >
                         {article.relatedCta.buttonText}
                         <ArrowRight className="w-4 h-4" />
@@ -1141,7 +1141,7 @@ export default function ArticleDetailPageLegacy() {
               </div>
               <div className="w-full bg-zinc-100 h-2 rounded-full overflow-hidden">
                 <div 
-                  className="h-full bg-[#ff4b0b] transition-all duration-100" 
+                  className="h-full bg-[var(--qw2-primary)] transition-all duration-100" 
                   style={{ width: `${scrollProgress}%` }}
                 />
               </div>
@@ -1149,8 +1149,8 @@ export default function ArticleDetailPageLegacy() {
 
             {/* 5. Widget: Newsletter (Captación) */}
             <div className="bg-white border border-zinc-200/80 rounded-[18px] p-6 shadow-2xs relative overflow-hidden">
-              <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#ff703d] to-[#ff4b0b] rounded-t-[18px]" />
-              <h4 className="text-xs font-extrabold text-[#ff4b0b] uppercase tracking-widest mb-2 flex items-center gap-1.5 mt-1 font-mono">
+              <div className="absolute top-0 left-0 right-0 h-[3px] bg-[var(--qw2-primary)] rounded-t-[18px]" />
+              <h4 className="text-xs font-extrabold text-[var(--qw2-primary)] uppercase tracking-widest mb-2 flex items-center gap-1.5 mt-1 font-mono">
                 <Sparkles className="w-3.5 h-3.5" /> Boletín Semanal
               </h4>
               <h5 className="text-base font-black mb-1.5 leading-tight text-zinc-900">Únete al manual de operaciones de IA</h5>
@@ -1160,7 +1160,7 @@ export default function ArticleDetailPageLegacy() {
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="p-4 bg-[#ff4b0b]/8 border border-[#ff4b0b]/20 text-zinc-800 rounded-xl text-center"
+                  className="p-4 bg-[var(--qw2-primary-soft)] border border-[var(--qw2-primary-ring)] text-zinc-800 rounded-xl text-center"
                 >
                   <h5 className="font-bold text-xs mb-1">¡Suscrito con éxito!</h5>
                   <p className="text-xs text-zinc-500 leading-normal">Pronto recibirás el manual de operaciones en tu correo.</p>
@@ -1175,7 +1175,7 @@ export default function ArticleDetailPageLegacy() {
                       value={newsletterEmail}
                       onChange={(e) => setNewsletterEmail(e.target.value)}
                       placeholder="Tu correo electrónico"
-                      className="w-full bg-zinc-50 border border-zinc-200 text-zinc-800 placeholder:text-zinc-400 text-sm rounded-xl pl-10 pr-4 py-3.5 outline-none focus:border-[#ff4b0b] focus:bg-white transition-all font-semibold"
+                      className="w-full bg-zinc-50 border border-zinc-200 text-zinc-800 placeholder:text-zinc-400 text-sm rounded-xl pl-10 pr-4 py-3.5 outline-none focus:border-[var(--qw2-primary)] focus:bg-white transition-all font-semibold"
                     />
                   </div>
                   {newsletterError && (
@@ -1199,7 +1199,7 @@ export default function ArticleDetailPageLegacy() {
         {/* RECOMENDACIONES / OTROS ARTÍCULOS */}
         <div className="pt-12 border-t border-zinc-200">
           <div className="flex items-center gap-2 text-zinc-500 text-sm font-bold uppercase tracking-widest mb-8 font-mono">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#ff4b0b]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--qw2-primary)]" />
             Otras publicaciones interesantes
           </div>
 
@@ -1222,7 +1222,7 @@ export default function ArticleDetailPageLegacy() {
                     <span className="text-[11px] bg-zinc-100 text-zinc-700 font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-md border border-zinc-200/70 inline-block mb-2.5 font-mono">
                       {art.categoryLabel}
                     </span>
-                    <h4 className="text-sm sm:text-[15px] font-bold text-zinc-900 leading-snug group-hover:text-[#ff4b0b] transition-colors line-clamp-2">
+                    <h4 className="text-sm sm:text-[15px] font-bold text-zinc-900 leading-snug group-hover:text-[var(--qw2-primary)] transition-colors line-clamp-2">
                       {art.title}
                     </h4>
                   </div>

@@ -55,10 +55,6 @@ const seoByPath = {
     description: 'Accede a las herramientas, plataformas y módulos operativos de Qaway Lab.',
     image: `${SITE_URL}/assets/og/hub.png`,
   },
-  '/blog/articulo/google-calendar-dominado-guia-productividad': {
-    title: 'Google Calendar Dominado | Guia de productividad e IA',
-    description: 'Guia para usar Google Calendar con metodo, IA y automatizacion para ordenar tu semana y reducir friccion operativa.',
-  },
   '/landings/sistema-contenido-notion': {
     title: 'Sistema de Contenidos en Notion | Qaway Lab',
     description: 'Organiza un mes de contenido con un sistema estrategico en Notion para planificar, producir y publicar con claridad.',

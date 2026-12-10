@@ -31,3 +31,31 @@
 - `npm run build`: exit 0 + prerender de 10 artículos.
 - `oxlint` sobre los archivos nuevos (`BlogPage.jsx`, `ArticleDetailPage.jsx`, `data/articles.js`): 0 avisos. Los avisos restantes viven en los `*Legacy` y son deuda previa.
 - Dev server: `/blog` y `/blog/articulo/<slug>` → 200; módulos `BlogPage.jsx` (39 KB), `ArticleDetailPage.jsx` (4 KB) y `data/articles.js` (27 KB) transformados sin error.
+
+## 2026-12-10 — Retiro del borrador Google Calendar y tokens de color del blog
+
+**Resultado:** el artículo `google-calendar-dominado-guia-productividad` ya no existe en datos, mapa de rutas, SEO ni sitemap. El blog usa solo tokens `--qw2-*`.
+
+### Borrador retirado (5 sitios)
+
+1. `src/pages/7-blog/data/articles.js`: se quitó el objeto del artículo y el import `qawayCalendarImage`, que solo usaba ese objeto. Quedan 6 artículos.
+2. `src/config/routesRegistry.js`: se quitó la entrada "Artículo: Google Calendar Dominado".
+3. `src/components/seo/RouteSeo.jsx`: se quitó su `seoByPath`.
+4. `public/sitemap.xml`: se quitó su `<url>`.
+5. `scripts/prerender-articles.mjs`: se quitó del respaldo estático.
+
+La ruta `/blog/articulo/:id` se mantiene. Con el id retirado, el detalle muestra "Artículo no encontrado". Si el artículo sigue saliendo en el índice, viene de Supabase (`posts` o `blog_articles`): hay que borrarlo en la base, no en el código.
+
+### Tokens de color
+
+- `BlogPage.jsx`: los hex propios (`#71717a`, `#111111`, `#191918`, `#e4e4e7`, `#f8f9fc`, `#f4f6fa`, `#ebeff5`, `#52525b`) pasan a `var(--qw2-text-muted)`, `var(--qw2-text-primary)`, `var(--qw2-border-light)`, `var(--qw2-bg-light)`, `var(--qw2-surface-ice)`, `var(--qw2-surface-canvas)` y `var(--qw2-text-secondary)`.
+- `ArticleDetailPageLegacy.jsx`: los naranjas del detalle (`#ff4b0b`, `#ff703d`, `#ff5a22`, `#e03d00`, `#fff9f6`, `#fff2eb`, `#ffe7d9`) y las clases `qaway-accent` pasan a `var(--qw2-primary)`, `var(--qw2-primary-hover)`, `var(--qw2-primary-soft)` y `var(--qw2-primary-ring)`. Los degradados naranjas quedan en relleno plano con el primario azul.
+- Se conservan los colores de marca externos: WhatsApp `#25D366`, LinkedIn `#0A66C2`, Facebook `#1877F2`.
+- `BlogPageLegacy.jsx` sigue en naranja: es la portada congelada, no está importada.
+
+### Validación
+
+- `npm run typecheck`: exit 0 (no cubre `.jsx`).
+- `oxlint`: 0 errores. 16 avisos previos en `ArticleDetailPageLegacy.jsx` y 1 en `routesRegistry.js` (`Shield` sin usar), todos anteriores a este cambio.
+- `node --check scripts/prerender-articles.mjs`: ok.
+- Dev server: módulos del blog, `RouteSeo.jsx` y `routesRegistry.js` → 200. No se vio el blog en el navegador: falta confirmar el azul en el detalle y el estado "Artículo no encontrado".

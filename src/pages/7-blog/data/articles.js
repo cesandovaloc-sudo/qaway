@@ -2,36 +2,8 @@
 // Vive fuera de los componentes para que el indice azul (BlogPage.jsx) no
 // arrastre el componente naranja heredado (BlogPageLegacy.jsx) ni su CSS.
 import { isPublicSiteMode } from '@/config/siteVisibility'
-import qawayCalendarImage from '../../6-recursos/assets/qaway-calendar.webp'
 
 export const articles = [
-  {
-    id: 'google-calendar-dominado-guia-productividad',
-    category: 'productividad',
-    categoryLabel: 'Productividad',
-    formatLabel: 'Guia',
-    title: 'Google Calendar Dominado: guia para ordenar tu semana con IA',
-    excerpt: 'Aprende a usar Google Calendar con metodo, bloques de tiempo, tareas y apoyo de IA para reducir friccion operativa.',
-    content: "<p className='mb-4'>Google Calendar puede ser mucho mas que una agenda de reuniones. Usado con metodo, se convierte en un sistema operativo semanal para decidir prioridades, proteger bloques de trabajo profundo y coordinar tareas sin depender de la memoria.</p><h3 className='text-xl font-bold mt-6 mb-3 text-zinc-950'>La idea central</h3><p className='mb-4'>Primero separa eventos, tareas y recordatorios. Luego crea calendarios secundarios para distinguir trabajo, foco, seguimiento comercial y vida personal. Esta estructura permite que la IA sugiera horarios, detecte conflictos y ayude a planificar semanas mas realistas.</p><h3 className='text-xl font-bold mt-6 mb-3 text-zinc-950'>Como empezar</h3><p className='mb-4'>Define bloques fijos, deja espacios de recuperacion y revisa tu calendario cada viernes. Si quieres profundizar, el recurso Google Calendar Dominado incluye una guia extendida y una plantilla practica para aplicar este sistema paso a paso.</p>",
-    date: '08 Jul 2026',
-    readTime: '7 min',
-    publishedAt: '2026-07-08',
-    public: true,
-    homeSection: 'featured',
-    featured: {
-      order: 1,
-      label: 'Guia publica',
-      icon: 'book'
-    },
-    image: qawayCalendarImage,
-    relatedCta: {
-      title: 'Google Calendar Dominado',
-      description: 'Descarga nuestra guía extendida y plantilla práctica para aplicar este sistema de productividad paso a paso y tomar el control de tu tiempo.',
-      image: qawayCalendarImage,
-      link: '/recursos/ebooks/google-calendar-dominado',
-      buttonText: 'Acceder al Recurso'
-    }
-  },
   {
     id: 'como-automatizar-facturacion-make-chatgpt',
     category: 'automatizacion',

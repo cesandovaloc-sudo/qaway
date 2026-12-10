@@ -2,9 +2,15 @@ import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import {
-  Calendar,
+  Route,
+  Briefcase,
+  FlaskConical,
+  Wrench,
+  BarChart3,
+  Zap,
   ArrowRight,
   MessageSquare,
+  Calendar,
   Sparkles,
   PenSquare,
   Star,
@@ -13,26 +19,25 @@ import {
   FileImage,
   Search,
   Instagram,
+  CreditCard,
   Package,
   Bot,
   Layers,
   Activity,
 } from 'lucide-react'
-import { useSetNavbarVariant } from '../shared/NavbarV2'
+import { useSetNavbarVariant } from '@/components/layout/Navbar'
 import { WHATSAPP_LINK } from '@/data/navigation'
 import { isPublicSiteMode } from '@/config/siteVisibility'
-import '../shared/proyectos-v2.css'
-import WebV2Layout from '../shared/WebV2Layout'
-import { WebH1, WebCardTitle, WebLead } from '../shared/WebTypography'
+import '@/pages/11-Proyectos/proyectos.css'
 
 const routes = [
   {
     icon: Bot,
-    title: 'Agentes de IA Responsable',
+    title: 'Agentes de IA Responsable (Ley 31814)',
     description: 'Configuracion, entrenamiento y simulacion en vivo de Agentes IA Consultivos para WhatsApp y Web. Gobernanza etica en 3 capas, derivacion humana y anti-alucinacion.',
     path: '/hub/agentes',
     access: 'pro',
-    badge: 'IA & Gobernanza',
+    badge: 'Ley 31814 & PAIR',
     category: 'Inteligencia Artificial',
     pillar: 'IA',
     tone: 'bg-indigo-600/10 text-indigo-600',
@@ -49,7 +54,20 @@ const routes = [
     category: 'Gestion & Productividad',
     pillar: 'Automatizacion',
     tone: 'bg-indigo-500/10 text-indigo-500',
-    preview: '/assets/hub-previews/preview-agenda.png',
+    preview: '/assets/hub-previews/preview-agenda.webp',
+    published: false,
+  },
+  {
+    icon: CreditCard,
+    title: 'Qaway Pagos & Checkout Multi-metodo',
+    description: 'Pasarela de pagos multi-metodo: Tarjeta Stripe, Yape, Plin, PagoEfectivo, transferencias, catalogo de productos y gestion de ordenes.',
+    path: '/hub/pagos',
+    access: 'pro',
+    badge: 'Modulo Pagos',
+    category: 'Comercio & Finanzas',
+    pillar: 'Marketing',
+    tone: 'bg-emerald-500/10 text-emerald-500',
+    preview: '/assets/hub-previews/preview-pagos.png',
     published: false,
   },
   {
@@ -61,8 +79,8 @@ const routes = [
     badge: 'SaaS ERP',
     category: 'Logistica & Almacenes',
     pillar: 'Automatizacion',
-    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
-    preview: '/assets/hub-previews/preview-inventario.png',
+    tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]',
+    preview: '/assets/hub-previews/preview-inventario.webp',
     published: true,
   },
   {
@@ -74,7 +92,7 @@ const routes = [
     badge: 'LMS Real',
     category: 'Educacion & Cursos',
     pillar: 'Creacion',
-    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
+    tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]',
     preview: '/assets/hub-previews/preview-academy.webp',
     published: false,
   },
@@ -87,8 +105,8 @@ const routes = [
     badge: 'Motor MP4',
     category: 'Marketing & Creacion',
     pillar: 'Creacion',
-    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
-    preview: '/assets/hub-previews/preview-creador.png',
+    tone: 'bg-[#fe6612]/10 text-[#fe6612]',
+    preview: '/assets/hub-previews/preview-creative-studio.webp',
     published: true,
   },
   {
@@ -100,7 +118,7 @@ const routes = [
     badge: 'Gratis',
     category: 'Herramientas',
     pillar: 'Automatizacion',
-    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
+    tone: 'bg-[#fe6612]/10 text-[#fe6612]',
     preview: '/assets/hub-previews/preview-inventario.png',
     published: false,
   },
@@ -113,9 +131,22 @@ const routes = [
     badge: 'Borrador',
     category: 'Herramientas',
     pillar: 'Marketing',
-    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
+    tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]',
     preview: '/assets/hub-previews/preview-creador.png',
     published: false,
+  },
+  {
+    icon: FolderKanban,
+    title: 'Gestor de Proyectos & Entregas',
+    description: 'Trazabilidad y portal de cliente: ciclo de 6 hitos para Desarrollo Web, Branding, CRM y Marketing.',
+    path: '/hub/proyectos',
+    access: 'pro',
+    badge: 'Pro',
+    category: 'Product Management',
+    pillar: 'Automatizacion',
+    tone: 'bg-[#fe6612]/10 text-[#fe6612]',
+    preview: '/assets/hub-previews/preview-gestor-proyectos.webp',
+    published: true,
   },
   {
     icon: FolderKanban,
@@ -126,8 +157,8 @@ const routes = [
     badge: 'Nuevo',
     category: 'Product Management',
     pillar: 'Automatizacion',
-    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
-    preview: '/assets/hub-previews/preview-agenda.png',
+    tone: 'bg-[#fe6612]/10 text-[#fe6612]',
+    preview: '/assets/hub-previews/preview-gestor-proyectos.webp',
     published: true,
   },
   {
@@ -139,8 +170,8 @@ const routes = [
     badge: 'Listo',
     category: 'Herramientas',
     pillar: 'Creacion',
-    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
-    preview: '/assets/hub-previews/hub-portada.webp',
+    tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]',
+    preview: '/assets/hub-previews/preview-blog-editor.webp',
     published: true,
   },
   {
@@ -152,8 +183,8 @@ const routes = [
     badge: 'Nuevo',
     category: 'Panel de control',
     pillar: 'Marketing',
-    tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
-    preview: '/assets/hub-previews/preview-crm.jpg',
+    tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]',
+    preview: '/assets/hub-previews/preview-crm.webp',
     published: true,
   },
   {
@@ -166,7 +197,7 @@ const routes = [
     category: 'Inteligencia Artificial',
     pillar: 'IA',
     tone: 'bg-indigo-600/10 text-indigo-600',
-    preview: '/assets/hub-previews/preview-agentes.webp',
+    preview: '/assets/hub-previews/preview-rag.webp',
     published: true,
   },
   {
@@ -179,8 +210,60 @@ const routes = [
     category: 'Gestion & Productividad',
     pillar: 'Automatizacion',
     tone: 'bg-emerald-500/10 text-emerald-500',
-    preview: '/assets/hub-previews/preview-agenda.png',
+    preview: '/assets/hub-previews/preview-clinica.webp',
     published: true,
+  },
+  {
+    icon: Route,
+    title: 'Ruta Marca / Emprendimiento',
+    description: 'Desde la idea hasta tu estructura digital basica. Naming, logo, identidad, redes, landing y captacion.',
+    path: '/hub/ruta-marca',
+    access: 'free',
+    badge: null,
+    category: 'Rutas de Marca',
+    pillar: 'Marketing',
+    tone: 'bg-[#191918]/5 text-[#191918]/70',
+    preview: '/assets/hub-previews/preview-creador.png',
+    published: false,
+  },
+  {
+    icon: Briefcase,
+    title: 'Ruta Profesional / Oficina',
+    description: 'Organizacion, reportes, dashboards, automatizacion y productividad para equipos y oficinas.',
+    path: '/hub/ruta-profesional',
+    access: 'free',
+    badge: null,
+    category: 'Ruta Profesional',
+    pillar: 'Automatizacion',
+    tone: 'bg-[#191918]/5 text-[#191918]/70',
+    preview: '/assets/hub-previews/preview-inventario.png',
+    published: false,
+  },
+  {
+    icon: FlaskConical,
+    title: 'Ruta Incubadora',
+    description: 'Acompanamiento para validar ideas, proyectos o negocios con herramientas y modulos progresivos.',
+    path: '/hub/ruta-incubadora',
+    access: 'free',
+    badge: null,
+    category: 'Rutas de Marca',
+    pillar: 'IA',
+    tone: 'bg-[#191918]/5 text-[#191918]/70',
+    preview: '/assets/hub-previews/preview-agentes.png',
+    published: false,
+  },
+  {
+    icon: Wrench,
+    title: 'Herramientas Guiadas',
+    description: 'Soluciones modulares paso a paso para construir, organizar y mejorar tu operacion digital.',
+    path: '/hub/herramientas',
+    access: 'free',
+    badge: null,
+    category: 'Herramientas',
+    pillar: 'Automatizacion',
+    tone: 'bg-[#191918]/5 text-[#191918]/70',
+    preview: '/assets/hub-previews/preview-agenda.png',
+    published: false,
   },
   {
     icon: Target,
@@ -195,10 +278,24 @@ const routes = [
     preview: '/assets/hub-previews/preview-creador.png',
     published: false,
   },
+  {
+    icon: Zap,
+    title: 'Automatizaciones',
+    description: 'Flujos automaticos y conectores para optimizar procesos repetitivos y ganar productividad.',
+    path: '/hub/automatizaciones',
+    access: 'free',
+    badge: null,
+    category: 'Herramientas',
+    pillar: 'Automatizacion',
+    tone: 'bg-[#191918]/5 text-[#191918]/70',
+    preview: '/assets/hub-previews/preview-agenda.png',
+    published: false,
+  },
 ]
 
 const displayFont = {
-  fontFamily: 'var(--qw2-font-display)',
+  fontFamily: "'Oswald', sans-serif",
+  fontStretch: 'condensed',
 }
 
 // 5 pilares de marca
@@ -209,10 +306,6 @@ const PILLARS = [
   { label: 'IA',                    match: 'IA' },
   { label: 'Creacion de Contenido', match: 'Creacion' },
 ]
-
-// Flag para activar/desactivar degradados por pilar (se conserva PILLAR_GRADIENTS para uso futuro)
-const USE_PILLAR_GRADIENTS = false
-const NEUTRAL_CARD_GRADIENT = 'bg-[linear-gradient(135deg,#ffffff_0%,#f8fafc_55%,#f1f5f9_100%)]'
 
 // Gama SaaS Moderna: Azules, índigos y slate tenues inspirados en Qaway Agenda / Stripe
 // Acabado de software empresarial: limpio, tecnológico y sin saturación de color
@@ -230,7 +323,7 @@ const PILLAR_GRADIENTS = {
 // Flag para controlar la agrupación por área/título. En false muestra todas las tarjetas juntas sin separación.
 const SHOW_SECTION_HEADERS = false
 
-function HubV2Content() {
+export default function HubPage() {
   useSetNavbarVariant('transparent')
   const [pillarFilter, setPillarFilter] = useState('Todas')
   const [searchQuery, setSearchQuery] = useState('')
@@ -255,155 +348,27 @@ function HubV2Content() {
     return matchPillar && matchSearch
   })
 
-  // Tarjeta estilo SaaS Moderno: soporta 'opcion-a' (destacadas 2x) y 'showcase' (resto)
-  const FeaturedCard = ({ route, layout = 'showcase', index = 0 }) => {
+  // Tarjeta estilo SaaS Moderno: borde definido, gradiente azulado tenue, mockup integrado
+  const FeaturedCard = ({ route }) => {
     const Icon = route.icon
-    const gradient = USE_PILLAR_GRADIENTS
-      ? PILLAR_GRADIENTS[route.pillar] || NEUTRAL_CARD_GRADIENT
-      : NEUTRAL_CARD_GRADIENT
+    const gradient = PILLAR_GRADIENTS[route.pillar] || PILLAR_GRADIENTS['Herramientas']
     const hasPreview = Boolean(route.preview)
-
-    if (layout === 'showcase') {
-      return (
-        <Link to={route.path} className="group block h-full">
-          <motion.article
-            className={`flex h-full flex-col overflow-hidden rounded-2xl border border-[#e4e4e7] shadow-[0_12px_36px_rgba(0,0,0,0.06)] transition-colors ${gradient}`}
-            initial={false}
-            whileHover={{ y: -6, boxShadow: '0 18px 45px rgba(0,0,0,0.1)', transition: { duration: 0.2, ease: 'easeOut' } }}
-          >
-            <div className="flex items-end justify-center overflow-hidden border-b border-slate-200/75 bg-gradient-to-b from-[#ebeff5] to-[#f4f6fa] p-5 pb-0">
-              <div className="w-full overflow-hidden rounded-t-[8px] border border-b-0 border-black/6 shadow-[0_4px_16px_rgba(0,0,0,0.08)]">
-                {hasPreview ? (
-                  <img
-                    src={route.preview}
-                    alt={route.title}
-                    className="block w-full h-auto transition-transform duration-300 ease-out"
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="flex aspect-[16/10] w-full items-center justify-center bg-[var(--qw2-surface-ice)] text-[var(--qw2-primary)]/40">
-                    <Icon className="h-16 w-16" strokeWidth={1.4} />
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="flex flex-1 flex-col justify-between p-[24px] sm:p-[26px]">
-              <div>
-                <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#191918]/[0.07] px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#191918]">
-                    {route.access === 'free' ? (
-                      <>
-                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--qw2-primary)]" />
-                        <span>Gratis</span>
-                      </>
-                    ) : (
-                      <>
-                        <Star size={11} strokeWidth={2.8} className="text-[var(--qw2-primary)]" />
-                        <span>{route.badge || 'Pro'}</span>
-                      </>
-                    )}
-                  </span>
-                  <span className="text-[11px] font-semibold text-[#191918]/65 truncate">{route.category}</span>
-                </div>
-                <WebCardTitle as="h3" className="mb-2.5 text-[#111111]">
-                  {route.title}
-                </WebCardTitle>
-                <p className="text-[14px] leading-[1.55] text-[#71717a] line-clamp-3">
-                  {route.description}
-                </p>
-              </div>
-              <div className="pt-4 flex items-center">
-                <span className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--qw2-primary)] transition-colors group-hover:text-[var(--qw2-primary-hover)]">
-                  <span>Explorar</span>
-                  <ArrowRight className="w-4 h-4 transition-transform duration-300 ease-out group-hover:translate-x-1" />
-                </span>
-              </div>
-            </div>
-          </motion.article>
-        </Link>
-      )
-    }
-
-    if (layout === 'opcion-b') {
-      return (
-        <Link to={route.path} className="group block h-full">
-          <motion.article
-            className={`relative flex h-full flex-col overflow-hidden rounded-[14px] border border-slate-200/90 shadow-[0_4px_20px_rgba(0,0,0,0.03)] ${gradient}`}
-            initial={false}
-            whileHover={{ y: -4, boxShadow: '0 20px 40px rgba(15,23,42,0.08)', transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] } }}
-          >
-            <div className="p-4 pb-0">
-              {hasPreview ? (
-                <div className="aspect-[16/10] w-full overflow-hidden rounded-xl border border-black/[0.05] bg-white p-1.5 shadow-sm">
-                  <img
-                    src={route.preview}
-                    alt={route.title}
-                    className="h-full w-full rounded-lg object-cover object-top"
-                    loading="lazy"
-                  />
-                </div>
-              ) : (
-                <div className="flex aspect-[16/10] w-full items-center justify-center rounded-xl border border-black/[0.04] bg-white/60 text-[var(--qw2-primary)]/35">
-                  <Icon className="h-14 w-14" strokeWidth={1.4} />
-                </div>
-              )}
-            </div>
-            <div className="flex flex-1 flex-col justify-between p-6">
-              <div>
-                <div className="mb-2.5 flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#191918]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#191918]">
-                    {route.access === 'free' ? (
-                      <>
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                        <span>Gratis</span>
-                      </>
-                    ) : (
-                      <>
-                        <Star size={11} strokeWidth={3} />
-                        <span>{route.badge || 'Pro'}</span>
-                      </>
-                    )}
-                  </span>
-                  <span className="text-[11px] font-semibold text-[#191918]/65 truncate">{route.category}</span>
-                </div>
-                <WebCardTitle as="h3" className="text-[#191918] break-words">
-                  {route.title}
-                </WebCardTitle>
-                <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#191918]/70">
-                  {route.description}
-                </p>
-              </div>
-              <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#191918] transition-transform group-hover:translate-x-1">
-                <span>Explorar</span>
-                <ArrowRight size={14} />
-              </div>
-            </div>
-          </motion.article>
-        </Link>
-      )
-    }
-
-    const isWide = layout === 'opcion-a'
-    const slideX = isWide ? (index % 2 === 0 ? -24 : 24) : 0
 
     return (
       <Link to={route.path} className="group block h-full">
         <motion.article
-          className={`relative flex h-full ${isWide ? 'min-h-[280px]' : 'min-h-[300px]'} flex-col justify-end overflow-hidden rounded-[14px] border border-slate-200/90 p-7 sm:p-9 shadow-[0_4px_20px_rgba(0,0,0,0.03)] ${gradient}`}
-          initial={isWide ? { opacity: 0, x: slideX } : false}
-          whileInView={isWide ? { opacity: 1, x: 0 } : undefined}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className={`relative flex h-full min-h-[300px] flex-col justify-end overflow-hidden rounded-[14px] border border-slate-200/90 p-7 sm:p-9 shadow-[0_4px_20px_rgba(0,0,0,0.03)] ${gradient}`}
+          initial={false}
           whileHover={{ y: -4, boxShadow: '0 20px 40px rgba(15,23,42,0.08)', transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] } }}
         >
-          {/* Mockup lateral */}
+          {/* Mockup vertical alto: Marco ultra aclarado casi imperceptible (border-black/[0.03]) y sin zoom jitter */}
           {hasPreview ? (
-            <div className={`absolute right-0 top-3 bottom-3 ${isWide ? 'w-[54%] pr-3' : 'w-[48%]'} flex items-center`}>
-              <div className={`h-full w-full ${isWide ? 'rounded-2xl border' : 'rounded-l-2xl border-y border-l'} bg-white p-1.5 shadow-xl border-black/[0.04] overflow-hidden`}>
+            <div className="absolute right-0 top-3 bottom-3 w-[48%] flex items-center">
+              <div className="h-full w-full rounded-l-2xl bg-white p-1.5 shadow-xl border-y border-l border-black/[0.03] overflow-hidden">
                 <img
                   src={route.preview}
                   alt={route.title}
-                  className={`h-full w-full ${isWide ? 'rounded-xl object-contain object-center bg-slate-50' : 'rounded-l-xl object-cover object-left-top'}`}
+                  className="h-full w-full rounded-l-xl object-cover object-left-top"
                   loading="lazy"
                 />
               </div>
@@ -415,8 +380,8 @@ function HubV2Content() {
             </div>
           )}
 
-          {/* Contenido de texto */}
-          <div className={`relative z-10 ${isWide ? 'max-w-[43%]' : 'max-w-[48%]'}`}>
+          {/* Contenido de texto: max-w-[48%] para garantizar que nunca colisione con la imagen */}
+          <div className="relative z-10 max-w-[48%]">
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#191918]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#191918]">
                 {route.access === 'free' ? (
@@ -436,16 +401,16 @@ function HubV2Content() {
               </span>
             </div>
 
-            <WebCardTitle as="h3" className="text-[#191918] break-words">
+            <h3 className="text-[clamp(1.15rem,2vw,1.4rem)] font-bold leading-[1.22] text-[#191918] break-words">
               {route.title}
-            </WebCardTitle>
+            </h3>
             <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-[#191918]/70">
               {route.description}
             </p>
 
-            <div className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--qw2-primary)] transition-colors group-hover:text-[var(--qw2-primary-hover)]">
+            <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#191918] transition-transform group-hover:translate-x-1">
               <span>Explorar</span>
-              <ArrowRight size={16} className="transition-transform duration-300 ease-out group-hover:translate-x-1" />
+              <ArrowRight size={14} />
             </div>
           </div>
         </motion.article>
@@ -454,7 +419,7 @@ function HubV2Content() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--qw2-surface-ice)] selection:bg-[var(--qw2-primary)] selection:text-white">
+    <div className="min-h-screen bg-[#f8f9fc] selection:bg-[#fe6612] selection:text-white">
       {/* HERO */}
       <section className="projects-hero border-b border-black/10">
         <div className="projects-shell">
@@ -468,13 +433,16 @@ function HubV2Content() {
               <span>/ Hub</span>
             </div>
 
-            <WebH1 className="text-white text-balance">
+            <h1
+              className="text-[clamp(2.4rem,4vw,3.4rem)] font-extrabold text-white leading-[1.12] tracking-[-0.03em] mb-4 text-balance"
+              style={{ fontWeight: 800 }}
+            >
               Qaway Hub<span className="text-white/70">.</span>
-            </WebH1>
+            </h1>
 
-            <WebLead className="text-white/90 max-w-xl mb-5 text-balance">
-              Accede a aplicaciones, paneles y herramientas listas para organizar la operación de tu empresa.
-            </WebLead>
+            <p className="text-white/90 text-base sm:text-lg max-w-2xl leading-relaxed mb-7 text-balance font-normal">
+              Accede a rutas, paneles y herramientas internas para organizar la operacion digital de Qaway.
+            </p>
 
             {/* Buscador: unificado a rounded-lg (estilo Blog) */}
             <div className="w-full max-w-xl">
@@ -491,20 +459,16 @@ function HubV2Content() {
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="text-xs font-bold text-black/40 hover:text-[var(--qw2-primary)]"
+                    className="text-xs font-bold text-black/40 hover:text-[#fe6612]"
                   >
                     x
                   </button>
                 )}
               </div>
-              <p className="mt-5 text-sm text-white/80">
+              <p className="mt-3 text-sm text-white/70">
                 ¿Ya tienes una cuenta?{' '}
-                <Link
-                  to="/login?redirect=/hub/panel"
-                  className="group inline-flex items-center gap-1 font-bold text-white underline underline-offset-4 transition-all duration-200 hover:text-white/95 hover:underline-offset-[6px]"
-                >
-                  <span>Acceder al Hub</span>
-                  <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-1" />
+                <Link to="/login?redirect=/hub/panel" className="font-bold text-white underline underline-offset-2 hover:text-white">
+                  Acceder al Hub →
                 </Link>
               </p>
             </div>
@@ -513,8 +477,8 @@ function HubV2Content() {
       </section>
 
       {/* ENCABEZADO STICKY EN SCROLL: Filtro de 5 Pilares anclado al tope con backdrop-blur limpio */}
-      <div className="sticky top-0 z-30 border-b border-black/[0.06] bg-[var(--qw2-surface-ice)]/95 py-3 backdrop-blur-md transition-all">
-        <div className="mx-auto flex max-w-[1330px] items-center justify-between px-6">
+      <div className="sticky top-0 z-30 border-b border-black/[0.06] bg-[#f8f9fc]/95 py-3 backdrop-blur-md transition-all">
+        <div className="mx-auto flex max-w-[94rem] items-center justify-between px-6 sm:px-10 lg:px-14">
           <div className="flex flex-wrap items-center gap-2 overflow-x-auto py-0.5 scrollbar-none">
             {PILLARS.map((pillar) => {
               const isActive = pillarFilter === pillar.label
@@ -522,13 +486,12 @@ function HubV2Content() {
                 <button
                   key={pillar.label}
                   type="button"
-                  onClick={() => {
-                    setPillarFilter(pillar.label)
-                    if (pillar.label === 'Todas') {
-                      setSearchQuery('')
-                    }
-                  }}
-                  className={`qw2-filter-btn ${isActive ? 'is-active' : ''}`}
+                  onClick={() => setPillarFilter(pillar.label)}
+                  className={`shrink-0 rounded-lg px-3.5 py-1.5 text-xs sm:text-[13px] font-semibold transition-all ${
+                    isActive
+                      ? 'bg-[#191918] text-white shadow-sm'
+                      : 'border border-black/10 bg-white text-[#191918]/80 hover:border-black/20 hover:text-[#191918]'
+                  }`}
                 >
                   {pillar.label}
                 </button>
@@ -536,14 +499,14 @@ function HubV2Content() {
             })}
           </div>
 
-          <span className="hidden sm:block text-[11px] font-medium text-black/40">
+          <span className="hidden sm:block text-[11px] font-mono font-medium text-black/40">
             {filteredRoutes.length} herramientas
           </span>
         </div>
       </div>
 
       <section className="pb-12 pt-6 sm:pt-8 lg:pb-20 lg:pt-8">
-        <div className="mx-auto max-w-[1330px] px-6">
+        <div className="mx-auto max-w-[94rem] px-6 sm:px-10 lg:px-14">
           {filteredRoutes.length === 0 ? (
             <div className="my-16 flex flex-col items-center justify-center text-center">
               <p className="text-base font-bold text-[#191918]">No se encontraron herramientas</p>
@@ -551,7 +514,7 @@ function HubV2Content() {
               <button
                 type="button"
                 onClick={() => { setPillarFilter('Todas'); setSearchQuery('') }}
-                className="qw2-btn-primary mt-4 !px-5 !py-2.5 !text-xs"
+                className="mt-4 rounded-full bg-[#fe6612] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#e05508] transition-colors"
               >
                 Restablecer filtros
               </button>
@@ -567,83 +530,58 @@ function HubV2Content() {
                   <div key={pillar.label} className="space-y-4">
                     {/* Encabezado del Eje Temático */}
                     <div className="flex items-center gap-3 border-b border-black/[0.06] pb-3">
-                      <div className="h-2 w-2 rounded-full bg-[var(--qw2-primary)]" />
+                      <div className="h-2 w-2 rounded-full bg-[#ff4b0b]" />
                       <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#191918]" style={displayFont}>
                         {pillar.label.toUpperCase()}
                       </h2>
-                      <span className="text-[11px] text-black/40">
+                      <span className="text-[11px] font-mono text-black/40">
                         ({routesInPillar.length})
                       </span>
                     </div>
 
                     {/* Grid del Eje */}
                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-                      {routesInPillar.map((route) => (
-                        <FeaturedCard key={route.title} route={route} layout="showcase" />
+                      {routesInPillar.map((route, idx) => (
+                        <FeaturedCard key={route.title} route={route} idx={idx} />
                       ))}
                     </div>
                   </div>
                 )
               })}
             </div>
-          ) : pillarFilter === 'Todas' && !searchQuery ? (
-            /* PRIMERA FILA DESTACADA (2x horizontal) + TODAS LAS DEMÁS EN SHOWCASE */
-            <div className="mb-16 space-y-8">
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                {filteredRoutes.slice(0, 2).map((route, idx) => (
-                  <FeaturedCard key={route.title} route={route} layout="opcion-a" index={idx} />
-                ))}
-              </div>
-
-              {filteredRoutes.length > 2 && (
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {filteredRoutes.slice(2).map((route) => (
-                    <FeaturedCard key={route.title} route={route} layout="showcase" />
-                  ))}
-                </div>
-              )}
-            </div>
           ) : (
-            /* VISTA FILTRADA: TODAS EN SHOWCASE */
-            <div className="mb-16 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredRoutes.map((route) => (
-                <FeaturedCard key={route.title} route={route} layout="showcase" />
+            /* VISTA FILTRADA DIRECTA */
+            <div className="mb-16 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+              {filteredRoutes.map((route, idx) => (
+                <FeaturedCard key={route.title} route={route} idx={idx} />
               ))}
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-10 rounded-md border border-[var(--qw2-primary)]/20 bg-[var(--qw2-primary)]/5 px-10 py-12">
+          <div className="flex flex-wrap items-center gap-10 rounded-md border border-[#ff4b0b]/20 bg-[#ff4b0b]/5 px-10 py-12">
             <div className="min-w-[300px] flex-1">
-              <h2 className="qw-section-title--sm mb-3 uppercase text-[var(--qw2-primary)]" style={displayFont}>
+              <h2 className="qw-section-title--sm mb-3 uppercase text-[#ff4b0b]" style={displayFont}>
                 Domina el ecosistema Qaway Hub
               </h2>
               <p className="mb-6 text-sm leading-relaxed text-[#191918]/70">
                 Aprende a usar cada herramienta, ruta y dashboard con tutoriales guiados. De basico a avanzado, paso a paso.
               </p>
               {isPublicSiteMode ? (
-                <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="qw2-btn-primary">
+                <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-md bg-[#ff4b0b] px-6 py-3 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-[#dc3d00]">
                   Consultar Academy <ArrowRight size={16} />
                 </a>
               ) : (
-                <Link to="/academy" className="qw2-btn-primary">
+                <Link to="/academy" className="inline-flex items-center gap-2 rounded-md bg-[#ff4b0b] px-6 py-3 text-xs font-bold uppercase tracking-widest text-white transition-colors hover:bg-[#dc3d00]">
                   Ir a Academy <ArrowRight size={16} />
                 </Link>
               )}
             </div>
-            <div className="flex h-36 w-36 shrink-0 items-center justify-center rounded-md border border-[var(--qw2-primary)]/20 bg-white/70 text-[var(--qw2-primary)]">
+            <div className="flex h-36 w-36 shrink-0 items-center justify-center rounded-md border border-[#ff4b0b]/20 bg-white/70 text-[#ff4b0b]">
               <Sparkles className="h-16 w-16" strokeWidth={1.5} />
             </div>
           </div>
         </div>
       </section>
     </div>
-  )
-}
-
-export default function HubV2Page({ themeClass = '' }) {
-  return (
-    <WebV2Layout className={themeClass}>
-      <HubV2Content />
-    </WebV2Layout>
   )
 }

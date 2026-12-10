@@ -86,7 +86,7 @@ Todo lo que use `bg-primary-500`, `text-qaway-accent` o herede de `:root` sale n
 | Blog | `7-blog/` | `14-web-v2/blog/` | **[MIGRADO] 2026-12-10** (detalle azul sobre `ArticleDetailPageLegacy`) |
 | Landings | `8-landings/` | `14-web-v2/landings/` | **Uno a uno** (ver §7) |
 | Academy | `4-academy/` | `14-web-v2/academy/` | App — al final |
-| Qaway Hub | `5-qaway-hub/` | `14-web-v2/hub/` | App — al final |
+| Qaway Hub | `5-qaway-hub/` | `14-web-v2/hub/` | **[MIGRADO] 2026-12-10** (portada; apps del Hub sin tocar) |
 | Proyectos | `11-Proyectos/` | `14-web-v2/proyectos/` | **[MIGRADO] 2026-12-10** (índice; detalles heredados) |
 
 **Prioridad real:** el orden lo marca `V2_NAV_LINKS` de `14-web-v2/config/routes.js`, no la numeración de carpetas. El navbar azul enlaza **Sistemas Digitales, Proyectos, Qaway Hub, Academy y Blog**. `Estudio` y `Recursos` no están en el navbar azul y además están desactivados en modo público, así que no bloquean el rediseño: son decisión de producto, no de migración.
@@ -158,6 +158,12 @@ Resultado: el canonical de la página azul apunta a una URL que la propia config
 
 ## 9. Historial
 
+- **2026-12-10 — Portada del Hub migrada.** Quinto bloque, con alcance recortado por decisión del usuario (no se tocan Academy, apps del Hub ni landings):
+  - `14-web-v2/hub/HubV2Page.jsx` → `5-qaway-hub/HubPage.jsx`; la naranja → `HubPageLegacy.jsx`.
+  - `V2_ROUTES.hub` pasa a `/hub`; `/v2/hub` y `/v2/hub-gp` redirigen.
+  - `/hub` se monta top-level, fuera de `<Layout />`; las apps `/hub/<módulo>` siguen dentro del Layout clásico.
+  - `/hub` **no estaba en `sitemap.xml`**: se añadió (prioridad 0.9). Allowlist y `seoByPath` ya lo cubrían.
+  - Detalle en `src/pages/5-qaway-hub/docs/`.
 - **2026-12-10 — Proyectos migrado.** Cuarto bloque:
   - `14-web-v2/proyectos/ProyectosV2Page.jsx` → `11-Proyectos/ProyectosPage.jsx`; la naranja → `ProyectosPageLegacy.jsx`.
   - `V2_ROUTES.proyectos` pasa a `/proyectos`; `/v2/proyectos` redirige.

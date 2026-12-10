@@ -5,8 +5,9 @@
 export const V2_ROUTES = {
   // La home ya es canonica: la web azul vive en "/" desde 2026-12-10.
   home: '/',
-  hub: '/v2/hub',
-  hubGp: '/v2/hub-gp',
+  // Migrada a ruta canonica el 2026-12-10: la portada azul vive en "/hub".
+  hub: '/hub',
+  hubGp: '/hub',
   // Migrada a ruta canonica el 2026-12-10.
   proyectos: '/proyectos',
   academy: '/v2/academy',

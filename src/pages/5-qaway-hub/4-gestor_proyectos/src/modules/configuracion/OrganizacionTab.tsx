@@ -166,6 +166,9 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
   );
   const [estructuraInicialAbierta, setEstructuraInicialAbierta] = useState<boolean>(false);
   const [replicarEstructuraSedes, setReplicarEstructuraSedes] = useState<boolean>(false);
+  const [vinculoSedeArea, setVinculoSedeArea] = useState<Record<string, string>>({});
+  const [vinculosSedesAbierto, setVinculosSedesAbierto] = useState<boolean>(false);
+  const [nuevaSucursalAreaMap, setNuevaSucursalAreaMap] = useState<Record<number, string>>({});
   const [areasLecturaAbiertas, setAreasLecturaAbiertas] = useState<boolean>(false);
   const [colapsadosUnidades, setColapsadosUnidades] = useState<Record<string, boolean>>({});
   const calcularColapsadosUnidadesDesdeNivel2 = (lista: typeof unidades, nivelDesde: number = 2): Record<string, boolean> => {
@@ -236,13 +239,49 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
           activo: configGestion.activo,
         }
       : {};
+    const nextMeta = { ...metadata, replicar_estructura_sedes: replicar };
     const { error } = await supabase
       .from('gp_config_gestion_proyectos')
       .upsert({
         empresa_id: perfil.tenantId,
         ...base,
-        metadata: { ...metadata, replicar_estructura_sedes: replicar },
+        metadata: nextMeta,
       }, { onConflict: 'empresa_id' });
+    if (!error) {
+      setConfigGestion((prev) => (prev ? { ...prev, metadata: nextMeta } : prev));
+    }
+    return error ? { ok: false, error: error.message } : { ok: true, error: '' };
+  };
+
+  const guardarVinculoSedeArea = async (mapa: Record<string, string>) => {
+    if (!supabase || !perfil?.tenantId) return { ok: false, error: 'No se detectó una empresa activa en tu sesión.' };
+    const metadata = (configGestion?.metadata && typeof configGestion.metadata === 'object' ? configGestion.metadata : {}) as Record<string, unknown>;
+    const base = configGestion
+      ? {
+          unidad_responsable_id: configGestion.unidad_responsable_id,
+          alcance_asignacion_tareas: configGestion.alcance_asignacion_tareas,
+          puede_dar_seguimiento: configGestion.puede_dar_seguimiento,
+          puede_programar_reuniones: configGestion.puede_programar_reuniones,
+          puede_gestionar_participantes: configGestion.puede_gestionar_participantes,
+          puede_solicitar_informacion: configGestion.puede_solicitar_informacion,
+          activo: configGestion.activo,
+        }
+      : {};
+    const limpio: Record<string, string> = {};
+    Object.entries(mapa).forEach(([k, v]) => {
+      if (v) limpio[k] = v;
+    });
+    const nextMeta = { ...metadata, vinculo_sede_area: limpio };
+    const { error } = await supabase
+      .from('gp_config_gestion_proyectos')
+      .upsert({
+        empresa_id: perfil.tenantId,
+        ...base,
+        metadata: nextMeta,
+      }, { onConflict: 'empresa_id' });
+    if (!error) {
+      setConfigGestion((prev) => (prev ? { ...prev, metadata: nextMeta } : prev));
+    }
     return error ? { ok: false, error: error.message } : { ok: true, error: '' };
   };
 
@@ -462,6 +501,11 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
         setCantidadSedes(String(cantidadEfectiva));
         setCantidadGuardada(cantidadEfectiva > 0 ? cantidadEfectiva : null);
         setReplicarEstructuraSedes(Boolean(meta.replicar_estructura_sedes));
+        setVinculoSedeArea(
+          meta.vinculo_sede_area && typeof meta.vinculo_sede_area === 'object'
+            ? (meta.vinculo_sede_area as Record<string, string>)
+            : {},
+        );
         setMapaSedeCentralAbierto(false);
         setOmitirRegistroExternas(false);
       }
@@ -489,10 +533,6 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
       setFeedback({ type: 'err', text: 'No se detectó una empresa activa en tu sesión.' });
       return;
     }
-    if (modoSedes === '') {
-      setFeedback({ type: 'err', text: 'Responde primero si tienes una sola sede o varias.' });
-      return;
-    }
     setSaving(true);
     setFeedback(null);
     try {
@@ -504,12 +544,9 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
       if (res && (res as any).ok === false) {
         setFeedback({ type: 'err', text: (res as any).error || 'No se pudo aplicar la estructura inicial.' });
       } else {
-        if (modoSedes === 'varias' || sedesExternas.length > 0) {
-          await guardarReplicacionEstructura(replicarEstructuraSedes);
-        }
         setFeedback({
           type: 'ok',
-          text: `Estructura de ${sector === 'publico' ? 'Sector Público' : 'Sector Privado'} para ${modoSedes === 'una' ? 'sede única' : 'múltiples sedes'} creada correctamente.`,
+          text: `Estructura de ${sector === 'publico' ? 'Sector Público' : 'Sector Privado'} creada correctamente.`,
         });
         setEditandoSector(false);
         setEditandoSedes(false);
@@ -844,6 +881,19 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
     setOrderUndoStack((prev) => [...prev.slice(-19), sedes]);
     setOrderRedoStack([]);
     setSedes((prev) => [...prev, ...nuevas]);
+    const vinculosExtra: Record<string, string> = {};
+    let idxValida = 0;
+    externas.forEach((orig, origIdx) => {
+      if (!orig.nombre.trim()) return;
+      const areaId = nuevaSucursalAreaMap[origIdx];
+      const tmpSede = nuevas[idxValida];
+      if (areaId && tmpSede) vinculosExtra[tmpSede.id] = areaId;
+      idxValida += 1;
+    });
+    if (Object.keys(vinculosExtra).length > 0) {
+      setVinculoSedeArea((prev) => ({ ...prev, ...vinculosExtra }));
+    }
+    setNuevaSucursalAreaMap({});
     const nuevoTotal = (sedePrincipal ? 1 : 0) + sedesRaiz.length + nuevas.length;
     setCantidadSedes(String(nuevoTotal));
     setRegistrandoExternas(false);
@@ -932,10 +982,27 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
             activo: true,
           };
         });
-        const { error: insErr } = await supabase.from('gp_sedes').insert(filasInsert);
+        const { data: insData, error: insErr } = await supabase.from('gp_sedes').insert(filasInsert).select('id');
         if (insErr) {
           setFeedback({ type: 'err', text: insErr.message });
           return;
+        }
+        if (Array.isArray(insData) && insData.length > 0) {
+          let huboRemapeo = false;
+          const mapaActualizado = { ...vinculoSedeArea };
+          nuevas.forEach((s, idx) => {
+            const areaId = mapaActualizado[s.id];
+            const realId = (insData[idx] as { id?: string } | undefined)?.id;
+            if (areaId) {
+              delete mapaActualizado[s.id];
+              if (realId) mapaActualizado[realId] = areaId;
+              huboRemapeo = true;
+            }
+          });
+          if (huboRemapeo) {
+            setVinculoSedeArea(mapaActualizado);
+            await guardarVinculoSedeArea(mapaActualizado);
+          }
         }
       }
 
@@ -1255,6 +1322,641 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
         </div>
       )}
 
+      {/* Bloque 2: Paso 2: sector público / privado */}
+      {!loading && (
+        <div className="cfg-card" style={{ gridColumn: '1 / -1' }}>
+          <div
+          className="card-header"
+          style={{
+            position: 'sticky',
+            top: 0,
+            zIndex: 10,
+            background: '#ffffff',
+            borderBottom: '1px solid #f1f5f9',
+          }}
+        >
+            <div className="card-icon" style={{ background: '#eff6ff', color: '#2563eb' }}>
+              <Landmark size={18} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <h2>Paso 1 · Sector Institucional y Estructura</h2>
+              <p>Selecciona el sector de tu institución y personaliza el nombre de cada área cuando lo necesites.</p>
+            </div>
+            {unidades.length > 0 && (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexShrink: 0, flexWrap: 'wrap' }}>
+                {editandoSector && (
+                  <SaveHistoryToolbar
+                    canUndo={aliasUndoStack.length > 0}
+                    canRedo={aliasRedoStack.length > 0}
+                    onUndo={handleUndoAlias}
+                    onRedo={handleRedoAlias}
+                    showSave={true}
+                    pendingCount={Object.entries(aliasEdits).filter(([id, val]) => {
+                      const u = unidades.find((x) => x.id === id);
+                      if (!u) return false;
+                      const actual = u.alias || u.nombre_estandar;
+                      return val.trim() !== '' && val.trim() !== actual;
+                    }).length}
+                    isSaving={saving}
+                    onSave={() => void handleGuardarAliasesLote()}
+                    saveTooltip="Guardar cambios de nombres de áreas"
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAliasEdits({});
+                    setAliasUndoStack([]);
+                    setAliasRedoStack([]);
+                    aliasLastEditedIdRef.current = null;
+                    setConfirmandoReinicio(false);
+                    if (!editandoSector) {
+                      setColapsadosUnidades(calcularColapsadosUnidadesDesdeNivel2(unidades, sector === 'privado' ? 4 : 2));
+                    }
+                    setEditandoSector((v) => !v);
+                  }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '6px 12px',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    color: '#0f172a',
+                    fontSize: '12.5px',
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  {editandoSector ? <X size={13} /> : <Pencil size={13} />}
+                  <span>{editandoSector ? 'Cerrar' : 'Editar'}</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {unidades.length > 0 && !editandoSector ? (
+            <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ padding: '10px 12px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: '13.5px', color: '#334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                <div>
+                  <span style={{ color: '#64748b' }}>Sector configurado: </span>
+                  <span style={{ color: '#0f172a', fontWeight: 600 }}>
+                    {sector === 'publico' ? 'Sector Público' : 'Sector Privado'}
+                  </span>
+                  <span style={{ color: '#64748b' }}> · {unidades.length} áreas registradas</span>
+                  {(modoSedes === 'varias' || sedesExternas.length > 0) && replicarEstructuraSedes && (
+                    <span style={{ color: '#0369a1', fontWeight: 500 }}>
+                      {' '}· Aplicada a todas las sedes (1 principal + {sedesExternas.length} {sedesExternas.length === 1 ? 'sucursal' : 'sucursales'})
+                    </span>
+                  )}
+                  {(modoSedes === 'varias' || sedesExternas.length > 0) && !replicarEstructuraSedes && Object.keys(vinculoSedeArea).length > 0 && (
+                    <span style={{ color: '#0369a1', fontWeight: 500 }}>
+                      {' '}· {Object.keys(vinculoSedeArea).length} {Object.keys(vinculoSedeArea).length === 1 ? 'sucursal vinculada' : 'sucursales vinculadas'} a área
+                    </span>
+                  )}
+                </div>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '3px 10px', borderRadius: '999px', background: '#ecfdf5', border: '1px solid #a7f3d0', fontSize: '12px', color: '#059669', fontWeight: 600 }}>
+                  <CheckCircle2 size={13} />
+                  <span>Guardado</span>
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (!areasLecturaAbiertas) {
+                    setColapsadosUnidades(calcularColapsadosUnidadesDesdeNivel2(unidades, sector === 'privado' ? 4 : 2));
+                  }
+                  setAreasLecturaAbiertas((prev) => !prev);
+                }}
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  background: areasLecturaAbiertas ? '#f8fafc' : '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}>
+                  <ChevronRight
+                    size={15}
+                    color="#64748b"
+                    style={{
+                      flexShrink: 0,
+                      transform: areasLecturaAbiertas ? 'rotate(90deg)' : 'none',
+                      transition: 'transform 0.15s ease',
+                    }}
+                  />
+                  <Landmark size={15} color="#2563eb" style={{ flexShrink: 0 }} />
+                  <span style={{ color: '#0f172a', fontWeight: 600 }}>Áreas registradas</span>
+                  <span
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: '#475569',
+                      background: '#f1f5f9',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '999px',
+                      padding: '1px 8px',
+                    }}
+                  >
+                    {unidades.length}
+                  </span>
+                </div>
+                <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#2563eb' }}>
+                  {areasLecturaAbiertas ? 'Ocultar' : 'Ver'}
+                </span>
+              </button>
+
+              {areasLecturaAbiertas && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '12px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                  {(() => {
+                    const nodosLectura: Array<{ u: (typeof unidades)[number]; tieneHijos: boolean }> = [];
+                    const idsSet = new Set(unidades.map((u) => u.id));
+                    const visitarLectura = (parentId: string | null) => {
+                      const hijos = unidades.filter((u) => (u.parent_id && idsSet.has(u.parent_id) ? u.parent_id : null) === parentId);
+                      hijos.forEach((u) => {
+                        const tieneHijos = unidades.some((c) => c.parent_id === u.id);
+                        nodosLectura.push({ u, tieneHijos });
+                        if (tieneHijos && !colapsadosUnidades[u.id]) {
+                          visitarLectura(u.id);
+                        }
+                      });
+                    };
+                    visitarLectura(null);
+                    return nodosLectura.map(({ u, tieneHijos }) => {
+                      const esRaiz = u.nivel === 1;
+                      const indent = Math.max(0, (u.nivel - 1) * 20);
+                      const colapsado = Boolean(colapsadosUnidades[u.id]);
+                      return (
+                        <div
+                          key={u.id}
+                          style={{
+                            marginLeft: `${indent}px`,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '10px',
+                            padding: esRaiz ? '8px 12px' : '7px 10px',
+                            borderRadius: '8px',
+                            border: `1px solid ${esRaiz ? '#bfdbfe' : '#e2e8f0'}`,
+                            background: esRaiz ? '#eff6ff' : '#ffffff',
+                            fontSize: '13.5px',
+                          }}
+                        >
+                          {tieneHijos ? (
+                            <button
+                              type="button"
+                              onClick={() => setColapsadosUnidades((prev) => ({ ...prev, [u.id]: !prev[u.id] }))}
+                              title={colapsado ? 'Expandir subáreas' : 'Colapsar subáreas'}
+                              style={{ padding: '2px', border: 'none', background: 'transparent', color: colapsado ? '#64748b' : '#0284c7', cursor: 'pointer', display: 'flex', flexShrink: 0 }}
+                            >
+                              {colapsado ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+                            </button>
+                          ) : (
+                            <span style={{ width: '18px', height: '18px', flexShrink: 0 }} aria-hidden="true" />
+                          )}
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              padding: '2px 7px',
+                              borderRadius: '6px',
+                              background: esRaiz ? '#2563eb' : '#f1f5f9',
+                              color: esRaiz ? '#ffffff' : '#475569',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              flexShrink: 0,
+                            }}
+                          >
+                            {u.ruta || `${u.nivel}`}
+                          </span>
+                          <span style={{ color: '#0f172a', fontWeight: esRaiz ? 600 : (u.nivel === 2 ? 500 : 400) }}>
+                            {u.alias || u.nombre_estandar}
+                          </span>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              )}
+            </div>
+          ) : (
+          <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              {([
+                { value: 'publico' as PlantillaSector, label: 'Sector Público', icon: <Globe2 size={15} /> },
+                { value: 'privado' as PlantillaSector, label: 'Sector Privado', icon: <Building2 size={15} /> },
+              ]).map((op) => {
+                const active = sector === op.value;
+                const locked = unidades.length > 0;
+                return (
+                  <button
+                    key={op.value}
+                    type="button"
+                    className={`tab-item ${active ? 'active' : ''}`}
+                    onClick={() => {
+                      if (!locked) {
+                        setSector(op.value);
+                        setEstructuraInicialAbierta(true);
+                      }
+                    }}
+                    disabled={locked}
+                    title={locked ? 'Para cambiar de sector debes reiniciar la estructura' : undefined}
+                    style={{
+                      flex: 1,
+                      justifyContent: 'center',
+                      border: '1px solid #cbd5e1',
+                      borderRadius: '8px',
+                      opacity: locked && !active ? 0.55 : 1,
+                      cursor: locked ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    {op.icon}
+                    <span>{op.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {unidades.length > 0 && (
+              <div style={{ fontSize: '12px', color: '#64748b', marginTop: '-6px' }}>
+                Sector bloqueado porque ya existe una estructura guardada. Para cambiarlo, usa “Reiniciar estructura”.
+              </div>
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '14px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: (unidades.length > 0 || estructuraInicialAbierta) ? '4px' : '0px' }}>
+                    {unidades.length > 0 ? (
+                  <span style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>
+                    Estructura organizacional (puedes editar el alias con el lápiz)
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setEstructuraInicialAbierta((prev) => !prev)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      border: 'none',
+                      background: 'transparent',
+                      padding: 0,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                    }}
+                  >
+                    <ChevronRight
+                      size={15}
+                      color="#64748b"
+                      style={{
+                        flexShrink: 0,
+                        transform: estructuraInicialAbierta ? 'rotate(90deg)' : 'none',
+                        transition: 'transform 0.15s ease',
+                      }}
+                    />
+                    <span style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>
+                      Estructura organizacional inicial ({borradores.length} áreas de referencia)
+                    </span>
+                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#2563eb' }}>
+                      {estructuraInicialAbierta ? 'Ocultar' : 'Ver / Personalizar'}
+                    </span>
+                  </button>
+                )}
+                    {unidades.length > 0 ? (
+                  confirmandoReinicio ? (
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', padding: '5px 10px', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca' }}>
+                      <span style={{ fontSize: '12px', color: '#b91c1c', fontWeight: 500 }}>¿Reiniciar áreas actuales?</span>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => void handleReiniciarEstructura()}
+                        style={{ padding: '4px 10px', borderRadius: '6px', border: 'none', background: '#dc2626', color: '#ffffff', fontSize: '12px', fontWeight: 500, cursor: 'pointer' }}
+                      >
+                        Sí, reiniciar
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => setConfirmandoReinicio(false)}
+                        style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#475569', fontSize: '12px', cursor: 'pointer' }}
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => setConfirmandoReinicio(true)}
+                      style={{ padding: '5px 10px', borderRadius: '7px', border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c', fontSize: '12px', fontWeight: 500, cursor: 'pointer' }}
+                    >
+                      Reiniciar estructura
+                    </button>
+                  )
+                ) : (
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', color: '#64748b' }}>
+                      <Pencil size={12} color="#2563eb" />
+                      <span>Luego podrás editar el alias de cada área aquí mismo</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBorradores(plantillaPreview);
+                        setColapsadosBorrador(calcularColapsadosDesdeNivel2(plantillaPreview, sector === 'privado' ? 4 : 2));
+                      }}
+                      style={{ padding: '4px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#334155', fontSize: '12px', fontWeight: 500, cursor: 'pointer' }}
+                    >
+                      Restaurar plantilla
+                    </button>
+                  </div>
+                )}
+              </div>
+                {unidades.length > 0 ? (
+                (() => {
+                  const nodosUnidades: Array<{ u: (typeof unidades)[number]; tieneHijos: boolean }> = [];
+                  const idsSet = new Set(unidades.map((u) => u.id));
+                  const visitarUnidades = (parentId: string | null) => {
+                    const hijos = unidades.filter((u) => (u.parent_id && idsSet.has(u.parent_id) ? u.parent_id : null) === parentId);
+                    hijos.forEach((u) => {
+                      const tieneHijos = unidades.some((c) => c.parent_id === u.id);
+                      nodosUnidades.push({ u, tieneHijos });
+                      if (tieneHijos && !colapsadosUnidades[u.id]) {
+                        visitarUnidades(u.id);
+                      }
+                    });
+                  };
+                  visitarUnidades(null);
+                  return nodosUnidades.map(({ u, tieneHijos }) => {
+                    const esRaiz = u.nivel === 1;
+                    const indent = Math.max(0, (u.nivel - 1) * 20);
+                    const valorActual = aliasEdits[u.id] ?? (u.alias || u.nombre_estandar);
+                    const colapsado = Boolean(colapsadosUnidades[u.id]);
+                    return (
+                      <div
+                        key={u.id}
+                        style={{
+                          marginLeft: `${indent}px`,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          padding: esRaiz ? '8px 12px' : '6px 10px',
+                          borderRadius: '8px',
+                          border: `1px solid ${esRaiz ? '#bfdbfe' : '#e2e8f0'}`,
+                          background: esRaiz ? '#eff6ff' : '#ffffff',
+                          fontSize: '13.5px',
+                        }}
+                      >
+                        {tieneHijos ? (
+                          <button
+                            type="button"
+                            onClick={() => setColapsadosUnidades((prev) => ({ ...prev, [u.id]: !prev[u.id] }))}
+                            title={colapsado ? 'Expandir subáreas' : 'Colapsar subáreas'}
+                            style={{ padding: '2px', border: 'none', background: 'transparent', color: colapsado ? '#64748b' : '#0284c7', cursor: 'pointer', display: 'flex', flexShrink: 0 }}
+                          >
+                            {colapsado ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+                          </button>
+                        ) : (
+                          <span style={{ width: '18px', height: '18px', flexShrink: 0 }} aria-hidden="true" />
+                        )}
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: '2px 7px',
+                            borderRadius: '6px',
+                            background: esRaiz ? '#2563eb' : '#f1f5f9',
+                            color: esRaiz ? '#ffffff' : '#475569',
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            flexShrink: 0,
+                          }}
+                        >
+                          {u.ruta || `${u.nivel}`}
+                        </span>
+                        <input
+                          type="text"
+                          value={valorActual}
+                          onChange={(e) => handleAliasChange(u.id, e.target.value)}
+                          placeholder={u.nombre_estandar}
+                          style={{
+                            flex: 1,
+                            minWidth: 0,
+                            padding: '4px 8px',
+                            borderRadius: '6px',
+                            border: '1px solid #cbd5e1',
+                            background: '#ffffff',
+                            color: '#0f172a',
+                            fontSize: '13.5px',
+                            fontWeight: esRaiz ? 600 : (u.nivel === 2 ? 500 : 400),
+                          }}
+                        />
+                      </div>
+                    );
+                  });
+                })()
+              ) : !estructuraInicialAbierta ? null : (
+                (() => {
+                  const nodosOrdenados: Array<{ key: string; parentKey: string | null; name: string; unitType: GestorUnitBorrador['unitType']; nivel: number; codigo: string; tieneHijos: boolean }> = [];
+                  const visitar = (parentKey: string | null, prefijo: string, nivel: number) => {
+                    const hijos = borradores.filter((n) => n.parentKey === parentKey);
+                    hijos.forEach((h, i) => {
+                      const codigo = prefijo ? `${prefijo}.${i + 1}` : `${i + 1}`;
+                      const tieneHijos = borradores.some((c) => c.parentKey === h.key);
+                      nodosOrdenados.push({ key: h.key, parentKey: h.parentKey, name: h.name, unitType: h.unitType, nivel, codigo, tieneHijos });
+                      if (!colapsadosBorrador[h.key]) {
+                        visitar(h.key, codigo, nivel + 1);
+                      }
+                    });
+                  };
+                  visitar(null, '', 1);
+                  const crearBorradorExtra = (
+                    parentKey: string | null,
+                    name: string,
+                    unitType: GestorUnitBorrador['unitType'],
+                  ): GestorUnitBorrador => {
+                    const nuevaKey = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+                    return {
+                      key: nuevaKey,
+                      parentKey,
+                      name,
+                      unitType,
+                      metadata: {
+                        plantilla: {
+                          origen: sector,
+                          version: '2026-11',
+                          nombre_original: name,
+                          key_plantilla: nuevaKey,
+                        },
+                      },
+                    };
+                  };
+                  const eliminarSubarbol = (targetKey: string) => {
+                    const quitar = new Set<string>([targetKey]);
+                    let agregado = true;
+                    while (agregado) {
+                      agregado = false;
+                      borradores.forEach((b) => {
+                        if (b.parentKey && quitar.has(b.parentKey) && !quitar.has(b.key)) {
+                          quitar.add(b.key);
+                          agregado = true;
+                        }
+                      });
+                    }
+                    setBorradores((prev) => prev.filter((b) => !quitar.has(b.key)));
+                  };
+
+                  return nodosOrdenados.map((nodo) => {
+                    const esRaiz = nodo.nivel === 1;
+                    const indent = Math.max(0, (nodo.nivel - 1) * 20);
+                    return (
+                      <div
+                        key={nodo.key}
+                        style={{
+                          marginLeft: `${indent}px`,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px',
+                          padding: esRaiz ? '8px 12px' : '6px 10px',
+                          borderRadius: '8px',
+                          border: `1px solid ${esRaiz ? '#bfdbfe' : '#e2e8f0'}`,
+                          background: esRaiz ? '#eff6ff' : '#ffffff',
+                          fontSize: '13.5px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
+                          {nodo.tieneHijos ? (
+                            <button
+                              type="button"
+                              onClick={() => setColapsadosBorrador((prev) => ({ ...prev, [nodo.key]: !prev[nodo.key] }))}
+                              title={colapsadosBorrador[nodo.key] ? 'Expandir subáreas' : 'Colapsar subáreas'}
+                              style={{ padding: '2px', border: 'none', background: 'transparent', color: colapsadosBorrador[nodo.key] ? '#64748b' : '#0284c7', cursor: 'pointer', display: 'flex', flexShrink: 0 }}
+                            >
+                              {colapsadosBorrador[nodo.key] ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+                            </button>
+                          ) : (
+                            <span style={{ width: '18px', height: '18px', flexShrink: 0 }} aria-hidden="true" />
+                          )}
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              padding: '2px 7px',
+                              borderRadius: '6px',
+                              background: esRaiz ? '#2563eb' : '#f1f5f9',
+                              color: esRaiz ? '#ffffff' : '#475569',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              flexShrink: 0,
+                            }}
+                          >
+                            {nodo.codigo}
+                          </span>
+                          <input
+                            type="text"
+                            value={nodo.name}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setBorradores((prev) => prev.map((b) => (b.key === nodo.key ? { ...b, name: val } : b)));
+                            }}
+                            style={{
+                              flex: 1,
+                              minWidth: 0,
+                              padding: '4px 8px',
+                              borderRadius: '6px',
+                              border: '1px solid #cbd5e1',
+                              fontSize: '13.5px',
+                              background: '#ffffff',
+                              color: '#0f172a',
+                              fontWeight: esRaiz ? 600 : (nodo.nivel === 2 ? 500 : 400),
+                            }}
+                          />
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBorradores((prev) => [
+                                ...prev,
+                                crearBorradorExtra(nodo.parentKey, 'Nueva área', nodo.unitType),
+                              ]);
+                            }}
+                            title="Agregar área en el mismo nivel"
+                            style={{ padding: '4px 6px', borderRadius: '6px', border: '1px solid #e2e8f0', background: '#ffffff', color: '#0066ff', cursor: 'pointer', display: 'flex' }}
+                          >
+                            <Plus size={13} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setColapsadosBorrador((prev) => ({ ...prev, [nodo.key]: false }));
+                              setBorradores((prev) => [
+                                ...prev,
+                                crearBorradorExtra(nodo.key, 'Nueva subárea', nodo.unitType === 'central' ? 'oficina' : nodo.unitType),
+                              ]);
+                            }}
+                            title="Agregar subárea hija"
+                            style={{ padding: '4px 6px', borderRadius: '6px', border: '1px solid #bfdbfe', background: '#eff6ff', color: '#0284c7', cursor: 'pointer', display: 'flex' }}
+                          >
+                            <CornerDownRight size={13} />
+                          </button>
+                          {!esRaiz && (
+                            <button
+                              type="button"
+                              onClick={() => eliminarSubarbol(nodo.key)}
+                              title="Eliminar área"
+                              style={{ padding: '4px 6px', borderRadius: '6px', border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c', cursor: 'pointer', display: 'flex' }}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  });
+                })()
+              )}
+            </div>
+
+            {unidades.length > 0 ? (
+              <button
+                type="button"
+                className="btn-save"
+                disabled={saving}
+                onClick={() => void handleGuardarAliasesLote()}
+                style={{ alignSelf: 'flex-start' }}
+              >
+                <Check size={15} />
+                <span>{saving ? 'Guardando...' : 'Guardar cambios'}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn-save"
+                disabled={saving}
+                onClick={handlePrecargarPlantilla}
+                style={{ alignSelf: 'flex-start' }}
+              >
+                <Check size={15} />
+                <span>{saving ? 'Aplicando...' : 'Aplicar esta estructura inicial'}</span>
+              </button>
+            )}
+          </div>
+          )}
+        </div>
+      )}
+
       {/* Bloque 1: Paso 1: sede central con jerarquia propia + sedes externas */}
       <div className="cfg-card" style={{ gridColumn: '1 / -1' }}>
         <div
@@ -1271,7 +1973,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
             <Building2 size={18} />
           </div>
           <div style={{ flex: 1 }}>
-            <h2>Paso 1 · Alcance de Sedes</h2>
+            <h2>Paso 2 · Alcance de Sedes</h2>
             <p>Define si tu organización opera desde una sede única o múltiples sedes.</p>
           </div>
           {sedes.length > 0 && (
@@ -1294,7 +1996,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                   saveTooltip="Guardar todos los cambios de sedes en Supabase"
                 />
               )}
-              {editandoSedes && (
+              {editandoSedes && modoSedes === 'varias' && (
                 <button
                   type="button"
                   className="cfg-action-btn accent"
@@ -1647,6 +2349,137 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
 
           {modoSedes === 'varias' && (
             <>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px 14px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    fontSize: '13.5px',
+                    color: '#0f172a',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={replicarEstructuraSedes}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setReplicarEstructuraSedes(checked);
+                      if (checked) setVinculosSedesAbierto(false);
+                      void guardarReplicacionEstructura(checked).then((res) => {
+                        if (res.ok) {
+                          setFeedback({
+                            type: 'ok',
+                            text: checked
+                              ? 'Todas las sedes heredarán la estructura de áreas del Paso 1.'
+                              : 'Se desactivó la replicación automática de áreas a todas las sedes.',
+                          });
+                        }
+                      });
+                    }}
+                  />
+                  <span>Esta sucursal heredará la estructura de áreas de la Sede Principal (Paso 1)</span>
+                </label>
+
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    fontSize: '13.5px',
+                    color: '#0f172a',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={vinculosSedesAbierto || Object.keys(vinculoSedeArea).length > 0}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setVinculosSedesAbierto(checked);
+                      if (checked && replicarEstructuraSedes) {
+                        setReplicarEstructuraSedes(false);
+                        void guardarReplicacionEstructura(false);
+                      }
+                    }}
+                  />
+                  <span>Las sucursales pertenecen a áreas de la Sede Principal</span>
+                  {sedesRaiz.length > 0 && (
+                    <span style={{ marginLeft: 'auto', fontSize: '12px', fontWeight: 600, color: '#475569', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '1px 8px' }}>
+                      {Object.keys(vinculoSedeArea).length}/{sedesRaiz.length}
+                    </span>
+                  )}
+                </label>
+
+                {(vinculosSedesAbierto || Object.keys(vinculoSedeArea).length > 0) && (
+                  unidades.length === 0 ? (
+                    <div style={{ fontSize: '12.5px', color: '#b45309', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px', padding: '8px 10px' }}>
+                      Primero aplica la estructura de áreas en el <strong>Paso 1</strong> para poder asignar cada sucursal a un área.
+                    </div>
+                  ) : sedesRaiz.length === 0 ? (
+                    <div style={{ fontSize: '12.5px', color: '#475569', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px 10px' }}>
+                      Al agregar una sucursal con <strong>+ Agregar sede</strong>, aparecerá el desplegable para asignarla a su área o gerencia.
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>
+                      {sedesRaiz.map((sede, idx) => (
+                        <div
+                          key={sede.id}
+                          style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'minmax(180px, 1fr) minmax(240px, 1.4fr)',
+                            alignItems: 'center',
+                            gap: '10px',
+                            padding: '8px 10px',
+                            borderRadius: '8px',
+                            background: '#ffffff',
+                            border: '1px solid #e2e8f0',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                            <Building size={14} color="#0284c7" style={{ flexShrink: 0 }} />
+                            <span style={{ fontSize: '13px', color: '#0f172a', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              Sucursal {idx + 1} · {sede.nombre}
+                            </span>
+                          </div>
+                          <SelectEstilizado
+                            value={vinculoSedeArea[sede.id] ?? ''}
+                            placeholder="Selecciona área o gerencia..."
+                            searchable
+                            searchPlaceholder="Buscar área..."
+                            options={[
+                              { value: '', label: 'Independiente (sin área asignada)' },
+                              ...unidades.map((u) => ({
+                                value: u.id,
+                                label: u.alias || u.nombre_estandar,
+                                ...(u.ruta ? { badge: u.ruta } : {}),
+                                nivel: u.nivel,
+                                parentValue: u.parentUnitId,
+                              })),
+                            ]}
+                            onChange={(areaId) => {
+                              const siguiente = { ...vinculoSedeArea };
+                              if (areaId) siguiente[sede.id] = areaId;
+                              else delete siguiente[sede.id];
+                              setVinculoSedeArea(siguiente);
+                              void guardarVinculoSedeArea(siguiente).then((res) => {
+                                if (res.ok) {
+                                  setFeedback({
+                                    type: 'ok',
+                                    text: `Vínculo de ${sede.nombre} guardado.`,
+                                  });
+                                }
+                              });
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )
+                )}
+              </div>
+
               {MOSTRAR_CONTADOR_SEDES && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '10px 14px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
@@ -1754,6 +2587,30 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                           onChange={(patch) => setExternas((prev) => prev.map((x, idx) => (idx === i ? { ...x, ...patch } : x)))}
                           placeholderNombre="Nombre de la sucursal"
                         />
+                        {unidades.length > 0 && (vinculosSedesAbierto || Object.keys(vinculoSedeArea).length > 0) && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', paddingTop: '4px' }}>
+                            <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155' }}>
+                              Área o gerencia de la Sede Principal a la que está adscrita
+                            </span>
+                            <SelectEstilizado
+                              value={nuevaSucursalAreaMap[i] ?? ''}
+                              placeholder="Selecciona área o gerencia..."
+                              searchable
+                              searchPlaceholder="Buscar área..."
+                              options={[
+                                { value: '', label: 'Independiente (sin área asignada)' },
+                                ...unidades.map((u) => ({
+                                  value: u.id,
+                                  label: u.alias || u.nombre_estandar,
+                                  ...(u.ruta ? { badge: u.ruta } : {}),
+                                  nivel: u.nivel,
+                                  parentValue: u.parentUnitId,
+                                })),
+                              ]}
+                              onChange={(areaId) => setNuevaSucursalAreaMap((prev) => ({ ...prev, [i]: areaId }))}
+                            />
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -2171,680 +3028,6 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
         </div>
         )}
       </div>
-
-      {/* Bloque 2: Paso 2: sector público / privado */}
-      {!loading && (
-        <div className="cfg-card" style={{ gridColumn: '1 / -1' }}>
-          <div
-          className="card-header"
-          style={{
-            position: 'sticky',
-            top: 0,
-            zIndex: 10,
-            background: '#ffffff',
-            borderBottom: '1px solid #f1f5f9',
-          }}
-        >
-            <div className="card-icon" style={{ background: '#eff6ff', color: '#2563eb' }}>
-              <Landmark size={18} />
-            </div>
-            <div style={{ flex: 1 }}>
-              <h2>Paso 2 · Sector Institucional y Estructura</h2>
-              <p>Selecciona el sector de tu institución y personaliza el nombre de cada área cuando lo necesites.</p>
-            </div>
-            {unidades.length > 0 && (
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexShrink: 0, flexWrap: 'wrap' }}>
-                {editandoSector && (
-                  <SaveHistoryToolbar
-                    canUndo={aliasUndoStack.length > 0}
-                    canRedo={aliasRedoStack.length > 0}
-                    onUndo={handleUndoAlias}
-                    onRedo={handleRedoAlias}
-                    showSave={true}
-                    pendingCount={Object.entries(aliasEdits).filter(([id, val]) => {
-                      const u = unidades.find((x) => x.id === id);
-                      if (!u) return false;
-                      const actual = u.alias || u.nombre_estandar;
-                      return val.trim() !== '' && val.trim() !== actual;
-                    }).length}
-                    isSaving={saving}
-                    onSave={() => void handleGuardarAliasesLote()}
-                    saveTooltip="Guardar cambios de nombres de áreas"
-                  />
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAliasEdits({});
-                    setAliasUndoStack([]);
-                    setAliasRedoStack([]);
-                    aliasLastEditedIdRef.current = null;
-                    setConfirmandoReinicio(false);
-                    if (!editandoSector) {
-                      setColapsadosUnidades(calcularColapsadosUnidadesDesdeNivel2(unidades, sector === 'privado' ? 4 : 2));
-                    }
-                    setEditandoSector((v) => !v);
-                  }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '6px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    background: '#ffffff',
-                    color: '#0f172a',
-                    fontSize: '12.5px',
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                    flexShrink: 0,
-                  }}
-                >
-                  {editandoSector ? <X size={13} /> : <Pencil size={13} />}
-                  <span>{editandoSector ? 'Cerrar' : 'Editar'}</span>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {unidades.length > 0 && !editandoSector ? (
-            <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ padding: '10px 12px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: '13.5px', color: '#334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                <div>
-                  <span style={{ color: '#64748b' }}>Sector configurado: </span>
-                  <span style={{ color: '#0f172a', fontWeight: 600 }}>
-                    {sector === 'publico' ? 'Sector Público' : 'Sector Privado'}
-                  </span>
-                  <span style={{ color: '#64748b' }}> · {unidades.length} áreas registradas</span>
-                  {(modoSedes === 'varias' || sedesExternas.length > 0) && replicarEstructuraSedes && (
-                    <span style={{ color: '#0369a1', fontWeight: 500 }}>
-                      {' '}· Aplicada a todas las sedes (1 principal + {sedesExternas.length} {sedesExternas.length === 1 ? 'sucursal' : 'sucursales'})
-                    </span>
-                  )}
-                </div>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '3px 10px', borderRadius: '999px', background: '#ecfdf5', border: '1px solid #a7f3d0', fontSize: '12px', color: '#059669', fontWeight: 600 }}>
-                  <CheckCircle2 size={13} />
-                  <span>Guardado</span>
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (!areasLecturaAbiertas) {
-                    setColapsadosUnidades(calcularColapsadosUnidadesDesdeNivel2(unidades, sector === 'privado' ? 4 : 2));
-                  }
-                  setAreasLecturaAbiertas((prev) => !prev);
-                }}
-                style={{
-                  width: '100%',
-                  padding: '10px 14px',
-                  borderRadius: '8px',
-                  background: areasLecturaAbiertas ? '#f8fafc' : '#ffffff',
-                  border: '1px solid #e2e8f0',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '10px',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}>
-                  <ChevronRight
-                    size={15}
-                    color="#64748b"
-                    style={{
-                      flexShrink: 0,
-                      transform: areasLecturaAbiertas ? 'rotate(90deg)' : 'none',
-                      transition: 'transform 0.15s ease',
-                    }}
-                  />
-                  <Landmark size={15} color="#2563eb" style={{ flexShrink: 0 }} />
-                  <span style={{ color: '#0f172a', fontWeight: 600 }}>Áreas registradas</span>
-                  <span
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      color: '#475569',
-                      background: '#f1f5f9',
-                      border: '1px solid #e2e8f0',
-                      borderRadius: '999px',
-                      padding: '1px 8px',
-                    }}
-                  >
-                    {unidades.length}
-                  </span>
-                </div>
-                <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#2563eb' }}>
-                  {areasLecturaAbiertas ? 'Ocultar' : 'Ver'}
-                </span>
-              </button>
-
-              {areasLecturaAbiertas && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '12px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                  {(() => {
-                    const nodosLectura: Array<{ u: (typeof unidades)[number]; tieneHijos: boolean }> = [];
-                    const idsSet = new Set(unidades.map((u) => u.id));
-                    const visitarLectura = (parentId: string | null) => {
-                      const hijos = unidades.filter((u) => (u.parent_id && idsSet.has(u.parent_id) ? u.parent_id : null) === parentId);
-                      hijos.forEach((u) => {
-                        const tieneHijos = unidades.some((c) => c.parent_id === u.id);
-                        nodosLectura.push({ u, tieneHijos });
-                        if (tieneHijos && !colapsadosUnidades[u.id]) {
-                          visitarLectura(u.id);
-                        }
-                      });
-                    };
-                    visitarLectura(null);
-                    return nodosLectura.map(({ u, tieneHijos }) => {
-                      const esRaiz = u.nivel === 1;
-                      const indent = Math.max(0, (u.nivel - 1) * 20);
-                      const colapsado = Boolean(colapsadosUnidades[u.id]);
-                      return (
-                        <div
-                          key={u.id}
-                          style={{
-                            marginLeft: `${indent}px`,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '10px',
-                            padding: esRaiz ? '8px 12px' : '7px 10px',
-                            borderRadius: '8px',
-                            border: `1px solid ${esRaiz ? '#bfdbfe' : '#e2e8f0'}`,
-                            background: esRaiz ? '#eff6ff' : '#ffffff',
-                            fontSize: '13.5px',
-                          }}
-                        >
-                          {tieneHijos ? (
-                            <button
-                              type="button"
-                              onClick={() => setColapsadosUnidades((prev) => ({ ...prev, [u.id]: !prev[u.id] }))}
-                              title={colapsado ? 'Expandir subáreas' : 'Colapsar subáreas'}
-                              style={{ padding: '2px', border: 'none', background: 'transparent', color: colapsado ? '#64748b' : '#0284c7', cursor: 'pointer', display: 'flex', flexShrink: 0 }}
-                            >
-                              {colapsado ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
-                            </button>
-                          ) : (
-                            <span style={{ width: '18px', height: '18px', flexShrink: 0 }} aria-hidden="true" />
-                          )}
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              padding: '2px 7px',
-                              borderRadius: '6px',
-                              background: esRaiz ? '#2563eb' : '#f1f5f9',
-                              color: esRaiz ? '#ffffff' : '#475569',
-                              fontSize: '12px',
-                              fontWeight: 600,
-                              flexShrink: 0,
-                            }}
-                          >
-                            {u.ruta || `${u.nivel}`}
-                          </span>
-                          <span style={{ color: '#0f172a', fontWeight: esRaiz ? 600 : (u.nivel === 2 ? 500 : 400) }}>
-                            {u.alias || u.nombre_estandar}
-                          </span>
-                        </div>
-                      );
-                    });
-                  })()}
-                </div>
-              )}
-            </div>
-          ) : (
-          <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'flex', gap: '10px' }}>
-              {([
-                { value: 'publico' as PlantillaSector, label: 'Sector Público', icon: <Globe2 size={15} /> },
-                { value: 'privado' as PlantillaSector, label: 'Sector Privado', icon: <Building2 size={15} /> },
-              ]).map((op) => {
-                const active = sector === op.value;
-                const locked = unidades.length > 0;
-                return (
-                  <button
-                    key={op.value}
-                    type="button"
-                    className={`tab-item ${active ? 'active' : ''}`}
-                    onClick={() => {
-                      if (!locked) {
-                        setSector(op.value);
-                        setEstructuraInicialAbierta(true);
-                      }
-                    }}
-                    disabled={locked}
-                    title={locked ? 'Para cambiar de sector debes reiniciar la estructura' : undefined}
-                    style={{
-                      flex: 1,
-                      justifyContent: 'center',
-                      border: '1px solid #cbd5e1',
-                      borderRadius: '8px',
-                      opacity: locked && !active ? 0.55 : 1,
-                      cursor: locked ? 'not-allowed' : 'pointer',
-                    }}
-                  >
-                    {op.icon}
-                    <span>{op.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            {unidades.length > 0 && (
-              <div style={{ fontSize: '12px', color: '#64748b', marginTop: '-6px' }}>
-                Sector bloqueado porque ya existe una estructura guardada. Para cambiarlo, usa “Reiniciar estructura”.
-              </div>
-            )}
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '14px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: (unidades.length > 0 || estructuraInicialAbierta) ? '4px' : '0px' }}>
-                {unidades.length > 0 ? (
-                  <span style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>
-                    Estructura organizacional (puedes editar el alias con el lápiz)
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setEstructuraInicialAbierta((prev) => !prev)}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      border: 'none',
-                      background: 'transparent',
-                      padding: 0,
-                      cursor: 'pointer',
-                      textAlign: 'left',
-                    }}
-                  >
-                    <ChevronRight
-                      size={15}
-                      color="#64748b"
-                      style={{
-                        flexShrink: 0,
-                        transform: estructuraInicialAbierta ? 'rotate(90deg)' : 'none',
-                        transition: 'transform 0.15s ease',
-                      }}
-                    />
-                    <span style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>
-                      Estructura organizacional inicial ({borradores.length} áreas de referencia)
-                    </span>
-                    <span style={{ fontSize: '12px', fontWeight: 600, color: '#2563eb' }}>
-                      {estructuraInicialAbierta ? 'Ocultar' : 'Ver / Personalizar'}
-                    </span>
-                  </button>
-                )}
-                {unidades.length > 0 ? (
-                  confirmandoReinicio ? (
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', padding: '5px 10px', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca' }}>
-                      <span style={{ fontSize: '12px', color: '#b91c1c', fontWeight: 500 }}>¿Reiniciar áreas actuales?</span>
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => void handleReiniciarEstructura()}
-                        style={{ padding: '4px 10px', borderRadius: '6px', border: 'none', background: '#dc2626', color: '#ffffff', fontSize: '12px', fontWeight: 500, cursor: 'pointer' }}
-                      >
-                        Sí, reiniciar
-                      </button>
-                      <button
-                        type="button"
-                        disabled={saving}
-                        onClick={() => setConfirmandoReinicio(false)}
-                        style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#475569', fontSize: '12px', cursor: 'pointer' }}
-                      >
-                        Cancelar
-                      </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => setConfirmandoReinicio(true)}
-                      style={{ padding: '5px 10px', borderRadius: '7px', border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c', fontSize: '12px', fontWeight: 500, cursor: 'pointer' }}
-                    >
-                      Reiniciar estructura
-                    </button>
-                  )
-                ) : (
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', color: '#64748b' }}>
-                      <Pencil size={12} color="#2563eb" />
-                      <span>Luego podrás editar el alias de cada área aquí mismo</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBorradores(plantillaPreview);
-                        setColapsadosBorrador(calcularColapsadosDesdeNivel2(plantillaPreview, sector === 'privado' ? 4 : 2));
-                      }}
-                      style={{ padding: '4px 10px', borderRadius: '7px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#334155', fontSize: '12px', fontWeight: 500, cursor: 'pointer' }}
-                    >
-                      Restaurar plantilla
-                    </button>
-                  </div>
-                )}
-              </div>
-              {unidades.length > 0 ? (
-                (() => {
-                  const nodosUnidades: Array<{ u: (typeof unidades)[number]; tieneHijos: boolean }> = [];
-                  const idsSet = new Set(unidades.map((u) => u.id));
-                  const visitarUnidades = (parentId: string | null) => {
-                    const hijos = unidades.filter((u) => (u.parent_id && idsSet.has(u.parent_id) ? u.parent_id : null) === parentId);
-                    hijos.forEach((u) => {
-                      const tieneHijos = unidades.some((c) => c.parent_id === u.id);
-                      nodosUnidades.push({ u, tieneHijos });
-                      if (tieneHijos && !colapsadosUnidades[u.id]) {
-                        visitarUnidades(u.id);
-                      }
-                    });
-                  };
-                  visitarUnidades(null);
-                  return nodosUnidades.map(({ u, tieneHijos }) => {
-                    const esRaiz = u.nivel === 1;
-                    const indent = Math.max(0, (u.nivel - 1) * 20);
-                    const valorActual = aliasEdits[u.id] ?? (u.alias || u.nombre_estandar);
-                    const colapsado = Boolean(colapsadosUnidades[u.id]);
-                    return (
-                      <div
-                        key={u.id}
-                        style={{
-                          marginLeft: `${indent}px`,
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '10px',
-                          padding: esRaiz ? '8px 12px' : '6px 10px',
-                          borderRadius: '8px',
-                          border: `1px solid ${esRaiz ? '#bfdbfe' : '#e2e8f0'}`,
-                          background: esRaiz ? '#eff6ff' : '#ffffff',
-                          fontSize: '13.5px',
-                        }}
-                      >
-                        {tieneHijos ? (
-                          <button
-                            type="button"
-                            onClick={() => setColapsadosUnidades((prev) => ({ ...prev, [u.id]: !prev[u.id] }))}
-                            title={colapsado ? 'Expandir subáreas' : 'Colapsar subáreas'}
-                            style={{ padding: '2px', border: 'none', background: 'transparent', color: colapsado ? '#64748b' : '#0284c7', cursor: 'pointer', display: 'flex', flexShrink: 0 }}
-                          >
-                            {colapsado ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
-                          </button>
-                        ) : (
-                          <span style={{ width: '18px', height: '18px', flexShrink: 0 }} aria-hidden="true" />
-                        )}
-                        <span
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: '2px 7px',
-                            borderRadius: '6px',
-                            background: esRaiz ? '#2563eb' : '#f1f5f9',
-                            color: esRaiz ? '#ffffff' : '#475569',
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            flexShrink: 0,
-                          }}
-                        >
-                          {u.ruta || `${u.nivel}`}
-                        </span>
-                        <input
-                          type="text"
-                          value={valorActual}
-                          onChange={(e) => handleAliasChange(u.id, e.target.value)}
-                          placeholder={u.nombre_estandar}
-                          style={{
-                            flex: 1,
-                            minWidth: 0,
-                            padding: '4px 8px',
-                            borderRadius: '6px',
-                            border: '1px solid #cbd5e1',
-                            background: '#ffffff',
-                            color: '#0f172a',
-                            fontSize: '13.5px',
-                            fontWeight: esRaiz ? 600 : (u.nivel === 2 ? 500 : 400),
-                          }}
-                        />
-                      </div>
-                    );
-                  });
-                })()
-              ) : !estructuraInicialAbierta ? null : (
-                (() => {
-                  const nodosOrdenados: Array<{ key: string; parentKey: string | null; name: string; unitType: GestorUnitBorrador['unitType']; nivel: number; codigo: string; tieneHijos: boolean }> = [];
-                  const visitar = (parentKey: string | null, prefijo: string, nivel: number) => {
-                    const hijos = borradores.filter((n) => n.parentKey === parentKey);
-                    hijos.forEach((h, i) => {
-                      const codigo = prefijo ? `${prefijo}.${i + 1}` : `${i + 1}`;
-                      const tieneHijos = borradores.some((c) => c.parentKey === h.key);
-                      nodosOrdenados.push({ key: h.key, parentKey: h.parentKey, name: h.name, unitType: h.unitType, nivel, codigo, tieneHijos });
-                      if (!colapsadosBorrador[h.key]) {
-                        visitar(h.key, codigo, nivel + 1);
-                      }
-                    });
-                  };
-                  visitar(null, '', 1);
-                  const crearBorradorExtra = (
-                    parentKey: string | null,
-                    name: string,
-                    unitType: GestorUnitBorrador['unitType'],
-                  ): GestorUnitBorrador => {
-                    const nuevaKey = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-                    return {
-                      key: nuevaKey,
-                      parentKey,
-                      name,
-                      unitType,
-                      metadata: {
-                        plantilla: {
-                          origen: sector,
-                          version: '2026-11',
-                          nombre_original: name,
-                          key_plantilla: nuevaKey,
-                        },
-                      },
-                    };
-                  };
-                  const eliminarSubarbol = (targetKey: string) => {
-                    const quitar = new Set<string>([targetKey]);
-                    let agregado = true;
-                    while (agregado) {
-                      agregado = false;
-                      borradores.forEach((b) => {
-                        if (b.parentKey && quitar.has(b.parentKey) && !quitar.has(b.key)) {
-                          quitar.add(b.key);
-                          agregado = true;
-                        }
-                      });
-                    }
-                    setBorradores((prev) => prev.filter((b) => !quitar.has(b.key)));
-                  };
-
-                  return nodosOrdenados.map((nodo) => {
-                    const esRaiz = nodo.nivel === 1;
-                    const indent = Math.max(0, (nodo.nivel - 1) * 20);
-                    return (
-                      <div
-                        key={nodo.key}
-                        style={{
-                          marginLeft: `${indent}px`,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '8px',
-                          padding: esRaiz ? '8px 12px' : '6px 10px',
-                          borderRadius: '8px',
-                          border: `1px solid ${esRaiz ? '#bfdbfe' : '#e2e8f0'}`,
-                          background: esRaiz ? '#eff6ff' : '#ffffff',
-                          fontSize: '13.5px',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
-                          {nodo.tieneHijos ? (
-                            <button
-                              type="button"
-                              onClick={() => setColapsadosBorrador((prev) => ({ ...prev, [nodo.key]: !prev[nodo.key] }))}
-                              title={colapsadosBorrador[nodo.key] ? 'Expandir subáreas' : 'Colapsar subáreas'}
-                              style={{ padding: '2px', border: 'none', background: 'transparent', color: colapsadosBorrador[nodo.key] ? '#64748b' : '#0284c7', cursor: 'pointer', display: 'flex', flexShrink: 0 }}
-                            >
-                              {colapsadosBorrador[nodo.key] ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
-                            </button>
-                          ) : (
-                            <span style={{ width: '18px', height: '18px', flexShrink: 0 }} aria-hidden="true" />
-                          )}
-                          <span
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              padding: '2px 7px',
-                              borderRadius: '6px',
-                              background: esRaiz ? '#2563eb' : '#f1f5f9',
-                              color: esRaiz ? '#ffffff' : '#475569',
-                              fontSize: '12px',
-                              fontWeight: 600,
-                              flexShrink: 0,
-                            }}
-                          >
-                            {nodo.codigo}
-                          </span>
-                          <input
-                            type="text"
-                            value={nodo.name}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setBorradores((prev) => prev.map((b) => (b.key === nodo.key ? { ...b, name: val } : b)));
-                            }}
-                            style={{
-                              flex: 1,
-                              minWidth: 0,
-                              padding: '4px 8px',
-                              borderRadius: '6px',
-                              border: '1px solid #cbd5e1',
-                              fontSize: '13.5px',
-                              background: '#ffffff',
-                              color: '#0f172a',
-                              fontWeight: esRaiz ? 600 : (nodo.nivel === 2 ? 500 : 400),
-                            }}
-                          />
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setBorradores((prev) => [
-                                ...prev,
-                                crearBorradorExtra(nodo.parentKey, 'Nueva área', nodo.unitType),
-                              ]);
-                            }}
-                            title="Agregar área en el mismo nivel"
-                            style={{ padding: '4px 6px', borderRadius: '6px', border: '1px solid #e2e8f0', background: '#ffffff', color: '#0066ff', cursor: 'pointer', display: 'flex' }}
-                          >
-                            <Plus size={13} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setColapsadosBorrador((prev) => ({ ...prev, [nodo.key]: false }));
-                              setBorradores((prev) => [
-                                ...prev,
-                                crearBorradorExtra(nodo.key, 'Nueva subárea', nodo.unitType === 'central' ? 'oficina' : nodo.unitType),
-                              ]);
-                            }}
-                            title="Agregar subárea hija"
-                            style={{ padding: '4px 6px', borderRadius: '6px', border: '1px solid #bfdbfe', background: '#eff6ff', color: '#0284c7', cursor: 'pointer', display: 'flex' }}
-                          >
-                            <CornerDownRight size={13} />
-                          </button>
-                          {!esRaiz && (
-                            <button
-                              type="button"
-                              onClick={() => eliminarSubarbol(nodo.key)}
-                              title="Eliminar área"
-                              style={{ padding: '4px 6px', borderRadius: '6px', border: '1px solid #fecaca', background: '#fef2f2', color: '#b91c1c', cursor: 'pointer', display: 'flex' }}
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  });
-                })()
-              )}
-            </div>
-
-            {(modoSedes === 'varias' || sedesExternas.length > 0) && (
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '10px',
-                  padding: '10px 14px',
-                  borderRadius: '8px',
-                  border: `1px solid ${replicarEstructuraSedes ? '#bfdbfe' : '#e2e8f0'}`,
-                  background: replicarEstructuraSedes ? '#eff6ff' : '#ffffff',
-                  fontSize: '13.5px',
-                  color: '#0f172a',
-                  cursor: 'pointer',
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={replicarEstructuraSedes}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    setReplicarEstructuraSedes(checked);
-                    if (unidades.length > 0) {
-                      void guardarReplicacionEstructura(checked).then((res) => {
-                        if (res.ok) {
-                          setFeedback({
-                            type: 'ok',
-                            text: checked
-                              ? 'Jerarquía de áreas aplicada a todas las sedes.'
-                              : 'Se desactivó la replicación automática de áreas a todas las sedes.',
-                          });
-                        }
-                      });
-                    }
-                  }}
-                />
-                <span>
-                  Aplicar esta misma estructura de áreas a todas las sedes{' '}
-                  <span style={{ color: '#64748b' }}>
-                    (1 principal + {sedesExternas.length} {sedesExternas.length === 1 ? 'sucursal' : 'sucursales'})
-                  </span>
-                </span>
-              </label>
-            )}
-
-            {unidades.length > 0 ? (
-              <button
-                type="button"
-                className="btn-save"
-                disabled={saving}
-                onClick={() => void handleGuardarAliasesLote()}
-                style={{ alignSelf: 'flex-start' }}
-              >
-                <Check size={15} />
-                <span>{saving ? 'Guardando...' : 'Guardar cambios'}</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn-save"
-                disabled={saving}
-                onClick={handlePrecargarPlantilla}
-                style={{ alignSelf: 'flex-start' }}
-              >
-                <Check size={15} />
-                <span>{saving ? 'Aplicando...' : 'Aplicar esta estructura inicial'}</span>
-              </button>
-            )}
-          </div>
-          )}
-        </div>
-      )}
 
       {/* Bloque 3: Paso 3 · Unidad Responsable de Proyectos */}
       {unidades.length > 0 && (

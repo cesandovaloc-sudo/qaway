@@ -70,12 +70,16 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
     return { hasBothScopes: p > 0 && ex > 0, countPrincipal: p, countExternas: ex };
   }, [options]);
 
-  const padresConHijos = useMemo(() => {
+  const { padresConHijos, hijosCountPorPadre } = useMemo(() => {
     const set = new Set<string>();
+    const counts = new Map<string, number>();
     for (const o of options) {
-      if (o.parentValue) set.add(o.parentValue);
+      if (o.parentValue) {
+        set.add(o.parentValue);
+        counts.set(o.parentValue, (counts.get(o.parentValue) ?? 0) + 1);
+      }
     }
-    return set;
+    return { padresConHijos: set, hijosCountPorPadre: counts };
   }, [options]);
 
   const opcionesVisibles = useMemo(() => {
@@ -168,10 +172,29 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
     }
     const sel = options.find((o) => o.value === value);
     if (sel?.scope) setActiveScope(sel.scope);
+    if (esJerarquico) {
+      const nextExp: Record<string, boolean> = {};
+      for (const o of options) {
+        if (o.value !== '' && !o.parentValue && padresConHijos.has(o.value)) {
+          nextExp[o.value] = true;
+        }
+      }
+      if (sel?.parentValue) {
+        const padreDe = new Map(options.map((o) => [o.value, o.parentValue]));
+        let cur: string | null | undefined = sel.parentValue;
+        const vistos = new Set<string>();
+        while (cur && !vistos.has(cur)) {
+          vistos.add(cur);
+          nextExp[cur] = true;
+          cur = padreDe.get(cur) ?? null;
+        }
+      }
+      setExpandidos(nextExp);
+    }
     if (searchable) {
       requestAnimationFrame(() => searchInputRef.current?.focus());
     }
-  }, [open, value, options, searchable]);
+  }, [open, value, options, searchable, esJerarquico, padresConHijos]);
 
   useEffect(() => {
     if (!open) return;
@@ -479,14 +502,15 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
                             height: '24px',
                             flexShrink: 0,
                             border: 'none',
-                            background: 'transparent',
-                            color: '#64748b',
+                            background: estaExpandido ? '#e0f2fe' : '#f1f5f9',
+                            color: estaExpandido ? '#0284c7' : '#475569',
                             cursor: 'pointer',
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             borderRadius: '6px',
-                            marginRight: '2px',
+                            marginRight: '4px',
+                            transition: 'background-color 0.15s ease, color 0.15s ease',
                           }}
                         >
                           <ChevronRight
@@ -559,6 +583,21 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
                         )}
                       </span>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                        {esJerarquico && tieneHijos && (
+                          <span
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 600,
+                              color: '#475569',
+                              background: '#f1f5f9',
+                              borderRadius: '999px',
+                              padding: '1px 7px',
+                              fontVariantNumeric: 'tabular-nums',
+                            }}
+                          >
+                            {hijosCountPorPadre.get(opt.value) ?? 0}
+                          </span>
+                        )}
                         {opt.infoTooltip && (
                           <span
                             title={opt.infoTooltip}

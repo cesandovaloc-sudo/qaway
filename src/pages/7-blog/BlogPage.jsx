@@ -131,26 +131,26 @@ export default function BlogPage() {
           <WebH1 compact className="mx-auto max-w-3xl text-[var(--qw2-text-primary)]">
             Blog<span className="text-[var(--qw2-primary)]">.</span>
           </WebH1>
-          <WebLead className="mx-auto mb-8 max-w-2xl text-[#52525b]">
+          <WebLead className="mx-auto mb-8 max-w-2xl text-[var(--qw2-text-secondary)]">
             Artículos sobre inteligencia artificial aplicada, productividad operativa, diseño web y automatización para negocios.
           </WebLead>
 
           <div className="relative mx-auto max-w-md">
-            <Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#71717a]" />
+            <Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--qw2-text-muted)]" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar guías, temas o herramientas..."
               aria-label="Buscar artículos del blog"
-              className="h-12 w-full rounded-full border border-[#e4e4e7] bg-[#f8f9fc] pl-11 pr-4 text-[14px] text-[#111111] outline-none transition-colors focus:border-[var(--qw2-primary)] focus:bg-white"
+              className="h-12 w-full rounded-full border border-[var(--qw2-border-light)] bg-[var(--qw2-bg-light)] pl-11 pr-4 text-[14px] text-[var(--qw2-text-primary)] outline-none transition-colors focus:border-[var(--qw2-primary)] focus:bg-white"
             />
           </div>
         </div>
       </section>
 
       {/* FILTROS + GRILLA DE ARTÍCULOS (max-w-[1330px]) */}
-      <section className="bg-[#f8f9fc] py-12 lg:py-16">
+      <section className="bg-[var(--qw2-bg-light)] py-12 lg:py-16">
         <div className="mx-auto max-w-[1330px] px-6">
           <div className="mb-10 flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -168,14 +168,14 @@ export default function BlogPage() {
                 </button>
               ))}
             </div>
-            <span className="text-xs font-medium text-[#71717a]">
+            <span className="text-xs font-medium text-[var(--qw2-text-muted)]">
               {filtered.length} {filtered.length === 1 ? 'artículo' : 'artículos'}
             </span>
           </div>
 
           {filtered.length === 0 ? (
-            <div className="rounded-2xl border border-[#e4e4e7] bg-white p-12 text-center">
-              <p className="text-base font-bold text-[#111111]">No encontramos artículos con ese filtro.</p>
+            <div className="rounded-2xl border border-[var(--qw2-border-light)] bg-white p-12 text-center">
+              <p className="text-base font-bold text-[var(--qw2-text-primary)]">No encontramos artículos con ese filtro.</p>
               <button
                 type="button"
                 onClick={() => {
@@ -191,8 +191,8 @@ export default function BlogPage() {
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {filtered.map((article) => (
                 <Link key={article.id} to={`/blog/articulo/${article.id}`} className="group block h-full">
-                  <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#e4e4e7] bg-white shadow-[0_12px_36px_rgba(0,0,0,0.05)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_18px_45px_rgba(0,0,0,0.09)]">
-                    <div className="border-b border-slate-200/75 bg-gradient-to-b from-[#ebeff5] to-[#f4f6fa] p-4 pb-0">
+                  <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--qw2-border-light)] bg-white shadow-[0_12px_36px_rgba(0,0,0,0.05)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_18px_45px_rgba(0,0,0,0.09)]">
+                    <div className="border-b border-slate-200/75 bg-gradient-to-b from-[var(--qw2-surface-canvas)] to-[var(--qw2-surface-ice)] p-4 pb-0">
                       <div className="aspect-[16/10] w-full overflow-hidden rounded-t-[8px] border border-b-0 border-black/6 bg-white">
                         <img
                           src={article.image}
@@ -204,8 +204,8 @@ export default function BlogPage() {
                     </div>
                     <div className="flex flex-1 flex-col justify-between p-[24px] sm:p-[26px]">
                       <div>
-                        <div className="mb-3 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#71717a]">
-                          <span className="rounded-full bg-[#191918]/[0.07] px-3 py-1 font-bold uppercase tracking-widest text-[#191918]">
+                        <div className="mb-3 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[var(--qw2-text-muted)]">
+                          <span className="rounded-full bg-[var(--qw2-text-primary)]/[0.07] px-3 py-1 font-bold uppercase tracking-widest text-[var(--qw2-text-primary)]">
                             {article.categoryLabel || 'Guía'}
                           </span>
                           <span className="inline-flex items-center gap-1">
@@ -217,10 +217,10 @@ export default function BlogPage() {
                             <span>{article.readTime}</span>
                           </span>
                         </div>
-                        <WebCardTitle as="h3" className="mb-2.5 text-[#111111]">
+                        <WebCardTitle as="h3" className="mb-2.5 text-[var(--qw2-text-primary)]">
                           {article.title}
                         </WebCardTitle>
-                        <p className="line-clamp-3 text-[15px] leading-[1.55] text-[#71717a]">
+                        <p className="line-clamp-3 text-[15px] leading-[1.55] text-[var(--qw2-text-muted)]">
                           {article.excerpt}
                         </p>
                       </div>

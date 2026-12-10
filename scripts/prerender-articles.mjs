@@ -156,12 +156,6 @@ async function prerender() {
   // 2. Artículos estáticos base de BlogPage.jsx como respaldo
   const fallbackArticles = [
     {
-      id: 'google-calendar-dominado-guia-productividad',
-      title: 'Google Calendar Dominado: guia para ordenar tu semana con IA',
-      excerpt: 'Aprende a usar Google Calendar con metodo, bloques de tiempo, tareas y apoyo de IA para reducir friccion operativa.',
-      image: 'https://www.qawaylab.com/assets/og/home.png',
-    },
-    {
       id: 'como-automatizar-facturacion-make-chatgpt',
       title: 'Cómo estructurar una facturación automática con Make y ChatGPT',
       excerpt: 'Automatiza la generación de facturas, almacenamiento de PDFs y envío por correo sin mover un solo dedo.',

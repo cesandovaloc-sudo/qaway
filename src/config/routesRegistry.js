@@ -85,12 +85,6 @@ const baseHierarchicalRoutes = [
         tag: 'Pilar',
       },
       {
-        title: 'Artículo: Google Calendar Dominado',
-        path: '/blog/articulo/google-calendar-dominado-guia-productividad',
-        description: 'Guía práctica para ordenar tu semana con bloques de tiempo y apoyo de IA.',
-        tag: 'Artículo',
-      },
-      {
         title: 'Render Dinámico de Artículo',
         path: '/blog/articulo/:id',
         description: 'Plantilla de lectura con audio por voz secuencial y cálculo de tiempo de lectura.',
