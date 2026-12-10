@@ -28,6 +28,7 @@ const publicPathAllowList = new Set([
   '/',
   '/inicio-v3',
   '/blog',
+  '/blog/:category',
   '/blog/articulo/:id',
   '/carrito',
   '/carrito/checkout',

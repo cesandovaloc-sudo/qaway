@@ -83,7 +83,7 @@ Todo lo que use `bg-primary-500`, `text-qaway-accent` o herede de `:root` sale n
 | Estudio | `2-estudio/` | — (por crear) | **Fuera de la web pública** (`routeVisibility.estudio = false`) |
 | Sistemas Digitales | `3-sistemas-digitales/` | `14-web-v2/sistemas/` | **[MIGRADO] 2026-12-10** (índice; 7 subpáginas heredadas) |
 | Recursos | `6-recursos/` | — (por crear) | **Fuera de la web pública** (`routeVisibility.recursos = false`) |
-| Blog | `7-blog/` | `14-web-v2/blog/` | Siguiente |
+| Blog | `7-blog/` | `14-web-v2/blog/` | **[MIGRADO] 2026-12-10** (detalle azul sobre `ArticleDetailPageLegacy`) |
 | Landings | `8-landings/` | `14-web-v2/landings/` | **Uno a uno** (ver §7) |
 | Academy | `4-academy/` | `14-web-v2/academy/` | App — al final |
 | Qaway Hub | `5-qaway-hub/` | `14-web-v2/hub/` | App — al final |
@@ -150,12 +150,19 @@ Resultado: el canonical de la página azul apunta a una URL que la propia config
 - **Doble shell vivo:** conviven `Layout` + `Navbar` (naranja) y `WebV2Layout` + `NavbarV2` (azul). Mientras existan los dos, cada página migrada debe entrar por el azul sin arrastrar el `Layout` global.
 - **`NavbarV2.jsx` (18 KB)** compara `pathname` contra `/v2/...`. Si una página pasa a ruta canónica, la comparación falla en silencio (sin error, sólo deja de marcar el ítem activo).
 - **Assets pesados:** `hero-showcase-front.png` (6.2 MB) y `Hero-1.png` (1.3 MB) en `14-web-v2/landings/desarrollo-web/assets/`. Revisar antes de publicar la landing.
-- **Detalle de blog reutiliza la página naranja:** `14-web-v2/blog/ArticleDetailV2Page.jsx` importa `7-blog/ArticleDetailPage`. La migración del blog no está completa hasta que ese detalle sea propio.
+- **Detalle de blog reutiliza el componente naranja:** `7-blog/ArticleDetailPage.jsx` es una capa azul que monta `7-blog/ArticleDetailPageLegacy.jsx`. La migración del blog no está completa hasta que ese detalle sea propio.
+- **SEO de artículo en SPA:** `RouteSeo` no resuelve `title`/`description` por artículo; en navegación cliente cae al `title` de la home. El prerender de `dist/blog/articulo/` sí escribe Open Graph real.
 
 ---
 
 ## 9. Historial
 
+- **2026-12-10 — Blog migrado.** Tercer bloque:
+  - `14-web-v2/blog/BlogV2Page.jsx` → `7-blog/BlogPage.jsx`; `ArticleDetailV2Page.jsx` → `7-blog/ArticleDetailPage.jsx` (capa azul sobre `ArticleDetailPageLegacy`).
+  - Datos extraídos a `7-blog/data/articles.js` (`articles` + `visibleArticles`) para que el índice azul no arrastre el componente naranja.
+  - `V2_ROUTES.blog` pasa a `/blog`; `/v2/blog*` redirige conservando `:id`, `:category` y query string.
+  - Índice y detalle se montan top-level, fuera de `<Layout />`; `/blog/:category` se añade a `publicPathAllowList`.
+  - Deuda: el detalle sigue usando el cuerpo heredado y `RouteSeo` no da title por artículo en SPA.
 - **2026-12-10 — Sistemas Digitales migrado.** Segundo bloque del planteamiento dos:
   - `14-web-v2/sistemas/SistemasDigitalesV2Page.jsx` → `src/pages/3-sistemas-digitales/SistemasDigitalesPage.jsx`; la naranja → `SistemasDigitalesPageLegacy.jsx`.
   - `V2_ROUTES.sistemasDigitales` pasa a `/sistemas-digitales`; `/v2/sistemas-digitales` redirige.

@@ -209,44 +209,25 @@ export const PLANTILLA_SECTOR_PUBLICO: PlantillaNodoDef[] = [
 ];
 
 /**
- * Sector privado (15 nodos). Cosapi + Ferreycorp.
- * `directorio` es OPCIONAL al copiar: si se excluye, la Gerencia General (que
- * sí viene activada) pasa a raíz por la re-resolución de padres del filtro.
+ * Sector privado (13 nodos). Cosapi + estructura estándar desde Gerencia General.
  */
 export const PLANTILLA_SECTOR_PRIVADO: PlantillaNodoDef[] = [
   {
-    key: 'grupo-holding',
-    nombre: 'Grupo / Holding (raíz)',
+    key: 'gerencia-general',
+    nombre: 'Gerencia General',
     unitType: 'central',
     parentKey: null,
     activadaPorDefecto: true,
-    fuente: 'Informe A-K §D · Ferreycorp (estructura holding con filiales y sucursales)',
-  },
-  {
-    key: 'directorio',
-    nombre: 'Directorio',
-    unitType: 'jefatura',
-    parentKey: 'grupo-holding',
-    activadaPorDefecto: false,
-    cargoResponsable: 'Director',
-    fuente: 'Informe A-K §D · Cosapi (gobierno corporativo). Opcional al copiar: si se excluye, la Gerencia General pasa a raíz',
-  },
-  {
-    key: 'gerencia-general',
-    nombre: 'Gerencia General',
-    unitType: 'jefatura',
-    parentKey: 'directorio',
-    activadaPorDefecto: true,
     cargoResponsable: 'Gerente General',
-    fuente: 'Informe A-K §D · Cosapi (Gerencia General + gerencias)',
+    fuente: 'Informe A-K §D · Cosapi (Gerencia General como raíz + gerencias)',
   },
   {
     key: 'auditoria-interna',
     nombre: 'Auditoría Interna',
     unitType: 'oficina',
-    parentKey: 'directorio',
+    parentKey: 'gerencia-general',
     activadaPorDefecto: false,
-    fuente: 'Informe A-K §D · Cosapi (reporta al Directorio: enlace matricial respecto a la línea)',
+    fuente: 'Informe A-K §D · Cosapi (reporte directo a Gerencia General)',
   },
   {
     key: 'gerencia-comercial',

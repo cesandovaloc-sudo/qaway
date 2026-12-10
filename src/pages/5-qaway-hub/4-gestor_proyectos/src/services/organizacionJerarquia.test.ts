@@ -334,12 +334,10 @@ describe('Plantillas organizacionales (organizacionPlantillas)', () => {
     expect(activos.find((b) => b.key === 'oci')).toBeUndefined();
   });
 
-  it('soloActivadas re-resuelve padres excluidos a raíz (privado: Directorio opcional)', () => {
+  it('soloActivadas filtra ramas opcionales manteniendo Gerencia General como raíz (privado)', () => {
     const activos = construirBorradoresPlantilla('privado', { soloActivadas: true });
-    expect(activos).toHaveLength(8);
-    expect(activos.find((b) => b.key === 'directorio')).toBeUndefined();
+    expect(activos).toHaveLength(7);
     expect(activos.find((b) => b.key === 'auditoria-interna')).toBeUndefined();
-    // gerencia-general quedó sin padre (directorio excluido) → pasa a raíz.
     expect(activos.find((b) => b.key === 'gerencia-general')?.parentKey).toBeNull();
     // Padres activados conservan sus enlaces.
     expect(activos.find((b) => b.key === 'obra-1')?.parentKey).toBe('gerencia-operaciones');
@@ -356,11 +354,9 @@ describe('Plantillas organizacionales (organizacionPlantillas)', () => {
     expect(detectarCiclos(nodos)).toEqual([]);
     expect(detectarHuerfanos(nodos)).toEqual([]);
     const res = calcularNumeracion(nodos);
-    expect(res.size).toBe(15);
-    expect(res.get('grupo-holding')?.ruta).toBe('1');
-    expect(res.get('directorio')?.ruta).toBe('1.1');
-    // Hermanos del Directorio sin orden → desempate por id (UTF-16).
-    expect(res.get('auditoria-interna')?.ruta).toBe('1.1.1');
-    expect(res.get('gerencia-general')?.ruta).toBe('1.1.2');
+    expect(res.size).toBe(13);
+    expect(res.get('gerencia-general')?.ruta).toBe('1');
+    // Hermanos de Gerencia General sin orden → desempate por id (UTF-16).
+    expect(res.get('auditoria-interna')?.ruta).toBe('1.1');
   });
 });

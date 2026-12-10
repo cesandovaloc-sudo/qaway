@@ -108,8 +108,6 @@ const MondayInventarioLandingPage = lazy(() => import('@/pages/8-landings/0-hub/
 const InventarioLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/inventario/InventarioLandingV2Page.jsx'))
 const DesarrolloWebV2Page = lazy(() => import('@/pages/14-web-v2/landings/desarrollo-web/DesarrolloWebV2Page.jsx'))
 const AcademyV2Page = lazy(() => import('@/pages/14-web-v2/academy/AcademyV2Page.jsx'))
-const BlogV2Page = lazy(() => import('@/pages/14-web-v2/blog/BlogV2Page.jsx'))
-const ArticleDetailV2Page = lazy(() => import('@/pages/14-web-v2/blog/ArticleDetailV2Page.jsx'))
 const HubV2Page = lazy(() => import('@/pages/14-web-v2/hub/HubV2Page.jsx'))
 const ProyectosV2Page = lazy(() => import('@/pages/14-web-v2/proyectos/ProyectosV2Page.jsx'))
 const GestorProyectosLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/gestor-proyectos/GestorProyectosLandingV2Page.jsx'))
@@ -246,6 +244,19 @@ function AdminCanonicalRedirect() {
   return <Navigate to={`/academy/app/admin/${subpath}${location.search}`} replace />
 }
 
+/** Alias heredados de la web v2 para el blog, ya con ruta canonica. */
+function V2BlogArticleRedirect() {
+  const { id } = useParams()
+  const location = useLocation()
+  return <Navigate to={`/blog/articulo/${id}${location.search}`} replace />
+}
+
+function V2BlogCategoryRedirect() {
+  const { category } = useParams()
+  const location = useLocation()
+  return <Navigate to={`/blog/${category}${location.search}`} replace />
+}
+
 function RootIndexRoute() {
   if (typeof window !== 'undefined' && window.location.hash) {
     const hash = window.location.hash
@@ -372,18 +383,24 @@ export default function AppRouter() {
           path="/v2/academy/app/*"
           element={<RouteSuspense fallback={<GestorRouteLoading />}><WebV2Layout><AcademyRealAppPage /></WebV2Layout></RouteSuspense>}
         />
+        {/* Blog: indice y detalle azules con su propio shell (NavbarV2/FooterV2),
+            por eso se montan top-level y NO dentro de <Layout />. */}
         <Route
-          path="/v2/blog"
-          element={<RouteSuspense fallback={<GestorRouteLoading />}><BlogV2Page /></RouteSuspense>}
+          path="/blog"
+          element={renderPublicPathRoute('blog', '/blog', <BlogPage />)}
         />
         <Route
-          path="/v2/blog/:category"
-          element={<RouteSuspense fallback={<GestorRouteLoading />}><BlogV2Page /></RouteSuspense>}
+          path="/blog/articulo/:id"
+          element={<PublicPathRoute routeKey="blog" fallback="/blog"><ArticleDetailPage /></PublicPathRoute>}
         />
         <Route
-          path="/v2/blog/articulo/:id"
-          element={<RouteSuspense fallback={<GestorRouteLoading />}><ArticleDetailV2Page /></RouteSuspense>}
+          path="/blog/:category"
+          element={<PublicPathRoute routeKey="blog" fallback="/blog"><BlogPage /></PublicPathRoute>}
         />
+        {/* Alias heredados de la web v2. */}
+        <Route path="/v2/blog" element={<Navigate to="/blog" replace />} />
+        <Route path="/v2/blog/articulo/:id" element={<V2BlogArticleRedirect />} />
+        <Route path="/v2/blog/:category" element={<V2BlogCategoryRedirect />} />
         {/* Sistemas Digitales: pagina azul con su propio shell (NavbarV2/FooterV2),
             por eso se monta top-level y NO dentro de <Layout />. */}
         <Route
@@ -946,12 +963,8 @@ export default function AppRouter() {
             path="recursos/:resourceType/:id"
             element={<PublicPathRoute routeKey="recursos" fallback="/recursos"><RecursoVisorPage /></PublicPathRoute>}
           />
-          <Route path="blog" element={renderPublicPathRoute('blog', '/blog', <BlogPage />)} />
-          <Route path="blog/:category" element={<PublicPathRoute routeKey="blog" fallback="/blog"><BlogPage /></PublicPathRoute>} />
-          <Route
-            path="blog/articulo/:id"
-            element={<PublicPathRoute routeKey="blog" fallback="/blog"><ArticleDetailPage /></PublicPathRoute>}
-          />
+          {/* Blog ya es azul y vive top-level: indice y detalle traen su propio
+              navbar/footer. */}
 
           <Route path="landings" element={renderPublicPathRoute('landings', '/landings', <LandingsPage />)} />
 

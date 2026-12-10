@@ -1,1 +1,0 @@
-import e from"./HerramientasInternasPage-L_Knwxx5.js";export{e as HerramientasInternasPage};

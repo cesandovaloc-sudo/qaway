@@ -1,0 +1,1 @@
+import e from"./AutomatizacionPage--VaN3Ds6.js";export{e as AutomatizacionPage};
