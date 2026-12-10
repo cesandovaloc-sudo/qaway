@@ -162,7 +162,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
   };
   const [borradores, setBorradores] = useState<GestorUnitBorrador[]>(plantillaPreview);
   const [colapsadosBorrador, setColapsadosBorrador] = useState<Record<string, boolean>>(() =>
-    calcularColapsadosDesdeNivel2(plantillaPreview, sector === 'privado' ? 4 : 2),
+    calcularColapsadosDesdeNivel2(plantillaPreview, 2),
   );
   const [estructuraInicialAbierta, setEstructuraInicialAbierta] = useState<boolean>(false);
   const [replicarEstructuraSedes, setReplicarEstructuraSedes] = useState<boolean>(false);
@@ -185,8 +185,8 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
 
   useEffect(() => {
     setBorradores(plantillaPreview);
-    setColapsadosBorrador(calcularColapsadosDesdeNivel2(plantillaPreview, sector === 'privado' ? 4 : 2));
-  }, [plantillaPreview, sector]);
+    setColapsadosBorrador(calcularColapsadosDesdeNivel2(plantillaPreview, 2));
+  }, [plantillaPreview]);
   const sedePrincipal = useMemo(() => sedes.find((s) => s.es_principal), [sedes]);
   const sedesExternas = useMemo(() => sedes.filter((s) => !s.es_principal), [sedes]);
 

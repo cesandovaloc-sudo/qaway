@@ -87,7 +87,7 @@ Todo lo que use `bg-primary-500`, `text-qaway-accent` o herede de `:root` sale n
 | Landings | `8-landings/` | `14-web-v2/landings/` | **Uno a uno** (ver §7) |
 | Academy | `4-academy/` | `14-web-v2/academy/` | App — al final |
 | Qaway Hub | `5-qaway-hub/` | `14-web-v2/hub/` | App — al final |
-| Proyectos | `11-Proyectos/` | `14-web-v2/proyectos/` | App — al final |
+| Proyectos | `11-Proyectos/` | `14-web-v2/proyectos/` | **[MIGRADO] 2026-12-10** (índice; detalles heredados) |
 
 **Prioridad real:** el orden lo marca `V2_NAV_LINKS` de `14-web-v2/config/routes.js`, no la numeración de carpetas. El navbar azul enlaza **Sistemas Digitales, Proyectos, Qaway Hub, Academy y Blog**. `Estudio` y `Recursos` no están en el navbar azul y además están desactivados en modo público, así que no bloquean el rediseño: son decisión de producto, no de migración.
 
@@ -152,11 +152,17 @@ Resultado: el canonical de la página azul apunta a una URL que la propia config
 - **Assets pesados:** `hero-showcase-front.png` (6.2 MB) y `Hero-1.png` (1.3 MB) en `14-web-v2/landings/desarrollo-web/assets/`. Revisar antes de publicar la landing.
 - **Detalle de blog reutiliza el componente naranja:** `7-blog/ArticleDetailPage.jsx` es una capa azul que monta `7-blog/ArticleDetailPageLegacy.jsx`. La migración del blog no está completa hasta que ese detalle sea propio.
 - **SEO de artículo en SPA:** `RouteSeo` no resuelve `title`/`description` por artículo; en navegación cliente cae al `title` de la home. El prerender de `dist/blog/articulo/` sí escribe Open Graph real.
+- **Sitemap anuncia URLs desactivadas:** `public/sitemap.xml` lista `/estudio`, `/recursos`, `/recursos/ebooks/google-calendar-dominado` y `/recursos/primeros-flujos-ia`, pero `routeVisibility.estudio` y `routeVisibility.recursos` son `false` en modo público: esas URLs redirigen a `/`. Es deuda de configuración previa; decidir si se reactivan o se retiran del sitemap.
 
 ---
 
 ## 9. Historial
 
+- **2026-12-10 — Proyectos migrado.** Cuarto bloque:
+  - `14-web-v2/proyectos/ProyectosV2Page.jsx` → `11-Proyectos/ProyectosPage.jsx`; la naranja → `ProyectosPageLegacy.jsx`.
+  - `V2_ROUTES.proyectos` pasa a `/proyectos`; `/v2/proyectos` redirige.
+  - El índice se monta top-level, fuera de `<Layout />`; los detalles de proyecto siguen en el Layout clásico.
+  - `/proyectos` **no estaba en `sitemap.xml`**: se añadió (prioridad 0.9). Allowlist y `seoByPath` ya lo cubrían.
 - **2026-12-10 — Blog migrado.** Tercer bloque:
   - `14-web-v2/blog/BlogV2Page.jsx` → `7-blog/BlogPage.jsx`; `ArticleDetailV2Page.jsx` → `7-blog/ArticleDetailPage.jsx` (capa azul sobre `ArticleDetailPageLegacy`).
   - Datos extraídos a `7-blog/data/articles.js` (`articles` + `visibleArticles`) para que el índice azul no arrastre el componente naranja.

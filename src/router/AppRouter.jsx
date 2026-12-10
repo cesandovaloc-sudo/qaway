@@ -109,7 +109,6 @@ const InventarioLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/in
 const DesarrolloWebV2Page = lazy(() => import('@/pages/14-web-v2/landings/desarrollo-web/DesarrolloWebV2Page.jsx'))
 const AcademyV2Page = lazy(() => import('@/pages/14-web-v2/academy/AcademyV2Page.jsx'))
 const HubV2Page = lazy(() => import('@/pages/14-web-v2/hub/HubV2Page.jsx'))
-const ProyectosV2Page = lazy(() => import('@/pages/14-web-v2/proyectos/ProyectosV2Page.jsx'))
 const GestorProyectosLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/gestor-proyectos/GestorProyectosLandingV2Page.jsx'))
 const BriefBrandingPage = lazy(() => import('@/pages/10-briefs/BriefBrandingPage.jsx'))
 // RutasPage se usa directo en <Route> (sin RouteSuspense): se deja estático.
@@ -417,10 +416,15 @@ export default function AppRouter() {
           path="/v2/hub-gp"
           element={<RouteSuspense fallback={<GestorRouteLoading />}><HubV2Page themeClass="qw-v2--gp" /></RouteSuspense>}
         />
+        {/* Proyectos: indice azul con su propio shell (NavbarV2/FooterV2),
+            por eso se monta top-level y NO dentro de <Layout />. Los detalles
+            de cada proyecto siguen en naranja dentro del Layout clasico. */}
         <Route
-          path="/v2/proyectos"
-          element={<RouteSuspense fallback={<GestorRouteLoading />}><ProyectosV2Page /></RouteSuspense>}
+          path="/proyectos"
+          element={renderPublicPathRoute('proyectos', '/proyectos', <ProyectosPage />)}
         />
+        {/* Alias heredado de la web v2. */}
+        <Route path="/v2/proyectos" element={<Navigate to="/proyectos" replace />} />
         <Route
           path="/v2/landings/gestor-proyectos"
           element={<RouteSuspense fallback={<GestorRouteLoading />}><GestorProyectosLandingV2Page /></RouteSuspense>}
@@ -887,7 +891,6 @@ export default function AppRouter() {
           <Route path="formularios/test-preparacion-digital" element={<TestPreparacionDigital />} />
           <Route path="formularios/diagnostico-gamificado" element={<TestPreparacionDigital />} />
           <Route path="diagnostico" element={<DiagnosticoSplitStudio />} />
-          <Route path="proyectos" element={renderRoute('proyectos', <ProyectosPage />)} />
           <Route path="proyectos-v2" element={renderRoute('proyectos', <ProyectosPageV2 />)} />
           <Route path="proyectos/horizonte" element={renderRoute('proyectos', <HorizontePage />)} />
           <Route path="proyectos/horizonte-real" element={renderRoute('proyectos', <HorizontePageReal />)} />

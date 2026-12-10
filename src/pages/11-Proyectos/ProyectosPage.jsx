@@ -3,17 +3,21 @@ import { Link } from 'react-router-dom'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { ArrowRight, Search, ChevronDown } from 'lucide-react'
 import { WHATSAPP_LINK } from '@/data/navigation'
-import { useSetNavbarVariant } from '@/components/layout/Navbar'
+import { useSetNavbarVariant } from '@/pages/14-web-v2/shared/NavbarV2'
 import { isRouteEnabled } from '@/config/siteVisibility'
 import { supabase } from '@/config/supabase'
-import mockupGelato from '../8-landings/8-desarollo web/assets/Hero-2.webp'
-import mockupSitiosWeb from '../8-landings/8-desarollo web/assets/Sitios-Web.webp'
-import mockupAureaSkincare from './2-Sistemas-digitales/3-Webs-y-landings/7-skin-care/aurea-skincare-web/aurea-skincare(iPhone 14 Pro Max)2.webp'
-import mockupVallet from './2-Sistemas-digitales/3-Webs-y-landings/11-Vallet Immobiliaria/vallet(iPhone 14 Pro Max)2.webp'
-import showcaseVallet from './2-Sistemas-digitales/3-Webs-y-landings/11-Vallet Immobiliaria/1-vallet-showcase.webp'
-import showcaseDental from './2-Sistemas-digitales/3-Webs-y-landings/3-Dental/1-dental-showcase.webp'
-import mockupEpc from './2-Sistemas-digitales/3-Webs-y-landings/10-EPC estudio contable/epc(iPhone 14 Pro Max).webp'
-import './proyectos.css'
+import mockupGelato from '@/pages/8-landings/8-desarollo web/assets/Hero-2.webp'
+import mockupSitiosWeb from '@/pages/8-landings/8-desarollo web/assets/Sitios-Web.webp'
+import mockupAureaSkincare from '@/pages/11-Proyectos/2-Sistemas-digitales/3-Webs-y-landings/7-skin-care/aurea-skincare-web/aurea-skincare(iPhone 14 Pro Max)2.webp'
+import mockupVallet from '@/pages/11-Proyectos/2-Sistemas-digitales/3-Webs-y-landings/11-Vallet Immobiliaria/vallet(iPhone 14 Pro Max)2.webp'
+import showcaseVallet from '@/pages/11-Proyectos/2-Sistemas-digitales/3-Webs-y-landings/11-Vallet Immobiliaria/1-vallet-showcase.webp'
+import showcaseDental from '@/pages/11-Proyectos/2-Sistemas-digitales/3-Webs-y-landings/3-Dental/1-dental-showcase.webp'
+import mockupEpc from '@/pages/11-Proyectos/2-Sistemas-digitales/3-Webs-y-landings/10-EPC estudio contable/epc(iPhone 14 Pro Max).webp'
+// Shell compartido de la web: vive en 14-web-v2/shared y se importa por alias
+// absoluto para que el path fisico del shell no acople a las paginas.
+import '@/pages/14-web-v2/shared/proyectos-v2.css'
+import WebV2Layout from '@/pages/14-web-v2/shared/WebV2Layout'
+import { WebH1, WebH2, WebCardTitle, WebLead, WebSectionLead } from '@/pages/14-web-v2/shared/WebTypography'
 
 const estudioAssets = '/assets/pages/2-estudio/'
 const sistemasAssets = '/assets/pages/3-sistemas-digitales/'
@@ -189,9 +193,9 @@ function ProjectCard({ project, index }) {
 
       {/* Textos Editoriales Debajo (Estilo Benchmark / Desarrollo Web) */}
       <div className="pt-6 pb-2">
-        <h3 className="text-[22px] sm:text-[24px] font-bold text-[#111111] tracking-[-0.03em] mb-2 leading-[1.25] group-hover:text-[#fe6612] transition-colors">
+        <WebCardTitle as="h3" className="text-[#111111] mb-2">
           {project.title}
-        </h3>
+        </WebCardTitle>
         <p className="text-[14px] sm:text-[14.5px] leading-[1.55] text-[#71717a] mb-4 max-w-xl">
           {project.subtitle}
         </p>
@@ -205,7 +209,7 @@ function ProjectCard({ project, index }) {
           </div>
           <Link
             to={project.path || '/landings/desarrollo-web'}
-            className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#fe6612] transition-colors hover:text-[#e0550a]"
+            className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#0057ff] transition-colors hover:text-[#e0550a]"
           >
             <span>Ver proyecto</span>
             <ArrowRight className="w-4 h-4 transition-transform duration-300 ease-out group-hover:translate-x-1" />
@@ -245,16 +249,16 @@ function StaticProjectCard({ to, image, tag, title, desc, delay = 0, isMockup = 
       )}
       <div className="flex flex-1 flex-col justify-between p-[24px] sm:p-[26px]">
         <div>
-          <h3 className="mb-2.5 text-[19px] font-bold text-[#111111] tracking-[-0.02em] leading-[1.25] transition-colors group-hover:text-[#fe6612]">
+          <WebCardTitle as="h3" className="mb-2.5 text-[#111111]">
             {title}
-          </h3>
+          </WebCardTitle>
           <p className="text-[14px] leading-[1.55] text-[#71717a]">
             {desc}
           </p>
         </div>
         {to && (
           <div className="pt-4 flex items-center">
-            <span className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#fe6612] transition-colors">
+            <span className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#0057ff] transition-colors">
               <span>Ver proyecto</span>
               <ArrowRight className="w-4 h-4 transition-transform duration-300 ease-out group-hover:translate-x-1" />
             </span>
@@ -286,7 +290,7 @@ function StaticProjectCard({ to, image, tag, title, desc, delay = 0, isMockup = 
   )
 }
 
-export default function ProyectosPage() {
+function ProyectosV2Content() {
   useSetNavbarVariant('transparent')
   const [activeFilter, setActiveFilter] = useState('Todos')
   const [searchQuery, setSearchQuery] = useState('')
@@ -340,18 +344,15 @@ export default function ProyectosPage() {
               <span>/ Proyectos</span>
             </div>
             
-            {/* Título Principal Centrado con misma escala que Desarrollo Web */}
-            <h1
-              className="text-[clamp(2.4rem,4vw,3.4rem)] font-extrabold text-white leading-[1.12] tracking-[-0.03em] mb-4 text-balance"
-              style={{ fontWeight: 800 }}
-            >
+            {/* Título Principal Centrado con componente único shared/ */}
+            <WebH1 className="text-white text-balance">
               Proyectos<span className="text-white/70">.</span>
-            </h1>
+            </WebH1>
 
             {/* Bajada Centrada */}
-            <p className="text-white/90 text-base sm:text-lg max-w-2xl leading-relaxed mb-7 text-balance font-normal">
+            <WebLead className="text-white/90 max-w-2xl mb-7 text-balance">
               Una selección de trabajos donde combinamos dirección de arte, desarrollo web y sistemas de automatización con IA aplicados a marcas reales.
-            </p>
+            </WebLead>
 
             {/* Buscador Integrado Centrado */}
             <div className="w-full max-w-xl">
@@ -368,7 +369,7 @@ export default function ProyectosPage() {
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    className="text-xs font-bold text-black/40 hover:text-[#fe6612]"
+                    className="text-xs font-bold text-black/40 hover:text-[#0057ff]"
                   >
                     ✕
                   </button>
@@ -394,11 +395,7 @@ export default function ProyectosPage() {
                   key={filter}
                   type="button"
                   onClick={() => setActiveFilter(filter)}
-                  className={`shrink-0 rounded-[10px] px-4 py-2.5 text-[13px] sm:text-sm font-semibold transition-all ${
-                    isActive
-                      ? 'bg-[#fe6612] text-white shadow-sm shadow-[#fe6612]/20'
-                      : 'border border-black/10 bg-white text-[#191918] hover:border-[#fe6612]/40 hover:text-[#fe6612]'
-                  }`}
+                  className={`qw2-filter-btn ${isActive ? 'is-active' : ''}`}
                 >
                   {filter}
                 </button>
@@ -411,7 +408,7 @@ export default function ProyectosPage() {
             <button
               type="button"
               onClick={() => { setActiveFilter('Todos'); setSearchQuery('') }}
-              className="flex items-center gap-2 rounded-[10px] border border-black/10 bg-white px-3.5 py-2 text-xs font-medium text-[#191918] transition-colors hover:border-[#fe6612]/50 hover:text-[#fe6612]"
+              className="flex items-center gap-2 rounded-[10px] border border-black/10 bg-white px-3.5 py-2 text-xs font-medium text-[#191918] transition-colors hover:border-[#0057ff]/50 hover:text-[#0057ff]"
             >
               <span>Ver Todos</span>
               <ChevronDown className="h-3.5 w-3.5 text-black/50" />
@@ -491,7 +488,7 @@ export default function ProyectosPage() {
           <div className="pb-12 flex justify-center">
             <Link
               to="/landings/desarrollo-web#precios"
-              className="inline-flex items-center gap-2.5 rounded-full bg-[#fe6612] px-9 py-4 text-[15px] font-bold text-white shadow-[0_12px_30px_rgba(254,102,18,0.24)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 hover:bg-[#e85505] hover:shadow-[0_16px_38px_rgba(254,102,18,0.32)]"
+              className="qw2-btn-primary !px-9 !py-4"
             >
               <span>Ver precios</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -525,7 +522,7 @@ export default function ProyectosPage() {
       {/* BLOQUE 3: PROYECTOS EN MOVIMIENTO (OCULTO TEMPORALMENTE HASTA TENER VIDEOS) */}
       {/* ========================================================================= */}
       {false && (
-        <section className="bg-[#fafaf9] py-18 sm:py-24 border-b border-black/6">
+        <section className="bg-[var(--qw2-surface-ice)] py-18 sm:py-24 border-b border-black/6">
           <div className="projects-shell">
             
             {/* Encabezado divisor de sección (Estilo Desarrollo Web, 100% Centrado) */}
@@ -536,12 +533,12 @@ export default function ProyectosPage() {
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.55, ease: [0.21, 0.47, 0.32, 0.98] }}
             >
-              <h2 className="text-[clamp(1.9rem,3.2vw,2.6rem)] font-bold text-[#111111] tracking-[-0.03em] leading-[1.18] mb-3.5">
+              <WebH2 className="text-[#111111] mb-3.5">
                 Proyectos en funcionamiento
-              </h2>
-              <p className="text-[#71717a] text-[15px] sm:text-[16px] leading-[1.55] max-w-[620px] mx-auto">
+              </WebH2>
+              <WebSectionLead className="text-[#71717a] max-w-[620px] mx-auto">
                 Plataformas vivas, interacción en tiempo real y sistemas desplegados para marcas en producción.
-              </p>
+              </WebSectionLead>
             </motion.div>
 
             {/* Grilla de 2 columnas para videos amplios */}
@@ -569,12 +566,12 @@ export default function ProyectosPage() {
             viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.55, ease: [0.21, 0.47, 0.32, 0.98] }}
           >
-            <h2 className="text-[clamp(1.9rem,3.2vw,2.6rem)] font-bold text-[#111111] tracking-[-0.03em] leading-[1.18] mb-3.5">
+            <WebH2 className="text-[#111111] mb-3.5">
               Diseño pensado para conversión móvil
-            </h2>
-            <p className="text-[#71717a] text-[15px] sm:text-[16px] leading-[1.55] max-w-[620px] mx-auto">
+            </WebH2>
+            <WebSectionLead className="text-[#71717a] max-w-[620px] mx-auto">
               Más del 70% del tráfico interactúa desde un smartphone. Optimizamos cada pantalla para respuesta táctil inmediata.
-            </p>
+            </WebSectionLead>
           </motion.div>
 
           {/* Grilla de 3 Columnas: Mockups de Teléfono Celular Vertical */}
@@ -585,7 +582,7 @@ export default function ProyectosPage() {
                 desc: 'Checkout fluido y navegación de producto ágil en dispositivos móviles.',
                 image: mockupAureaSkincare,
                 tag: 'Mobile Store',
-                statusBg: '#FAF7F2',
+                statusBg: '#f4f7fb',
                 statusColor: '#111111'
               },
               {
@@ -601,7 +598,7 @@ export default function ProyectosPage() {
                 desc: 'Tours inmersivos y contacto directo a WhatsApp en un solo toque.',
                 image: mockupVallet,
                 tag: 'Lead Directo',
-                statusBg: '#fffdf9',
+                statusBg: '#f8fafc',
                 statusColor: '#111111'
               }
             ].map((mockup, i) => (
@@ -658,15 +655,15 @@ export default function ProyectosPage() {
                   <span className="mb-2 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-600">
                     {mockup.tag}
                   </span>
-                  <h3 className="text-[17px] font-bold text-[#111111] tracking-[-0.02em] leading-[1.25] group-hover:text-[#fe6612] transition-colors mb-2">
+                  <WebCardTitle as="h3" className="text-[#111111] mb-2">
                     {mockup.title}
-                  </h3>
+                  </WebCardTitle>
                   <p className="text-[13.5px] text-[#71717a] leading-[1.5] max-w-[260px] mb-3.5">
                     {mockup.desc}
                   </p>
                   <Link
                     to="/landings/desarrollo-web"
-                    className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#fe6612] transition-colors hover:text-[#e0550a]"
+                    className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[#0057ff] transition-colors hover:text-[#e0550a]"
                   >
                     <span>Ver proyecto</span>
                     <ArrowRight className="w-4 h-4 transition-transform duration-300 ease-out group-hover:translate-x-1" />
@@ -711,5 +708,13 @@ export default function ProyectosPage() {
         </div>
       </section>
     </main>
+  )
+}
+
+export default function ProyectosPage() {
+  return (
+    <WebV2Layout>
+      <ProyectosV2Content />
+    </WebV2Layout>
   )
 }

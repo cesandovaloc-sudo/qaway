@@ -7,7 +7,8 @@ export const V2_ROUTES = {
   home: '/',
   hub: '/v2/hub',
   hubGp: '/v2/hub-gp',
-  proyectos: '/v2/proyectos',
+  // Migrada a ruta canonica el 2026-12-10.
+  proyectos: '/proyectos',
   academy: '/v2/academy',
   // Migrada a ruta canonica el 2026-12-10.
   blog: '/blog',

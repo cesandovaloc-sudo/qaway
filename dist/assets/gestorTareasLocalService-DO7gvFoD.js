@@ -1,1 +1,0 @@
-import{a as e}from"./minimize-2-DBfrjp_I.js";import{g as t}from"./gestorCronogramaService-DQeDD1pX.js";var n=e(`Folder`,[[`path`,{d:`M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z`,key:`1kt360`}]]),r=`qaway-tasks-v1`;function i(){let e=t();return e?`${r}::${e}`:`${r}::__sin_tenant__`}export{n,i as t};
