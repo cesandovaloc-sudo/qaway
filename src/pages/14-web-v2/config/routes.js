@@ -3,7 +3,8 @@
  * Fuente única de verdad para NavbarV2 y enlaces internos.
  */
 export const V2_ROUTES = {
-  home: '/v2',
+  // La home ya es canonica: la web azul vive en "/" desde 2026-12-10.
+  home: '/',
   hub: '/v2/hub',
   hubGp: '/v2/hub-gp',
   proyectos: '/v2/proyectos',

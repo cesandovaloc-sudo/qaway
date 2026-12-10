@@ -1,7 +1,7 @@
 # 1-inicio — Página de Inicio
 
-**Ruta:** `/`
-**Estado:** naranja en producción · migración a azul pendiente
+**Ruta:** `/` (canónica)
+**Estado:** migrada a azul el 2026-12-10
 
 ## Propósito
 
@@ -11,19 +11,38 @@ Página principal del sitio. Presenta los tres pilares del negocio (Qaway Hub, D
 
 | Archivo | Rol |
 |---|---|
-| `InicioPage.jsx` | Página actual (naranja). Usa `useSetNavbarVariant` del `Navbar` clásico. |
-| `inicio.css` | Estilos co-locados. Sólo lo importa `InicioPage.jsx`. |
+| `InicioPage.jsx` | **Activo.** Home azul. Consume el shell compartido de `14-web-v2/shared`. |
+| `InicioPageLegacy.jsx` | Home naranja congelada. Sin importar → Vite no la incluye en el bundle. |
+| `InicioPageV3.jsx` | Variante naranja servida en `/inicio-v3`. Fuera del alcance de la home. |
+| `inicio.css` | Estilos co-locados. Sólo lo importa `InicioPageLegacy.jsx`. |
+| `docs/` | Esta documentación. |
 
-## Migración a azul (pendiente)
+## Dependencias del shell
 
-Según `docs/17-Rediseno_Web_V2/4-Migracion_por_paginas.md`:
+La home **no** vive dentro de `<Layout />`: se monta como ruta top-level en `src/router/AppRouter.jsx` porque `WebV2Layout` trae su propio `NavbarV2` y `FooterV2`. Montarla dentro de `Layout` duplicaría navbar y footer.
 
-1. `14-web-v2/home/HomeV2Page.jsx` pasa a `InicioPage.jsx` (nombre canónico).
-2. La naranja actual se renombra a `InicioPageLegacy.jsx` y su CSS deja de importarse.
-3. Imports a alias absoluto: `@/pages/14-web-v2/shared/WebV2Layout`, `.../shared/WebTypography`, `.../config/routes`.
-4. Checklist SEO de 8 puntos: `siteVisibility`, `RouteSeo`, `sitemap.xml`, redirect `/v2` → `/`.
+Imports por alias absoluto (regla de `docs/17-Rediseno_Web_V2/4-Migracion_por_paginas.md` §2):
 
-**Riesgo conocido:** `index.css` define la marca global en naranja (`--color-qaway-accent`, `--color-primary-*`). La página azul no debe consumir esos tokens.
+```js
+import WebV2Layout from '@/pages/14-web-v2/shared/WebV2Layout'
+import { WebH1, WebH2, WebLead } from '@/pages/14-web-v2/shared/WebTypography'
+import { V2_ROUTES } from '@/pages/14-web-v2/config/routes'
+```
+
+## Estado del checklist de migración
+
+| # | Punto | Estado |
+|---|---|---|
+| 1 | Archivo azul en `1-inicio/` con nombre canónico | Hecho |
+| 2 | Imports a alias absoluto | Hecho |
+| 3 | Naranja renombrada a `InicioPageLegacy.jsx`, CSS sin importar | Hecho |
+| 4 | Router apunta al archivo canónico | Hecho |
+| 5 | Independencia de `/v2` (`V2_ROUTES.home = '/'`) | Hecho |
+| 6 | `publicPathAllowList` con `/` | Ya existía |
+| 7 | `seoByPath['/']` con canonical real | Ya existía |
+| 8 | `sitemap.xml` con `/` | Ya existía |
+
+`/v2` quedó como redirect a `/` para no romper enlaces ya emitidos.
 
 ## Plan de copy pendiente
 

@@ -107,7 +107,6 @@ const MondayInventarioLandingPage = lazy(() => import('@/pages/8-landings/0-hub/
 // Web v2 (pruebas locales encapsuladas bajo .qw-v2; no expuestas en siteVisibility.js)
 const InventarioLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/inventario/InventarioLandingV2Page.jsx'))
 const DesarrolloWebV2Page = lazy(() => import('@/pages/14-web-v2/landings/desarrollo-web/DesarrolloWebV2Page.jsx'))
-const HomeV2Page = lazy(() => import('@/pages/14-web-v2/home/HomeV2Page.jsx'))
 const AcademyV2Page = lazy(() => import('@/pages/14-web-v2/academy/AcademyV2Page.jsx'))
 const BlogV2Page = lazy(() => import('@/pages/14-web-v2/blog/BlogV2Page.jsx'))
 const ArticleDetailV2Page = lazy(() => import('@/pages/14-web-v2/blog/ArticleDetailV2Page.jsx'))
@@ -353,10 +352,15 @@ export default function AppRouter() {
           path="/v2/landings/desarrollo-web"
           element={<RouteSuspense fallback={<GestorRouteLoading />}><DesarrolloWebV2Page /></RouteSuspense>}
         />
+        {/* Home canonica: la pagina azul trae su propio shell
+            (NavbarV2/FooterV2), por eso NO se monta dentro de <Layout />.
+            Montarla ahi duplicaria navbar y footer. */}
         <Route
-          path="/v2"
-          element={<RouteSuspense fallback={<GestorRouteLoading />}><HomeV2Page /></RouteSuspense>}
+          path="/"
+          element={<RouteSuspense fallback={<GestorRouteLoading />}><RootIndexRoute /></RouteSuspense>}
         />
+        {/* Alias heredado de la web v2 mientras se migraban las vistas. */}
+        <Route path="/v2" element={<Navigate to="/" replace />} />
         <Route
           path="/v2/academy"
           element={<RouteSuspense fallback={<GestorRouteLoading />}><AcademyV2Page /></RouteSuspense>}
@@ -801,7 +805,8 @@ export default function AppRouter() {
         </Route>
 
         <Route element={<Layout />}>
-          <Route index element={<RootIndexRoute />} />
+          {/* "/" ya no vive aqui: la home azul se monta en una ruta top-level
+              porque trae su propio navbar y footer. */}
           {/* Tienda de cliente (páginas de 10-qawaylab-inventario).
               Carrito y checkout son las dos páginas de cliente y se sirven
               aquí para que lleven el navbar oficial, igual que el flujo

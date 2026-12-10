@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-BdxMnOeJ.js";var t=e();function n({children:e,offsetTop:n=`96px`}){return(0,t.jsx)(`div`,{className:`qawa-storefront`,style:{background:`#ffffff`,minHeight:`60vh`,paddingTop:n,paddingBottom:`96px`},children:(0,t.jsx)(`main`,{className:`container`,children:e})})}export{n as t};

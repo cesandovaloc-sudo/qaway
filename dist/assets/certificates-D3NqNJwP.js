@@ -1,0 +1,4 @@
+import{t as e}from"./supabase-CMlXKHKl.js";import{t}from"./queryCache-Cpg9VpyR.js";var n=6e4;function r(r){return t(`certificates:${r}`,async()=>{let{data:t,error:n}=await e.from(`acad_certificates`).select(`
+          id, certificate_url, issued_at,
+          course:acad_courses (id, title, slug, duration, instructor:instructor_id (full_name))
+        `).eq(`student_id`,r).order(`issued_at`,{ascending:!1});if(n)throw n;return t||[]},n)}async function i(t){let{data:n,error:r}=await e.rpc(`acad_verify_certificate`,{p_code:t}).maybeSingle();if(r)throw r;return n||{valid:!1}}export{i as n,r as t};

@@ -731,6 +731,14 @@ function buildDynamicHierarchicalRoutes(baseRoutes) {
       // La portada pública de Agentes IA ya está registrada en la tarjeta
       // Sistemas Digitales; el escáner la duplicaba como /agentesia.
       '!/src/pages/3-sistemas-digitales/5-agentes-ia/AgentesIAPage.jsx',
+      // App retirada (prefijo `z-` = a eliminar). Sus imports apuntan a rutas
+      // que ya no existen (`5-gestor-de-proyectos/`), por lo que el escáner la
+      // arrastraba al build y rompía `vite build`. No está ruteada en AppRouter.
+      '!/src/pages/5-qaway-hub/z-gestor-proyectos-eliminar/**',
+      // Carpetas de maquetas visuales ("imagen-diseño"): recreaciones de
+      // diseño para referencia, no páginas ruteadas. Arrastran imports
+      // relativos que ya no existen y rompían el build.
+      '!/src/pages/**/imagen-diseño/**',
     ])
 
     // Registrar todas las rutas ya existentes en la estructura base

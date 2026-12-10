@@ -79,7 +79,7 @@ Todo lo que use `bg-primary-500`, `text-qaway-accent` o herede de `:root` sale n
 
 | Sección | Carpeta naranja | Página azul de origen | Estado |
 |---|---|---|---|
-| Inicio | `1-inicio/` | `14-web-v2/home/HomeV2Page.jsx` | **Siguiente** |
+| Inicio | `1-inicio/` | `14-web-v2/home/HomeV2Page.jsx` | **[MIGRADO] 2026-12-10** |
 | Estudio | `2-estudio/` | — (por crear) | Pendiente |
 | Sistemas Digitales | `3-sistemas-digitales/` | `14-web-v2/sistemas/` | Pendiente |
 | Recursos | `6-recursos/` | — (por crear) | Pendiente |
@@ -154,4 +154,13 @@ Resultado: el canonical de la página azul apunta a una URL que la propia config
 
 ## 9. Historial
 
-- **2026-12-10** — Se define la estrategia por página (planteamiento dos), la regla del shell por alias, la convención `Legacy` y el checklist SEO de 8 puntos. Se documenta el bug de canonical de Desarrollo Web. Sin cambios de código todavía.
+- **2026-12-10 — Home migrada.** Se aplica el planteamiento dos a `1-inicio`:
+  - `14-web-v2/home/HomeV2Page.jsx` → `src/pages/1-inicio/InicioPage.jsx` (nombre canónico, componente renombrado a `InicioPage`).
+  - La naranja (`InicioPage.jsx` anterior) → `InicioPageLegacy.jsx`; su `inicio.css` queda sin importar.
+  - 6 imports relativos reescritos a alias absoluto `@/pages/14-web-v2/...`.
+  - `V2_ROUTES.home` pasa de `/v2` a `/`.
+  - Router: se elimina el lazy `HomeV2Page`; `/` se monta **top-level** (fuera de `<Layout />`) para no duplicar navbar/footer; `/v2` redirige a `/`.
+  - SEO: `publicPathAllowList`, `seoByPath['/']` y `sitemap.xml` ya cubrían `/`; no requirieron cambio.
+  - Se destraba `npm run build`: el escáner de `routesRegistry.js` excluye `z-gestor-proyectos-eliminar/` y `**/imagen-diseño/**`, dos carpetas de deuda que rompían el bundle por imports sin resolver.
+  - Validación: `npm run build` completo en verde (incluye prerender de 10 artículos); dev server transforma `InicioPage.jsx` y `AppRouter.jsx` con HTTP 200.
+- **2026-12-10 — Se define la estrategia por página (planteamiento dos)**, la regla del shell por alias, la convención `Legacy` y el checklist SEO de 8 puntos. Se documenta el bug de canonical de Desarrollo Web.
