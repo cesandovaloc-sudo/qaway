@@ -207,12 +207,19 @@ export default function PermisosTab() {
   const [unidadResponsableId, setUnidadResponsableId] = useState<string | null>(null);
   const [tenantCountry, setTenantCountry] = useState<string>('Perú');
   const reglaDocumentoPais = useMemo(() => {
-    const match = (PAISES as Array<{ nombre: string; dniLabel?: string; dniDigitos?: number | null }>).find(
+    const match = (PAISES as Array<{ nombre: string; dial?: string; minDigitos?: number; maxDigitos?: number; dniLabel?: string; dniDigitos?: number | null }>).find(
       (p) => p.nombre.toLowerCase() === tenantCountry.trim().toLowerCase(),
     );
+    const dial = match?.dial || '+51';
+    const minDigitos = typeof match?.minDigitos === 'number' ? match.minDigitos : 9;
+    const maxDigitos = typeof match?.maxDigitos === 'number' ? match.maxDigitos : 9;
     return {
       dniLabel: match?.dniLabel || 'DNI',
       dniDigitos: typeof match?.dniDigitos === 'number' ? match.dniDigitos : (match ? match.dniDigitos ?? null : 8),
+      dial,
+      dialDigits: dial.replace(/\D/g, ''),
+      minDigitos,
+      maxDigitos,
     };
   }, [tenantCountry]);
   const [llaveUserMenuAbierto, setLlaveUserMenuAbierto] = useState(false);
@@ -560,7 +567,10 @@ export default function PermisosTab() {
 
   const normalizarTelefonoWa = (tel: string): string => {
     const digits = tel.replace(/\D/g, '');
-    if (digits.length === 9 && digits.startsWith('9')) return `51${digits}`;
+    const { dialDigits, minDigitos, maxDigitos } = reglaDocumentoPais;
+    if (digits.length >= minDigitos && digits.length <= maxDigitos && !digits.startsWith(dialDigits)) {
+      return `${dialDigits}${digits}`;
+    }
     return digits;
   };
 
@@ -593,6 +603,19 @@ export default function PermisosTab() {
     const incompleto = items.find((c) => !c.nombre || !c.apellido || !c.telefono || !c.unidadId);
     if (incompleto) {
       const msg = `Completa Nombre, Apellido, Teléfono y Área / Unidad para "${incompleto.email}". Todos los campos son obligatorios.`;
+      setAviso({ tipo: 'error', texto: msg });
+      setInviteFeedback({ tipo: 'error', texto: msg });
+      return;
+    }
+
+    const { minDigitos, maxDigitos, dial } = reglaDocumentoPais;
+    const telInvalido = items.find((c) => {
+      const digits = c.telefono.replace(/\D/g, '');
+      return digits.length < minDigitos || digits.length > maxDigitos;
+    });
+    if (telInvalido) {
+      const rango = minDigitos === maxDigitos ? `${maxDigitos} dígitos` : `${minDigitos} a ${maxDigitos} dígitos`;
+      const msg = `Teléfono WhatsApp inválido para "${telInvalido.email}": debe tener ${rango} (${tenantCountry} ${dial}).`;
       setAviso({ tipo: 'error', texto: msg });
       setInviteFeedback({ tipo: 'error', texto: msg });
       return;
@@ -980,14 +1003,21 @@ export default function PermisosTab() {
                   </label>
                   <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
                     Teléfono (WhatsApp)
-                    <input
-                      type="tel"
-                      required
-                      value={inviteTelefono}
-                      onChange={(e) => setInviteTelefono(e.target.value)}
-                      placeholder="Ej. 999888777"
-                      style={{ height: '38px', padding: '0 12px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
-                    />
+                    <div style={{ display: 'flex', alignItems: 'center', height: '38px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', overflow: 'hidden' }}>
+                      <span style={{ padding: '0 10px', height: '100%', display: 'inline-flex', alignItems: 'center', background: '#f8fafc', borderRight: '1px solid #e2e8f0', fontSize: '12.5px', fontWeight: 600, color: '#475569', userSelect: 'none' }}>
+                        {reglaDocumentoPais.dial}
+                      </span>
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        required
+                        maxLength={reglaDocumentoPais.maxDigitos}
+                        value={inviteTelefono}
+                        onChange={(e) => setInviteTelefono(e.target.value.replace(/\D/g, '').slice(0, reglaDocumentoPais.maxDigitos))}
+                        placeholder={`Ej. ${'9'.repeat(Math.min(reglaDocumentoPais.maxDigitos, 9))}`}
+                        style={{ flex: 1, minWidth: 0, height: '100%', padding: '0 10px', border: 'none', outline: 'none', background: 'transparent', fontSize: '13.5px', color: '#0f172a', fontWeight: 400 }}
+                      />
+                    </div>
                   </label>
                 </div>
                 <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
@@ -1202,17 +1232,24 @@ export default function PermisosTab() {
                         placeholder={`correo${idx + 1}@empresa.com`}
                         style={{ minWidth: 0, height: '36px', padding: '0 10px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', color: '#0f172a', fontWeight: 400 }}
                       />
-                      <input
-                        type="tel"
-                        required
-                        value={fila.telefono}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, telefono: val } : f)));
-                        }}
-                        placeholder="WhatsApp"
-                        style={{ minWidth: 0, height: '36px', padding: '0 10px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', fontSize: '13px', color: '#0f172a', fontWeight: 400 }}
-                      />
+                      <div style={{ minWidth: 0, height: '36px', boxSizing: 'border-box', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
+                        <span style={{ padding: '0 7px', height: '100%', display: 'inline-flex', alignItems: 'center', background: '#f8fafc', borderRight: '1px solid #e2e8f0', fontSize: '12px', fontWeight: 600, color: '#475569', userSelect: 'none', flexShrink: 0 }}>
+                          {reglaDocumentoPais.dial}
+                        </span>
+                        <input
+                          type="tel"
+                          inputMode="numeric"
+                          required
+                          maxLength={reglaDocumentoPais.maxDigitos}
+                          value={fila.telefono}
+                          onChange={(e) => {
+                            const val = e.target.value.replace(/\D/g, '').slice(0, reglaDocumentoPais.maxDigitos);
+                            setInviteFilas((prev) => prev.map((f) => (f.id === fila.id ? { ...f, telefono: val } : f)));
+                          }}
+                          placeholder={`WhatsApp (${reglaDocumentoPais.maxDigitos})`}
+                          style={{ flex: 1, minWidth: 0, height: '100%', padding: '0 8px', border: 'none', outline: 'none', background: 'transparent', fontSize: '13px', color: '#0f172a', fontWeight: 400 }}
+                        />
+                      </div>
                       {metodoAlta === 'directo' && (
                         <input
                           type="text"
