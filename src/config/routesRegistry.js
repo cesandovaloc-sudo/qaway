@@ -733,6 +733,10 @@ function buildDynamicHierarchicalRoutes(baseRoutes) {
       // diseño para referencia, no páginas ruteadas. Arrastran imports
       // relativos que ya no existen y rompían el build.
       '!/src/pages/**/imagen-diseño/**',
+      // Capturador de Previews: app local scoped que se rutea a mano en
+      // AppRouter (fuera de <Layout />). Su CSS vive bajo `.cap-v1`; el
+      // escáner no debe generar tarjetas "Auto-detectado" ni empaquetarla.
+      '!/src/pages/5-qaway-hub/y-herramientas-publicas/3.1-app_capturador/**',
     ])
 
     // Registrar todas las rutas ya existentes en la estructura base

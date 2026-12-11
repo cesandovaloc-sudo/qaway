@@ -113,6 +113,9 @@ const BriefBrandingPage = lazy(() => import('@/pages/10-briefs/BriefBrandingPage
 // RutasPage se usa directo en <Route> (sin RouteSuspense): se deja estático.
 import RutasPage from '@/pages/12-rutas/RutasPage.jsx'
 const BibliotecaPage = lazy(() => import('@/pages/5-qaway-hub/y-herramientas-publicas/biblioteca/BibliotecaPage.jsx'))
+// Capturador de Previews: app local scoped (todo su CSS bajo `.cap-v1`).
+// El router solo importa su punto de entrada; no conoce sus internos.
+const CapturadorPreviewsPage = lazy(() => import('@/pages/5-qaway-hub/y-herramientas-publicas/3.1-app_capturador/index.jsx'))
 const InvitarPage = lazy(() => import('@/pages/5-qaway-hub/y-Alta_y_acceso/invitar/InvitarPage.jsx'))
 const HubOnboardingPage = lazy(() => import('@/pages/5-qaway-hub/y-Alta_y_acceso/onboarding/HubOnboardingPage.jsx'))
 // Perfil de empresa con la carátula de UpdatePasswordPage: se carga solo al abrirlo.
@@ -715,6 +718,16 @@ export default function AppRouter() {
         <Route
           path="hub/biblioteca"
           element={renderRoute('hub', <BibliotecaPage />)}
+        />
+        {/* Capturador de Previews: standalone FUERA del Layout (sin navbar/footer de marca).
+            CSS 100% scoped bajo `.cap-v1`; su código vive en 3.1-app_capturador. */}
+        <Route
+          path="/hub/capturador-previews"
+          element={renderRoute('hub', <CapturadorPreviewsPage />)}
+        />
+        <Route
+          path="hub/capturador-previews"
+          element={renderRoute('hub', <CapturadorPreviewsPage />)}
         />
         {/* Mascota interactiva (React 19 + Framer Motion + SVG) */}
         <Route
