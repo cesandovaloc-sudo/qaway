@@ -161,7 +161,7 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
       const el = wrapRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      const maxW = Math.min(680, window.innerWidth - 32);
+      const maxW = Math.min(Math.max(rect.width, 680), window.innerWidth - 32);
       const baseW = popoverWidth ?? Math.max(rect.width, esJerarquico ? 380 : rect.width);
       const finalW = Math.min(baseW, maxW);
       const left = Math.max(16, Math.min(rect.left, window.innerWidth - finalW - 16));
@@ -208,6 +208,11 @@ export const SelectEstilizado: React.FC<SelectEstilizadoProps> = ({
     setOpenScopes({ principal: false, externas: false });
     if (esJerarquico) {
       const nextExp: Record<string, boolean> = {};
+      for (const o of options) {
+        if (padresConHijos.has(o.value) && (o.nivel ?? 1) < 3) {
+          nextExp[o.value] = true;
+        }
+      }
       if (sel?.parentValue) {
         const padreDe = new Map(options.map((o) => [o.value, o.parentValue]));
         let cur: string | null | undefined = sel.parentValue;

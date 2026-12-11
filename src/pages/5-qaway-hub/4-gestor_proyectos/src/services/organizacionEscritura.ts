@@ -1062,9 +1062,29 @@ export interface ResultadoClonadoAreas {
  * niveles (padres primero). Idempotente: si la sede ya tiene áreas propias, no
  * inserta nada. Ante el primer fallo revierte las filas insertadas.
  */
+const KEYS_SOLO_MATRIZ = new Set(['entidad', 'gerencia-general', 'auditoria-interna', 'oci']);
+
+export function esAreaSoloMatriz(metadata: unknown): boolean {
+  if (!metadata || typeof metadata !== 'object') return false;
+  const meta = metadata as Record<string, unknown>;
+  if (meta['origen_unit_type'] === 'central' || meta['solo_matriz'] === true) return true;
+  const plantilla = meta['plantilla'];
+  if (plantilla && typeof plantilla === 'object') {
+    const key = (plantilla as Record<string, unknown>)['key_plantilla'];
+    if (typeof key === 'string' && KEYS_SOLO_MATRIZ.has(key)) return true;
+  }
+  return false;
+}
+
+export function nombreRaizSucursal(sector?: string | null): string {
+  return sector === 'publico' ? 'Dirección de Sede' : 'Gerencia de Sucursal';
+}
+
 export async function clonarAreasBaseASede(opciones: {
   tenantId: string;
   sedeId: string;
+  sector?: 'publico' | 'privado';
+  conVinculoMatriz?: boolean;
   db?: AdaptadorBD;
   verificarAutorizacion?: (tenantId: string) => boolean | Promise<boolean>;
   generarId?: () => string;
@@ -1083,18 +1103,34 @@ export async function clonarAreasBaseASede(opciones: {
   });
   if (existentes.length > 0) return { sedeId, insertadas: 0, yaExistian: true };
 
-  const base = await db.seleccionar(TABLA_AREAS, {
+  const rawBase = await db.seleccionar(TABLA_AREAS, {
     columnas: 'id,parent_id,nombre,codigo,orden,metadata',
     eq: [['empresa_id', tenantId]],
     isNull: ['sede_id'],
   });
-  if (base.length === 0) {
+  if (rawBase.length === 0) {
     throw new ErrorOrganizacion(
       'BORRADORES_INVALIDOS',
       'No hay áreas base en la matriz para copiar a esta sede.',
       { sedeId },
     );
   }
+
+  // Excluir nodos corporativos exclusivos de la Sede Principal (Gerencia General, Alta Dirección, Auditoría Interna, OCI)
+  const excluidosIds = new Set<string>();
+  for (const fila of rawBase) {
+    if (esAreaSoloMatriz(fila['metadata'])) {
+      excluidosIds.add(String(fila['id']));
+    }
+  }
+  const filtradas = rawBase.filter((fila) => !excluidosIds.has(String(fila['id'])));
+  const usarFiltradas = filtradas.length > 0;
+  const base = (usarFiltradas ? filtradas : rawBase).map((fila) => {
+    const padre = fila['parent_id'] == null ? null : String(fila['parent_id']);
+    return padre && excluidosIds.has(padre) && usarFiltradas
+      ? { ...fila, parent_id: null }
+      : fila;
+  });
 
   const porPadre = new Map<string | null, FilaBD[]>();
   for (const fila of base) {
@@ -1107,6 +1143,21 @@ export async function clonarAreasBaseASede(opciones: {
   const nuevosIds = new Map<string, string>();
   const insertadas: string[] = [];
   try {
+    // Siempre se crea el nodo raíz local de la sucursal (con o sin vínculo matriz)
+    const rootLocalId = generarIdUnidad(opciones.generarId);
+    const nombreRoot = nombreRaizSucursal(opciones.sector);
+    await db.insertar(TABLA_AREAS, {
+      id: rootLocalId,
+      empresa_id: tenantId,
+      sede_id: sedeId,
+      parent_id: null,
+      nombre: nombreRoot,
+      codigo: generarCodigoArea(nombreRoot, opciones.generarId),
+      orden: 1,
+      metadata: { origen_unit_type: 'sucursal_raiz' },
+    });
+    insertadas.push(rootLocalId);
+
     let nivel: Array<string | null> = [null];
     let guardia = 0;
     while (nivel.length > 0 && guardia <= base.length + 1) {
@@ -1130,7 +1181,7 @@ export async function clonarAreasBaseASede(opciones: {
             id: idNuevo,
             empresa_id: tenantId,
             sede_id: sedeId,
-            parent_id: padreViejo === null ? null : nuevosIds.get(padreViejo) ?? null,
+            parent_id: padreViejo === null ? rootLocalId : (nuevosIds.get(padreViejo) ?? rootLocalId),
             nombre: fila['nombre'],
             codigo: fila['codigo'],
             orden: typeof fila['orden'] === 'number' ? fila['orden'] : 0,

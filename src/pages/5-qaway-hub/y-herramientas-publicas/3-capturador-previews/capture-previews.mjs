@@ -36,13 +36,14 @@ const HUB_APPS = [
 ]
 
 function parseArgs(argv) {
-  const args = { all: false, auth: false, pause: false, route: '', out: '', webp: false, width: 1440, height: 900 }
+  const args = { all: false, auth: false, pause: false, full: false, route: '', out: '', webp: false, width: 1440, height: 900 }
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i]
     const v = argv[i + 1]
     if (k === '--all') args.all = true
     else if (k === '--auth') args.auth = true
     else if (k === '--pause') args.pause = true
+    else if (k === '--full') args.full = true
     else if (k === '--webp') args.webp = true
     else if (k === '--route' && v) { args.route = v; i++ }
     else if (k === '--out' && v) { args.out = v; i++ }
@@ -107,7 +108,19 @@ function waitForEnter(promptText) {
   })
 }
 
-async function captureTarget(browser, targetUrl, destPath, { width, height, webp, auth, pause }) {
+async function autoScrollPage(page) {
+  await page.evaluate(async () => {
+    const step = 600
+    const total = document.body.scrollHeight
+    for (let y = 0; y <= total; y += step) {
+      window.scrollTo(0, y)
+      await new Promise((r) => setTimeout(r, 120))
+    }
+    window.scrollTo(0, 0)
+  })
+}
+
+async function captureTarget(browser, targetUrl, destPath, { width, height, webp, auth, pause, full }) {
   const page = await browser.newPage()
   await page.setViewport({ width, height })
   try {
@@ -122,14 +135,18 @@ async function captureTarget(browser, targetUrl, destPath, { width, height, webp
       await page.waitForNetworkIdle({ idleTime: 600, timeout: 15000 }).catch(() => {})
     }
     await new Promise((r) => setTimeout(r, 1400))
+    if (full) {
+      await autoScrollPage(page)
+      await new Promise((r) => setTimeout(r, 500))
+    }
     await hideFloatingNoise(page)
     await new Promise((r) => setTimeout(r, 200))
 
     if (webp || destPath.toLowerCase().endsWith('.webp')) {
-      const pngBuffer = await page.screenshot({ fullPage: false })
+      const pngBuffer = await page.screenshot({ fullPage: full })
       await sharp(pngBuffer).webp({ quality: 86 }).toFile(destPath)
     } else {
-      await page.screenshot({ path: destPath, fullPage: false })
+      await page.screenshot({ path: destPath, fullPage: full })
     }
     console.log(`✓ Capturado: ${destPath}`)
   } finally {

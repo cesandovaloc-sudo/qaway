@@ -568,7 +568,13 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
     setPersonalizandoSede(sede.id);
     setFeedback(null);
     try {
-      const res = await clonarAreasBaseASede({ tenantId: perfil.tenantId, sedeId: sede.id });
+      const conVinculo = Boolean(vinculoSedeArea[sede.id] ?? areaGeneralSucursalesId);
+      const res = await clonarAreasBaseASede({
+        tenantId: perfil.tenantId,
+        sedeId: sede.id,
+        sector,
+        conVinculoMatriz: conVinculo,
+      });
       setConfirmandoPersonalizarSede(null);
       await cargarAreasPropiasPorSede();
       setFeedback({
@@ -2377,9 +2383,15 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                                       }}
                                     >
                                       {replicarEstructuraSedes
-                                        ? unidades.length > 0
-                                          ? `Hereda las ${unidades.length} áreas del Paso 1`
-                                          : 'Sin áreas en el Paso 1'
+                                        ? (() => {
+                                            const heredables = unidades.filter(
+                                              (u) => u.unitType !== 'central' && !/^(auditor[ií]a interna|[oó]rgano de control institucional)$/i.test(u.nombre_estandar.trim()),
+                                            );
+                                            const total = heredables.length > 0 ? heredables.length : unidades.length;
+                                            return total > 0
+                                              ? `Hereda las ${total} áreas del Paso 1`
+                                              : 'Sin áreas en el Paso 1';
+                                          })()
                                         : 'Sin áreas asignadas'}
                                     </span>
                                   )}
@@ -2432,9 +2444,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                               {confirmandoPersonalizarSede === s.id && (
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', padding: '8px 10px', marginLeft: '46px', border: '1px solid #bfdbfe', background: '#eff6ff', borderRadius: '8px', fontSize: '12.5px', color: '#1e3a8a' }}>
                                   <span>
-                                    {replicarEstructuraSedes
-                                      ? 'Esta sede ya usa las áreas de la matriz (heredadas, sin copia). Si copias, tendrá su propia copia editable y la matriz no cambia.'
-                                      : 'Esta sede no hereda áreas. Copiar crea su estructura propia desde la matriz y la matriz no cambia.'}
+                                    Esta sucursal utiliza actualmente la estructura estándar. ¿Deseas habilitar una estructura independiente para editar sus áreas sin afectar a la Sede Principal ni a otras sucursales?
                                   </span>
                                   <button
                                     type="button"
@@ -2442,7 +2452,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                                     onClick={() => void handlePersonalizarAreas(s)}
                                     style={{ fontSize: '12px', fontWeight: 600, color: '#ffffff', background: '#2563eb', border: '1px solid #2563eb', borderRadius: '6px', padding: '3px 10px', cursor: personalizandoSede === s.id ? 'wait' : 'pointer' }}
                                   >
-                                    {personalizandoSede === s.id ? 'Copiando…' : 'Sí, copiar'}
+                                    {personalizandoSede === s.id ? 'Habilitando…' : 'Personalizar estructura'}
                                   </button>
                                   <button
                                     type="button"
@@ -2603,94 +2613,178 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
 
           {modoSedes === 'varias' && (
             <>
-              {/* Cápsula horizontal única: Organización de áreas en sucursales */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '16px',
-                  flexWrap: 'wrap',
-                  padding: '10px 14px',
-                  borderRadius: '10px',
-                  background: '#f1f5f9',
-                }}
-              >
-                <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#475569' }}>
-                  Organización de áreas en sucursales
-                </span>
-                <label
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '7px',
-                    fontSize: '13px',
-                    color: '#0f172a',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    style={{ accentColor: '#2563eb' }}
-                    checked={replicarEstructuraSedes}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      setReplicarEstructuraSedes(checked);
-                      void guardarReplicacionEstructura(checked).then((res) => {
-                        if (res.ok) {
-                          setFeedback({
-                            type: 'ok',
-                            text: checked
-                              ? 'Todas las sedes heredan las áreas del Paso 1.'
-                              : 'Se desactivó la herencia. Las sedes sin áreas propias quedan como «Sin áreas asignadas».',
-                          });
-                        }
-                      });
-                    }}
-                  />
-                  <span>Heredar la estructura de áreas de la Sede Principal (Paso 1)</span>
-                </label>
-                <span style={{ flexBasis: '100%', fontSize: '11.5px', color: '#64748b' }}>
-                  Marcado: cada sede muestra las áreas del Paso 1 sin copiarlas. Para editarlas en una sede, usa «Personalizar áreas».
-                </span>
-
-                <label
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '7px',
-                    fontSize: '13px',
-                    color: '#0f172a',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    style={{ accentColor: '#2563eb' }}
-                    checked={vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      setVinculosSedesAbierto(checked);
-                      if (checked) {
-                        setAreaGeneralColapsada(false);
-                      }
-                      if (!checked && areaGeneralSucursalesId) {
-                        setAreaGeneralSucursalesId('');
-                        setAreaGeneralColapsada(false);
-                        void guardarAreaGeneralSucursales('');
-                      }
-                    }}
-                  />
-                  <span>Las sucursales pertenecen a áreas de la Sede Principal</span>
-                </label>
-                <span style={{ flexBasis: '100%', fontSize: '11.5px', color: '#64748b' }}>
-                  Marcado: cada sucursal se adscribe a un área del Paso 1. Es independiente de la herencia. Sin ninguna opción marcada, la sede queda como «Sin áreas asignadas».
-                </span>
-
-                {sedesRaiz.length > 0 && (vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0) && (
-                  <span style={{ marginLeft: 'auto', fontSize: '11.5px', fontWeight: 600, color: '#475569', background: '#ffffff', borderRadius: '999px', padding: '2px 8px' }}>
-                    {`${Object.keys(vinculoSedeArea).length} de ${sedesRaiz.length} adscritas`}
+              {/* ¿Cómo se organizan las áreas en tus sucursales? (2 tarjetas independientes con switch) */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>
+                    ¿Cómo se organizan las áreas en tus sucursales?
                   </span>
-                )}
+                </div>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                    gap: '12px',
+                  }}
+                >
+                  {/* Tarjeta 1: Replicar áreas de la Sede Principal */}
+                  {(() => {
+                    const activoReplicar = replicarEstructuraSedes;
+                    return (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={activoReplicar}
+                        onClick={() => {
+                          const checked = !activoReplicar;
+                          setReplicarEstructuraSedes(checked);
+                          void guardarReplicacionEstructura(checked).then((res) => {
+                            if (res.ok) {
+                              setFeedback({
+                                type: 'ok',
+                                text: checked
+                                  ? 'Todas las sedes reciben las áreas del Paso 1.'
+                                  : 'Se desactivó la replicación. Las sedes sin áreas propias quedan como «Sin áreas asignadas».',
+                              });
+                            }
+                          });
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          justifyContent: 'space-between',
+                          gap: '12px',
+                          padding: '12px 14px',
+                          borderRadius: '10px',
+                          border: activoReplicar ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
+                          background: activoReplicar ? '#eff6ff' : '#ffffff',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          transition: 'border-color 0.15s ease, background-color 0.15s ease',
+                        }}
+                      >
+                        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                          <span style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>
+                            Replicar áreas de la Sede Principal
+                          </span>
+                          <span style={{ fontSize: '11.5px', color: '#475569', lineHeight: 1.4 }}>
+                            Activo: cada sucursal recibe automáticamente las áreas del Paso 1 (puedes personalizarlas luego).
+                          </span>
+                          <span style={{ fontSize: '11.5px', color: '#64748b', lineHeight: 1.4 }}>
+                            Apagado: inician sin áreas asignadas.
+                          </span>
+                        </div>
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: '36px',
+                            height: '20px',
+                            borderRadius: '999px',
+                            background: activoReplicar ? '#2563eb' : '#cbd5e1',
+                            padding: '2px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: activoReplicar ? 'flex-end' : 'flex-start',
+                            flexShrink: 0,
+                            marginTop: '2px',
+                            transition: 'background-color 0.15s ease',
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: '16px',
+                              height: '16px',
+                              borderRadius: '999px',
+                              background: '#ffffff',
+                              boxShadow: '0 1px 2px rgba(15, 23, 42, 0.2)',
+                            }}
+                          />
+                        </span>
+                      </button>
+                    );
+                  })()}
+
+                  {/* Tarjeta 2: Vincular sucursales a un área matriz */}
+                  {(() => {
+                    const activoVincular = vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0;
+                    return (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={activoVincular}
+                        onClick={() => {
+                          const checked = !activoVincular;
+                          setVinculosSedesAbierto(checked);
+                          if (checked) {
+                            setAreaGeneralColapsada(false);
+                          } else if (areaGeneralSucursalesId) {
+                            setAreaGeneralSucursalesId('');
+                            setAreaGeneralColapsada(false);
+                            void guardarAreaGeneralSucursales('');
+                          }
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          justifyContent: 'space-between',
+                          gap: '12px',
+                          padding: '12px 14px',
+                          borderRadius: '10px',
+                          border: activoVincular ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
+                          background: activoVincular ? '#eff6ff' : '#ffffff',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          transition: 'border-color 0.15s ease, background-color 0.15s ease',
+                        }}
+                      >
+                        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>
+                              Vincular sucursales a un área matriz
+                            </span>
+                            {sedesRaiz.length > 0 && activoVincular && (
+                              <span style={{ fontSize: '11px', fontWeight: 600, color: '#1d4ed8', background: '#dbeafe', borderRadius: '999px', padding: '1px 7px' }}>
+                                {`${Object.keys(vinculoSedeArea).length} de ${sedesRaiz.length} adscritas`}
+                              </span>
+                            )}
+                          </div>
+                          <span style={{ fontSize: '11.5px', color: '#475569', lineHeight: 1.4 }}>
+                            Activo: podrás elegir a qué área de la Sede Principal pertenece cada sucursal.
+                          </span>
+                          <span style={{ fontSize: '11.5px', color: '#64748b', lineHeight: 1.4 }}>
+                            Apagado: las sucursales operan con jerarquía propia independiente bajo la organización.
+                          </span>
+                        </div>
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: '36px',
+                            height: '20px',
+                            borderRadius: '999px',
+                            background: activoVincular ? '#2563eb' : '#cbd5e1',
+                            padding: '2px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: activoVincular ? 'flex-end' : 'flex-start',
+                            flexShrink: 0,
+                            marginTop: '2px',
+                            transition: 'background-color 0.15s ease',
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: '16px',
+                              height: '16px',
+                              borderRadius: '999px',
+                              background: '#ffffff',
+                              boxShadow: '0 1px 2px rgba(15, 23, 42, 0.2)',
+                            }}
+                          />
+                        </span>
+                      </button>
+                    );
+                  })()}
+                </div>
               </div>
 
               {/* Selector de Área o gerencia general (se colapsa al elegir un área) */}
@@ -3219,13 +3313,17 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                           {(() => {
                             const propias = areasPropiasPorSede[sede.id] ?? 0;
                             const totalPaso1 = unidades.length;
-                            const hereda = replicarEstructuraSedes && propias === 0 && totalPaso1 > 0;
+                            const heredables = unidades.filter(
+                              (u) => u.unitType !== 'central' && !/^(auditor[ií]a interna|[oó]rgano de control institucional)$/i.test(u.nombre_estandar.trim()),
+                            ).length;
+                            const totalHeredable = heredables > 0 ? heredables : totalPaso1;
+                            const hereda = replicarEstructuraSedes && propias === 0 && totalHeredable > 0;
                             const texto = sede.es_principal
                               ? `Matriz · ${totalPaso1} ${totalPaso1 === 1 ? 'área' : 'áreas'}`
                               : propias > 0
                                 ? `${propias} ${propias === 1 ? 'área propia' : 'áreas propias'}`
                                 : hereda
-                                  ? `Hereda las ${totalPaso1} áreas del Paso 1`
+                                  ? `Hereda las ${totalHeredable} áreas del Paso 1`
                                   : replicarEstructuraSedes
                                     ? 'Sin áreas en el Paso 1'
                                     : 'Sin áreas asignadas';

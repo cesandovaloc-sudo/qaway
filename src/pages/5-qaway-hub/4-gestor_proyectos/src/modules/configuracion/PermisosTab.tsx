@@ -16,6 +16,7 @@ import { Check, CheckCircle2, CheckSquare, ChevronDown, ChevronRight, Clock, Cop
 import { supabase } from '../../services/supabaseClient';
 import { APP_SLUG } from '../../services/contextoSesion';
 import { aNodosJerarquia, listarUnidadesParaJerarquia } from '../../services/organizacionJerarquiaLectura';
+import { esAreaSoloMatriz, nombreRaizSucursal } from '../../services/organizacionEscritura';
 import { calcularNumeracion } from '../../services/organizacionJerarquia';
 import { getParametrosCronograma, saveParametrosCronograma } from '../../services/gpCronogramaConfigService';
 import SelectEstilizado, { type SelectOption } from './SelectEstilizado';
@@ -280,10 +281,10 @@ export default function PermisosTab() {
         supabase
           ? supabase
               .from('gp_areas')
-              .select('id, nombre, parent_id, orden, sede_id')
+              .select('id, nombre, parent_id, orden, sede_id, metadata')
               .eq('empresa_id', perfil.tenantId)
               .order('orden', { ascending: true })
-              .then((res) => (res.data ?? []) as Array<{ id: string; nombre: string; parent_id: string | null; orden: number | null; sede_id: string | null }>, () => [])
+              .then((res) => (res.data ?? []) as Array<{ id: string; nombre: string; parent_id: string | null; orden: number | null; sede_id: string | null; metadata?: Record<string, unknown> | null }>, () => [])
           : Promise.resolve([]),
         supabase
           ? supabase
@@ -299,11 +300,20 @@ export default function PermisosTab() {
               .select('unidad_responsable_id, metadata')
               .eq('empresa_id', perfil.tenantId)
               .maybeSingle()
-              .then((res) => ({
-                respId: res.data?.unidad_responsable_id ? String(res.data.unidad_responsable_id) : null,
-                replicar: Boolean((res.data?.metadata as Record<string, unknown> | null)?.replicar_estructura_sedes),
-              }), () => ({ respId: null, replicar: false }))
-          : Promise.resolve({ respId: null, replicar: false }),
+              .then((res) => {
+                const meta = (res.data?.metadata as Record<string, unknown> | null) ?? {};
+                const vinculosMap = (meta.vinculo_sede_area && typeof meta.vinculo_sede_area === 'object'
+                  ? meta.vinculo_sede_area
+                  : {}) as Record<string, string>;
+                return {
+                  respId: res.data?.unidad_responsable_id ? String(res.data.unidad_responsable_id) : null,
+                  replicar: Boolean(meta.replicar_estructura_sedes),
+                  sector: typeof meta.sector === 'string' ? meta.sector : null,
+                  areaGeneralId: typeof meta.area_sucursales_id === 'string' ? meta.area_sucursales_id : null,
+                  vinculosMap,
+                };
+              }, () => ({ respId: null, replicar: false, sector: null as string | null, areaGeneralId: null as string | null, vinculosMap: {} as Record<string, string> }))
+          : Promise.resolve({ respId: null, replicar: false, sector: null as string | null, areaGeneralId: null as string | null, vinculosMap: {} as Record<string, string> }),
         supabase
           ? supabase
               .from('tenants')
@@ -314,7 +324,7 @@ export default function PermisosTab() {
           : Promise.resolve('Perú'),
       ]).then(([rows, areasRows, miembros, cfgOrg, paisEmpresa]) => {
         if (!alive) return;
-        const { respId, replicar } = cfgOrg;
+        const { respId, replicar, sector, areaGeneralId, vinculosMap } = cfgOrg;
         setUnidadResponsableId(respId);
         setTenantCountry(paisEmpresa);
         const filaPorId = new Map(rows.map((r) => [r.id, r]));
@@ -436,14 +446,31 @@ export default function PermisosTab() {
                 });
               }
             } else if (replicar) {
-              for (const a of areasOrdenadas) {
+              const excluidosIds = new Set(
+                areasBase
+                  .filter((a) => esAreaSoloMatriz(a.metadata))
+                  .map((a) => a.id),
+              );
+              const areasHeredables = areasOrdenadas.filter((a) => !excluidosIds.has(a.id));
+              const listaHeredar = areasHeredables.length > 0 ? areasHeredables : areasOrdenadas;
+              const rootVirtualId = `${u.id}::raiz-local`;
+              opciones.push({
+                value: rootVirtualId,
+                label: nombreRaizSucursal(sector),
+                nivel: nivelBase + 1,
+                parentValue: u.id,
+                scope: 'externas',
+              });
+              const offsetNivel = excluidosIds.size > 0 && areasHeredables.length > 0 ? 1 : 0;
+              for (const a of listaHeredar) {
                 const infoA = mapaAreas.get(a.id);
+                const parentEfectivo = a.parent_id && !excluidosIds.has(a.parent_id) ? a.parent_id : null;
                 opciones.push({
                   value: `${u.id}::${a.id}`,
                   label: a.nombre,
                   badge: infoA?.ruta,
-                  nivel: nivelBase + (infoA?.nivel ?? 1),
-                  parentValue: a.parent_id ? `${u.id}::${a.parent_id}` : u.id,
+                  nivel: nivelBase + 1 + Math.max(1, (infoA?.nivel ?? 1) - offsetNivel),
+                  parentValue: parentEfectivo ? `${u.id}::${parentEfectivo}` : rootVirtualId,
                   scope: 'externas',
                 });
               }
@@ -621,11 +648,12 @@ export default function PermisosTab() {
         return;
       }
       if (nuevaArea) {
-        const [sedeIdReal, areaIdReal] = nuevaArea.includes('::')
+        const [sedeIdReal, rawAreaIdReal] = nuevaArea.includes('::')
           ? nuevaArea.split('::')
           : areaIdsSetRef.current.has(nuevaArea)
             ? [sedePrincipalIdRef.current ?? nuevaArea, nuevaArea]
             : [nuevaArea || null, null];
+        const areaIdReal = rawAreaIdReal === 'raiz-local' ? null : rawAreaIdReal;
         const { error: insErr } = await supabase
           .from('gp_sede_miembros')
           .insert({
@@ -794,11 +822,12 @@ export default function PermisosTab() {
 
     try {
       for (const item of items) {
-        const [sedeIdReal, areaIdReal] = item.unidadId.includes('::')
+        const [sedeIdReal, rawAreaIdReal] = item.unidadId.includes('::')
           ? item.unidadId.split('::')
           : areaIdsSetRef.current.has(item.unidadId)
             ? [sedePrincipalIdRef.current ?? item.unidadId, item.unidadId]
             : [item.unidadId || null, null];
+        const areaIdReal = rawAreaIdReal === 'raiz-local' ? null : rawAreaIdReal;
 
         if (metodoAlta === 'correo') {
           const { data, error: invokeError } = await supabase.functions.invoke('invite-user', {
