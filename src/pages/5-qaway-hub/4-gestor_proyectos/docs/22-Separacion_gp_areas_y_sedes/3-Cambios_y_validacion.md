@@ -20,3 +20,21 @@
 - **Validación:**
   - `npx tsc --noEmit -p 5-qaway-hub/4-gestor_proyectos/tsconfig.json` → **EXIT 0**
   - `npm run typecheck` → **EXIT 0**
+
+## Complemento (2026-12-11) — area_id en user_invites, Edge Functions y guardar
+
+### Base de datos (pendiente de ejecucion)
+- Migracion preparada: `supabase/migrations/20261211090000_gp_areas_complemento_area_id.sql`
+  - Agrega columna `area_id` a `public.user_invites` (FK a `gp_areas`, ON DELETE SET NULL) + indice.
+  - Actualiza restriccion unica `gp_sede_miembros_sede_user_uniq` a `(sede_id, user_id, area_id)` con `NULLS NOT DISTINCT`.
+  - Reescribe politicas RLS de `gp_sede_miembros` con patron InitPlan `(select ...)`.
+  - Actualiza `handle_new_user()` para persistir `area_id` desde `user_invites` en `gp_sede_miembros`.
+
+### Edge Functions
+- `invite-user/index.ts` y `admin-provision-user/index.ts`: leen y validan `area_id` contra `gp_areas`, lo persisten en `user_invites` y en `gp_sede_miembros` (rutas `already_member` y `member_added`).
+
+### Frontend
+- `PermisosTab.tsx` (`guardar`): al cambiar de area resuelve `sede_id`/`area_id` (incluyendo compuesto `sede::area`) antes de insertar en `gp_sede_miembros`, evitando FK invalida.
+
+### Validacion
+- `npx tsc --noEmit -p 5-qaway-hub/4-gestor_proyectos/tsconfig.json` → EXIT 0
