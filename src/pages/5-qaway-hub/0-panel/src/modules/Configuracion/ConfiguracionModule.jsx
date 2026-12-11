@@ -444,7 +444,6 @@ export default function ConfiguracionPanel({
                 label="Empresas configuradas"
                 value={tenantCount !== null ? String(tenantCount) : "—"}
                 detail="Métricas de BD Supabase"
-                sparkline="4,23 22,20 38,18 54,14 71,11 94,8"
               />
               <MetricCard
                 icon={Link2}
@@ -452,7 +451,6 @@ export default function ConfiguracionPanel({
                 label="Integraciones activas"
                 value={String(integrations.filter((i) => i.connected).length)}
                 detail="Conexiones de servicio"
-                sparkline="4,23 22,19 38,15 54,11 71,8 94,7"
               />
               <MetricCard
                 icon={SlidersHorizontal}
@@ -460,7 +458,6 @@ export default function ConfiguracionPanel({
                 label="Parámetros del sistema"
                 value={String(Object.keys(settings).length)}
                 detail="Ajustes activos"
-                sparkline="4,23 22,21 38,18 54,15 71,10 94,7"
               />
               <MetricCard
                 icon={Check}
@@ -468,7 +465,6 @@ export default function ConfiguracionPanel({
                 label="Estado del sistema"
                 value={systemOnline ? "Operativo" : "Verificando"}
                 detail={systemOnline ? "Todos los servicios en línea" : "Reconectando con Supabase"}
-                sparkline="4,22 22,18 38,15 54,10 71,9 94,10"
               />
             </div>
 

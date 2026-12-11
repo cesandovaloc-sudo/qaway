@@ -111,3 +111,34 @@
 - Todos los módulos y `HubPanelPage.jsx` responden HTTP 200 en Vite; sin errores de transform.
 - `npm run typecheck`: verde (exit 0).
 - `grep '/hub/'` en vistas del módulo: 0 (solo en `config/routes.js` y `AGENTS.md`).
+
+
+## Tabla de cumplimiento por pantalla (skill qaway-app-bootstrap)
+
+| Pantalla / elemento | Tipo | Rutas | Emojis | Tipografía arbitraria | SVG inline | Icons lucide | Datos reales | Estado |
+|---|---|---|---|---|---|---|---|---|
+| HubPanelPage (shell + dashboard) | Página | ✅ helpers | ✅ | ✅ text-xs | ⚠️ sparklines (gráficas) | ✅ lucide/recharts | ✅ transacciones reales | Cumple parcial |
+| EmpresasModule | Módulo | ✅ | ✅ | ✅ | ⚠️ (gráficas) | ✅ | ⚠️ mock/demo | Cumple parcial |
+| UsuariosModule | Módulo | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ Supabase directo (Fase 4) | Cumple parcial |
+| AplicacionesModule | Módulo | ✅ | ✅ | ✅ | ⚠️ DonutChart | ✅ | ⚠️ mock/demo | Cumple parcial |
+| PlanesModule | Módulo | ✅ | ✅ | ✅ | ⚠️ SVG | ✅ | ⚠️ Supabase directo | Cumple parcial |
+| SuscripcionesModule | Módulo | ✅ | ✅ | ✅ | ⚠️ SVG | ✅ | ⚠️ Supabase directo | Cumple parcial |
+| PagosModule | Módulo | ✅ | ✅ | ✅ | ⚠️ Donut/barras demo | ✅ | ⚠️ mock/demo (Fase 4) | Cumple parcial |
+| ReportesModule | Módulo | ✅ | ✅ | ✅ | ⚠️ sparkline | ✅ | ⚠️ mock/demo | Cumple parcial |
+| SoporteModule | Módulo | ✅ | ✅ | ✅ | ⚠️ SVG | ✅ | ⚠️ mock/demo | Cumple parcial |
+| ConfiguracionModule | Módulo | ✅ | ✅ | ✅ | ⚠️ sparklines (removidos) | ✅ | ⚠️ métricas BD | Cumple parcial |
+| PerfilModule | Módulo | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ Supabase directo | Cumple parcial |
+| NewTenantModal | Modal/popup | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ Supabase directo | Cumple parcial |
+| PlanModal (Planes) | Modal/popup | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ Supabase directo | Cumple parcial |
+| Import/Edit/View/Delete (Empresas) | Modales | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ Supabase directo | Cumple parcial |
+| Detalle suscripción (Suscripciones) | Modal/popup | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ Supabase directo | Cumple parcial |
+| Métrica modal (HubPanelPage) | Modal/popup | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Cumple |
+| Drawers/paneles secundarios | Drawer/panel | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ Supabase directo | Cumple parcial |
+
+### Gráficos de líneas
+- `HubPanelPage.jsx`: LineChart/BarChart usan datos reales (`live.rendimientoData`, `live.appStats`).
+- `ConfiguracionModule.jsx`: sparklines eran hardcodeados → removidos.
+- `PagosModule.jsx`: DonutChart (METHOD_DATA) y RevenueBars (MONTHLY_REVENUE) son demo → pendiente de integración real (Fase 4).
+
+### Iconos
+- Todos los iconos de UI usan `lucide-react`. Los `<svg>` restantes son gráficas/sparklines (permitidos).
