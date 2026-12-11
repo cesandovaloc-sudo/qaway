@@ -83,6 +83,7 @@ serve(async (req: Request) => {
       must_change_password = true,
       sede_id = null,
       unidad_id = null,
+      area_id = null,
       phone = null,
     } = await req.json()
 
@@ -117,6 +118,19 @@ serve(async (req: Request) => {
         validSedeId = sedeRow.id
       }
 
+      // Validar area_id contra gp_areas (si viene)
+      let validAreaId: string | null = null
+      if (area_id !== null && area_id !== undefined && String(area_id).trim() !== '') {
+        const { data: areaRow } = await admin
+          .from('gp_areas')
+          .select('id')
+          .eq('id', String(area_id).trim())
+          .eq('empresa_id', String(tenant_id))
+          .maybeSingle()
+        if (!areaRow) return json({ error: 'El área seleccionada no pertenece a tu empresa.' })
+        validAreaId = areaRow.id
+      }
+
       const { data: apps } = await admin.from('app_catalog').select('slug').in('slug', app_slugs)
       const validSlugs = (apps || []).map((a: { slug: string }) => a.slug)
       if (!validSlugs.length) return json({ error: 'Selecciona al menos una aplicación válida.' })
@@ -139,7 +153,7 @@ serve(async (req: Request) => {
       // auth y vincula tenant + rol + apps + sede. Aquí no se envía ningún correo.
       const { error: invErr } = await admin.from('user_invites').upsert(
         {
-          email: inviteEmail, tenant_id, role, app_slugs: validSlugs, sede_id: validSedeId,
+          email: inviteEmail, tenant_id, role, app_slugs: validSlugs, sede_id: validSedeId, area_id: validAreaId,
           expires_at: new Date(Date.now() + INVITE_TTL_MS).toISOString(),
           accepted_at: null, created_by: caller.id,
         },
@@ -180,7 +194,7 @@ serve(async (req: Request) => {
             if (membershipRow?.status === 'active') {
               if (validSedeId) {
                 await admin.from('gp_sede_miembros').upsert(
-                  { empresa_id: tenant_id, sede_id: validSedeId, user_id: existingUser.id, is_primary: true, status: 'active' },
+                  { empresa_id: tenant_id, sede_id: validSedeId, area_id: validAreaId, user_id: existingUser.id, is_primary: true, status: 'active' },
                   { onConflict: 'sede_id,user_id' },
                 )
               }
@@ -242,7 +256,7 @@ serve(async (req: Request) => {
 
             if (validSedeId) {
               await admin.from('gp_sede_miembros').upsert(
-                { empresa_id: tenant_id, sede_id: validSedeId, user_id: existingUser.id, is_primary: true, status: 'active' },
+                { empresa_id: tenant_id, sede_id: validSedeId, area_id: validAreaId, user_id: existingUser.id, is_primary: true, status: 'active' },
                 { onConflict: 'sede_id,user_id' },
               )
             }

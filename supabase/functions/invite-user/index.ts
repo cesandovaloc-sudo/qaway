@@ -42,7 +42,7 @@ serve(async (req: Request) => {
     const isBrandAdmin = callerRow.role === 'admin' && callerRow.tenant_id !== null
     if (!isGlobalAdmin && !isBrandAdmin) return json({ error: 'No tienes permisos para realizar esta acción.' })
 
-    const { email, tenant_id, role = 'viewer', app_slugs = [], sede_id = null, unidad_id = null, full_name = null, last_name = null } = await req.json()
+    const { email, tenant_id, role = 'viewer', app_slugs = [], sede_id = null, unidad_id = null, area_id = null, full_name = null, last_name = null } = await req.json()
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email))) return json({ error: 'Introduce un correo válido.' })
     if (!ROLES.includes(role)) return json({ error: 'Rol inválido.' })
     // Solo el global puede crear otros admin; el de marca invita viewer/editor/guest en SU marca.
@@ -69,6 +69,19 @@ serve(async (req: Request) => {
       validSedeId = sedeRow.id
     }
 
+    // Validar area_id contra gp_areas (si viene) para no persistir IDs inválidos
+    let validAreaId: string | null = null
+    if (area_id !== null && area_id !== undefined && String(area_id).trim() !== '') {
+      const { data: areaRow } = await admin
+        .from('gp_areas')
+        .select('id')
+        .eq('id', String(area_id).trim())
+        .eq('empresa_id', String(tenant_id))
+        .maybeSingle()
+      if (!areaRow) return json({ error: 'El área seleccionada no pertenece a tu empresa.' })
+      validAreaId = areaRow.id
+    }
+
     const { data: apps } = await admin.from('app_catalog').select('slug').in('slug', app_slugs)
     const validSlugs = (apps || []).map((a: { slug: string }) => a.slug)
     if (!validSlugs.length) return json({ error: 'Selecciona al menos una aplicación válida.' })
@@ -76,7 +89,7 @@ serve(async (req: Request) => {
     const inviteEmail = String(email).toLowerCase()
 
     const { error: invErr } = await admin.from('user_invites').upsert(
-      { email: inviteEmail, tenant_id, role, app_slugs: validSlugs, sede_id: validSedeId, expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), accepted_at: null, created_by: caller.id },
+      { email: inviteEmail, tenant_id, role, app_slugs: validSlugs, sede_id: validSedeId, area_id: validAreaId, expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), accepted_at: null, created_by: caller.id },
       { onConflict: 'email,tenant_id' },
     )
     if (invErr) return json({ error: 'No se pudo enviar la invitación. Intenta nuevamente.' })
@@ -121,7 +134,7 @@ serve(async (req: Request) => {
           if (alreadyMember) {
             if (validSedeId) {
               await admin.from('gp_sede_miembros').upsert(
-                { empresa_id: tenant_id, sede_id: validSedeId, user_id: existingUser.id, is_primary: true, status: 'active' },
+                { empresa_id: tenant_id, sede_id: validSedeId, area_id: validAreaId, user_id: existingUser.id, is_primary: true, status: 'active' },
                 { onConflict: 'sede_id,user_id' },
               )
             }
@@ -176,7 +189,7 @@ serve(async (req: Request) => {
 
           if (validSedeId) {
             await admin.from('gp_sede_miembros').upsert(
-              { empresa_id: tenant_id, sede_id: validSedeId, user_id: existingUser.id, is_primary: true, status: 'active' },
+              { empresa_id: tenant_id, sede_id: validSedeId, area_id: validAreaId, user_id: existingUser.id, is_primary: true, status: 'active' },
               { onConflict: 'sede_id,user_id' },
             )
           }

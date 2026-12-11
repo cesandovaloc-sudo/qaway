@@ -588,11 +588,17 @@ export default function PermisosTab() {
         return;
       }
       if (nuevaArea) {
+        const [sedeIdReal, areaIdReal] = nuevaArea.includes('::')
+          ? nuevaArea.split('::')
+          : areaIdsSetRef.current.has(nuevaArea)
+            ? [sedePrincipalIdRef.current ?? nuevaArea, nuevaArea]
+            : [nuevaArea || null, null];
         const { error: insErr } = await supabase
           .from('gp_sede_miembros')
           .insert({
             empresa_id: perfil.tenantId,
-            sede_id: nuevaArea,
+            sede_id: sedeIdReal,
+            area_id: areaIdReal,
             user_id: u.id,
             is_primary: true,
             status: 'active',
