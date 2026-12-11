@@ -62,10 +62,11 @@ doc2/
 | **21** | **`21-Separacion_tipo_codigo_sede_y_area/`** | **Separa sedes físicas de áreas del organigrama y define los tipos de sede.** | ✅ vigente |
 | 21.1 | `1-Diagnostico.md` | Causa raíz: áreas y sedes compartían `gp_sedes`; se separan por `tipo_codigo`. | ✅ vigente |
 | 21.2 | `2-Plan_de_accion.md` | Registro de `sucursal`/`area` en `gp_tipos_sede_c`, migración de tipos y ajustes de UI. | ✅ vigente |
-| 21.3 | `3-Cambios_y_validacion.md` | **Selector Sucursal/Anexo en Paso 1**; inserta `anexo` y define `sede_padre_id`. SQL de catálogo pendiente de "aplica". | ⚠️ código OK; catálogo pendiente |
+| 21.3 | `3-Cambios_y_validacion.md` | **Selector Sucursal/Anexo en Paso 1**; inserta `anexo` y define `sede_padre_id`. Catálogo `anexo` ejecutado (migración `20261211120000`). | ✅ **ejecutado y validado 11-12-2026** |
 | **23** | **`23-Variaciones_areas_por_sucursal_UGEL/`** | **Soporte futuro de áreas propias por sucursal/UGEL sin alterar la Matriz: columna `sede_id` en `gp_areas`.** | ⬜ **documentado — sin iniciar** |
 | 23.1 | `1-Diagnostico.md` | Situación actual (`gp_areas` sin `sede_id`), herencia virtual con `replicar_estructura_sedes` y requerimiento de organigramas por sede. | ✅ vigente |
 | 23.2 | `2-Plan_de_accion.md` | Migración propuesta (borrador sin ejecutar), cambios en `OrganizacionTab.tsx`/`PermisosTab.tsx` y criterios de validación. | ✅ vigente |
+| 23.3 | `3-SQL-propuesto.sql` | DDL final listo para revisión: `sede_id`, índices únicos por ámbito, trigger de `parent_id` y rollback. **Sin ejecutar.** | ⬜ pendiente de "aplica" |
 
 > Carpetas `11-` a `18-`, `20` y `22` existen en disco y aún no tienen fila en este mapa; se indexan en la próxima revisión (21 ya está indexado).
 

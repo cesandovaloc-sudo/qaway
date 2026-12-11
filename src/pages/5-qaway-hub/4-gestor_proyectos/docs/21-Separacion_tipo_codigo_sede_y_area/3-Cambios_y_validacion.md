@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-12-11
 **Módulo:** `4-gestor_proyectos` → `OrganizacionTab.tsx` (Paso 1 · Alcance de Sedes)
-**Estado:** código aplicado; **catálogo `anexo` pendiente de ejecutar en Supabase**.
+**Estado:** código aplicado y catálogo `anexo` **[EJECUTADO Y VALIDADO 2026-12-11]**.
 
 ## 1. Qué se cambió
 
@@ -30,7 +30,7 @@ Sede Principal se muestran como Anexo, con su indentación.
   - Filtros de carga y borrado incluyen `'anexo'` en `tipo_codigo`.
   - Etiquetas de lectura y edición leen `tipo_codigo` (ya no solo la profundidad).
 
-## 3. SQL pendiente (ejecutar en Supabase SQL Editor)
+## 3. SQL ejecutado y validado (2026-12-11)
 
 `gp_sedes.tipo_codigo` tiene FK a `gp_tipos_sede_c`. Sin este paso, guardar un
 anexo falla por clave foránea.
@@ -41,9 +41,8 @@ values ('anexo', 'Anexo')
 on conflict (codigo) do nothing;
 ```
 
-- **No ejecutado.** Requiere la palabra **"aplica"** del responsable.
-- Tras ejecutarlo, registrar el archivo final en `supabase/migrations/` y marcar
-  este documento como **[EJECUTADO Y VALIDADO]**.
+- **[EJECUTADO Y VALIDADO 2026-12-11]** Resultado: `Success. No rows returned` (fila insertada).
+- SQL final registrado en `supabase/migrations/20261211120000_gp_tipos_sede_anexo.sql`. **No re-ejecutar.**
 
 ## 4. Validación
 
