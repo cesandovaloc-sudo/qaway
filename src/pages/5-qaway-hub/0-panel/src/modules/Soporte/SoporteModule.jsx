@@ -16,8 +16,9 @@ import {
   AlertCircle,
   MessageCircle,
   X,
+  Lightbulb,
 } from "lucide-react";
-import { useDismissOnEscapeOrOutside } from "./hooks/useDismissOnEscapeOrOutside";
+import { useDismissOnEscapeOrOutside } from "../../../hooks/useDismissOnEscapeOrOutside";
 
 /**
  * SupportPanel
@@ -178,7 +179,7 @@ function StatCard({ icon, title, value, change, positive = true, lineClass = "te
           {change}
         </span>
       </div>
-      <div className="mt-1 pl-11 text-[11px] text-gray-500">vs. mes anterior</div>
+      <div className="mt-1 pl-11 text-xs text-gray-500">vs. mes anterior</div>
     </div>
   );
 }
@@ -197,7 +198,7 @@ function Badge({ children, type }) {
   };
 
   return (
-    <span className={cn("inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold", styles[type] || "bg-zinc-100 text-zinc-600")}>
+    <span className={cn("inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold", styles[type] || "bg-zinc-100 text-zinc-600")}>
       {children}
     </span>
   );
@@ -230,7 +231,7 @@ function DonutChart() {
     >
       <div className="absolute inset-[15px] flex flex-col items-center justify-center rounded-full bg-white">
         <span className="text-[20px] font-bold text-gray-900">32</span>
-        <span className="text-[10px] text-gray-500">tickets</span>
+        <span className="text-xs text-gray-500">tickets</span>
       </div>
     </div>
   );
@@ -375,7 +376,7 @@ export default function SupportPanel({
                       setPage(1);
                     }}
                     placeholder="Buscar tickets..."
-                    className="w-full bg-transparent text-[11px] outline-none placeholder:text-gray-400"
+                    className="w-full bg-transparent text-xs outline-none placeholder:text-gray-400"
                   />
                 </div>
                 <button
@@ -383,7 +384,7 @@ export default function SupportPanel({
                   data-dismissable
                   onClick={() => setShowFilters((value) => !value)}
                   className={cn(
-                    "flex h-8 items-center gap-2 rounded-lg border px-4 text-[11px] font-semibold",
+                    "flex h-8 items-center gap-2 rounded-lg border px-4 text-xs font-semibold",
                     showFilters ? "border-[#ff4b0b] bg-orange-50 text-[#ff4b0b]" : "border-gray-200 text-gray-700"
                   )}
                 >
@@ -394,7 +395,7 @@ export default function SupportPanel({
             </div>
 
             {showFilters && (
-              <div data-dismissable className="flex items-center justify-between border-b border-gray-100 bg-gray-50 px-5 py-3 text-[11px] text-gray-500">
+              <div data-dismissable className="flex items-center justify-between border-b border-gray-100 bg-gray-50 px-5 py-3 text-xs text-gray-500">
                 <span>Filtros avanzados de tickets</span>
                 <button type="button" onClick={() => setShowFilters(false)} className="text-gray-400 hover:text-gray-700">
                   <X size={14} />
@@ -410,7 +411,7 @@ export default function SupportPanel({
                     {["# Ticket", "Empresa", "Asunto", "Aplicación", "Prioridad", "Estado", "Asignado a", "Fecha", "Acciones"].map((head) => (
                       <th
                         key={head}
-                        className="px-3 py-3 text-left text-[10px] font-semibold text-gray-500 first:pl-5 last:pr-5"
+                        className="px-3 py-3 text-left text-xs font-semibold text-gray-500 first:pl-5 last:pr-5"
                       >
                         {head}
                       </th>
@@ -424,23 +425,23 @@ export default function SupportPanel({
                       onClick={() => onOpenTicket?.(ticket)}
                       className="cursor-pointer border-b border-gray-100 last:border-0 hover:bg-gray-50"
                     >
-                      <td className="whitespace-nowrap px-3 py-3 pl-5 text-[11px] font-semibold text-gray-700">
+                      <td className="whitespace-nowrap px-3 py-3 pl-5 text-xs font-semibold text-gray-700">
                         {ticket.id}
                       </td>
                       <td className="px-3 py-3">
                         <div className="flex items-center gap-2">
-                          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gray-100 text-[9px] font-bold text-gray-600">
+                          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gray-100 text-xs font-bold text-gray-600">
                             {ticket.avatar}
                           </div>
-                          <span className="whitespace-nowrap text-[11px] font-semibold text-gray-900">{ticket.company}</span>
+                          <span className="whitespace-nowrap text-xs font-semibold text-gray-900">{ticket.company}</span>
                         </div>
                       </td>
-                      <td className="max-w-[180px] truncate px-3 py-3 text-[11px] text-gray-500">{ticket.subject}</td>
-                      <td className="px-3 py-3 text-[11px] text-gray-600">{ticket.application}</td>
+                      <td className="max-w-[180px] truncate px-3 py-3 text-xs text-gray-500">{ticket.subject}</td>
+                      <td className="px-3 py-3 text-xs text-gray-600">{ticket.application}</td>
                       <td className="px-3 py-3"><Badge type={ticket.priority}>{ticket.priority}</Badge></td>
                       <td className="px-3 py-3"><Badge type={ticket.status}>{ticket.status}</Badge></td>
-                      <td className="whitespace-nowrap px-3 py-3 text-[11px] text-gray-600">{ticket.assignedTo}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-[11px] text-gray-500">{ticket.date}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-xs text-gray-600">{ticket.assignedTo}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-xs text-gray-500">{ticket.date}</td>
                       <td className="px-3 py-3 pr-5">
                         <button
                           type="button"
@@ -468,7 +469,7 @@ export default function SupportPanel({
 
             {/* Pagination */}
             <div className="flex items-center justify-between px-5 py-3">
-              <span className="text-[11px] text-gray-500">
+              <span className="text-xs text-gray-500">
                 Mostrando {filteredTickets.length === 0 ? 0 : (page - 1) * itemsPerPage + 1} a {Math.min(page * itemsPerPage, filteredTickets.length)} de {filteredTickets.length} tickets
               </span>
               <div className="flex items-center gap-1">
@@ -494,7 +495,7 @@ export default function SupportPanel({
                     type="button"
                     onClick={() => setPage(number)}
                     className={cn(
-                      "flex h-8 w-8 items-center justify-center rounded-lg text-[11px] font-semibold",
+                      "flex h-8 w-8 items-center justify-center rounded-lg text-xs font-semibold",
                       page === number ? "bg-[#ff4b0b] text-white" : "text-gray-500 hover:bg-gray-50"
                     )}
                   >
@@ -518,7 +519,7 @@ export default function SupportPanel({
                   <ChevronsRight size={14} />
                 </button>
               </div>
-              <div className="flex items-center gap-2 text-[11px] text-gray-500">
+              <div className="flex items-center gap-2 text-xs text-gray-500">
                 Filas por página:
                 <select
                   value={itemsPerPage}
@@ -544,7 +545,7 @@ export default function SupportPanel({
                 <DonutChart />
                 <div className="flex-1 space-y-3">
                   {APPLICATIONS.map((item) => (
-                    <div key={item.name} className="flex items-center justify-between gap-3 text-[11px]">
+                    <div key={item.name} className="flex items-center justify-between gap-3 text-xs">
                       <div className="flex items-center gap-2">
                         <span className={cn("h-2.5 w-2.5 rounded-full", item.className)} />
                         <span className="text-gray-600">{item.name}</span>
@@ -561,7 +562,7 @@ export default function SupportPanel({
             <section className="rounded-xl border border-gray-200 bg-white p-5">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-lg font-bold text-zinc-950">Actividad reciente</h2>
-                <button type="button" className="text-[11px] font-medium text-gray-500 hover:text-gray-900">
+                <button type="button" className="text-xs font-medium text-gray-500 hover:text-gray-900">
                   Ver todas →
                 </button>
               </div>
@@ -580,10 +581,10 @@ export default function SupportPanel({
                       <MessageCircle size={13} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-semibold text-gray-800">{title}</p>
-                      <p className="truncate text-[10px] text-gray-500">{detail}</p>
+                      <p className="text-xs font-semibold text-gray-800">{title}</p>
+                      <p className="truncate text-xs text-gray-500">{detail}</p>
                     </div>
-                    <span className="whitespace-nowrap text-[9px] text-gray-400">{time}</span>
+                    <span className="whitespace-nowrap text-xs text-gray-400">{time}</span>
                   </div>
                 ))}
               </div>
@@ -600,11 +601,11 @@ export default function SupportPanel({
                 </button>
                 <div className="flex gap-3">
                   <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-500">
-                    <span className="text-sm">💡</span>
+                    <Lightbulb size={14} />
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-zinc-950">Tip</h3>
-                    <p className="mt-1 pr-2 text-[10px] leading-4 text-gray-500">
+                    <p className="mt-1 pr-2 text-xs leading-4 text-gray-500">
                       Puedes crear respuestas rápidas para agilizar la atención de tickets frecuentes.
                     </p>
                   </div>

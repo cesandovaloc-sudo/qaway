@@ -1,0 +1,23 @@
+/* src/shared/styles/tokens.css — Tokens visuales del Panel Hub.
+   Todo bajo el prefijo raíz .panel-v1 (CSS scoped). */
+.panel-v1 {
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-module-title: 24px;
+  --fs-module-subtitle: 13.5px;
+  --fs-card-title: 14.5px;
+  --fs-card-subtitle: 12px;
+  --fs-button: 13px;
+  --fs-view-switch: 12.5px;
+  --fs-th: 12px;
+  --fs-td: 12.5px;
+  --fs-badge: 11.5px;
+  --fw-module-title: 800;
+  --fw-card-title: 700;
+  --fw-button: 600;
+  --fw-th: 700;
+  color: #111b2d;
+  font-family: var(--font-sans);
+}
+
+.panel-v1 h1 { font-size: var(--fs-module-title); font-weight: var(--fw-module-title); }
+.panel-v1 h2 { font-size: var(--fs-card-title); font-weight: var(--fw-card-title); }

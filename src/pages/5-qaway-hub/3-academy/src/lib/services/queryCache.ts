@@ -23,6 +23,10 @@ const entries = new Map<string, CacheEntry>()
 const inFlight = new Map<string, Promise<unknown>>()
 const epochs = new Map<string, number>()
 
+export function tenantCacheKey(key: string, tenantId: string | null = null): string {
+  return `tenant:${tenantId ?? 'global'}:${key}`
+}
+
 /**
  * Ejecuta `loader` con cache y deduplicación.
  */

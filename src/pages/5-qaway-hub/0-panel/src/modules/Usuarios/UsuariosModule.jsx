@@ -20,7 +20,7 @@ import {
   KeyRound,
   Copy,
 } from "lucide-react";
-import { useDismissOnEscapeOrOutside } from "./hooks/useDismissOnEscapeOrOutside";
+import { useDismissOnEscapeOrOutside } from "../../../hooks/useDismissOnEscapeOrOutside";
 
 /**
  * Qaway Lab — Panel / Usuarios (rol + tenant)
@@ -245,7 +245,7 @@ function UserAccessEditor({ userId, userName, tenantId, isPlatformAdmin, supabas
       </div>
 
       {backendNote && (
-        <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+        <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
           {backendNote}
         </div>
       )}
@@ -274,7 +274,7 @@ function UserAccessEditor({ userId, userName, tenantId, isPlatformAdmin, supabas
                     value={roleByApp[app.id] || "viewer"}
                     disabled={!appState[app.id]}
                     onChange={(e) => setRoleByApp((r) => ({ ...r, [app.id]: e.target.value }))}
-                    className="h-7 rounded-lg border border-zinc-200 bg-white px-2 text-[11px] font-medium outline-none disabled:opacity-50"
+                    className="h-7 rounded-lg border border-zinc-200 bg-white px-2 text-xs font-medium outline-none disabled:opacity-50"
                   >
                     {APP_ROLES.map((r) => (
                       <option key={r} value={r}>{r}</option>
@@ -303,7 +303,7 @@ function UserAccessEditor({ userId, userName, tenantId, isPlatformAdmin, supabas
               </label>
             ))}
           </div>
-          <p className="mt-2 text-[10px] text-zinc-400">
+          <p className="mt-2 text-xs text-zinc-400">
             Usuarios y Configuración son exclusivos del administrador y nunca se otorgan.
           </p>
         </div>
@@ -525,7 +525,7 @@ function AssistedProvisionPanel({ supabase, onClose, onCreated }) {
           <Icon size={15}><KeyRound /></Icon>
           {busy ? "Creando…" : "Crear cuenta"}
         </button>
-        <span className="text-[11px] text-zinc-400">
+        <span className="text-xs text-zinc-400">
           La contraseña se muestra una sola vez al terminar.
         </span>
       </div>
@@ -1002,7 +1002,7 @@ export default function UsersModule({
               <p className="mt-1 font-mono text-sm font-bold text-zinc-900">
                 {creds.email} · {creds.password}
               </p>
-              <p className="mt-0.5 text-[11px] text-zinc-500">
+              <p className="mt-0.5 text-xs text-zinc-500">
                 Entrégalas por un canal distinto al correo y pide que la cambien al ingresar.
               </p>
             </div>
@@ -1082,7 +1082,7 @@ export default function UsersModule({
                     </Icon>
                     {card.delta}
                   </div>
-                  <div className="text-[11px] text-zinc-400">
+                  <div className="text-xs text-zinc-400">
                     vs. mes anterior
                   </div>
                 </div>
@@ -1112,11 +1112,11 @@ export default function UsersModule({
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[720px] text-left">
-                    <thead><tr className="border-b border-zinc-100 bg-zinc-50/50 text-[11px] font-extrabold uppercase tracking-wide text-zinc-500"><th className="px-5 py-3">Usuario</th><th className="px-4 py-3">Estado</th><th className="px-4 py-3">Máx. extra</th><th className="px-4 py-3">Motivo</th><th className="px-4 py-3">Actualizado</th><th className="px-4 py-3 text-right">Acción</th></tr></thead>
+                    <thead><tr className="border-b border-zinc-100 bg-zinc-50/50 text-xs font-extrabold uppercase tracking-wide text-zinc-500"><th className="px-5 py-3">Usuario</th><th className="px-4 py-3">Estado</th><th className="px-4 py-3">Máx. extra</th><th className="px-4 py-3">Motivo</th><th className="px-4 py-3">Actualizado</th><th className="px-4 py-3 text-right">Acción</th></tr></thead>
                     <tbody>
                       {grantsLoading ? <tr><td colSpan={6} className="px-5 py-6 text-sm text-zinc-500">Cargando aprobaciones…</td></tr> : grants.length ? grants.map((g) => (
                         <tr key={g.id} className="border-b border-zinc-100 last:border-0">
-                          <td className="px-5 py-3 text-sm"><div className="font-semibold text-zinc-900">{g.user?.full_name || g.user?.email || g.user_id}</div><div className="text-[11px] text-zinc-400">{g.user?.email || ''}</div></td>
+                          <td className="px-5 py-3 text-sm"><div className="font-semibold text-zinc-900">{g.user?.full_name || g.user?.email || g.user_id}</div><div className="text-xs text-zinc-400">{g.user?.email || ''}</div></td>
                           <td className="px-4 py-3 text-xs font-bold {g.status === 'approved' ? 'text-emerald-600' : 'text-red-500'}">{g.status === 'approved' ? <span className="text-emerald-600">Aprobada</span> : <span className="text-red-500">Revocada</span>}</td>
                           <td className="px-4 py-3 text-sm text-zinc-700">{g.max_additional_tenants ?? '—'}</td>
                           <td className="px-4 py-3 text-xs text-zinc-500">{g.reason || '—'}</td>
@@ -1268,7 +1268,7 @@ export default function UsersModule({
                       ].map((head) => (
                         <th
                           key={head}
-                          className="whitespace-nowrap px-3 py-3 text-[11px] font-bold text-zinc-500"
+                          className="whitespace-nowrap px-3 py-3 text-xs font-bold text-zinc-500"
                         >
                           {head}
                         </th>
@@ -1319,7 +1319,7 @@ export default function UsersModule({
                                 onClick={() => onOpenUser?.(user)}
                                 className="flex items-center gap-3 text-left"
                               >
-                                <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-[10px] font-extrabold text-zinc-600 overflow-hidden">
+                                <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-xs font-extrabold text-zinc-600 overflow-hidden">
                                   {initials(user.name)}
                                   {user.avatar_url && (
                                     <img
@@ -1347,7 +1347,7 @@ export default function UsersModule({
 
                             <td className="px-3 py-3">
                               <span
-                                className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${role.bg} ${role.text}`}
+                                className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${role.bg} ${role.text}`}
                               >
                                 {user.role}
                               </span>
@@ -1549,9 +1549,9 @@ export default function UsersModule({
                   style={{ background: donut }}
                 >
                   <div className="absolute inset-[22px] flex flex-col items-center justify-center rounded-full bg-white">
-                    <span className="text-[10px] text-zinc-400">Total</span>
+                    <span className="text-xs text-zinc-400">Total</span>
                     <span className="text-xl font-extrabold">{users.length}</span>
-                    <span className="text-[10px] text-zinc-400">usuarios</span>
+                    <span className="text-xs text-zinc-400">usuarios</span>
                   </div>
                 </div>
 
@@ -1617,12 +1617,12 @@ export default function UsersModule({
                       <div className="text-xs font-bold text-zinc-800">
                         {title}
                       </div>
-                      <div className="mt-0.5 truncate text-[11px] text-zinc-500">
+                      <div className="mt-0.5 truncate text-xs text-zinc-500">
                         {detail}
                       </div>
                     </div>
 
-                    <span className="whitespace-nowrap text-[10px] text-zinc-400">
+                    <span className="whitespace-nowrap text-xs text-zinc-400">
                       {time}
                     </span>
                   </div>
@@ -1638,7 +1638,7 @@ export default function UsersModule({
 
                 <div>
                   <div className="text-xs font-bold text-zinc-800">Tip</div>
-                  <p className="mt-1 text-[11px] leading-4 text-zinc-500">
+                  <p className="mt-1 text-xs leading-4 text-zinc-500">
                     Puedes asignar múltiples permisos por aplicación desde el
                     menú de acciones.
                   </p>

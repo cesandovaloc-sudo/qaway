@@ -21,8 +21,8 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { supabase } from "@/config/supabase";
-import { useDismissOnEscapeOrOutside } from "./hooks/useDismissOnEscapeOrOutside";
+import { supabase } from "../../services/supabaseClient";
+import { useDismissOnEscapeOrOutside } from "../../../hooks/useDismissOnEscapeOrOutside";
 
 /**
  * AplicacionesModule
@@ -202,7 +202,7 @@ function PlanBadge({ plan }) {
 
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${
         classes[plan] || "bg-zinc-100 text-zinc-600"
       }`}
     >
@@ -229,7 +229,7 @@ function KpiCard({ icon: Icon, iconClass, label, value, delta, deltaClass = "tex
         <span className="text-2xl font-extrabold tracking-tight text-zinc-950">{value}</span>
         <div className="pb-1">
           <div className={`text-xs font-bold ${deltaClass}`}>{delta}</div>
-          <div className="text-[10px] text-zinc-400">{note}</div>
+          <div className="text-xs text-zinc-400">{note}</div>
         </div>
       </div>
     </div>
@@ -265,9 +265,9 @@ function DonutChart({ apps }) {
         style={{ background: `conic-gradient(${gradient})` }}
       >
         <div className="absolute inset-[15px] flex flex-col items-center justify-center rounded-full bg-white">
-          <span className="text-[10px] text-zinc-400">Total</span>
+          <span className="text-xs text-zinc-400">Total</span>
           <span className="text-2xl font-extrabold text-zinc-950">{total}</span>
-          <span className="text-[10px] text-zinc-400">apps</span>
+          <span className="text-xs text-zinc-400">apps</span>
         </div>
       </div>
 
@@ -560,7 +560,7 @@ export default function AplicacionesModule({ tenantId, session, allowedAppSlugs 
                       setStatusFilter(value);
                       setPage(1);
                     }}
-                    className={`rounded-full px-3 py-1.5 text-[11px] font-bold ${
+                    className={`rounded-full px-3 py-1.5 text-xs font-bold ${
                       statusFilter === value
                         ? "bg-zinc-950 text-white"
                         : "bg-white text-zinc-600 ring-1 ring-zinc-200"
@@ -622,7 +622,7 @@ export default function AplicacionesModule({ tenantId, session, allowedAppSlugs 
                             <div className="text-xs font-extrabold text-zinc-900">
                               {app.name}
                             </div>
-                            <div className="mt-0.5 text-[10px] text-zinc-400">
+                            <div className="mt-0.5 text-xs text-zinc-400">
                               {app.slug}
                             </div>
                           </div>
@@ -826,12 +826,12 @@ export default function AplicacionesModule({ tenantId, session, allowedAppSlugs 
                     <div className="text-xs font-bold text-zinc-800">
                       {title}
                     </div>
-                    <div className="truncate text-[10px] text-zinc-500">
+                    <div className="truncate text-xs text-zinc-500">
                       {detail}
                     </div>
                   </div>
 
-                  <span className="shrink-0 text-[10px] text-zinc-400">
+                  <span className="shrink-0 text-xs text-zinc-400">
                     {time}
                   </span>
                 </div>
@@ -847,7 +847,7 @@ export default function AplicacionesModule({ tenantId, session, allowedAppSlugs 
 
               <div>
                 <div className="text-xs font-extrabold text-zinc-800">Tip</div>
-                <p className="mt-1 text-[11px] leading-4 text-zinc-500">
+                <p className="mt-1 text-xs leading-4 text-zinc-500">
                   Las aplicaciones se pueden activar o desactivar según los
                   planes disponibles.
                 </p>
@@ -890,7 +890,7 @@ export default function AplicacionesModule({ tenantId, session, allowedAppSlugs 
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-xl border border-zinc-200 p-4">
-                  <div className="text-[10px] font-bold text-zinc-400">
+                  <div className="text-xs font-bold text-zinc-400">
                     Estado
                   </div>
                   <div className="mt-2">
@@ -899,7 +899,7 @@ export default function AplicacionesModule({ tenantId, session, allowedAppSlugs 
                 </div>
 
                 <div className="rounded-xl border border-zinc-200 p-4">
-                  <div className="text-[10px] font-bold text-zinc-400">
+                  <div className="text-xs font-bold text-zinc-400">
                     Plan base
                   </div>
                   <div className="mt-2">
@@ -909,7 +909,7 @@ export default function AplicacionesModule({ tenantId, session, allowedAppSlugs 
               </div>
 
               <div className="rounded-xl border border-zinc-200 p-4">
-                <div className="text-[10px] font-bold text-zinc-400">
+                <div className="text-xs font-bold text-zinc-400">
                   Empresas activas
                 </div>
                 <div className="mt-1 text-2xl font-extrabold">

@@ -14,6 +14,7 @@ interface AuthContextValue {
   user: User | null
   session: Session | null
   profile: Profile | null
+  isPlatformAdmin: boolean
   loading: boolean
   refreshProfile: () => Promise<void>
   signIn: (email: string, password: string) => Promise<{ user: User | null; session: Session | null }>
@@ -30,6 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
+  const isPlatformAdmin = Boolean(user?.user_metadata?.is_platform_admin) || Boolean(user?.email && isSuperAdmin(user.email))
 
   useEffect(() => {
     let active = true
@@ -222,7 +224,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, session, profile, loading, refreshProfile, signIn, signUp, signInWithOAuth, resetPassword, signOut }}
+      value={{ user, session, profile, isPlatformAdmin, loading, refreshProfile, signIn, signUp, signInWithOAuth, resetPassword, signOut }}
     >
       {children}
     </AuthContext.Provider>

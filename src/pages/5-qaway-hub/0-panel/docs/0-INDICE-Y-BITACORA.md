@@ -35,12 +35,12 @@ docs/
 |---|---|---|
 | Inventario | `node scripts/inventory.mjs src/pages/5-qaway-hub/0-panel` → 457 hallazgos, 25 archivos, modo panel | ✅ ejecutado 11-12-2026 |
 | Documentación | Creación de `docs/` + diagnóstico + plan | 🟡 en curso |
-| Fase 1 (estructura y rutas) | Pendiente de aprobación | ⬜ |
-| Fase 2 (visual, shell, tipografía) | Pendiente | ⬜ |
-| Fase 3 (modo web/panel/dual) | Panel-only (sin web) | ⬜ |
+| Fase 1 (estructura y rutas) | Parcial: scaffold + 10 módulos movidos + config + services + shared tokens + AGENTS + validations + tests | 🟡 |
+| Fase 2 (visual, shell, tipografía) | Mecánicos: text-[10/11]px → text-xs; 28px→24px, 13px→13.5px; emojis eliminados | 🟡 |
+| Fase 3 (modo web/panel/dual) | Panel-only (sin web) — clasificado | ✅ |
 | Fase 4 (datos, RLS, seguridad) | Pendiente `qaway-validation-gate` | ⬜ |
 | Fase 5 (shared, puentes, carrito) | Pendiente | ⬜ |
-| Fase 6 (cierre: docs, commit, evidencia) | Pendiente | ⬜ |
+| Fase 6 (cierre: docs, commit, evidencia) | En curso (este documento) | 🟡 |
 
 ## 4. Reglas de la casa
 

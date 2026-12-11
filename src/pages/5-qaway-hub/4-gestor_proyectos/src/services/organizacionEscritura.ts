@@ -1146,13 +1146,14 @@ export async function clonarAreasBaseASede(opciones: {
     // Siempre se crea el nodo raíz local de la sucursal (con o sin vínculo matriz)
     const rootLocalId = generarIdUnidad(opciones.generarId);
     const nombreRoot = nombreRaizSucursal(opciones.sector);
+    const baseRoot = opciones.sector === 'publico' ? 'DIRECCION-DE-SEDE' : 'GERENCIA-DE-SUCURSAL';
     await db.insertar(TABLA_AREAS, {
       id: rootLocalId,
       empresa_id: tenantId,
       sede_id: sedeId,
       parent_id: null,
       nombre: nombreRoot,
-      codigo: generarCodigoArea(nombreRoot, opciones.generarId),
+      codigo: `${baseRoot}-${generarSufijoUnidad()}`,
       orden: 1,
       metadata: { origen_unit_type: 'sucursal_raiz' },
     });

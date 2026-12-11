@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/config/supabase";
+import { supabase } from "../../services/supabaseClient";
 import {
   Activity,
   BarChart3,
@@ -157,7 +157,7 @@ function MetricCard({ icon: Icon, iconClass, label, value, change, detail, spark
         )}
       </div>
 
-      {detail && <div className="text-[11px] text-slate-400">{detail}</div>}
+      {detail && <div className="text-xs text-slate-400">{detail}</div>}
     </div>
   );
 }
@@ -193,7 +193,7 @@ function SettingToggleRow({ icon: Icon, iconClass, title, description, value, on
       </div>
       <div className="min-w-0 flex-1">
         <div className="text-[13px] font-semibold text-slate-800">{title}</div>
-        <div className="text-[11px] leading-4 text-slate-400">{description}</div>
+        <div className="text-xs leading-4 text-slate-400">{description}</div>
       </div>
       <Toggle checked={value} onChange={onChange} />
     </div>
@@ -207,7 +207,7 @@ function SectionCard({ title, subtitle, children, className = "" }) {
     >
       <div className="px-5 pt-4">
         <h2 className="text-lg font-bold text-zinc-950">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-[11px] text-slate-400">{subtitle}</p>}
+        {subtitle && <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>}
       </div>
       {children}
     </section>
@@ -225,7 +225,7 @@ function IntegrationIcon({ type }) {
 
   return (
     <div
-      className={`flex h-8 w-8 items-center justify-center rounded-xl text-[11px] font-bold ${
+      className={`flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold ${
         styles[type] || "bg-slate-50 text-slate-500"
       }`}
     >
@@ -241,12 +241,12 @@ function IntegrationRow({ integration, onConfigure }) {
 
       <div className="min-w-0 flex-1">
         <div className="text-[12px] font-semibold text-slate-800">{integration.name}</div>
-        <div className="truncate text-[10px] text-slate-400">{integration.description}</div>
+        <div className="truncate text-xs text-slate-400">{integration.description}</div>
       </div>
 
       <span
         className={[
-          "rounded-full px-2.5 py-1 text-[9px] font-semibold",
+          "rounded-full px-2.5 py-1 text-xs font-semibold",
           integration.connected
             ? "bg-emerald-50 text-emerald-600"
             : "bg-slate-100 text-slate-500",
@@ -258,7 +258,7 @@ function IntegrationRow({ integration, onConfigure }) {
       <button
         type="button"
         onClick={() => onConfigure(integration)}
-        className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
+        className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
       >
         Configurar
       </button>
@@ -353,7 +353,7 @@ export default function ConfiguracionPanel({
               <div className="text-[17px] font-bold leading-none">
                 Qaway <span className="text-orange-500">Lab</span>
               </div>
-              <div className="mt-1 text-[10px] text-slate-300">Super Administrador</div>
+              <div className="mt-1 text-xs text-slate-300">Super Administrador</div>
             </div>
           </div>
 
@@ -363,7 +363,7 @@ export default function ConfiguracionPanel({
                 <Settings size={18} />
               </button>
 
-              <button className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-[11px] font-medium">
+              <button className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium">
                 <span className="h-2 w-2 rounded-full bg-emerald-400" />
                 Qaway Lab (Global)
                 <ChevronDown size={13} className="text-slate-400" />
@@ -377,19 +377,19 @@ export default function ConfiguracionPanel({
             <div className="flex items-center gap-5">
               <div className="hidden h-9 w-[330px] items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 md:flex">
                 <Search size={15} className="text-slate-500" />
-                <span className="text-[11px] text-slate-500">Buscar empresas, usuarios, apps...</span>
-                <span className="ml-auto rounded-md border border-white/10 px-1.5 py-0.5 text-[9px] text-slate-500">
+                <span className="text-xs text-slate-500">Buscar empresas, usuarios, apps...</span>
+                <span className="ml-auto rounded-md border border-white/10 px-1.5 py-0.5 text-xs text-slate-500">
                   Ctrl K
                 </span>
               </div>
               <Bell size={18} className="text-slate-300" />
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-600 text-[10px] font-bold">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-600 text-xs font-bold">
                   SA
                 </div>
                 <div className="hidden md:block">
-                  <div className="text-[11px] font-semibold">S Admin</div>
-                  <div className="text-[9px] text-slate-400">Super Administrador</div>
+                  <div className="text-xs font-semibold">S Admin</div>
+                  <div className="text-xs text-slate-400">Super Administrador</div>
                 </div>
                 <ChevronDown size={13} className="text-slate-400" />
               </div>
@@ -407,7 +407,7 @@ export default function ConfiguracionPanel({
           <div>
             {/* Breadcrumb / heading */}
             <div className="mb-4">
-              <div className="mb-2 text-[11px] font-medium text-slate-500">
+              <div className="mb-2 text-xs font-medium text-slate-500">
                 Inicio <span className="mx-2 text-slate-300">›</span> Configuración
               </div>
 
@@ -424,7 +424,7 @@ export default function ConfiguracionPanel({
 
                 <div
                   className={[
-                    "flex items-center gap-2 rounded-xl border px-3 py-2 text-[11px] transition",
+                    "flex items-center gap-2 rounded-xl border px-3 py-2 text-xs transition",
                     dirty
                       ? "border-orange-200 bg-orange-50 text-orange-700"
                       : "border-transparent bg-transparent text-slate-400",
@@ -504,7 +504,7 @@ export default function ConfiguracionPanel({
                 >
                   <div className="space-y-4 px-5 pb-5 pt-4">
                     <label className="block">
-                      <span className="mb-1.5 block text-[11px] font-semibold text-slate-600">
+                      <span className="mb-1.5 block text-xs font-semibold text-slate-600">
                         Nombre del ecosistema
                       </span>
                       <input
@@ -515,7 +515,7 @@ export default function ConfiguracionPanel({
                     </label>
 
                     <label className="block">
-                      <span className="mb-1.5 block text-[11px] font-semibold text-slate-600">
+                      <span className="mb-1.5 block text-xs font-semibold text-slate-600">
                         Descripción
                       </span>
                       <textarea
@@ -527,7 +527,7 @@ export default function ConfiguracionPanel({
                     </label>
 
                     <div>
-                      <span className="mb-1.5 block text-[11px] font-semibold text-slate-600">Logo</span>
+                      <span className="mb-1.5 block text-xs font-semibold text-slate-600">Logo</span>
                       <button
                         type="button"
                         onClick={() => systemAction("cambiar-logo")}
@@ -537,10 +537,10 @@ export default function ConfiguracionPanel({
                           Q<span className="text-orange-500">.</span>
                         </div>
                         <div className="flex-1">
-                          <div className="text-[11px] font-medium text-slate-700">
+                          <div className="text-xs font-medium text-slate-700">
                             Haz clic para cambiar el logo
                           </div>
-                          <div className="text-[10px] text-slate-400">PNG, JPG o SVG (máx. 2MB)</div>
+                          <div className="text-xs text-slate-400">PNG, JPG o SVG (máx. 2MB)</div>
                         </div>
                         <Upload size={16} className="text-slate-400" />
                       </button>
@@ -548,14 +548,14 @@ export default function ConfiguracionPanel({
 
                     <div className="grid grid-cols-2 gap-3">
                       <label>
-                        <span className="mb-1.5 block text-[11px] font-semibold text-slate-600">
+                        <span className="mb-1.5 block text-xs font-semibold text-slate-600">
                           Zona horaria
                         </span>
                         <div className="relative">
                           <select
                             value={settings.timezone}
                             onChange={(e) => update("timezone", e.target.value)}
-                            className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-[11px] text-slate-600 outline-none focus:border-orange-400"
+                            className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-xs text-slate-600 outline-none focus:border-orange-400"
                           >
                             <option>(GMT-05:00) Lima - Perú</option>
                             <option>(GMT-05:00) Bogotá - Colombia</option>
@@ -566,14 +566,14 @@ export default function ConfiguracionPanel({
                       </label>
 
                       <label>
-                        <span className="mb-1.5 block text-[11px] font-semibold text-slate-600">
+                        <span className="mb-1.5 block text-xs font-semibold text-slate-600">
                           Idioma por defecto
                         </span>
                         <div className="relative">
                           <select
                             value={settings.language}
                             onChange={(e) => update("language", e.target.value)}
-                            className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-[11px] text-slate-600 outline-none focus:border-orange-400"
+                            className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-8 text-xs text-slate-600 outline-none focus:border-orange-400"
                           >
                             <option>Español</option>
                             <option>English</option>
@@ -589,7 +589,7 @@ export default function ConfiguracionPanel({
                         onClick={saveChanges}
                         disabled={!dirty}
                         className={[
-                          "flex items-center gap-2 rounded-lg px-4 py-2 text-[11px] font-semibold transition",
+                          "flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition",
                           dirty
                             ? "bg-orange-500 text-white hover:bg-orange-600"
                             : "bg-orange-100 text-orange-300",
@@ -659,7 +659,7 @@ export default function ConfiguracionPanel({
                   <SectionCard title="Límites y cuotas" subtitle="Define los límites por defecto para nuevas empresas.">
                     <div className="grid grid-cols-3 gap-3 px-5 pb-5 pt-4">
                       <label>
-                        <span className="mb-1 block text-[9px] text-slate-500">
+                        <span className="mb-1 block text-xs text-slate-500">
                           Usuarios máximos (plan básico)
                         </span>
                         <input
@@ -667,12 +667,12 @@ export default function ConfiguracionPanel({
                           min="1"
                           value={settings.maxUsersBasic}
                           onChange={(e) => update("maxUsersBasic", Number(e.target.value))}
-                          className="h-9 w-full rounded-lg border border-slate-200 px-3 text-[11px] outline-none focus:border-orange-400"
+                          className="h-9 w-full rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-orange-400"
                         />
                       </label>
 
                       <label>
-                        <span className="mb-1 block text-[9px] text-slate-500">
+                        <span className="mb-1 block text-xs text-slate-500">
                           Aplicaciones máximas (plan básico)
                         </span>
                         <input
@@ -680,18 +680,18 @@ export default function ConfiguracionPanel({
                           min="1"
                           value={settings.maxAppsBasic}
                           onChange={(e) => update("maxAppsBasic", Number(e.target.value))}
-                          className="h-9 w-full rounded-lg border border-slate-200 px-3 text-[11px] outline-none focus:border-orange-400"
+                          className="h-9 w-full rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-orange-400"
                         />
                       </label>
 
                       <label>
-                        <span className="mb-1 block text-[9px] text-slate-500">
+                        <span className="mb-1 block text-xs text-slate-500">
                           Almacenamiento por defecto
                         </span>
                         <select
                           value={settings.defaultStorage}
                           onChange={(e) => update("defaultStorage", e.target.value)}
-                          className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[11px] outline-none focus:border-orange-400"
+                          className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:border-orange-400"
                         >
                           <option>5 GB</option>
                           <option>10 GB</option>
@@ -721,7 +721,7 @@ export default function ConfiguracionPanel({
                       <button
                         type="button"
                         onClick={() => systemAction("limpiar-cache")}
-                        className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-[10px] font-medium text-slate-600 hover:bg-slate-50"
+                        className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
                       >
                         <Database size={14} />
                         Limpiar caché
@@ -729,7 +729,7 @@ export default function ConfiguracionPanel({
                       <button
                         type="button"
                         onClick={() => systemAction("respaldar-configuracion")}
-                        className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-[10px] font-medium text-slate-600 hover:bg-slate-50"
+                        className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
                       >
                         <Download size={14} />
                         Respaldar configuración
@@ -737,7 +737,7 @@ export default function ConfiguracionPanel({
                       <button
                         type="button"
                         onClick={() => systemAction("ver-logs")}
-                        className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-[10px] font-medium text-slate-600 hover:bg-slate-50"
+                        className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
                       >
                         <FileText size={14} />
                         Ver logs del sistema
@@ -745,7 +745,7 @@ export default function ConfiguracionPanel({
                       <button
                         type="button"
                         onClick={() => systemAction("restablecer-defaults")}
-                        className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-[10px] font-medium text-slate-600 hover:bg-slate-50"
+                        className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
                       >
                         <RefreshCw size={14} />
                         Restablecer a valores por defecto
@@ -776,7 +776,7 @@ export default function ConfiguracionPanel({
                     <h3 className="mt-4 text-sm font-bold text-zinc-950">
                       {activeTabLabel}
                     </h3>
-                    <p className="mt-1 max-w-md text-[11px] leading-5 text-slate-400">
+                    <p className="mt-1 max-w-md text-xs leading-5 text-slate-400">
                       La estructura del módulo está preparada para conectar aquí los parámetros
                       correspondientes sin alterar la capa de datos existente.
                     </p>
@@ -792,8 +792,8 @@ export default function ConfiguracionPanel({
                       ["Modo mantenimiento", settings.maintenanceMode ? "Activo" : "Inactivo", settings.maintenanceMode ? "bg-red-50 text-red-600" : "bg-emerald-50 text-emerald-600"],
                     ].map(([label, value, classes]) => (
                       <div key={label} className="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <span className="text-[11px] text-slate-500">{label}</span>
-                        <span className={`rounded-full px-2.5 py-1 text-[9px] font-semibold ${classes}`}>
+                        <span className="text-xs text-slate-500">{label}</span>
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${classes}`}>
                           {value}
                         </span>
                       </div>
@@ -804,7 +804,7 @@ export default function ConfiguracionPanel({
             )}
 
             {notice && (
-              <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-[11px] font-medium text-white shadow-xl">
+              <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs font-medium text-white shadow-xl">
                 <Check size={14} className="text-emerald-400" />
                 {notice}
                 <button onClick={() => setNotice("")} className="ml-2 text-slate-400 hover:text-white">
@@ -813,7 +813,7 @@ export default function ConfiguracionPanel({
               </div>
             )}
 
-            <div className="mt-4 pb-4 text-[9px] text-slate-400">
+            <div className="mt-4 pb-4 text-xs text-slate-400">
               Configuración del ecosistema · Qaway Lab · {new Date().getFullYear()}
             </div>
           </div>

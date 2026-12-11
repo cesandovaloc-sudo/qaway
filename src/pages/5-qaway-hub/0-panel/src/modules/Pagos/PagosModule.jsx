@@ -21,7 +21,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { useDismissOnEscapeOrOutside } from "./hooks/useDismissOnEscapeOrOutside";
+import { useDismissOnEscapeOrOutside } from "../../../hooks/useDismissOnEscapeOrOutside";
 
 /**
  * PagosPanel.jsx
@@ -174,14 +174,14 @@ function CompanyAvatar({ type }) {
     v: "V",
     mesa: "◒",
     aurea: "♧",
-    josue: "♟",
+    josue: "J",
     brenda: "◉",
     var: "V",
   };
 
   return (
     <span className={`${base} ${map[type] || "bg-zinc-100 text-zinc-600"}`}>
-      <span className="text-[10px] font-extrabold">{labels[type] || "•"}</span>
+      <span className="text-xs font-extrabold">{labels[type] || "•"}</span>
     </span>
   );
 }
@@ -229,7 +229,7 @@ function StatusBadge({ status }) {
 
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold ${
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold ${
         config[status] || "bg-zinc-100 text-zinc-600"
       }`}
     >
@@ -257,7 +257,7 @@ function KpiCard({ icon, iconClass, label, value, delta, deltaClass, note, line 
         <div className={`text-xs font-bold mb-1 ${deltaClass}`}>{delta}</div>
       </div>
 
-      <div className="text-[10px] font-medium text-zinc-400">{note}</div>
+      <div className="text-xs font-medium text-zinc-400">{note}</div>
     </div>
   );
 }
@@ -332,7 +332,7 @@ function DonutChart({ data, total }) {
         <div className="text-xl font-extrabold text-zinc-950">
           S/ {total.toLocaleString("es-PE")}
         </div>
-        <div className="text-[10px] text-zinc-400 font-medium">Total</div>
+        <div className="text-xs text-zinc-400 font-medium">Total</div>
       </div>
     </div>
   );
@@ -353,7 +353,7 @@ function RevenueBars({ data }) {
               style={{ height }}
               title={`S/ ${item.value.toLocaleString("es-PE")}`}
             />
-            <div className="mt-2 text-[10px] text-center text-zinc-400 font-medium">
+            <div className="mt-2 text-xs text-center text-zinc-400 font-medium">
               {item.month}
             </div>
           </div>
@@ -641,7 +641,7 @@ export default function PagosPanel() {
                     ].map((head) => (
                       <th
                         key={head}
-                        className="px-4 py-3 text-left text-[10px] font-bold text-zinc-500 whitespace-nowrap"
+                        className="px-4 py-3 text-left text-xs font-bold text-zinc-500 whitespace-nowrap"
                       >
                         {head}
                       </th>
@@ -666,7 +666,7 @@ export default function PagosPanel() {
                             <div className="text-xs font-bold text-zinc-800">
                               {payment.company}
                             </div>
-                            <div className="text-[10px] text-zinc-400">
+                            <div className="text-xs text-zinc-400">
                               {payment.sector}
                             </div>
                           </div>
@@ -835,20 +835,20 @@ export default function PagosPanel() {
 
                 <button
                   type="button"
-                  className="h-7 rounded-lg border border-zinc-200 bg-white px-2.5 text-[10px] font-bold text-zinc-500 inline-flex items-center gap-1"
+                  className="h-7 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-bold text-zinc-500 inline-flex items-center gap-1"
                 >
                   Últimos 6 meses
                   <ChevronDown size={12} />
                 </button>
               </div>
 
-              <div className="mt-3 flex items-center gap-1 text-[10px] text-zinc-400">
+              <div className="mt-3 flex items-center gap-1 text-xs text-zinc-400">
                 <span>S/ 4,000</span>
               </div>
 
               <RevenueBars data={MONTHLY_REVENUE} />
 
-              <div className="mt-1 border-t border-zinc-100 pt-2 text-[10px] text-zinc-400">
+              <div className="mt-1 border-t border-zinc-100 pt-2 text-xs text-zinc-400">
                 Evolución de ingresos registrados
               </div>
             </section>
@@ -907,11 +907,11 @@ export default function PagosPanel() {
                         <div className="text-xs font-bold text-zinc-800">
                           {item.title}
                         </div>
-                        <span className="text-[10px] text-zinc-400 whitespace-nowrap">
+                        <span className="text-xs text-zinc-400 whitespace-nowrap">
                           {item.time}
                         </span>
                       </div>
-                      <div className="mt-0.5 text-[10px] text-zinc-500">
+                      <div className="mt-0.5 text-xs text-zinc-500">
                         {item.text}
                       </div>
                     </div>
@@ -937,7 +937,7 @@ export default function PagosPanel() {
                     </button>
                   </div>
 
-                  <p className="mt-1 text-[10px] leading-4 text-zinc-500">
+                  <p className="mt-1 text-xs leading-4 text-zinc-500">
                     Exporta el historial para conciliar pagos, revisar estados
                     y mantener un respaldo operativo.
                   </p>

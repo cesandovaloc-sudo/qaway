@@ -25,10 +25,10 @@ import {
   Check,
   Plus,
 } from "lucide-react";
-import { supabase } from "@/config/supabase";
+import { supabase } from "../../services/supabaseClient";
 import { invalidarCacheAcceso } from "@/router/sessionCache";
-import { useDismissOnEscapeOrOutside } from "./hooks/useDismissOnEscapeOrOutside";
-import NewTenantModal, { resolvePrimaryAppRoute } from "./components/NewTenantModal";
+import { useDismissOnEscapeOrOutside } from "../../../hooks/useDismissOnEscapeOrOutside";
+import NewTenantModal, { resolvePrimaryAppRoute } from "../../../components/NewTenantModal";
 
 /**
  * Qaway Lab — Super Admin
@@ -98,7 +98,7 @@ function normalizePlanValue(value, fallback = "basico") {
 function Logo({ subscription }) {
   return (
     <div
-      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold ${subscription.logoClass}`}
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${subscription.logoClass}`}
     >
       {subscription.initials}
     </div>
@@ -110,7 +110,7 @@ function PlanBadge({ plan }) {
 
   return (
     <span
-      className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${meta.bg} ${meta.text}`}
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${meta.bg} ${meta.text}`}
     >
       {plan}
     </span>
@@ -145,7 +145,7 @@ function AppChips({ apps }) {
           <span
             key={`${app}-${index}`}
             title={app}
-            className={`flex h-6 w-6 items-center justify-center rounded-md border text-[9px] font-extrabold ${colors[index]}`}
+            className={`flex h-6 w-6 items-center justify-center rounded-md border text-xs font-extrabold ${colors[index]}`}
           >
             {app.slice(0, 1)}
           </span>
@@ -153,7 +153,7 @@ function AppChips({ apps }) {
       })}
 
       {remaining > 0 && (
-        <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-zinc-100 px-1.5 text-[10px] font-bold text-zinc-500">
+        <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-zinc-100 px-1.5 text-xs font-bold text-zinc-500">
           +{remaining}
         </span>
       )}
@@ -202,7 +202,7 @@ function KpiCard({ icon, iconBg, label, value, delta, deltaDirection = "up", not
           </span>
         </div>
 
-        <p className="mt-0.5 text-[11px] text-zinc-400">{note}</p>
+        <p className="mt-0.5 text-xs text-zinc-400">{note}</p>
       </div>
     </div>
   );
@@ -246,9 +246,9 @@ function SubscriptionDistribution({ subscriptions }) {
           }}
         >
           <div className="absolute inset-[16px] flex flex-col items-center justify-center rounded-full bg-white">
-            <span className="text-[10px] text-zinc-400">Total</span>
+            <span className="text-xs text-zinc-400">Total</span>
             <span className="text-xl font-extrabold text-zinc-950">{subscriptions.length}</span>
-            <span className="text-[10px] text-zinc-400">suscripciones</span>
+            <span className="text-xs text-zinc-400">suscripciones</span>
           </div>
         </div>
 
@@ -266,7 +266,7 @@ function SubscriptionDistribution({ subscriptions }) {
                   <span className="text-xs font-semibold text-zinc-700">{plan}</span>
                 </div>
 
-                <span className="text-[11px] font-medium text-zinc-400">
+                <span className="text-xs font-medium text-zinc-400">
                   {count} ({percentage}%)
                 </span>
               </div>
@@ -305,12 +305,12 @@ function UpcomingRenewals({ subscriptions }) {
 
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-zinc-900">{item.company}</p>
-                  <p className="mt-0.5 text-[11px] text-zinc-400">Plan {item.plan}</p>
+                  <p className="mt-0.5 text-xs text-zinc-400">Plan {item.plan}</p>
                 </div>
 
                 <div className="text-right">
-                  <p className="text-[11px] font-semibold text-zinc-500">{item.renewal}</p>
-                  <p className="mt-0.5 text-[10px] text-zinc-400">{daysText}</p>
+                  <p className="text-xs font-semibold text-zinc-500">{item.renewal}</p>
+                  <p className="mt-0.5 text-xs text-zinc-400">{daysText}</p>
                 </div>
               </div>
             );
@@ -338,7 +338,7 @@ function TipCard() {
 
         <div className="pr-5">
           <p className="text-xs font-bold text-zinc-800">Tip</p>
-          <p className="mt-1 text-[11px] leading-4 text-zinc-500">
+          <p className="mt-1 text-xs leading-4 text-zinc-500">
             Puedes configurar recordatorios automáticos de renovación desde la
             configuración del sistema.
           </p>
@@ -689,7 +689,7 @@ export default function SuscripcionesPanel({
     // Refleja solo las apps realmente contratadas por el tenant (sin forzar Inventario).
     const newApps = [...(target.apps || [])];
     if (includeCatalog) {
-      const catalogLabel = isPromoFree ? "Catálogo Web (🎁 3M Gratis)" : "Catálogo Web";
+      const catalogLabel = isPromoFree ? "Catálogo Web (3M Gratis)" : "Catálogo Web";
       if (!newApps.includes(catalogLabel)) newApps.push(catalogLabel);
     }
 
@@ -720,7 +720,7 @@ export default function SuscripcionesPanel({
     );
     setActionFeedback({
       type: "success",
-      message: `¡Suscripción aprobada y activada (${planToUse}${includeCatalog ? (isPromoFree ? " + 🎁 3M Catálogo Gratis" : " + Catálogo Web") : ""} • S/ ${finalAmount}/mes) para ${target.company}!`,
+      message: `¡Suscripción aprobada y activada (${planToUse}${includeCatalog ? (isPromoFree ? " + 3M Catálogo Gratis" : " + Catálogo Web") : ""} • S/ ${finalAmount}/mes) para ${target.company}!`,
     });
     setTimeout(() => setActionFeedback(null), 5000);
 
@@ -1085,19 +1085,19 @@ export default function SuscripcionesPanel({
                       Empresa
                     </th>
                     <th className="px-3 py-3 text-xs font-bold uppercase tracking-wide text-zinc-500">
-                      Plan ↕
+                      Plan
                     </th>
                     <th className="px-3 py-3 text-xs font-bold uppercase tracking-wide text-zinc-500">
-                      Aplicaciones ↕
+                      Aplicaciones
                     </th>
                     <th className="px-3 py-3 text-xs font-bold uppercase tracking-wide text-zinc-500">
-                      Estado ↕
+                      Estado
                     </th>
                     <th className="px-3 py-3 text-xs font-bold uppercase tracking-wide text-zinc-500">
-                      Inicio ↕
+                      Inicio
                     </th>
                     <th className="px-3 py-3 text-xs font-bold uppercase tracking-wide text-zinc-500">
-                      Renovación ↕
+                      Renovación
                     </th>
                     <th className="px-3 py-3 text-xs font-bold uppercase tracking-wide text-zinc-500">
                       Monto
@@ -1135,7 +1135,7 @@ export default function SuscripcionesPanel({
                             <p className="truncate text-xs font-bold text-zinc-900">
                               {item.company}
                             </p>
-                            <p className="mt-0.5 text-[10px] text-zinc-400">
+                            <p className="mt-0.5 text-xs text-zinc-400">
                               {item.industry}
                             </p>
                           </div>
@@ -1176,7 +1176,7 @@ export default function SuscripcionesPanel({
                                 openDetailModal(item);
                               }}
                               title="Aprobar suscripción y configurar paquete"
-                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 transition cursor-pointer shadow-2xs"
+                              className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-100 transition cursor-pointer shadow-2xs"
                             >
                               <CheckCircle2 size={12} className="text-emerald-600" />
                               <span>Aprobar</span>
@@ -1189,7 +1189,7 @@ export default function SuscripcionesPanel({
                               openDetailModal(item);
                             }}
                             title="Agregar o habilitar una aplicación para esta empresa"
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#ff4b0b]/30 bg-orange-50 px-2 py-1 text-[11px] font-bold text-[#ff4b0b] transition hover:bg-orange-100 cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#ff4b0b]/30 bg-orange-50 px-2 py-1 text-xs font-bold text-[#ff4b0b] transition hover:bg-orange-100 cursor-pointer"
                           >
                             <Plus size={12} />
                             Agregar app
@@ -1358,7 +1358,7 @@ export default function SuscripcionesPanel({
               {/* Configuración Comercial para Aprobación / Modificación */}
               <div className="mt-4 rounded-2xl border border-zinc-200 bg-zinc-50/70 p-4 space-y-3.5">
                 <div className="flex items-center justify-between border-b border-zinc-200/80 pb-2">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-800">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-zinc-800">
                     Condiciones Comerciales y Paquete
                   </span>
                   <StatusBadge status={selectedSub.status} />
@@ -1366,7 +1366,7 @@ export default function SuscripcionesPanel({
 
                 {/* 1. Selector de Plan Base */}
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">
                     1. Plan Base (Inventi Pro)
                   </span>
                   <div className="grid grid-cols-3 gap-2">
@@ -1392,24 +1392,24 @@ export default function SuscripcionesPanel({
 
                 {/* 2. Modalidad de Tarifa / Oferta */}
                 <div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 block mb-1.5">
                     2. Modalidad de Precio
                   </span>
                   <div className="grid grid-cols-3 gap-2">
                     {[
                       {
                         key: "oferta",
-                        label: "⚡ Oferta Lanzamiento",
+                        label: "Oferta Lanzamiento",
                         sub: modalPlan === "Básico" ? "S/ 30" : modalPlan === "Intermedio" ? "S/ 50" : "S/ 70",
                       },
                       {
                         key: "regular",
-                        label: "🏷️ Precio Regular",
+                        label: "Precio Regular",
                         sub: modalPlan === "Básico" ? "S/ 60" : modalPlan === "Intermedio" ? "S/ 100" : "S/ 140",
                       },
                       {
                         key: "custom",
-                        label: "✏️ Pactado Libre",
+                        label: "Pactado Libre",
                         sub: "Monto manual",
                       },
                     ].map((mode) => {
@@ -1425,8 +1425,8 @@ export default function SuscripcionesPanel({
                               : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
                           }`}
                         >
-                          <div className="text-[11px] font-bold leading-tight">{mode.label}</div>
-                          <div className="text-[10px] text-zinc-400 font-semibold mt-0.5">{mode.sub}</div>
+                          <div className="text-xs font-bold leading-tight">{mode.label}</div>
+                          <div className="text-xs text-zinc-400 font-semibold mt-0.5">{mode.sub}</div>
                         </button>
                       );
                     })}
@@ -1452,10 +1452,10 @@ export default function SuscripcionesPanel({
                 {/* 3. Add-on Catálogo Público Web */}
                 <div className="rounded-xl border border-zinc-200 bg-white p-3">
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+                    <span className="text-xs font-bold uppercase tracking-wider text-zinc-500">
                       3. Catálogo Público Web
                     </span>
-                    <span className="text-[10px] text-zinc-400 font-medium">
+                    <span className="text-xs text-zinc-400 font-medium">
                       Elige la modalidad para esta marca
                     </span>
                   </div>
@@ -1471,10 +1471,10 @@ export default function SuscripcionesPanel({
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold">Sin Catálogo</span>
-                        <span className="text-[10px] font-bold text-zinc-500">S/ 0</span>
+                        <span className="text-xs font-bold">Sin Catálogo</span>
+                        <span className="text-xs font-bold text-zinc-500">S/ 0</span>
                       </div>
-                      <div className="text-[10px] text-zinc-400 font-semibold mt-1">Solo Inventi Pro interno</div>
+                      <div className="text-xs text-zinc-400 font-semibold mt-1">Solo Inventi Pro interno</div>
                     </button>
 
                     {/* Opción 2: Promo 3 Meses Gratis */}
@@ -1487,14 +1487,14 @@ export default function SuscripcionesPanel({
                           : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
                       }`}
                     >
-                      <span className="absolute -top-2 right-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-1.5 py-0.5 text-[9px] font-extrabold text-white shadow-2xs">
-                        🎁 3M GRATIS
+                      <span className="absolute -top-2 right-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-1.5 py-0.5 text-xs font-extrabold text-white shadow-2xs">
+                        3M GRATIS
                       </span>
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold">🎁 Promo Catálogo</span>
-                        <span className="text-[10px] font-extrabold text-emerald-700">S/ 0 (90 días)</span>
+                        <span className="text-xs font-bold">Promo Catálogo</span>
+                        <span className="text-xs font-extrabold text-emerald-700">S/ 0 (90 días)</span>
                       </div>
-                      <div className="text-[10px] text-zinc-500 font-medium mt-1">
+                      <div className="text-xs text-zinc-500 font-medium mt-1">
                         S/ 0 por 90 días, luego regular
                       </div>
                     </button>
@@ -1510,12 +1510,12 @@ export default function SuscripcionesPanel({
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold">Catálogo Facturable</span>
-                        <span className="text-[10px] font-extrabold text-emerald-700">
+                        <span className="text-xs font-bold">Catálogo Facturable</span>
+                        <span className="text-xs font-extrabold text-emerald-700">
                           +{modalRateMode === "oferta" ? (modalPlan === "Premium" ? 50 : modalPlan === "Intermedio" ? 40 : 30) : (modalPlan === "Premium" ? 100 : modalPlan === "Intermedio" ? 80 : 60)} S/
                         </span>
                       </div>
-                      <div className="text-[10px] text-zinc-400 font-semibold mt-1">Facturación desde mes 1</div>
+                      <div className="text-xs text-zinc-400 font-semibold mt-1">Facturación desde mes 1</div>
                     </button>
                   </div>
                 </div>
@@ -1523,13 +1523,13 @@ export default function SuscripcionesPanel({
                 {/* 4. Resumen Total y Desglose */}
                 <div className="flex items-center justify-between rounded-xl bg-zinc-950 p-3 text-white">
                   <div>
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-400 block">
+                    <span className="text-xs uppercase font-bold tracking-wider text-zinc-400 block">
                       Total Mensual a Facturar
                     </span>
                     <span className="text-xs font-medium text-zinc-300">
                       Inventi Pro {modalPlan}{" "}
                       {modalCatalogOption === "promo_free"
-                        ? "+ Catálogo (🎁 3M Gratis)"
+                        ? "+ Catálogo (3M Gratis)"
                         : modalCatalogOption === "paid"
                         ? "+ Catálogo Público"
                         : ""}{" "}
@@ -1540,7 +1540,7 @@ export default function SuscripcionesPanel({
                     <span className="text-xl font-extrabold text-emerald-400">
                       S/ {calculatedApprovalAmount}
                     </span>
-                    <span className="text-[10px] text-zinc-400 block">/ mes</span>
+                    <span className="text-xs text-zinc-400 block">/ mes</span>
                   </div>
                 </div>
               </div>
@@ -1549,14 +1549,14 @@ export default function SuscripcionesPanel({
               <div className="mt-4 rounded-2xl border border-zinc-200 bg-white p-4">
                 <div className="flex items-start justify-between gap-3 border-b border-zinc-100 pb-3">
                   <div>
-                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-800">
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-zinc-800">
                       Aplicaciones de la empresa
                     </p>
-                    <p className="mt-1 text-[11px] text-zinc-500">
+                    <p className="mt-1 text-xs text-zinc-500">
                       Habilita otra app sin crear una empresa nueva. Se guarda al instante.
                     </p>
                   </div>
-                  <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-[10px] font-bold text-zinc-600">
+                  <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-bold text-zinc-600">
                     {tenantApps.filter((s) => s.status === "active" || s.status === "trialing").length} activas
                   </span>
                 </div>
@@ -1586,11 +1586,11 @@ export default function SuscripcionesPanel({
                         >
                           <div className="min-w-0">
                             <p className="truncate text-xs font-bold text-zinc-900">{app.name}</p>
-                            <p className="mt-0.5 truncate text-[10px] text-zinc-400">{app.slug}</p>
+                            <p className="mt-0.5 truncate text-xs text-zinc-400">{app.slug}</p>
                           </div>
 
                           {enabled ? (
-                            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2 py-1 text-[10px] font-bold text-emerald-700">
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2 py-1 text-xs font-bold text-emerald-700">
                               <CheckCircle2 size={11} />
                               {APP_STATUS_LABEL[sub.status] || "Activa"}
                             </span>
@@ -1599,7 +1599,7 @@ export default function SuscripcionesPanel({
                               type="button"
                               onClick={() => handleEnableTenantApp(app)}
                               disabled={busy}
-                              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#ff4b0b] px-2.5 py-1.5 text-[10px] font-bold text-white transition hover:bg-[#e03f06] disabled:opacity-60 cursor-pointer"
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#ff4b0b] px-2.5 py-1.5 text-xs font-bold text-white transition hover:bg-[#e03f06] disabled:opacity-60 cursor-pointer"
                             >
                               {busy ? (
                                 <Loader2 size={11} className="animate-spin" />
@@ -1626,7 +1626,7 @@ export default function SuscripcionesPanel({
                       className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition cursor-pointer"
                     >
                       <CheckCircle2 size={16} />
-                      Aprobar y Activar Plan {modalPlan} {modalCatalogOption === "promo_free" ? "+ 🎁 3M Catálogo Gratis" : modalCatalogOption === "paid" ? "+ Catálogo" : ""} (S/ {calculatedApprovalAmount}/mes)
+                      Aprobar y Activar Plan {modalPlan} {modalCatalogOption === "promo_free" ? "+ 3M Catálogo Gratis" : modalCatalogOption === "paid" ? "+ Catálogo" : ""} (S/ {calculatedApprovalAmount}/mes)
                     </button>
                   ) : selectedSub.status === "Activa" ? (
                     <div className="flex items-center gap-2">

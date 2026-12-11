@@ -2814,7 +2814,15 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13.5px', fontWeight: 600, color: '#0f172a' }}>
                             <Building size={15} color="#0284c7" />
-                            <span>Nueva Sucursal {numeroSucursal}</span>
+                            <span>
+                              {(tipoNuevaSedeMap[i] ?? 'sucursal') === 'anexo'
+                                ? `Nuevo Anexo${(() => {
+                                    const pid = padreNuevaSedeMap[i];
+                                    const p = pid ? sedes.find((x) => x.id === pid) : null;
+                                    return p ? ` · ${p.nombre}` : '';
+                                  })()}`
+                                : `Nueva Sucursal ${numeroSucursal}`}
+                            </span>
                           </span>
                           {i < externas.length - 1 && (
                             <button
@@ -2829,7 +2837,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                         <SedeUbicacionFields
                           valor={s}
                           onChange={(patch) => setExternas((prev) => prev.map((x, idx) => (idx === i ? { ...x, ...patch } : x)))}
-                          placeholderNombre="Nombre de la sucursal"
+                          placeholderNombre={(tipoNuevaSedeMap[i] ?? 'sucursal') === 'anexo' ? 'Nombre del anexo' : 'Nombre de la sucursal'}
                         />
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                           <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155' }}>Tipo de sede</span>
@@ -2863,7 +2871,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                         </div>
                         {(tipoNuevaSedeMap[i] ?? 'sucursal') === 'anexo' && (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                            <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155' }}>Cuelga de</span>
+                            <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155' }}>Pertenece a</span>
                             <SelectEstilizado
                               value={padreNuevaSedeMap[i] ?? ''}
                               placeholder="Selecciona la sede a la que pertenece..."
@@ -3354,7 +3362,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                               <SedeUbicacionFields
                                 valor={sedeExternaDraft}
                                 onChange={(patch) => setSedeExternaDraft((prev) => (prev ? { ...prev, ...patch } : prev))}
-                                placeholderNombre="Nombre de la sucursal"
+                                placeholderNombre={sede.tipo_codigo === 'anexo' || nivel > 1 ? 'Nombre del anexo' : 'Nombre de la sucursal'}
                               />
                               <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                                 <button type="submit" className="btn-save" disabled={saving} style={{ alignSelf: 'flex-start' }}>

@@ -18,6 +18,7 @@ import { logoutUser } from '@/config/auth'
 import { supabase } from '@/config/supabase'
 import { getSesionCompartida } from '@/router/sessionCache'
 import { useAppAccess } from './hooks/useAppAccess'
+import { PANEL_SLUGS, PANEL_TABS } from './src/config/routes'
 import { getUnreadCount } from '../y-librerías/services/notificationEngine'
 import { onExternalChange } from '../y-librerías/services/storage'
 import {
@@ -27,16 +28,16 @@ import {
   playNotificationSound,
 } from '../y-librerías/services/hubNotificationService'
 import { AppSwitcherDropdown } from '../1-crm/src/shared/components/AppSwitcherDropdown'
-import EmpresasModule from './HubSuperEmpresasModule'
-import UsersModule from './HubSuperUsersModule'
-import AplicacionesModule from './HubsuperAplicacionesModule'
-import PlanesPreciosPage from './HubSuperPlanesPreciosPage'
-import SuscripcionesPanel from './HubSuperSuscripcionesPanel'
-import PagosPanel from './HubSuperPagosPanel'
-import ReportesPanel from './HubSuperReportesPanel'
-import SupportPanel from './HubSuperSupportPanel'
-import ConfiguracionPanel from './HubSuperConfiguracionPanel'
-import HubProfilePanel from './HubSuperAdminProfilePanel'
+import EmpresasModule from './src/modules/Empresas/EmpresasModule'
+import UsersModule from './src/modules/Usuarios/UsuariosModule'
+import AplicacionesModule from './src/modules/Aplicaciones/AplicacionesModule'
+import PlanesPreciosPage from './src/modules/Planes/PlanesModule'
+import SuscripcionesPanel from './src/modules/Suscripciones/SuscripcionesModule'
+import PagosPanel from './src/modules/Pagos/PagosModule'
+import ReportesPanel from './src/modules/Reportes/ReportesModule'
+import SupportPanel from './src/modules/Soporte/SoporteModule'
+import ConfiguracionPanel from './src/modules/Configuracion/ConfiguracionModule'
+import HubProfilePanel from './src/modules/Perfil/PerfilModule'
 
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { hasError: false, error: null, errorInfo: null } }
@@ -57,7 +58,7 @@ class ErrorBoundary extends React.Component {
             {this.state.error && (
               <div className="text-left bg-black/60 border border-red-500/30 rounded-xl p-3 mb-4 text-xs font-mono text-red-400 overflow-auto max-h-48 select-text">
                 <p className="font-bold text-red-300 mb-1">{this.state.error.name}: {this.state.error.message}</p>
-                {this.state.error.stack && <p className="text-[10px] text-zinc-400 whitespace-pre-wrap">{this.state.error.stack.slice(0, 300)}</p>}
+                {this.state.error.stack && <p className="text-xs text-zinc-400 whitespace-pre-wrap">{this.state.error.stack.slice(0, 300)}</p>}
               </div>
             )}
             <div className="flex items-center justify-center gap-3 mb-4">
@@ -142,18 +143,8 @@ const BRAND_ROLE_GROUPS = [
   { key: 'guest', label: 'Invitados', dot: 'bg-amber-400' },
 ]
 
-// Rutas internas del panel (30.X): mismo archivo, enlace propio por punto.
-// /hub/panel[/empresas|/usuarios|/aplicaciones|/planes|/suscripciones|/pagos|/reportes|/soporte|/configuracion|/marketing|/automatizacion|/ia|/creacion][?q=texto]
-const PANEL_SLUGS = {
-  Inicio: '', Empresas: 'empresas', Usuarios: 'usuarios', Aplicaciones: 'aplicaciones',
-  Planes: 'planes', Suscripciones: 'suscripciones', Pagos: 'pagos', Reportes: 'reportes',
-  Soporte: 'soporte', Configuracion: 'configuracion', Todas: '',
-  'Mi cuenta': 'mi-cuenta',
-  Marketing: 'marketing', Automatizacion: 'automatizacion', IA: 'ia', 'Creacion de Contenido': 'creacion',
-}
-const PANEL_TABS = Object.fromEntries(
-  Object.entries(PANEL_SLUGS).filter(([, s]) => s).map(([t, s]) => [s, t]),
-)
+// Rutas internas del panel (30.X): fuente única en src/config/routes.js
+// (PANEL_SLUGS y PANEL_TABS se importan arriba)
 
 function displayName(email) {
   if (!email) return null
@@ -273,8 +264,8 @@ function TenantAdminDashboard({ tenantId, tenantName, setActiveTab }) {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <p className="text-xs font-semibold text-zinc-400 capitalize">{today}</p>
-          <h1 style={{ fontSize: "28px", fontWeight: 800, letterSpacing: "-0.8px", margin: "0 0 2px", color: "#111b2d", lineHeight: 1.15 }}>{displayCompany}</h1>
-          <p style={{ margin: "2px 0 0", color: "#71809e", fontSize: "13px" }}>Gestiona los usuarios, aplicaciones, suscripciones y soporte de tu empresa desde un solo lugar.</p>
+          <h1 style={{ fontSize: "24px", fontWeight: 800, letterSpacing: "-0.8px", margin: "0 0 2px", color: "#111b2d", lineHeight: 1.15 }}>{displayCompany}</h1>
+          <p style={{ margin: "2px 0 0", color: "#71809e", fontSize: "13.5px" }}>Gestiona los usuarios, aplicaciones, suscripciones y soporte de tu empresa desde un solo lugar.</p>
         </div>
         <div className="hidden lg:block text-right">
           <p className="text-xs italic text-zinc-400">“Tecnología para negocios que avanzan.”</p>
@@ -351,10 +342,10 @@ function TenantAdminDashboard({ tenantId, tenantName, setActiveTab }) {
                       <span className="w-9 h-9 rounded-xl bg-zinc-100 text-zinc-600 flex items-center justify-center shrink-0"><HubIcon icon={LayoutGrid} size={16} className="w-4 h-4" /></span>
                       <div>
                         <p className="text-sm font-bold text-zinc-900">{cat?.name || 'Aplicación'}</p>
-                        <p className="text-[11px] text-zinc-500 capitalize">Plan {sub.plan || '—'}</p>
+                        <p className="text-xs text-zinc-500 capitalize">Plan {sub.plan || '—'}</p>
                       </div>
                     </div>
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${classes}`}>{label}</span>
+                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-bold ${classes}`}>{label}</span>
                   </div>
                 )
                 return route && sub.status !== 'cancelled' && sub.status !== 'suspended' ? (
@@ -384,7 +375,7 @@ function TenantAdminDashboard({ tenantId, tenantName, setActiveTab }) {
                 <span className="w-8 h-8 rounded-lg bg-white border border-zinc-200 text-zinc-600 flex items-center justify-center shrink-0"><HubIcon icon={Icon} size={15} className="w-3.5 h-3.5" /></span>
                 <span className="min-w-0">
                   <span className="block text-xs font-bold text-zinc-900">{tab}</span>
-                  <span className="block text-[11px] text-zinc-500 truncate">{desc}</span>
+                  <span className="block text-xs text-zinc-500 truncate">{desc}</span>
                 </span>
                 <HubIcon icon={ArrowRight} size={14} className="w-3.5 h-3.5 ml-auto text-zinc-400" />
               </button>
@@ -908,8 +899,8 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
             <HubIcon icon={LayoutDashboard} size={22} className="w-[22px] h-[22px]" />
           </div>
           <div>
-            <h1 style={{ fontSize: "28px", fontWeight: 800, letterSpacing: "-0.8px", margin: "0 0 2px", color: "#111b2d", lineHeight: 1.15 }}>Super Administrador</h1>
-            <p style={{ margin: "2px 0 0", color: "#71809e", fontSize: "13px" }}>Gestiona empresas, usuarios, facturación consolidada e inventario desde un solo lugar.</p>
+            <h1 style={{ fontSize: "24px", fontWeight: 800, letterSpacing: "-0.8px", margin: "0 0 2px", color: "#111b2d", lineHeight: 1.15 }}>Super Administrador</h1>
+            <p style={{ margin: "2px 0 0", color: "#71809e", fontSize: "13.5px" }}>Gestiona empresas, usuarios, facturación consolidada e inventario desde un solo lugar.</p>
           </div>
         </div>
 
@@ -951,7 +942,7 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
 
             {showActionsMenu && (
               <div className="absolute right-0 mt-2 w-56 bg-white border border-zinc-200 rounded-2xl shadow-xl z-50 p-2 text-xs animate-in fade-in duration-150">
-                <p className="px-2.5 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Acciones de Plataforma</p>
+                <p className="px-2.5 py-1 text-xs font-bold text-zinc-400 uppercase tracking-wider">Acciones de Plataforma</p>
                 <div className="space-y-1 mt-1">
                   {[
                     { icon: Building2, title: 'Crear nueva empresa', to: '/hub/bienvenida' },
@@ -1050,7 +1041,7 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
 
             {showCategoryMenu && (
               <div className="absolute left-0 top-[calc(100%+6px)] w-64 bg-white border border-zinc-200 rounded-xl shadow-xl z-50 p-2.5 text-xs animate-in fade-in duration-150">
-                <p className="px-2.5 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Categoría / Rubro</p>
+                <p className="px-2.5 py-1 text-xs font-bold text-zinc-400 uppercase tracking-wider">Categoría / Rubro</p>
                 <div className="space-y-1 mt-1 max-h-56 overflow-y-auto">
                   <button
                     type="button"
@@ -1162,7 +1153,7 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
                               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${String(t.status) === 'active' ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
                               <span className="truncate font-semibold">{t.name}</span>
                             </div>
-                            <span className={`text-[10px] truncate ${isSelected ? 'text-white/70' : 'text-zinc-400'}`}>
+                            <span className={`text-xs truncate ${isSelected ? 'text-white/70' : 'text-zinc-400'}`}>
                               {resolveTenantCategory(t)} {t.client_code ? `· ${t.client_code}` : ''}
                             </span>
                           </div>
@@ -1206,7 +1197,7 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
 
             {showAppMenu && (
               <div className="absolute left-0 top-[calc(100%+6px)] w-60 bg-white border border-zinc-200 rounded-xl shadow-xl z-50 p-2 text-xs animate-in fade-in duration-150">
-                <p className="px-2.5 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Aplicación del Ecosistema</p>
+                <p className="px-2.5 py-1 text-xs font-bold text-zinc-400 uppercase tracking-wider">Aplicación del Ecosistema</p>
                 <div className="space-y-1 mt-1 max-h-56 overflow-y-auto">
                   <button
                     type="button"
@@ -1270,7 +1261,7 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
 
             {showPlanMenu && (
               <div className="absolute left-0 top-[calc(100%+6px)] w-52 bg-white border border-zinc-200 rounded-xl shadow-xl z-50 p-2 text-xs animate-in fade-in duration-150">
-                <p className="px-2.5 py-1 text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Plan de Suscripción</p>
+                <p className="px-2.5 py-1 text-xs font-bold text-zinc-400 uppercase tracking-wider">Plan de Suscripción</p>
                 <div className="space-y-1 mt-1">
                   <button
                     type="button"
@@ -1329,7 +1320,7 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
                 </span>
                 <span className="text-xs font-semibold text-zinc-600">Empresas activas</span>
               </div>
-              <span className="text-[10px] font-bold text-zinc-400">Total: {live.totalTenants}</span>
+              <span className="text-xs font-bold text-zinc-400">Total: {live.totalTenants}</span>
             </div>
             <div className="mt-2.5 flex items-baseline gap-2">
               <span className="text-[26px] font-[800] tracking-[-0.6px] text-[#0f172a] mt-0.5 leading-tight">{live.activeTenants}</span>
@@ -1361,7 +1352,7 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
                 </span>
                 <span className="text-xs font-semibold text-zinc-600">MRR Recurrente</span>
               </div>
-              <span className="text-[10px] font-bold text-emerald-600">Suscripciones</span>
+              <span className="text-xs font-bold text-emerald-600">Suscripciones</span>
             </div>
             <div className="mt-2.5 flex items-baseline gap-2">
               <span className="text-[26px] font-[800] tracking-[-0.6px] text-[#0f172a] mt-0.5 leading-tight">{mrrDisplay}</span>
@@ -1393,7 +1384,7 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
                 </span>
                 <span className="text-xs font-semibold text-zinc-600">Usuarios totales</span>
               </div>
-              <span className="text-[10px] font-bold text-orange-600">Directorio BD</span>
+              <span className="text-xs font-bold text-orange-600">Directorio BD</span>
             </div>
             <div className="mt-2.5 flex items-baseline gap-2">
               <span className="text-[26px] font-[800] tracking-[-0.6px] text-[#0f172a] mt-0.5 leading-tight">{live.totalUsers}</span>
@@ -1415,7 +1406,7 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
                 </span>
                 <span className="text-xs font-semibold text-zinc-600">Caja consolidada</span>
               </div>
-              <span className="text-[10px] font-bold text-purple-600">Inventario + Pagos</span>
+              <span className="text-xs font-bold text-purple-600">Inventario + Pagos</span>
             </div>
             <div className="mt-2.5 flex items-baseline gap-2">
               <span className="text-[26px] font-[800] tracking-[-0.6px] text-[#0f172a] mt-0.5 leading-tight">{money}</span>
@@ -1507,14 +1498,14 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
               <div className="h-56 flex items-end justify-between gap-2 pt-6 px-2">
                 {live.bars.map((b, i) => (
                   <div key={i} className="flex-1 flex flex-col items-center h-full justify-end group relative">
-                    <div className="absolute -top-7 opacity-0 group-hover:opacity-100 transition-opacity bg-zinc-900 text-white text-[10px] font-mono px-2 py-0.5 rounded-md whitespace-nowrap z-10 shadow-sm pointer-events-none">
+                    <div className="absolute -top-7 opacity-0 group-hover:opacity-100 transition-opacity bg-zinc-900 text-white text-xs font-mono px-2 py-0.5 rounded-md whitespace-nowrap z-10 shadow-sm pointer-events-none">
                       {b.label}
                     </div>
                     <div
                       className="w-full bg-gradient-to-t from-[#ff4b0b] to-[#ff7a45] rounded-t-lg transition-all duration-300 ease-out group-hover:brightness-110"
                       style={{ height: b.height }}
                     />
-                    <span className="text-[11px] font-medium text-zinc-400 mt-2">{b.month}</span>
+                    <span className="text-xs font-medium text-zinc-400 mt-2">{b.month}</span>
                   </div>
                 ))}
               </div>
@@ -1527,7 +1518,7 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
             )}
           </div>
 
-          <div className="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between text-[11px] text-zinc-400 font-medium">
+          <div className="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between text-xs text-zinc-400 font-medium">
             <span>Volumen consolidado: {money}</span>
             <span className="text-zinc-500 font-semibold">MRR estimado: {mrrDisplay}</span>
           </div>
@@ -1544,7 +1535,7 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
               <button
                 type="button"
                 onClick={() => setActiveTab('Empresas')}
-                className="text-[11px] font-bold text-zinc-500 hover:text-zinc-950 transition-colors flex items-center gap-0.5 cursor-pointer"
+                className="text-xs font-bold text-zinc-500 hover:text-zinc-950 transition-colors flex items-center gap-0.5 cursor-pointer"
               >
                 Ver todo <HubIcon icon={ArrowRight} size={12} className="w-3 h-3" />
               </button>
@@ -1558,9 +1549,9 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
                   </span>
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-zinc-900 truncate">{act.title}</p>
-                    <p className="text-zinc-500 text-[11px] truncate mt-0.5">{act.detail}</p>
+                    <p className="text-zinc-500 text-xs truncate mt-0.5">{act.detail}</p>
                   </div>
-                  <span className="text-[10px] font-medium text-zinc-400 whitespace-nowrap bg-zinc-100 px-2 py-0.5 rounded-full">
+                  <span className="text-xs font-medium text-zinc-400 whitespace-nowrap bg-zinc-100 px-2 py-0.5 rounded-full">
                     {timeAgo(act.time)}
                   </span>
                 </div>
@@ -1571,7 +1562,7 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between text-[11px] text-zinc-400 font-medium">
+          <div className="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between text-xs text-zinc-400 font-medium">
             <span>En vivo</span>
             <span className="text-emerald-600 font-semibold flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Sincronizado
@@ -1760,7 +1751,7 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
               />
               <div className="absolute w-[72%] h-[72%] bg-white rounded-full flex items-center justify-center shadow-xs">
                 <div className="text-center">
-                  <span className="block text-[9px] text-zinc-400 font-medium">Total</span>
+                  <span className="block text-xs text-zinc-400 font-medium">Total</span>
                   <span className="block text-base font-extrabold text-zinc-950">{live.planTotal}</span>
                   <span className="block text-[8px] text-zinc-400">empresas</span>
                 </div>
@@ -1790,7 +1781,7 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
                       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: color }} />
                       <span className="text-zinc-700 truncate">{label}</span>
                     </div>
-                    <span className="text-zinc-500 shrink-0 text-[11px]">
+                    <span className="text-zinc-500 shrink-0 text-xs">
                       {count} <span className="text-zinc-400 font-normal">({pct}%)</span>
                     </span>
                   </button>
@@ -2024,11 +2015,11 @@ function WorkerHome({ panelAuth, name, avatar }) {
         <div className="sm:ml-auto grid grid-cols-2 gap-6 sm:flex sm:items-center text-center">
           <div>
             <p className="text-lg font-extrabold text-zinc-950">{panelAuth?.tenantName || '—'}</p>
-            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Empresa</p>
+            <p className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Empresa</p>
           </div>
           <div>
             <p className="text-lg font-extrabold text-zinc-950">{apps ? apps.length : '…'}</p>
-            <p className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Apps asignadas</p>
+            <p className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Apps asignadas</p>
           </div>
         </div>
       </div>
@@ -2050,14 +2041,14 @@ function WorkerHome({ panelAuth, name, avatar }) {
                         <span className={`w-9 h-9 rounded-xl ${ECOSYSTEM_TONES[i % ECOSYSTEM_TONES.length]} text-white flex items-center justify-center shadow-xs`}>
                           <HubIcon icon={ecosystemIcon(app.slug)} size={18} className="w-4.5 h-4.5" />
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600">
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-600">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                           Activo
                         </span>
                       </div>
                       <h4 className="text-xs font-bold text-zinc-950 group-hover:text-[#ff4b0b] transition-colors">{app.title}</h4>
                     </div>
-                    <span className="mt-4 inline-flex items-center gap-1 text-[11px] font-bold text-zinc-700 hover:text-zinc-950 transition-colors">
+                    <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-zinc-700 hover:text-zinc-950 transition-colors">
                       Abrir <HubIcon icon={ArrowRight} size={12} className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                     </span>
                   </div>
@@ -2621,7 +2612,7 @@ function HubPanelContent({ canvasOnly = false }) {
               ) : (
                 <div className="flex flex-col">
                   <span>Qaway <span className="text-[#ff4b0b]">Lab</span></span>
-                  <span className="text-[10px] font-semibold text-zinc-400 tracking-wider">{!panelAuth ? 'Cargando…' : (actingAsBrand ? `Ver como ${scopedTenant.name}` : (isPlatformAdmin ? 'Super Administrador' : (panelAuth?.isTenantAdmin ? 'Administración de empresa' : 'Mi espacio')))}</span>
+                  <span className="text-xs font-semibold text-zinc-400 tracking-wider">{!panelAuth ? 'Cargando…' : (actingAsBrand ? `Ver como ${scopedTenant.name}` : (isPlatformAdmin ? 'Super Administrador' : (panelAuth?.isTenantAdmin ? 'Administración de empresa' : 'Mi espacio')))}</span>
                 </div>
               )}
             </span>
@@ -2655,8 +2646,8 @@ function HubPanelContent({ canvasOnly = false }) {
                 <HubIcon icon={HelpCircle} size={14} className="w-3.5 h-3.5" />
                 <span>¿Necesitas ayuda?</span>
               </div>
-              <p className="text-zinc-400 text-[10px] leading-relaxed mb-2.5">Accede a la documentación o contacta al equipo.</p>
-              <button className="w-full py-1.5 px-2.5 bg-[var(--hub-hover)] hover:bg-[var(--hub-hover-strong)] text-white text-[10px] font-bold rounded-xl transition-colors flex items-center justify-center gap-1">
+              <p className="text-zinc-400 text-xs leading-relaxed mb-2.5">Accede a la documentación o contacta al equipo.</p>
+              <button className="w-full py-1.5 px-2.5 bg-[var(--hub-hover)] hover:bg-[var(--hub-hover-strong)] text-white text-xs font-bold rounded-xl transition-colors flex items-center justify-center gap-1">
                 Centro de Ayuda <HubIcon icon={ArrowRight} size={12} className="w-3 h-3" />
               </button>
             </div>
@@ -2718,7 +2709,7 @@ function HubPanelContent({ canvasOnly = false }) {
                         >
                           <div className="p-4 border-b border-[var(--hub-border-soft)] bg-[var(--hub-chip)]">
                             <p className="text-xs font-extrabold text-white">Cambiar de marca</p>
-                            <p className="text-[10px] text-[var(--hub-dim)] mt-0.5">Entra como administrador de esa empresa.</p>
+                            <p className="text-xs text-[var(--hub-dim)] mt-0.5">Entra como administrador de esa empresa.</p>
                           </div>
                           <div className="p-2 max-h-64 overflow-y-auto">
                             {tenantOptions === null ? (
@@ -2741,7 +2732,7 @@ function HubPanelContent({ canvasOnly = false }) {
                                 >
                                   <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${scopedTenant?.id === t.id ? 'bg-orange-400' : 'bg-white/20'}`} />
                                   <span className="truncate">{t.name}</span>
-                                  <span className="ml-auto text-[10px] font-semibold text-[var(--hub-faint)] shrink-0">{t.client_code}</span>
+                                  <span className="ml-auto text-xs font-semibold text-[var(--hub-faint)] shrink-0">{t.client_code}</span>
                                 </button>
                               ))
                             )}
@@ -2787,7 +2778,7 @@ function HubPanelContent({ canvasOnly = false }) {
                         >
                           <div className="p-4 border-b border-[var(--hub-border-soft)] bg-[var(--hub-chip)]">
                             <p className="text-xs font-extrabold text-white">{effectiveTenantName}</p>
-                            <p className="text-[10px] text-[var(--hub-dim)] mt-0.5">Tu equipo · toca un miembro para gestionarlo.</p>
+                            <p className="text-xs text-[var(--hub-dim)] mt-0.5">Tu equipo · toca un miembro para gestionarlo.</p>
                           </div>
                           <div className="max-h-72 overflow-y-auto p-2">
                             {brandUsers === null ? (
@@ -2820,11 +2811,11 @@ function HubPanelContent({ canvasOnly = false }) {
                                         {u.avatar_url ? (
                                           <img src={u.avatar_url} alt="" className="w-6 h-6 rounded-full border border-[var(--hub-border)] object-cover shrink-0" />
                                         ) : (
-                                          <span className="w-6 h-6 rounded-full bg-[var(--hub-hover)] text-[var(--hub-text-soft)] flex items-center justify-center text-[10px] font-bold shrink-0 uppercase">{u.full_name ? u.full_name.slice(0, 2) : '?'}</span>
+                                          <span className="w-6 h-6 rounded-full bg-[var(--hub-hover)] text-[var(--hub-text-soft)] flex items-center justify-center text-xs font-bold shrink-0 uppercase">{u.full_name ? u.full_name.slice(0, 2) : '?'}</span>
                                         )}
                                         <span className="flex-1 min-w-0">
                                           <span className="block text-xs font-bold text-[var(--hub-text)] truncate">{u.full_name || 'Sin nombre'}</span>
-                                          <span className="block text-[10px] text-[var(--hub-dim)] truncate">{u.email || ''}</span>
+                                          <span className="block text-xs text-[var(--hub-dim)] truncate">{u.email || ''}</span>
                                         </span>
                                         <HubIcon icon={ChevronRight} size={14} className="w-3.5 h-3.5 text-[var(--hub-faint)] opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                                       </button>
@@ -2869,8 +2860,8 @@ function HubPanelContent({ canvasOnly = false }) {
                 <button onClick={() => setGlobalSearchQuery('')} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--hub-dim)] hover:text-white transition-colors"><HubIcon icon={X} size={16} className="w-4 h-4" /></button>
               ) : (
                 <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                  <kbd className="px-2 py-0.5 text-[11px] font-mono bg-[var(--hub-hover)] rounded-md text-[var(--hub-dim)] border border-[var(--hub-border-soft)]">Ctrl</kbd>
-                  <kbd className="px-2 py-0.5 text-[11px] font-mono bg-[var(--hub-hover)] rounded-md text-[var(--hub-dim)] border border-[var(--hub-border-soft)]">K</kbd>
+                  <kbd className="px-2 py-0.5 text-xs font-mono bg-[var(--hub-hover)] rounded-md text-[var(--hub-dim)] border border-[var(--hub-border-soft)]">Ctrl</kbd>
+                  <kbd className="px-2 py-0.5 text-xs font-mono bg-[var(--hub-hover)] rounded-md text-[var(--hub-dim)] border border-[var(--hub-border-soft)]">K</kbd>
                 </div>
               )}
               <AnimatePresence>
@@ -2906,12 +2897,12 @@ function HubPanelContent({ canvasOnly = false }) {
                               {searchTenants.map((t) => (
                                 <li key={t.id}>
                                   <button type="button" onClick={() => { setScopedTenant({ id: t.id, name: t.name }); setActiveTab('Inicio'); setGlobalSearchQuery('') }} className="w-full px-4 py-3 hover:bg-[var(--hub-chip)] transition-colors flex items-center gap-4 text-left group">
-                                    <span className="w-9 h-9 rounded-full bg-[#ff4b0b]/10 text-[#ff4b0b] font-bold text-[11px] flex items-center justify-center shrink-0 border border-[#ff4b0b]/20">{(t.name || '?').slice(0, 2).toUpperCase()}</span>
+                                    <span className="w-9 h-9 rounded-full bg-[#ff4b0b]/10 text-[#ff4b0b] font-bold text-xs flex items-center justify-center shrink-0 border border-[#ff4b0b]/20">{(t.name || '?').slice(0, 2).toUpperCase()}</span>
                                     <div className="flex-1 min-w-0">
                                       <p className="text-sm font-semibold text-white truncate group-hover:text-[#ff4b0b] transition-colors">{t.name}</p>
                                       {t.client_code && <p className="text-xs text-[var(--hub-faint)] mt-0.5">Código {t.client_code}</p>}
                                     </div>
-                                    <span className="shrink-0 inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-[var(--hub-border-soft)] text-[10px] font-bold text-[var(--hub-dim)] group-hover:text-white group-hover:border-white/20 transition-colors">
+                                    <span className="shrink-0 inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-[var(--hub-border-soft)] text-xs font-bold text-[var(--hub-dim)] group-hover:text-white group-hover:border-white/20 transition-colors">
                                       <HubIcon icon={ChevronRight} size={12} className="w-3 h-3" /> Ver como
                                     </span>
                                   </button>
@@ -2945,17 +2936,17 @@ function HubPanelContent({ canvasOnly = false }) {
                                         {u.avatarUrl ? (
                                           <img src={u.avatarUrl} alt={u.name} className="w-9 h-9 rounded-full object-cover border border-[var(--hub-border)] shrink-0" />
                                         ) : (
-                                          <span className="w-9 h-9 rounded-full bg-[var(--hub-hover)] text-[var(--hub-dim)] font-bold text-[11px] flex items-center justify-center shrink-0 border border-[var(--hub-border)]">{uInitials}</span>
+                                          <span className="w-9 h-9 rounded-full bg-[var(--hub-hover)] text-[var(--hub-dim)] font-bold text-xs flex items-center justify-center shrink-0 border border-[var(--hub-border)]">{uInitials}</span>
                                         )}
                                         <div className="flex-1 min-w-0">
                                           <div className="flex items-center gap-2 min-w-0">
                                             <p className="text-sm font-semibold text-white truncate group-hover:text-[#ff4b0b] transition-colors">{u.name}</p>
-                                            <span className={`shrink-0 px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase tracking-wide ${roleChip}`}>{roleLabel}</span>
+                                            <span className={`shrink-0 px-1.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wide ${roleChip}`}>{roleLabel}</span>
                                           </div>
                                           <div className="flex items-center gap-2 text-xs text-[var(--hub-faint)] mt-1">
                                             {u.email && <span className="truncate">{u.email}</span>}
                                             {u.tenantName && (
-                                              <span className="ml-auto shrink-0 inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-[var(--hub-chip)] border border-[var(--hub-border-soft)] text-[10px] font-semibold text-[var(--hub-dim)]">
+                                              <span className="ml-auto shrink-0 inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded-md bg-[var(--hub-chip)] border border-[var(--hub-border-soft)] text-xs font-semibold text-[var(--hub-dim)]">
                                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                                                 {u.tenantName}{u.tenantCode ? ` · ${u.tenantCode}` : ''}
                                               </span>
@@ -2987,7 +2978,7 @@ function HubPanelContent({ canvasOnly = false }) {
             >
               <HubIcon icon={Bell} size={20} className="w-5 h-5 lg:w-[22px] lg:h-[22px]" />
               {notifUnread > 0 ? (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#ff4b0b] text-white text-[9px] font-bold leading-4 text-center ring-2 ring-[#111111]">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#ff4b0b] text-white text-xs font-bold leading-4 text-center ring-2 ring-[#111111]">
                   {notifUnread > 99 ? '99+' : notifUnread}
                 </span>
               ) : null}
@@ -3009,7 +3000,7 @@ function HubPanelContent({ canvasOnly = false }) {
                   {identityResolved ? (
                     <>
                       <span className="text-white text-[13px] font-bold leading-none">{shortName(name) || name}</span>
-                      <span className="text-[10px] text-[var(--hub-dim)] leading-none mt-1.5">{isPlatformAdmin ? 'Super Administrador' : (panelAuth?.isTenantAdmin ? 'Administrador de empresa' : 'Miembro del equipo')}</span>
+                      <span className="text-xs text-[var(--hub-dim)] leading-none mt-1.5">{isPlatformAdmin ? 'Super Administrador' : (panelAuth?.isTenantAdmin ? 'Administrador de empresa' : 'Miembro del equipo')}</span>
                     </>
                   ) : (
                     <>
@@ -3049,7 +3040,7 @@ function HubPanelContent({ canvasOnly = false }) {
                           <HubIcon icon={User} size={15} className="w-4 h-4 text-zinc-400 shrink-0" /> Mi cuenta
                         </button>
                         <button onClick={() => window.alert('Sección Seguridad disponible próximamente.')} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-zinc-400 hover:text-white hover:bg-[var(--hub-hover)] rounded-lg transition-colors font-semibold">
-                          <HubIcon icon={Shield} size={15} className="w-4 h-4 text-zinc-500 shrink-0" /> Seguridad <span className="ml-auto text-[10px] text-zinc-600">Próximamente</span>
+                          <HubIcon icon={Shield} size={15} className="w-4 h-4 text-zinc-500 shrink-0" /> Seguridad <span className="ml-auto text-xs text-zinc-600">Próximamente</span>
                         </button>
                         <div className="h-px bg-[var(--hub-border-soft)] my-1" />
                         <div className="flex items-center justify-between pl-4 pr-2 py-1.5">

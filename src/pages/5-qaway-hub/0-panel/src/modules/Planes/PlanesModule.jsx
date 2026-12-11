@@ -23,7 +23,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useDismissOnEscapeOrOutside } from "./hooks/useDismissOnEscapeOrOutside";
+import { useDismissOnEscapeOrOutside } from "../../../hooks/useDismissOnEscapeOrOutside";
 
 /**
  * Qaway Lab — Super Admin / Planes y Precios
@@ -178,7 +178,7 @@ function KpiCard({ icon: Icon, iconClass, label, value, delta, trend = "up", cha
           {delta}
         </span>
       </div>
-      <p className="mt-0.5 text-[11px] text-zinc-500">vs. mes anterior</p>
+      <p className="mt-0.5 text-xs text-zinc-500">vs. mes anterior</p>
     </div>
   );
 }
@@ -219,7 +219,7 @@ function PlanCard({ plan, onEdit }) {
       className={`relative flex min-h-[266px] flex-col rounded-2xl border border-zinc-200 p-4 ${tone.card}`}
     >
       {plan.popular && (
-        <div className="absolute right-0 top-0 rounded-bl-lg rounded-tr-2xl bg-[#ff4b0b] px-3 py-1.5 text-[10px] font-bold text-white">
+        <div className="absolute right-0 top-0 rounded-bl-lg rounded-tr-2xl bg-[#ff4b0b] px-3 py-1.5 text-xs font-bold text-white">
           Más popular
         </div>
       )}
@@ -230,7 +230,7 @@ function PlanCard({ plan, onEdit }) {
         </IconBox>
         <div className="min-w-0">
           <h3 className="text-sm font-extrabold text-zinc-900">{plan.name}</h3>
-          <p className="mt-0.5 text-[11px] leading-4 text-zinc-500">{plan.subtitle}</p>
+          <p className="mt-0.5 text-xs leading-4 text-zinc-500">{plan.subtitle}</p>
         </div>
       </div>
 
@@ -238,12 +238,12 @@ function PlanCard({ plan, onEdit }) {
         <span className={`text-[26px] font-extrabold tracking-tight ${tone.price}`}>
           {plan.price === "A medida" ? plan.price : `S/ ${plan.price}`}
         </span>
-        {plan.billing && <span className="text-[11px] text-zinc-500">{plan.billing}</span>}
+        {plan.billing && <span className="text-xs text-zinc-500">{plan.billing}</span>}
       </div>
 
       <ul className="mt-3 flex-1 space-y-1.5">
         {plan.features.map((feature) => (
-          <li key={feature} className="flex items-start gap-2 text-[11px] leading-4 text-zinc-600">
+          <li key={feature} className="flex items-start gap-2 text-xs leading-4 text-zinc-600">
             <Check size={13} className={`mt-0.5 shrink-0 ${tone.check}`} strokeWidth={2.4} />
             <span>{feature}</span>
           </li>
@@ -254,7 +254,7 @@ function PlanCard({ plan, onEdit }) {
         <button
           type="button"
           onClick={() => onEdit(plan)}
-          className={`flex-1 rounded-lg border px-3 py-2 text-[11px] font-bold transition ${
+          className={`flex-1 rounded-lg border px-3 py-2 text-xs font-bold transition ${
             plan.popular
               ? "border-[#ff4b0b] bg-[#ff4b0b] text-white hover:bg-[#e03f06]"
               : "border-zinc-200 bg-white text-zinc-800 hover:bg-zinc-50"
@@ -322,16 +322,16 @@ function DistributionCard({ plans }) {
           </svg>
           <div className="absolute inset-0 grid place-items-center text-center">
             <div>
-              <div className="text-[9px] font-bold text-zinc-500">Total</div>
+              <div className="text-xs font-bold text-zinc-500">Total</div>
               <div className="text-xl font-extrabold text-zinc-900">{total}</div>
-              <div className="text-[9px] text-zinc-500">empresas</div>
+              <div className="text-xs text-zinc-500">empresas</div>
             </div>
           </div>
         </div>
 
         <div className="min-w-0 flex-1 space-y-2.5">
           {plans.map((plan) => (
-            <div key={plan.id} className="flex items-center gap-2 text-[11px]">
+            <div key={plan.id} className="flex items-center gap-2 text-xs">
               <span
                 className="h-2.5 w-2.5 rounded-full"
                 style={{ backgroundColor: colors[plan.id] }}
@@ -363,7 +363,7 @@ function ActivityCard() {
     <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-extrabold text-zinc-950">Actividad reciente</h2>
-        <button className="text-[11px] font-semibold text-zinc-500 hover:text-zinc-900">
+        <button className="text-xs font-semibold text-zinc-500 hover:text-zinc-900">
           Ver todas <ArrowUpRight className="ml-0.5 inline" size={12} />
         </button>
       </div>
@@ -377,10 +377,10 @@ function ActivityCard() {
                 <Icon size={14} strokeWidth={2} />
               </IconBox>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[11px] font-bold text-zinc-800">{title}</p>
-                <p className="truncate text-[10px] text-zinc-500">{detail}</p>
+                <p className="truncate text-xs font-bold text-zinc-800">{title}</p>
+                <p className="truncate text-xs text-zinc-500">{detail}</p>
               </div>
-              <span className="shrink-0 text-[10px] text-zinc-400">{time}</span>
+              <span className="shrink-0 text-xs text-zinc-400">{time}</span>
             </div>
           );
         })}
@@ -398,12 +398,12 @@ function TipCard() {
         </IconBox>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-extrabold text-zinc-800">Tip</p>
+            <p className="text-xs font-extrabold text-zinc-800">Tip</p>
             <button className="text-zinc-400 hover:text-zinc-700" aria-label="Cerrar tip">
               <X size={13} />
             </button>
           </div>
-          <p className="mt-1 text-[10px] leading-4 text-zinc-500">
+          <p className="mt-1 text-xs leading-4 text-zinc-500">
             Los planes pueden personalizarse por aplicación. Define qué apps incluye cada plan según tu estrategia comercial.
           </p>
         </div>
@@ -424,13 +424,13 @@ function ComparisonTable({ plans }) {
     <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs">
       <div>
         <h2 className="text-lg font-extrabold text-zinc-950">Comparativa de características</h2>
-        <p className="mt-0.5 text-[11px] text-zinc-500">
+        <p className="mt-0.5 text-xs text-zinc-500">
           Vista rápida de las principales características por plan.
         </p>
       </div>
 
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[680px] border-collapse text-[11px]">
+        <table className="w-full min-w-[680px] border-collapse text-xs">
           <thead>
             <tr className="bg-zinc-50 text-zinc-500">
               <th className="px-2 py-2 text-left font-bold">Característica</th>
@@ -666,7 +666,7 @@ export default function PlanesPreciosPage() {
       <main>
         <div className="mb-5 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div>
-            <div className="mb-2 flex items-center gap-2 text-[11px] text-zinc-400">
+            <div className="mb-2 flex items-center gap-2 text-xs text-zinc-400">
               <span>Inicio</span>
               <ChevronRight size={12} />
               <span className="font-semibold text-zinc-600">Planes y Precios</span>
@@ -742,7 +742,7 @@ export default function PlanesPreciosPage() {
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-lg font-extrabold text-zinc-950">Planes disponibles</h2>
-                <p className="mt-0.5 text-[11px] text-zinc-500">
+                <p className="mt-0.5 text-xs text-zinc-500">
                   Administra los planes del ecosistema. Puedes activar, editar o desactivar planes.
                 </p>
               </div>
@@ -766,7 +766,7 @@ export default function PlanesPreciosPage() {
           <ComparisonTable plans={plans} />
         </div>
 
-        <div className="mt-4 flex items-center justify-between px-1 text-[11px] text-zinc-500">
+        <div className="mt-4 flex items-center justify-between px-1 text-xs text-zinc-500">
           <span>Mostrando {plans.length === 0 ? 0 : (page - 1) * itemsPerPage + 1} a {Math.min(page * itemsPerPage, plans.length)} de {plans.length} planes</span>
           <div className="flex items-center gap-1">
             <button

@@ -83,6 +83,7 @@ export default function PlatformAdminTopControls() {
     } catch {
       // Ignorar si sessionStorage no está disponible
     }
+    window.dispatchEvent(new CustomEvent('qaway:tenant-changed', { detail: next }))
     setIsTenantOpen(false)
   }
 

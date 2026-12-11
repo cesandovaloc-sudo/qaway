@@ -12,6 +12,11 @@ export interface Profile {
   created_at?: string
 }
 
+export interface AcademyTenant {
+  id: string
+  name: string
+}
+
 export interface Instructor {
   id: string
   full_name?: string | null
@@ -62,6 +67,7 @@ export interface Module {
 
 export interface Course {
   id: string
+  tenant_id?: string | null
   title: string
   slug: string
   description?: string | null
@@ -86,6 +92,7 @@ export interface Course {
 
 export interface Enrollment {
   id: string
+  tenant_id?: string | null
   student_id: string
   course_id: string
   status?: string | null
@@ -149,6 +156,7 @@ export interface CourseProgress {
 
 export interface Payment {
   id: string
+  tenant_id?: string | null
   student_id?: string | null
   enrollment_id?: string | null
   amount?: number | null
@@ -160,6 +168,7 @@ export interface Payment {
 
 export interface Certificate {
   id: string
+  tenant_id?: string | null
   student_id?: string | null
   course_id?: string | null
   url?: string | null

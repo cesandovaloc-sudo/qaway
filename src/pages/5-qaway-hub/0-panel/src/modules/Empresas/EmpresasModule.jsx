@@ -26,9 +26,9 @@ import {
   XCircle,
 } from "lucide-react";
 import * as XLSX from "xlsx";
-import { supabase } from "@/config/supabase";
-import { useDismissOnEscapeOrOutside } from "./hooks/useDismissOnEscapeOrOutside";
-import NewTenantModal from "./components/NewTenantModal";
+import { supabase } from "../../services/supabaseClient";
+import { useDismissOnEscapeOrOutside } from "../../../hooks/useDismissOnEscapeOrOutside";
+import NewTenantModal from "../../../components/NewTenantModal";
 
 /**
  * Qaway Hub — EmpresasModule
@@ -169,7 +169,7 @@ function StatCard({ icon, tone, title, value, delta, deltaTone = "up", subtitle 
 
         {delta !== undefined && delta !== null && (
           <span
-            className={`mb-1 inline-flex items-center gap-0.5 text-[11px] font-extrabold ${
+            className={`mb-1 inline-flex items-center gap-0.5 text-xs font-extrabold ${
               deltaTone === "down" ? "text-red-600" : "text-emerald-600"
             }`}
           >
@@ -184,7 +184,7 @@ function StatCard({ icon, tone, title, value, delta, deltaTone = "up", subtitle 
       </div>
 
       {subtitle && (
-        <p className="mt-0.5 text-[10px] font-medium text-zinc-400">{subtitle}</p>
+        <p className="mt-0.5 text-xs font-medium text-zinc-400">{subtitle}</p>
       )}
     </article>
   );
@@ -198,7 +198,7 @@ function CompanyAvatar({ company }) {
 
   return (
     <div
-      className={`grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full ${color} text-[11px] font-extrabold text-white`}
+      className={`grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full ${color} text-xs font-extrabold text-white`}
     >
       {company?.logo_url ? (
         <img
@@ -799,7 +799,7 @@ export default function EmpresasModule({
                   </span>
                   <div>
                     <p className="text-xs font-bold text-zinc-900">Creación directa (Tenant)</p>
-                    <p className="mt-0.5 text-[11px] leading-snug text-zinc-500">
+                    <p className="mt-0.5 text-xs leading-snug text-zinc-500">
                       Crea la empresa, activa sus apps y genera acceso al instante.
                     </p>
                   </div>
@@ -817,7 +817,7 @@ export default function EmpresasModule({
                   </span>
                   <div>
                     <p className="text-xs font-bold text-zinc-900">Onboarding guiado</p>
-                    <p className="mt-0.5 text-[11px] leading-snug text-zinc-500">
+                    <p className="mt-0.5 text-xs leading-snug text-zinc-500">
                       Abre el asistente paso a paso de bienvenida y selección de plan.
                     </p>
                   </div>
@@ -875,8 +875,8 @@ export default function EmpresasModule({
 
             {/* Columnas reconocidas */}
             <div className="mt-4 rounded-xl bg-zinc-50 border border-zinc-200/80 p-3.5">
-              <p className="text-[11px] font-bold text-zinc-700 uppercase tracking-wider mb-1.5">Columnas reconocidas en Excel / CSV:</p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-medium text-zinc-600">
+              <p className="text-xs font-bold text-zinc-700 uppercase tracking-wider mb-1.5">Columnas reconocidas en Excel / CSV:</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-medium text-zinc-600">
                 <span className="bg-white px-2.5 py-1 rounded-lg border border-zinc-200 font-bold text-zinc-800">1. Nombre (Req)</span>
                 <span className="bg-white px-2.5 py-1 rounded-lg border border-zinc-200">2. Sector / Cat.</span>
                 <span className="bg-white px-2.5 py-1 rounded-lg border border-zinc-200">3. Plan</span>
@@ -892,7 +892,7 @@ export default function EmpresasModule({
                   <span className="text-xs font-extrabold text-zinc-800">
                     {importState.parsing ? "Analizando contenido del archivo..." : "Haz clic para seleccionar o arrastra tu archivo Excel"}
                   </span>
-                  <span className="mt-1 text-[11px] text-zinc-400">
+                  <span className="mt-1 text-xs text-zinc-400">
                     Soporta formatos .xlsx, .xls y .csv
                   </span>
                   <input
@@ -929,7 +929,7 @@ export default function EmpresasModule({
                   <button
                     type="button"
                     onClick={() => setImportState({ fileName: null, rows: null, parsing: false, importing: false })}
-                    className="text-[11px] text-emerald-700 underline hover:text-emerald-950 font-bold"
+                    className="text-xs text-emerald-700 underline hover:text-emerald-950 font-bold"
                   >
                     Cambiar archivo
                   </button>
@@ -937,7 +937,7 @@ export default function EmpresasModule({
 
                 <div className="max-h-48 overflow-y-auto rounded-xl border border-zinc-200 bg-white">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-zinc-50 border-b border-zinc-100 text-[10px] font-extrabold text-zinc-500 uppercase">
+                    <thead className="bg-zinc-50 border-b border-zinc-100 text-xs font-extrabold text-zinc-500 uppercase">
                       <tr>
                         <th className="px-3 py-2">Empresa</th>
                         <th className="px-3 py-2">Sector</th>
@@ -951,13 +951,13 @@ export default function EmpresasModule({
                           <td className="px-3 py-2 font-bold text-zinc-800">{row.name}</td>
                           <td className="px-3 py-2 text-zinc-600">{row.sector}</td>
                           <td className="px-3 py-2 text-zinc-600">{row.plan}</td>
-                          <td className="px-3 py-2 text-zinc-400 font-mono text-[10px]">{row.clientCode}</td>
+                          <td className="px-3 py-2 text-zinc-400 font-mono text-xs">{row.clientCode}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                   {importState.rows.length > 5 && (
-                    <div className="p-2 text-center text-[10px] text-zinc-400 font-bold border-t border-zinc-100 bg-zinc-50/30">
+                    <div className="p-2 text-center text-xs text-zinc-400 font-bold border-t border-zinc-100 bg-zinc-50/30">
                       + {importState.rows.length - 5} empresas adicionales en cola
                     </div>
                   )}
@@ -1107,7 +1107,7 @@ export default function EmpresasModule({
                   ].map((heading) => (
                     <th
                       key={heading}
-                      className="px-2 pb-3 text-[10px] font-extrabold text-zinc-500"
+                      className="px-2 pb-3 text-xs font-extrabold text-zinc-500"
                     >
                       {heading}
                     </th>
@@ -1148,7 +1148,7 @@ export default function EmpresasModule({
                               <span className="block truncate text-xs font-extrabold text-zinc-900">
                                 {company.name}
                               </span>
-                              <span className="mt-0.5 block max-w-[150px] truncate text-[10px] text-zinc-400">
+                              <span className="mt-0.5 block max-w-[150px] truncate text-xs text-zinc-400">
                                 {company.subtitle}
                               </span>
                             </span>
@@ -1156,7 +1156,7 @@ export default function EmpresasModule({
                         </td>
 
                         <td className="px-2 py-3">
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-zinc-700">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-700">
                             <span
                               className={`h-2 w-2 rounded-full ${
                                 company.status.key === "active"
@@ -1170,7 +1170,7 @@ export default function EmpresasModule({
                           </span>
                         </td>
 
-                        <td className="px-2 py-3 text-[11px] font-semibold text-zinc-700">
+                        <td className="px-2 py-3 text-xs font-semibold text-zinc-700">
                           <span className="inline-flex items-center gap-2">
                             <span
                               className={`h-2 w-2 rounded-full ${planMeta.dot}`}
@@ -1179,15 +1179,15 @@ export default function EmpresasModule({
                           </span>
                         </td>
 
-                        <td className="px-2 py-3 text-[11px] font-semibold text-zinc-700">
+                        <td className="px-2 py-3 text-xs font-semibold text-zinc-700">
                           {company.userCount ?? "—"}
                         </td>
 
-                        <td className="px-2 py-3 text-[11px] font-semibold text-zinc-700">
+                        <td className="px-2 py-3 text-xs font-semibold text-zinc-700">
                           {company.applicationCount ?? "—"}
                         </td>
 
-                        <td className="px-2 py-3 text-[11px] font-medium text-zinc-500">
+                        <td className="px-2 py-3 text-xs font-medium text-zinc-500">
                           {formatDate(company.createdAt)}
                         </td>
 
@@ -1265,7 +1265,7 @@ export default function EmpresasModule({
           </div>
 
           <div className="mt-4 flex flex-col gap-3 border-t border-zinc-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[10px] font-medium text-zinc-500">
+            <p className="text-xs font-medium text-zinc-500">
               Mostrando {pageStart}–{pageEnd} de {filteredCompanies.length} empresas
             </p>
 
@@ -1286,7 +1286,7 @@ export default function EmpresasModule({
                     key={number}
                     type="button"
                     onClick={() => setPage(number)}
-                    className={`grid h-8 min-w-8 place-items-center rounded-lg px-2 text-[10px] font-extrabold ${
+                    className={`grid h-8 min-w-8 place-items-center rounded-lg px-2 text-xs font-extrabold ${
                       page === number
                         ? "bg-[#ff4b0b] text-white"
                         : "border border-zinc-200 text-zinc-500 hover:bg-zinc-50"
@@ -1309,7 +1309,7 @@ export default function EmpresasModule({
               </button>
             </div>
 
-            <div className="text-[10px] font-medium text-zinc-500">
+            <div className="text-xs font-medium text-zinc-500">
               Filas por página:{" "}
               <span className="font-bold text-zinc-700">{PAGE_SIZE}</span>
             </div>
@@ -1330,11 +1330,11 @@ export default function EmpresasModule({
                 <div className="absolute inset-0 rounded-full bg-[conic-gradient(#ff4b0b_0_33%,#ff7140_33%_58%,#ffb08a_58%_83%,#d4d4d8_83%_100%)]" />
                 <div className="absolute inset-5 grid place-items-center rounded-full bg-white">
                   <div className="text-center">
-                    <div className="text-[9px] font-medium text-zinc-400">Total</div>
+                    <div className="text-xs font-medium text-zinc-400">Total</div>
                     <div className="text-xl font-extrabold text-zinc-950">
                       {stats.total}
                     </div>
-                    <div className="text-[9px] font-medium text-zinc-400">
+                    <div className="text-xs font-medium text-zinc-400">
                       empresas
                     </div>
                   </div>
@@ -1354,7 +1354,7 @@ export default function EmpresasModule({
                   return (
                     <div
                       key={plan}
-                      className="flex items-center justify-between gap-2 text-[10px]"
+                      className="flex items-center justify-between gap-2 text-xs"
                     >
                       <span className="flex min-w-0 items-center gap-2 font-bold text-zinc-600">
                         <span className={`h-2.5 w-2.5 rounded-full ${meta.dot}`} />
@@ -1378,7 +1378,7 @@ export default function EmpresasModule({
               </h2>
               <button
                 type="button"
-                className="text-[10px] font-bold text-zinc-500 hover:text-zinc-950"
+                className="text-xs font-bold text-zinc-500 hover:text-zinc-950"
                 onClick={() => onCompanyAction?.("activity")}
               >
                 Ver todas →
@@ -1407,19 +1407,19 @@ export default function EmpresasModule({
                   </span>
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[10px] font-extrabold text-zinc-800">
+                    <p className="truncate text-xs font-extrabold text-zinc-800">
                       {index === 0
                         ? "Nueva empresa registrada"
                         : index === 1
                           ? "Empresa activa"
                           : "Actividad de empresa"}
                     </p>
-                    <p className="truncate text-[10px] text-zinc-400">
+                    <p className="truncate text-xs text-zinc-400">
                       {company.name}
                     </p>
                   </div>
 
-                  <span className="shrink-0 text-[9px] font-medium text-zinc-400">
+                  <span className="shrink-0 text-xs font-medium text-zinc-400">
                     reciente
                   </span>
                 </div>
@@ -1434,7 +1434,7 @@ export default function EmpresasModule({
               </span>
               <div className="min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-extrabold text-zinc-800">Tip</p>
+                  <p className="text-xs font-extrabold text-zinc-800">Tip</p>
                   <button
                     type="button"
                     className="text-zinc-400 hover:text-zinc-700"
@@ -1443,7 +1443,7 @@ export default function EmpresasModule({
                     <X size={13} />
                   </button>
                 </div>
-                <p className="mt-1 text-[10px] leading-4 text-zinc-500">
+                <p className="mt-1 text-xs leading-4 text-zinc-500">
                   Puedes gestionar cada empresa desde el menú de acciones de su fila.
                 </p>
               </div>
@@ -1458,7 +1458,7 @@ export default function EmpresasModule({
           <div data-dismissable className="w-full max-w-lg rounded-2xl bg-white p-4 shadow-2xl border border-zinc-200 animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-zinc-100 pb-4">
               <div>
-                <p className="text-[10px] font-bold text-[#ff4b0b] uppercase tracking-wider">Edición Rápida</p>
+                <p className="text-xs font-bold text-[#ff4b0b] uppercase tracking-wider">Edición Rápida</p>
                 <h3 className="text-base font-extrabold text-zinc-950">Gestionar Empresa: {editModal.company.name}</h3>
               </div>
               <button
@@ -1604,7 +1604,7 @@ export default function EmpresasModule({
 
             <div className="my-4 grid grid-cols-2 gap-3 text-xs">
               <div className="rounded-xl border border-zinc-100 bg-zinc-50 p-3">
-                <p className="text-[10px] font-bold text-zinc-400 uppercase">Estado actual</p>
+                <p className="text-xs font-bold text-zinc-400 uppercase">Estado actual</p>
                 <p className="mt-1 font-extrabold text-zinc-900 inline-flex items-center gap-1.5">
                   <span className={`h-2 w-2 rounded-full ${viewModal.company.status?.key === "active" ? "bg-emerald-500" : viewModal.company.status?.key === "trialing" ? "bg-amber-400" : "bg-red-500"}`} />
                   {viewModal.company.status?.label || "Activa"}
@@ -1612,34 +1612,34 @@ export default function EmpresasModule({
               </div>
 
               <div className="rounded-xl border border-zinc-100 bg-zinc-50 p-3">
-                <p className="text-[10px] font-bold text-zinc-400 uppercase">Plan contratado</p>
+                <p className="text-xs font-bold text-zinc-400 uppercase">Plan contratado</p>
                 <p className="mt-1 font-extrabold text-zinc-900">{getPlanLabel(viewModal.company.plan)}</p>
               </div>
 
               <div className="rounded-xl border border-zinc-100 bg-zinc-50 p-3">
-                <p className="text-[10px] font-bold text-zinc-400 uppercase">Sector / Industria</p>
+                <p className="text-xs font-bold text-zinc-400 uppercase">Sector / Industria</p>
                 <p className="mt-1 font-extrabold text-zinc-900">{viewModal.company.sector || viewModal.company.industry || "General"}</p>
               </div>
 
               <div className="rounded-xl border border-zinc-100 bg-zinc-50 p-3">
-                <p className="text-[10px] font-bold text-zinc-400 uppercase">Fecha de registro</p>
+                <p className="text-xs font-bold text-zinc-400 uppercase">Fecha de registro</p>
                 <p className="mt-1 font-extrabold text-zinc-900">{formatDate(viewModal.company.createdAt)}</p>
               </div>
 
               <div className="rounded-xl border border-zinc-100 bg-zinc-50 p-3">
-                <p className="text-[10px] font-bold text-zinc-400 uppercase">Usuarios vinculados</p>
+                <p className="text-xs font-bold text-zinc-400 uppercase">Usuarios vinculados</p>
                 <p className="mt-1 font-extrabold text-zinc-900">{viewModal.company.userCount ?? 1} usuarios</p>
               </div>
 
               <div className="rounded-xl border border-zinc-100 bg-zinc-50 p-3">
-                <p className="text-[10px] font-bold text-zinc-400 uppercase">Aplicaciones activas</p>
+                <p className="text-xs font-bold text-zinc-400 uppercase">Aplicaciones activas</p>
                 <p className="mt-1 font-extrabold text-zinc-900">{viewModal.company.applicationCount ?? 1} módulos</p>
               </div>
             </div>
 
-            <div className="rounded-xl bg-orange-50/60 border border-orange-100 p-3 text-[11px] text-zinc-600 font-medium">
+            <div className="rounded-xl bg-orange-50/60 border border-orange-100 p-3 text-xs text-zinc-600 font-medium">
               <span className="font-bold text-zinc-800">UUID Supabase: </span>
-              <code className="text-[10px] font-mono text-[#ff4b0b]">{viewModal.company.id}</code>
+              <code className="text-xs font-mono text-[#ff4b0b]">{viewModal.company.id}</code>
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-zinc-100 pt-4 mt-5">

@@ -2,6 +2,7 @@ import { Component, useEffect, type ErrorInfo, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { AlertTriangle } from 'lucide-react'
 import { AuthProvider } from '@/contexts/AuthContext'
+import { TenantProvider } from '@/contexts/TenantContext'
 
 // Sube al inicio de la página en cada cambio de ruta (React Router no lo hace
 // por defecto, lo que hacía que las páginas se abrieran con el scroll heredado
@@ -81,7 +82,7 @@ export default function AcademyProviders({ children, scrollToTop = false }: Acad
     <>
       {scrollToTop && <ScrollToTop />}
       <AuthProvider>
-        <ErrorBoundary>{children}</ErrorBoundary>
+        <TenantProvider><ErrorBoundary>{children}</ErrorBoundary></TenantProvider>
       </AuthProvider>
     </>
   )

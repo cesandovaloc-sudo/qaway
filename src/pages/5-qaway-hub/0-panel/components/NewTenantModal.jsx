@@ -298,7 +298,7 @@ export default function NewTenantModal({
                       {ntCopied ? "Copiada" : "Copiar"}
                     </button>
                   </div>
-                  <p className="text-[11px] text-zinc-500">
+                  <p className="text-xs text-zinc-500">
                     Al ingresar por primera vez, el sistema le pedirá cambiar su contraseña.
                   </p>
                 </div>
@@ -307,7 +307,7 @@ export default function NewTenantModal({
 
             {ntSuccess.accessUrl && (
               <div className="rounded-xl border border-orange-200 bg-orange-50/60 p-3.5 space-y-2.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#ff4b0b]">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#ff4b0b]">
                   Links de acceso directo
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
@@ -447,7 +447,7 @@ export default function NewTenantModal({
               <div className="rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-bold text-zinc-700">Usuario administrador inicial</p>
-                  <span className="text-[11px] font-semibold text-[#ff4b0b]">
+                  <span className="text-xs font-semibold text-[#ff4b0b]">
                     Contraseña inicial = DNI (cambio obligatorio al entrar)
                   </span>
                 </div>

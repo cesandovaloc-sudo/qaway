@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import type { Course } from '@/lib/types'
-import { getQuery, invalidateQuery } from './queryCache'
+import { getQuery, invalidateQuery, tenantCacheKey } from './queryCache'
+import { getScopedTenantId } from './tenantScope'
 
 const COURSE_BY_SLUG_TTL = 60_000
 
@@ -20,6 +21,7 @@ export function getCachedCoursesSync(): Course[] | null {
 }
 
 export async function getCourses({ category, level, search, status = 'published' }: CourseFilters = {}, forceRefresh = false) {
+  const tenantId = getScopedTenantId()
   const isDefaultQuery = !category && !level && !search && status === 'published'
 
   // Retornar de inmediato si la consulta por defecto ya esta en cache de memoria fresco
@@ -35,6 +37,9 @@ export async function getCourses({ category, level, search, status = 'published'
       instructor:instructor_id (id, full_name, avatar_url)
     `)
     .eq('status', status)
+
+  if (status === 'published' && !tenantId) query = query.is('tenant_id', null)
+  else if (tenantId) query = query.eq('tenant_id', tenantId)
 
   if (category) query = query.eq('category', category)
   if (level) query = query.eq('level', level)
@@ -172,9 +177,9 @@ export async function getTopRatedCourses(limit = 3) {
 
 export function getCourseBySlug(slug: string): Promise<Course> {
   return getQuery(
-    `course:${slug}`,
+    tenantCacheKey(`course:${slug}`, getScopedTenantId()),
     async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from('acad_courses')
         .select(`
           id, title, slug, description, short_description, category, level,
@@ -191,6 +196,9 @@ export function getCourseBySlug(slug: string): Promise<Course> {
           )
         `)
         .eq('slug', slug)
+      const tenantId = getScopedTenantId()
+      query = tenantId ? query.eq('tenant_id', tenantId) : query.is('tenant_id', null)
+      const { data, error } = await query
         .single()
 
       if (error) throw error

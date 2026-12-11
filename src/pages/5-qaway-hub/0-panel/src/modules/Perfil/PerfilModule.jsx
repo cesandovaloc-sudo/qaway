@@ -61,7 +61,7 @@ function SectionCard({ title, description, children, className = "" }) {
     <section className={cn("rounded-xl border border-gray-200 bg-white p-5", className)}>
       <div className="mb-4">
         <h2 className="text-lg font-bold text-zinc-950">{title}</h2>
-        {description && <p className="mt-1 text-[11px] leading-4 text-gray-500">{description}</p>}
+        {description && <p className="mt-1 text-xs leading-4 text-gray-500">{description}</p>}
       </div>
       {children}
     </section>
@@ -87,7 +87,7 @@ function ActionRow({ icon, label, onClick }) {
     <button type="button" onClick={onClick}
       className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-gray-50">
       <span className="flex h-7 w-7 items-center justify-center rounded-md bg-gray-50 text-gray-500">{icon}</span>
-      <span className="flex-1 text-[11px] font-semibold text-gray-700">{label}</span>
+      <span className="flex-1 text-xs font-semibold text-gray-700">{label}</span>
       <ChevronRight size={14} className="text-gray-300 group-hover:translate-x-0.5" />
     </button>
   );
@@ -103,11 +103,11 @@ function SeguridadSection({ onOpenSecurity }) {
         <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-4">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-50 text-gray-500"><Lock size={16} /></span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold text-gray-800">Contraseña</p>
-            <p className="mt-0.5 text-[10px] text-gray-500">Cambiar la contraseña de acceso a tu cuenta.</p>
+            <p className="text-xs font-semibold text-gray-800">Contraseña</p>
+            <p className="mt-0.5 text-xs text-gray-500">Cambiar la contraseña de acceso a tu cuenta.</p>
           </div>
           <button type="button" onClick={onOpenSecurity}
-            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 text-[10px] font-semibold text-gray-700 transition-colors hover:bg-gray-50">
+            className="flex h-8 shrink-0 items-center gap-1 rounded-lg border border-gray-200 bg-white px-3 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50">
             Administrar <ChevronRight size={13} className="text-gray-300" />
           </button>
         </div>
@@ -115,24 +115,24 @@ function SeguridadSection({ onOpenSecurity }) {
         <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-4">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-50 text-gray-500"><Shield size={16} /></span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold text-gray-800">Verificación en dos pasos (2FA)</p>
-            <p className="mt-0.5 text-[10px] text-gray-500">Añade una capa extra de seguridad al iniciar sesión.</p>
+            <p className="text-xs font-semibold text-gray-800">Verificación en dos pasos (2FA)</p>
+            <p className="mt-0.5 text-xs text-gray-500">Añade una capa extra de seguridad al iniciar sesión.</p>
           </div>
-          <span className="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-[9px] font-semibold text-gray-500">Próximamente</span>
+          <span className="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-500">Próximamente</span>
         </div>
 
         <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-4">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-50 text-gray-500"><LogIn size={16} /></span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold text-gray-800">Sesiones activas</p>
-            <p className="mt-0.5 text-[10px] text-gray-500">Dispositivos y sesiones donde tu cuenta está iniciada.</p>
+            <p className="text-xs font-semibold text-gray-800">Sesiones activas</p>
+            <p className="mt-0.5 text-xs text-gray-500">Dispositivos y sesiones donde tu cuenta está iniciada.</p>
           </div>
-          <span className="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-[9px] font-semibold text-gray-500">Próximamente</span>
+          <span className="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-500">Próximamente</span>
         </div>
 
         <div className="flex gap-3 rounded-lg border border-blue-100 bg-blue-50/60 p-3">
           <Info size={15} className="mt-0.5 shrink-0 text-blue-500" />
-          <p className="text-[10px] leading-4 text-gray-600">
+          <p className="text-xs leading-4 text-gray-600">
             La contraseña, la verificación y las sesiones se gestionan desde el sistema de autenticación (Supabase Auth), coordinado
             con el backend de Qaway. Estas secciones se habilitarán al conectar ese flujo.
           </p>
@@ -267,8 +267,8 @@ export default function HubProfilePanel({
           <div className="mt-1 flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-blue-600"><User size={15} /></div>
             <div>
-              <p className="text-[11px] font-bold text-gray-800">Tu información personal</p>
-              <p className="mt-0.5 text-[10px] text-gray-500">Mantén tus datos actualizados para una mejor experiencia.</p>
+              <p className="text-xs font-bold text-gray-800">Tu información personal</p>
+              <p className="mt-0.5 text-xs text-gray-500">Mantén tus datos actualizados para una mejor experiencia.</p>
             </div>
           </div>
         </div>
@@ -317,14 +317,14 @@ export default function HubProfilePanel({
                       }`}
                     >
                       <Upload size={19} className="mb-2 text-gray-500" />
-                      <span className="text-[11px] font-semibold text-gray-700">Arrastra una imagen aquí</span>
-                      <span className="mt-1 text-[10px] text-gray-400">o haz clic para seleccionar</span>
-                      <span className="mt-0.5 text-[9px] text-gray-400">JPG, PNG o WebP · Máx. {MAX_AVATAR_MB} MB</span>
+                      <span className="text-xs font-semibold text-gray-700">Arrastra una imagen aquí</span>
+                      <span className="mt-1 text-xs text-gray-400">o haz clic para seleccionar</span>
+                      <span className="mt-0.5 text-xs text-gray-400">JPG, PNG o WebP · Máx. {MAX_AVATAR_MB} MB</span>
                     </button>
                     <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={selectAvatar} className="hidden" />
 
                     {avatarError && (
-                      <p className="mt-2 text-[11px] font-semibold text-red-600">{avatarError}</p>
+                      <p className="mt-2 text-xs font-semibold text-red-600">{avatarError}</p>
                     )}
 
                     <div className="mt-3 flex gap-2">
@@ -333,7 +333,7 @@ export default function HubProfilePanel({
                         <ImagePlus size={13} /> Cambiar foto
                       </button>
                       <button type="button" onClick={deleteAvatar} disabled={!avatarUrl}
-                        className="flex h-9 items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 text-[10px] font-semibold text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">
+                        className="flex h-9 items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 text-xs font-semibold text-gray-600 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40">
                         <Trash2 size={13} /> Eliminar
                       </button>
                     </div>
@@ -344,15 +344,15 @@ export default function HubProfilePanel({
               <SectionCard title="Información personal" description="Esta es la información que se mostrará en la plataforma.">
                 <div className="space-y-3">
                   <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-semibold text-gray-700">Nombre completo</span>
+                    <span className="mb-1.5 block text-xs font-semibold text-gray-700">Nombre completo</span>
                     <input value={fullName} onChange={(e) => setFullName(e.target.value)}
-                      className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-[11px] text-gray-800 outline-none focus:border-[#ff4b0b] focus:ring-2 focus:ring-orange-100" />
+                      className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-xs text-gray-800 outline-none focus:border-[#ff4b0b] focus:ring-2 focus:ring-orange-100" />
                   </label>
 
                   <label className="block">
-                    <span className="mb-1.5 block text-[10px] font-semibold text-gray-700">Cargo (opcional)</span>
+                    <span className="mb-1.5 block text-xs font-semibold text-gray-700">Cargo (opcional)</span>
                     <input value={roleLabel} onChange={(e) => setRoleLabel(e.target.value)}
-                      className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-[11px] text-gray-800 outline-none focus:border-[#ff4b0b] focus:ring-2 focus:ring-orange-100" />
+                      className="h-10 w-full rounded-lg border border-gray-200 bg-white px-3 text-xs text-gray-800 outline-none focus:border-[#ff4b0b] focus:ring-2 focus:ring-orange-100" />
                   </label>
 
 
@@ -365,17 +365,17 @@ export default function HubProfilePanel({
                 <div className="flex items-center gap-2">
                   <div className="relative flex-1">
                     <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <input value={data.email} readOnly className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 pl-9 pr-10 text-[11px] text-gray-600 outline-none" />
+                    <input value={data.email} readOnly className="h-10 w-full rounded-lg border border-gray-200 bg-gray-50 pl-9 pr-10 text-xs text-gray-600 outline-none" />
                     <Lock size={13} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
                   </div>
-                  <span className="rounded-full bg-gray-100 px-2.5 py-1 text-[9px] font-semibold text-gray-500">Solo lectura</span>
+                  <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-500">Solo lectura</span>
                 </div>
 
                 <div className="mt-3 flex gap-3 rounded-lg border border-blue-100 bg-blue-50/60 p-3">
                   <Info size={15} className="mt-0.5 shrink-0 text-blue-500" />
                   <div>
-                    <p className="text-[10px] font-bold text-gray-700">¿Necesitas cambiar tu correo?</p>
-                    <p className="mt-1 text-[9px] leading-4 text-gray-500">
+                    <p className="text-xs font-bold text-gray-700">¿Necesitas cambiar tu correo?</p>
+                    <p className="mt-1 text-xs leading-4 text-gray-500">
                       El cambio de correo se gestiona desde el sistema de autenticación. Contacta con soporte si lo necesitas.
                     </p>
                   </div>
@@ -385,22 +385,22 @@ export default function HubProfilePanel({
               <SectionCard title="Preferencias" description="Personaliza tu experiencia en la plataforma.">
                 <div className="grid grid-cols-2 gap-3">
                   <label>
-                    <span className="mb-1.5 block text-[10px] font-semibold text-gray-700">Zona horaria</span>
+                    <span className="mb-1.5 block text-xs font-semibold text-gray-700">Zona horaria</span>
                     <div className="relative">
                       <Clock3 size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                       <select value={timezone} onChange={(e) => setTimezone(e.target.value)}
-                        className="h-10 w-full rounded-lg border border-gray-200 bg-white pl-9 pr-3 text-[10px] text-gray-700 outline-none focus:border-[#ff4b0b]">
+                        className="h-10 w-full rounded-lg border border-gray-200 bg-white pl-9 pr-3 text-xs text-gray-700 outline-none focus:border-[#ff4b0b]">
                         <option>(GMT-05:00) Lima - Perú</option>
                       </select>
                     </div>
                   </label>
 
                   <label>
-                    <span className="mb-1.5 block text-[10px] font-semibold text-gray-700">Idioma</span>
+                    <span className="mb-1.5 block text-xs font-semibold text-gray-700">Idioma</span>
                     <div className="relative">
                       <Globe2 size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                       <select value={language} onChange={(e) => setLanguage(e.target.value)}
-                        className="h-10 w-full rounded-lg border border-gray-200 bg-white pl-9 pr-3 text-[10px] text-gray-700 outline-none focus:border-[#ff4b0b]">
+                        className="h-10 w-full rounded-lg border border-gray-200 bg-white pl-9 pr-3 text-xs text-gray-700 outline-none focus:border-[#ff4b0b]">
                         <option>Español</option><option>English</option>
                       </select>
                     </div>
@@ -416,7 +416,7 @@ export default function HubProfilePanel({
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-100 text-orange-500"><Shield size={18} /></div>
                 <div>
                   <h2 className="text-lg font-bold text-zinc-950">Cuenta de {data.roleLabel}</h2>
-                  <p className="mt-1 text-[10px] text-gray-600">
+                  <p className="mt-1 text-xs text-gray-600">
                     Tu cuenta mantiene los permisos definidos por tu rol y organización dentro del ecosistema Qaway Lab.
                   </p>
                 </div>
@@ -426,11 +426,11 @@ export default function HubProfilePanel({
             {/* Guardado unificado (una sola acción para toda la página): identidad, preferencias
                 y foto pendiente. Barra fija inferior para que siempre esté a la vista. */}
             <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white/95 px-5 py-3 shadow-lg shadow-zinc-900/5 backdrop-blur">
-              <p className="min-w-0 truncate text-[10px] text-gray-500">
+              <p className="min-w-0 truncate text-xs text-gray-500">
                 {selectedFile ? "Tu nueva foto de perfil se incluirá al guardar." : "Los cambios de esta página se guardan juntos."}
               </p>
               <div className="flex shrink-0 items-center gap-2">
-                {savedAll && <span className="flex items-center gap-1 text-[10px] font-semibold text-emerald-600"><CheckCircle2 size={13} /> Guardado</span>}
+                {savedAll && <span className="flex items-center gap-1 text-xs font-semibold text-emerald-600"><CheckCircle2 size={13} /> Guardado</span>}
                 <button type="button" onClick={saveAll} disabled={savingAll}
                   className="flex h-10 items-center gap-2 rounded-xl bg-[#ff4b0b] px-5 text-sm font-bold text-white shadow-sm hover:bg-[#e03f06] disabled:opacity-60">
                   <Save size={14} /> {savingAll ? "Guardando..." : "Guardar cambios"}
@@ -444,17 +444,17 @@ export default function HubProfilePanel({
               <div className="mb-4 flex items-start justify-between">
                 <Avatar src={avatarUrl} name={fullName} />
                 <button type="button" onClick={() => fileInputRef.current?.click()}
-                  className="flex h-8 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-[10px] font-semibold text-gray-600 hover:bg-gray-50">
+                  className="flex h-8 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-xs font-semibold text-gray-600 hover:bg-gray-50">
                   <User size={12} /> Editar
                 </button>
               </div>
 
               <div className="space-y-3">
-                <div className="flex items-center gap-3"><User size={14} className="text-gray-400" /><span className="truncate text-[11px] font-semibold text-gray-800">{fullName || "Sin nombre"}</span></div>
-                <div className="flex items-center gap-3"><Mail size={14} className="text-gray-400" /><span className="truncate text-[10px] text-gray-600">{data.email}</span></div>
-                <div className="flex items-center gap-3"><Shield size={14} className="text-gray-400" /><span className="text-[10px] text-gray-600">{data.roleLabel}</span></div>
-                <div className="flex items-center gap-3"><Building2 size={14} className="text-gray-400" /><span className="text-[10px] text-gray-600">{data.tenantName}</span></div>
-                <div className="flex items-start gap-3"><CalendarDays size={14} className="mt-0.5 text-gray-400" /><div><p className="text-[10px] text-gray-600">Miembro desde</p><p className="mt-0.5 text-[10px] font-semibold text-gray-700">{data.memberSince}</p></div></div>
+                <div className="flex items-center gap-3"><User size={14} className="text-gray-400" /><span className="truncate text-xs font-semibold text-gray-800">{fullName || "Sin nombre"}</span></div>
+                <div className="flex items-center gap-3"><Mail size={14} className="text-gray-400" /><span className="truncate text-xs text-gray-600">{data.email}</span></div>
+                <div className="flex items-center gap-3"><Shield size={14} className="text-gray-400" /><span className="text-xs text-gray-600">{data.roleLabel}</span></div>
+                <div className="flex items-center gap-3"><Building2 size={14} className="text-gray-400" /><span className="text-xs text-gray-600">{data.tenantName}</span></div>
+                <div className="flex items-start gap-3"><CalendarDays size={14} className="mt-0.5 text-gray-400" /><div><p className="text-xs text-gray-600">Miembro desde</p><p className="mt-0.5 text-xs font-semibold text-gray-700">{data.memberSince}</p></div></div>
               </div>
             </SectionCard>
 
@@ -466,8 +466,8 @@ export default function HubProfilePanel({
 
             <SectionCard title="Actividad reciente">
               <div className="mb-4 flex items-center justify-between">
-                <span className="text-[11px] text-gray-400">Últimos movimientos</span>
-                <button type="button" onClick={onOpenActivity} className="text-[11px] font-medium text-gray-500 hover:text-gray-900">Ver todas →</button>
+                <span className="text-xs text-gray-400">Últimos movimientos</span>
+                <button type="button" onClick={onOpenActivity} className="text-xs font-medium text-gray-500 hover:text-gray-900">Ver todas →</button>
               </div>
 
               <div className="space-y-4">
@@ -475,10 +475,10 @@ export default function HubProfilePanel({
                   <div key={`${item[0]}-${index}`} className="flex gap-3">
                     <ActivityIcon tone={item[3]}>{item[4]}</ActivityIcon>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-semibold text-gray-800">{item[0]}</p>
-                      <p className="truncate text-[10px] text-gray-500">{item[1]}</p>
+                      <p className="text-xs font-semibold text-gray-800">{item[0]}</p>
+                      <p className="truncate text-xs text-gray-500">{item[1]}</p>
                     </div>
-                    <span className="whitespace-nowrap text-[10px] text-gray-400">{item[2]}</span>
+                    <span className="whitespace-nowrap text-xs text-gray-400">{item[2]}</span>
                   </div>
                 ))}
               </div>
