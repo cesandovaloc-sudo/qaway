@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
 // Capturador de Previews: endpoints locales SOLO en desarrollo. El plugin usa
-// `apply: 'serve'` y carga Puppeteer + Sharp en runtime; nunca entra en `build`.
+// `apply: 'serve'` y carga Puppeteer + Sharp en runtime; nunca entra en `build`
+// ni en `dist/`.
 import { qawayCapturadorDevPlugin } from './src/pages/5-qaway-hub/y-herramientas-publicas/3.1-app_capturador/server/viteCapturadorPlugin.mjs'
 
 export default defineConfig({

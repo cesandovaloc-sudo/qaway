@@ -8,6 +8,7 @@ Carpeta unificada para **herramientas públicas y utilidades de captación de le
 | :--- | :--- | :--- | :--- |
 | `1-descargador-ig/` | `InstagramExtractorPage.jsx` | `/hub/descargador-ig` | Borrador (`published: false`), consume `/api/tools/instagram/extract` |
 | `2-optimizador-webp/` | `OptimizadorWebpHubPage.jsx` | `/hub/optimizador-webp` (y redirect desde `/recursos/optimizador-webp`) | Activa (pública) |
+| `3.1-app_capturador/` | `index.jsx` | `/hub/capturador-previews` | Activa (solo dev): UI + motor Puppeteer/Sharp en `server/` |
 
 ## Deuda frente a `docs/13-Estandar_creacion_apps_hub`
 
