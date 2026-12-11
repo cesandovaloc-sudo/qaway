@@ -12,9 +12,9 @@ export function getEnrollments(studentId: string): Promise<Enrollment[]> {
       const { data, error } = await supabase
         .from('acad_enrollments')
         .select(`
-          id, status, enrolled_at, completed_at,
+          id, tenant_id, status, enrolled_at, completed_at,
           course:acad_courses (
-            id, title, slug, image_url, category, level, duration, price, is_free,
+            id, tenant_id, title, slug, image_url, category, level, duration, price, is_free,
             instructor:instructor_id (full_name)
           )
         `)

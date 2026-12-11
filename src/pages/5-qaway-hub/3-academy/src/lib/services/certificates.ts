@@ -12,8 +12,8 @@ export function getCertificates(studentId: string): Promise<Certificate[]> {
       const { data, error } = await supabase
         .from('acad_certificates')
         .select(`
-          id, certificate_url, issued_at,
-          course:acad_courses (id, title, slug, duration, instructor:instructor_id (full_name))
+          id, tenant_id, certificate_url, issued_at,
+          course:acad_courses (id, tenant_id, title, slug, duration, instructor:instructor_id (full_name))
         `)
         .eq('student_id', studentId)
         .is('tenant_id', getScopedTenantId())

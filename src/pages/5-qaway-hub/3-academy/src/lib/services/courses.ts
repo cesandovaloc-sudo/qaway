@@ -33,7 +33,7 @@ export async function getCourses({ category, level, search, status = 'published'
   let query = supabase
     .from('acad_courses')
     .select(`
-      id, title, slug, description, short_description, category, level,
+       id, tenant_id, title, slug, description, short_description, category, level,
       duration, price, is_free, image_url, status, featured, free_preview_lessons, created_at,
       instructor:instructor_id (id, full_name, avatar_url)
     `)
