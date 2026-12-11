@@ -1,9 +1,10 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Menu, ChevronDown } from 'lucide-react'
 import { WHATSAPP_LINK } from '@/data/navigation'
+import { getAuthUser } from '@/config/auth'
 import { useRecordingMode } from '@/config/recordingMode'
 import { V2_NAV_LINKS, V2_ROUTES } from '../config/routes'
 
@@ -106,7 +107,36 @@ export default function NavbarV2({ variant: explicitVariant, links = V2_NAV_LINK
 
   const isProjectDock = variant === 'project-dock'
   const styles = variantStyles[variant] || variantStyles.light
-  const navLinks = links
+
+  // Sesión para dropdowns (solo visual; la seguridad real es RLS + ProtectedRoute).
+  const [logged, setLogged] = useState(() => Boolean(getAuthUser()))
+  useEffect(() => {
+    const refresh = () => setLogged(Boolean(getAuthUser()))
+    refresh()
+    window.addEventListener('qaway-auth-change', refresh)
+    window.addEventListener('storage', refresh)
+    window.addEventListener('focus', refresh)
+    return () => {
+      window.removeEventListener('qaway-auth-change', refresh)
+      window.removeEventListener('storage', refresh)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [location.pathname])
+
+  const navLinks = useMemo(() => {
+    if (!logged) return links
+    return links.map((link) => {
+      if (link.key !== 'academy' || !Array.isArray(link.items)) return link
+      return {
+        ...link,
+        items: link.items.map((item) =>
+          item.label === 'Acceder'
+            ? { label: 'Mi panel', path: '/academy/app/panel', newTab: true }
+            : item
+        ),
+      }
+    })
+  }, [links, logged])
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [expandedMobileKey, setExpandedMobileKey] = useState(null)

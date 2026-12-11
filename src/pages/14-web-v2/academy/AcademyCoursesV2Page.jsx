@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -45,23 +45,36 @@ export default function AcademyCoursesV2Page() {
   const [selectedLevels, setSelectedLevels] = useState([])
   const [sortBy, setSortBy] = useState('recent')
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  const [loadError, setLoadError] = useState(null)
+
+  const loadCatalog = useCallback(async (isActive = () => true, forceRefresh = false) => {
+    setLoadError(null)
+    if (forceRefresh || !(getCachedCoursesSync()?.length)) {
+      setLoading(true)
+    }
+    try {
+      const [coursesData, categoriesData] = await Promise.all([
+        getCourses({}, forceRefresh),
+        getCategories({}, forceRefresh),
+      ])
+      if (!isActive()) return
+      setCourses(Array.isArray(coursesData) ? coursesData : [])
+      setDbCategories(Array.isArray(categoriesData) ? categoriesData : [])
+    } catch (err) {
+      if (!isActive()) return
+      setLoadError(err?.message || 'No pudimos cargar el catálogo de cursos.')
+    } finally {
+      if (isActive()) setLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
-    Promise.all([getCourses(), getCategories()])
-      .then(([coursesData, categoriesData]) => {
-        if (!active) return
-        setCourses(Array.isArray(coursesData) ? coursesData : [])
-        setDbCategories(Array.isArray(categoriesData) ? categoriesData : [])
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (active) setLoading(false)
-      })
+    loadCatalog(() => active, false)
     return () => {
       active = false
     }
-  }, [])
+  }, [loadCatalog])
 
   const categoryItems = useMemo(() => {
     const orderMap = new Map((dbCategories || []).map((c, i) => [c.name, i]))
@@ -383,6 +396,21 @@ export default function AcademyCoursesV2Page() {
                       className="h-80 animate-pulse rounded-2xl border border-[var(--qw2-border-light)] bg-[var(--qw2-surface-white)] p-5"
                     />
                   ))}
+                </div>
+              ) : loadError && courses.length === 0 ? (
+                <div className="rounded-2xl border border-[var(--qw2-border-light)] bg-[var(--qw2-surface-white)] p-12 text-center">
+                  <WebH2 className="text-xl">No se pudo cargar el catálogo</WebH2>
+                  <p className="mt-2 text-sm text-[var(--qw2-text-muted)]">
+                    {loadError}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => loadCatalog(() => true, true)}
+                    className="qw2-btn-primary mt-5"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    Reintentar
+                  </button>
                 </div>
               ) : filteredCourses.length === 0 ? (
                 <div className="rounded-2xl border border-[var(--qw2-border-light)] bg-[var(--qw2-surface-white)] p-12 text-center">

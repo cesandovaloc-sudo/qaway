@@ -182,6 +182,7 @@ export default function PermisosTab() {
   const [pegarLoteAbierto, setPegarLoteAbierto] = useState(false);
   const [textoPegadoLote, setTextoPegadoLote] = useState('');
   const [unidadesArea, setUnidadesArea] = useState<SelectOption[]>([]);
+  const [sedesSinAreas, setSedesSinAreas] = useState<string[]>([]);
   const [inviteFilas, setInviteFilas] = useState<Array<{ id: string; nombre: string; apellido: string; email: string; telefono: string; clave: string; rol: 'editor' | 'viewer' | 'guest'; unidadId: string }>>([
     { id: 'fila-1', nombre: '', apellido: '', email: '', telefono: '', clave: '', rol: 'editor', unidadId: '' },
   ]);
@@ -401,6 +402,7 @@ export default function PermisosTab() {
 
           // 2. Sucursales + herencia virtual de gp_areas (sin clonar filas en BD ni consultas extra)
           const externasOrdenadas = [...sedesExternasRows].sort((a, b) => ordenarPorMapa(mapaExternas)(a.id, b.id));
+          const sinAreas: string[] = [];
           for (const u of externasOrdenadas) {
             const info = mapaExternas.get(u.id);
             const nivelBase = info?.nivel ?? 1;
@@ -413,6 +415,7 @@ export default function PermisosTab() {
               scope: 'externas',
             });
             const areasSede = areasPorSede.get(u.id) ?? [];
+            if (areasSede.length === 0 && !replicar) sinAreas.push(u.name);
             if (areasSede.length > 0) {
               const mapaSede = calcularNumeracion(areasSede.map((a) => ({
                 id: a.id,
@@ -446,7 +449,9 @@ export default function PermisosTab() {
               }
             }
           }
+          setSedesSinAreas(sinAreas);
         } else {
+          setSedesSinAreas([]);
           const hayAreasEnPrincipal = rows.some((u) => resolverScope(u) === 'principal' && !esPrincipalFisica(u));
           const rowsVisibles = hayAreasEnPrincipal
             ? rows.filter((u) => !(esPrincipalFisica(u) && !tieneHijos.has(u.id)))
@@ -1826,6 +1831,12 @@ export default function PermisosTab() {
                   ]}
                   onChange={(val) => setFiltroAreaId(val)}
                 />
+
+                {sedesSinAreas.length > 0 && (
+                  <div style={{ fontSize: '11.5px', color: '#b45309', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px', padding: '6px 8px' }}>
+                    Sin áreas asignadas: <b>{sedesSinAreas.join(', ')}</b>. Activa la herencia en Organización y Sedes o asigna áreas a esas sedes.
+                  </div>
+                )}
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '500px', overflowY: 'auto', paddingRight: '2px' }}>
                   {usuariosFiltrados.length === 0 ? (

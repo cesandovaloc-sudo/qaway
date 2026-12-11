@@ -1999,7 +1999,7 @@ export default function ResumenView({
   // tal como se pidió; el botón del ojo alterna como siempre.
   // Las tarjetas superiores cargan ocultas por defecto en todas las resoluciones;
   // el usuario las activa haciendo clic en el botón del ojo.
-  const [showSummaryCards, setShowSummaryCards] = useState(false);
+  const [showSummaryCards, setShowSummaryCards] = useState(true);
   const [tab, setTab] = useState('Todos');
   const [search, setSearch] = useState('');
   const [stateFilter, setStateFilter] = useState('Todos');
@@ -9118,7 +9118,17 @@ export default function ResumenView({
                 </div>
                 <div className="bar-chart">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={resumenAnalytics.componentProgress} margin={{ top: 14, right: 8, bottom: 0, left: -18 }}>
+                    <BarChart
+                      /* [DEUDA VISUAL TEMPORAL: datos demo cuando no hay registros] */
+                      data={resumenAnalytics.componentProgress.length ? resumenAnalytics.componentProgress : [
+                        { id: '1', name: 'Planificación de la distribución', v: 78 },
+                        { id: '2', name: 'Gestión de almacenes', v: 56 },
+                        { id: '3', name: 'Distribución de materiales', v: 49 },
+                        { id: '4', name: 'Monitoreo y seguimiento', v: 65 },
+                        { id: '5', name: 'Cierre y evaluación', v: 28 },
+                      ]}
+                      margin={{ top: 14, right: 8, bottom: 0, left: -18 }}
+                    >
                       <CartesianGrid stroke="#e2e8f0" vertical={false} strokeDasharray="3 4" />
                       <XAxis dataKey="id" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
                       <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
@@ -9145,7 +9155,7 @@ export default function ResumenView({
               {/* 2. Estado General (Donut dinámico) */}
               <section className="panel">
                 <div className="panel-head">
-                  <h2>Estado general</h2>
+                  <h2>Estado de actividades</h2>
                   <p>Distribución actual de registros filtrados.</p>
                 </div>
                 <div className="donut-row">
@@ -9189,7 +9199,36 @@ export default function ResumenView({
                 </div>
               </section>
 
-              {/* 3. Curva S · Programado vs. Real */}
+              {/* 3. Próximo hito [DEUDA VISUAL TEMPORAL: hardcodeado] */}
+              <section className="panel" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div className="panel-head">
+                  <h2>Próximo hito</h2>
+                  <p>Hito más cercano en el cronograma.</p>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '8px 0 4px' }}>
+                  <div style={{ fontSize: 18, fontWeight: 700, color: '#0f172a' }}>
+                    Capacitación COGECO
+                  </div>
+                  <div style={{ fontSize: 13.5, color: '#475569' }}>
+                    15 nov 2026
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => navigate('/hub/gestor_proyectos/cronograma')}
+                      style={{ fontSize: 12.5, padding: '6px 12px' }}
+                    >
+                      Ver en cronograma →
+                    </button>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            {/* Fila 2 (2 columnas): Avance del proyecto (línea de tiempo) y Actividad reciente */}
+            <div className="charts" style={{ marginBottom: 0, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+              {/* 4. Avance del proyecto (línea de tiempo) */}
               <section className="panel">
                 <div className="panel-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
                   <div>
@@ -9280,88 +9319,38 @@ export default function ResumenView({
                   </ResponsiveContainer>
                 </div>
               </section>
-            </div>
-
-            {/* Fila 2: Territorio (Regiones), Carga por Responsable y Desviación de Plazos */}
-            <div className="charts" style={{ marginBottom: 0 }}>
-              {/* 4. Avance por Región / Sede */}
+              {/* 5. Actividad reciente [DEUDA VISUAL TEMPORAL: hardcodeada] */}
               <section className="panel">
-                <div className="panel-head">
-                  <h2>Avance por región / ámbito</h2>
-                  <p>Cumplimiento promedio en frentes operativos.</p>
+                <div className="panel-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <h2>Actividad reciente</h2>
+                    <p>Últimos movimientos registrados en el proyecto.</p>
+                  </div>
                 </div>
-                <div className="bar-chart">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={resumenAnalytics.regionData} layout="vertical" margin={{ top: 6, right: 16, bottom: 0, left: 10 }}>
-                      <CartesianGrid stroke="#e2e8f0" horizontal={false} strokeDasharray="3 4" />
-                      <XAxis type="number" domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                      <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11, fill: '#475569' }} axisLine={false} tickLine={false} />
-                      <Tooltip
-                        formatter={(v: any, _n: any, p: any) => [`${v}% (${p?.payload?.count || 0} reg.)`, p?.payload?.fullName || 'Avance']}
-                        cursor={{ fill: 'rgba(16, 185, 129, 0.08)' }}
-                        wrapperStyle={{ zIndex: 30, pointerEvents: 'none' }}
-                          contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px', boxShadow: '0 4px 14px rgba(15,23,42,0.08)' }}
-                      />
-                      <Bar dataKey="v" fill="#10b981" radius={[0, 5, 5, 0]} barSize={14} isAnimationActive={true} animationDuration={750} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </section>
-
-              {/* 5. Carga y estado por Responsable */}
-              <section className="panel">
-                <div className="panel-head">
-                  <h2>Carga por responsable</h2>
-                  <p>Distribución de actividades asignadas por estado.</p>
-                </div>
-                <div className="bar-chart">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={resumenAnalytics.ownerWorkload} margin={{ top: 14, right: 8, bottom: 0, left: -18 }}>
-                      <CartesianGrid stroke="#e2e8f0" vertical={false} strokeDasharray="3 4" />
-                      <XAxis dataKey="shortName" tick={{ fontSize: 10.5, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                      <Tooltip
-                        labelFormatter={(label, payload) => payload?.[0]?.payload?.name || String(label)}
-                        cursor={{ fill: 'rgba(37, 99, 235, 0.06)' }}
-                        wrapperStyle={{ zIndex: 30, pointerEvents: 'none' }}
-                          contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px', boxShadow: '0 4px 14px rgba(15,23,42,0.08)' }}
-                      />
-                      <Bar dataKey="done" name="Completado" stackId="a" fill="#10b981" />
-                      <Bar dataKey="inprog" name="En proceso" stackId="a" fill="#0066ff" />
-                      <Bar dataKey="late" name="Con retraso" stackId="a" fill="#ef4444" />
-                      <Bar dataKey="pending" name="Pendiente" stackId="a" fill="#cbd5e1" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </section>
-
-              {/* 6. Desviación de Plazos por Componente */}
-              <section className="panel">
-                <div className="panel-head">
-                  <h2>Desviación de plazos</h2>
-                  <p>Días de retraso (+) o adelanto (-) frente a línea base.</p>
-                </div>
-                <div className="bar-chart">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={resumenAnalytics.deviationByComp} margin={{ top: 14, right: 8, bottom: 0, left: -18 }}>
-                      <CartesianGrid stroke="#e2e8f0" vertical={false} strokeDasharray="3 4" />
-                      <XAxis dataKey="id" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                      <YAxis tickFormatter={(v) => `${v}d`} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                      <ReferenceLine y={0} stroke="#94a3b8" strokeDasharray="3 3" />
-                      <Tooltip
-                        formatter={(v: any) => [`${Number(v) > 0 ? '+' : ''}${v} días`, 'Desviación']}
-                        labelFormatter={(label, payload) => (payload?.[0]?.payload?.name ? `${label} · ${payload[0].payload.name}` : String(label))}
-                        cursor={{ fill: 'rgba(15, 23, 42, 0.05)' }}
-                        wrapperStyle={{ zIndex: 30, pointerEvents: 'none' }}
-                          contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px', boxShadow: '0 4px 14px rgba(15,23,42,0.08)' }}
-                      />
-                      <Bar dataKey="days" radius={[4, 4, 0, 0]} isAnimationActive={true} animationDuration={750}>
-                        {resumenAnalytics.deviationByComp.map((entry) => (
-                          <Cell key={entry.id} fill={entry.days > 0 ? '#ef4444' : '#10b981'} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 4 }}>
+                  {[
+                    { text: 'Se completó el componente "1.6 Actualización del cuadro de distribución".', time: 'Hace 20 min' },
+                    { text: 'María Torres fue asignada a la actividad "Capacitación a directores".', time: 'Hace 1 h' },
+                    { text: 'Se registró un nuevo entregable en el componente "1.7 Comunicaciones".', time: 'Hace 2 h' },
+                    { text: 'Se actualizó la fecha de la actividad "Seguimiento de respuestas de II. EE.".', time: 'Hace 3 h' },
+                  ].map((item, idx) => (
+                    <div
+                      key={idx}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 12,
+                        padding: '8px 0',
+                        borderBottom: idx < 3 ? '1px solid #f1f5f9' : 'none',
+                        fontSize: 13,
+                        color: '#334155',
+                      }}
+                    >
+                      <span>{item.text}</span>
+                      <span style={{ fontSize: 12, color: '#94a3b8', whiteSpace: 'nowrap' }}>{item.time}</span>
+                    </div>
+                  ))}
                 </div>
               </section>
             </div>

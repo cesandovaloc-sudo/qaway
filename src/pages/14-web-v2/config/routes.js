@@ -24,6 +24,14 @@ export const V2_NAV_LINKS = [
   { key: 'sistemas-digitales', label: 'Sistemas Digitales', path: V2_ROUTES.sistemasDigitales, items: [] },
   { key: 'proyectos', label: 'Proyectos', path: V2_ROUTES.proyectos, items: [] },
   { key: 'hub', label: 'Qaway Hub', path: V2_ROUTES.hub, items: [] },
-  { key: 'academy', label: 'Academy', path: V2_ROUTES.academy, items: [] },
+  {
+    key: 'academy',
+    label: 'Academy',
+    path: V2_ROUTES.academy,
+    items: [
+      { label: 'Acceder', path: '/login?redirect=/academy/app/panel', newTab: true },
+      { label: 'Cursos', path: '/v2/academy/app/cursos', newTab: true },
+    ],
+  },
   { key: 'blog', label: 'Blog', path: V2_ROUTES.blog, items: [] },
 ]

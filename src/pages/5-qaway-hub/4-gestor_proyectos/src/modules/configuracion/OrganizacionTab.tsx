@@ -1604,7 +1604,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                       {' '}· Aplicada a todas las sedes (1 principal + {sedesExternas.length} {sedesExternas.length === 1 ? 'sucursal' : 'sucursales'})
                     </span>
                   )}
-                  {(modoSedes === 'varias' || sedesExternas.length > 0) && !replicarEstructuraSedes && Object.keys(vinculoSedeArea).length > 0 && (
+                  {(modoSedes === 'varias' || sedesExternas.length > 0) && Object.keys(vinculoSedeArea).length > 0 && (
                     <span style={{ color: '#0369a1', fontWeight: 500 }}>
                       {' '}· {Object.keys(vinculoSedeArea).length} {Object.keys(vinculoSedeArea).length === 1 ? 'sucursal vinculada' : 'sucursales vinculadas'} a área
                     </span>
@@ -2328,6 +2328,9 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                         const direccionTxt =
                           Array.from(new Set([s.direccion, s.distrito, s.provincia, s.departamento, s.pais].filter(Boolean))).join(' · ') ||
                           'Sin dirección registrada';
+                        const areaAdscritaId = vinculoSedeArea[s.id] ?? areaGeneralSucursalesId ?? '';
+                        const areaAdscritaUnidad = areaAdscritaId ? unidades.find((u) => u.id === areaAdscritaId) : undefined;
+                        const areaAdscritaNombre = areaAdscritaUnidad ? areaAdscritaUnidad.alias || areaAdscritaUnidad.nombre_estandar : '';
                         return (
                           <React.Fragment key={s.id}>
                             <div
@@ -2361,6 +2364,36 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                                   <span style={{ color: '#0f172a', fontWeight: 500 }}>{s.nombre}</span>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  {!s.es_principal && (areasPropiasPorSede[s.id] ?? 0) === 0 && (
+                                    <span
+                                      style={{
+                                        fontSize: '11.5px',
+                                        fontWeight: 600,
+                                        borderRadius: '999px',
+                                        padding: '2px 9px',
+                                        background: replicarEstructuraSedes ? '#ecfdf5' : '#fffbeb',
+                                        border: `1px solid ${replicarEstructuraSedes ? '#a7f3d0' : '#fde68a'}`,
+                                        color: replicarEstructuraSedes ? '#059669' : '#b45309',
+                                      }}
+                                    >
+                                      {replicarEstructuraSedes ? 'Hereda áreas de la matriz' : 'Sin áreas asignadas'}
+                                    </span>
+                                  )}
+                                  {!s.es_principal && areaAdscritaNombre && (
+                                    <span
+                                      style={{
+                                        fontSize: '11.5px',
+                                        fontWeight: 600,
+                                        borderRadius: '999px',
+                                        padding: '2px 9px',
+                                        background: '#eff6ff',
+                                        border: '1px solid #bfdbfe',
+                                        color: '#0369a1',
+                                      }}
+                                    >
+                                      {`Área: ${areaAdscritaNombre}`}
+                                    </span>
+                                  )}
                                   {!s.es_principal && (
                                     <button
                                       type="button"
@@ -2597,20 +2630,13 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                     onChange={(e) => {
                       const checked = e.target.checked;
                       setReplicarEstructuraSedes(checked);
-                      if (checked) {
-                        setVinculosSedesAbierto(false);
-                        if (areaGeneralSucursalesId) {
-                          setAreaGeneralSucursalesId('');
-                          void guardarAreaGeneralSucursales('');
-                        }
-                      }
                       void guardarReplicacionEstructura(checked).then((res) => {
                         if (res.ok) {
                           setFeedback({
                             type: 'ok',
                             text: checked
-                              ? 'Todas las sedes heredarán la estructura de áreas del Paso 1.'
-                              : 'Se desactivó la replicación automática de áreas a todas las sedes.',
+                              ? 'Todas las sedes heredan las áreas del Paso 1.'
+                              : 'Se desactivó la herencia. Las sedes sin áreas propias quedan como «Sin áreas asignadas».',
                           });
                         }
                       });
@@ -2635,16 +2661,12 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                   <input
                     type="checkbox"
                     style={{ accentColor: '#2563eb' }}
-                    checked={!replicarEstructuraSedes && (vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0)}
+                    checked={vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0}
                     onChange={(e) => {
                       const checked = e.target.checked;
                       setVinculosSedesAbierto(checked);
                       if (checked) {
                         setAreaGeneralColapsada(false);
-                        if (replicarEstructuraSedes) {
-                          setReplicarEstructuraSedes(false);
-                          void guardarReplicacionEstructura(false);
-                        }
                       }
                       if (!checked && areaGeneralSucursalesId) {
                         setAreaGeneralSucursalesId('');
@@ -2655,6 +2677,9 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                   />
                   <span>Las sucursales pertenecen a áreas de la Sede Principal</span>
                 </label>
+                <span style={{ flexBasis: '100%', fontSize: '11.5px', color: '#64748b' }}>
+                  Marcado: cada sucursal se adscribe a un área del Paso 1. Es independiente de la herencia. Sin ninguna opción marcada, la sede queda como «Sin áreas asignadas».
+                </span>
 
                 {sedesRaiz.length > 0 && (
                   <span style={{ marginLeft: 'auto', fontSize: '11.5px', fontWeight: 600, color: '#475569', background: '#ffffff', borderRadius: '999px', padding: '2px 8px' }}>
@@ -2664,7 +2689,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
               </div>
 
               {/* Selector de Área o gerencia general (se colapsa al elegir un área) */}
-              {!replicarEstructuraSedes && (vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0) && (
+              {(vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0) && (
                 unidades.length === 0 ? (
                   <div style={{ fontSize: '12.5px', color: '#b45309', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px', padding: '8px 10px' }}>
                     Primero aplica la estructura de áreas en el <strong>Paso 1</strong> para poder asignar a qué área pertenecen.
@@ -3142,7 +3167,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                             </div>
                           </div>
                         </div>
-                        {nivel === 1 && !replicarEstructuraSedes && (vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0) && unidades.length > 0 && (
+                        {nivel === 1 && (vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0) && unidades.length > 0 && (
                           <div style={{ flex: '1 1 220px', maxWidth: '280px', minWidth: '180px' }}>
                             <SelectEstilizado
                               value={vinculoSedeArea[sede.id] ?? areaGeneralSucursalesId ?? ''}

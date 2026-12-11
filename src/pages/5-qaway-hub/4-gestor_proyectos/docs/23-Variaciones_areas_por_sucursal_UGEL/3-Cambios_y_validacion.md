@@ -93,3 +93,37 @@ hereda, tenga o no anexos.
 La consulta principal de `gp_sedes` en `OrganizacionTab.tsx` no incluía el tipo
 `anexo`: los anexos se guardaban pero no aparecían al recargar. Se agregó
 `anexo` a esa consulta (commit `fdb867a3`).
+
+## 8. Los dos checks son independientes (11-12-2026)
+
+Antes, marcar un check apagaba el otro. Ese acople se eliminó.
+
+- **«Heredar la estructura de áreas de la Sede Principal (Paso 1)»** = herencia.
+  Guarda `replicar_estructura_sedes`. No borra ni la adscripción ni las áreas
+  propias de las sedes.
+- **«Las sucursales pertenecen a áreas de la Sede Principal»** = adscripción.
+  Guarda `vinculo_sede_area` y `area_sucursales_id`. Indica a qué área del Paso 1
+  pertenece cada sucursal; no le da áreas a la sede. Ya no apaga la herencia.
+
+### Estados por sede en «Sucursales registradas»
+
+| Cápsula | Color | Cuándo |
+|---|---|---|
+| `Hereda áreas de la matriz` | verde | Hereda y no tiene áreas propias. |
+| `N áreas propias` | azul (botón) | Tiene copia propia desde la matriz. |
+| `Sin áreas asignadas` | ámbar | No hereda y no tiene áreas propias. |
+| `Área: X` | azul | Está adscrita a un área del Paso 1. |
+
+En **Permisos**, un aviso ámbar lista las sedes sin áreas asignadas.
+
+### Archivos
+
+- `OrganizacionTab.tsx`: checks sin exclusión mutua, selector de adscripción
+  visible con la herencia activa, cápsulas de estado por sede.
+- `PermisosTab.tsx`: lista `sedesSinAreas` y la muestra en el panel de integrantes.
+
+### Validación
+
+- `npx tsc --noEmit -p src/pages/5-qaway-hub/4-gestor_proyectos/tsconfig.json` → EXIT 0.
+- `npm run typecheck` → EXIT 0.
+- No se abrió la app ni se probó el flujo en pantalla.
