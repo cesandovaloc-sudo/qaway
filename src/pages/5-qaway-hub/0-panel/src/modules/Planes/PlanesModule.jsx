@@ -242,7 +242,7 @@ function PlanCard({ plan, onEdit }) {
       </div>
 
       <ul className="mt-3 flex-1 space-y-1.5">
-        {plan.features.map((feature) => (
+        { (Array.isArray(plan.features) ? plan.features : []).map((feature) => (
           <li key={feature} className="flex items-start gap-2 text-xs leading-4 text-zinc-600">
             <Check size={13} className={`mt-0.5 shrink-0 ${tone.check}`} strokeWidth={2.4} />
             <span>{feature}</span>
@@ -463,7 +463,7 @@ function PlanModal({ plan, onClose, onSave }) {
   const isNew = !plan || !plan.name;
   const [form, setForm] = useState(
     plan
-      ? { ...plan, features: [...plan.features] }
+      ? { ...plan, features: Array.isArray(plan.features) ? [...plan.features] : [] }
       : {
           id: `plan-${Date.now()}`,
           name: "",

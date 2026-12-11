@@ -1393,7 +1393,11 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
               <span className="w-1.5 h-1.5 rounded-full bg-[#ff4b0b] animate-pulse" /> {live.activeApps} apps asignadas
             </p>
             <svg className="w-full h-5 mt-2" viewBox="0 0 100 20" preserveAspectRatio="none">
-              <polyline fill="none" stroke="#ff4b0b" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" points="0,16 20,12 40,15 60,6 80,10 100,2" />
+              {live.totalUsers > 0 ? (
+                <polyline fill="none" stroke="#ff4b0b" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" points="0,16 20,12 40,15 60,6 80,10 100,2" />
+              ) : (
+                <polyline fill="none" stroke="#e4e4e7" strokeWidth="1.5" strokeLinecap="round" points="0,15 100,15" />
+              )}
             </svg>
           </div>
 
@@ -1455,7 +1459,7 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
               Personalizada por Super Admin
             </p>
             <svg className="w-full h-5 mt-2" viewBox="0 0 100 20" preserveAspectRatio="none">
-              <polyline fill="none" stroke="#ff4b0b" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" points="0,15 25,8 50,14 75,6 100,2" />
+              <polyline fill="none" stroke="#e4e4e7" strokeWidth="1.5" strokeLinecap="round" points="0,15 100,15" />
             </svg>
           </div>
         ))}
