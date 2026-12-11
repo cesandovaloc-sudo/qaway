@@ -3,7 +3,7 @@
 **Este es el archivo que se abre primero.** Dice qué es cada documento, en qué orden se leen,
 en qué etapa estamos y cuál es el siguiente archivo a crear.
 
-Última actualización: **11-12-2026** (inicio del saneamiento estructural con `qaway-app-bootstrap`).
+Última actualización: **11-12-2026** (saneamiento estructural con `qaway-app-bootstrap`: Fases 1–3 y mecánicos cerrados; Fase 4 y shell monolítico documentados como desviaciones).
 
 ---
 
