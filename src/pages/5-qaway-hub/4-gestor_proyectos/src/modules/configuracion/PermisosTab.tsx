@@ -205,6 +205,8 @@ export default function PermisosTab() {
     saveParametrosCronograma({ ...actual, bloquearResetLineaBase: checked });
   };
   const [unidadResponsableId, setUnidadResponsableId] = useState<string | null>(null);
+  const sedePrincipalIdRef = useRef<string | null>(null);
+  const areaIdsSetRef = useRef<Set<string>>(new Set());
   const [tenantCountry, setTenantCountry] = useState<string>('Perú');
   const reglaDocumentoPais = useMemo(() => {
     const match = (PAISES as Array<{ nombre: string; dial?: string; minDigitos?: number; maxDigitos?: number; dniLabel?: string; dniDigitos?: number | null }>).find(
@@ -276,20 +278,31 @@ export default function PermisosTab() {
         listarUnidadesParaJerarquia({ tenantId: perfil.tenantId }).catch(() => []),
         supabase
           ? supabase
+              .from('gp_areas')
+              .select('id, nombre, parent_id, orden')
+              .eq('empresa_id', perfil.tenantId)
+              .order('orden', { ascending: true })
+              .then((res) => (res.data ?? []) as Array<{ id: string; nombre: string; parent_id: string | null; orden: number | null }>, () => [])
+          : Promise.resolve([]),
+        supabase
+          ? supabase
               .from('gp_sede_miembros')
-              .select('user_id, sede_id')
+              .select('user_id, sede_id, area_id')
               .eq('empresa_id', perfil.tenantId)
               .eq('status', 'active')
-              .then((res) => (res.data ?? []) as Array<{ user_id: string | null; sede_id: string }>, () => [])
+              .then((res) => (res.data ?? []) as Array<{ user_id: string | null; sede_id: string; area_id: string | null }>, () => [])
           : Promise.resolve([]),
         supabase
           ? supabase
               .from('gp_config_gestion_proyectos')
-              .select('unidad_responsable_id')
+              .select('unidad_responsable_id, metadata')
               .eq('empresa_id', perfil.tenantId)
               .maybeSingle()
-              .then((res) => (res.data?.unidad_responsable_id ? String(res.data.unidad_responsable_id) : null), () => null)
-          : Promise.resolve(null),
+              .then((res) => ({
+                respId: res.data?.unidad_responsable_id ? String(res.data.unidad_responsable_id) : null,
+                replicar: Boolean((res.data?.metadata as Record<string, unknown> | null)?.replicar_estructura_sedes),
+              }), () => ({ respId: null, replicar: false }))
+          : Promise.resolve({ respId: null, replicar: false }),
         supabase
           ? supabase
               .from('tenants')
@@ -298,8 +311,9 @@ export default function PermisosTab() {
               .maybeSingle()
               .then((res) => (typeof res.data?.country === 'string' && res.data.country.trim() ? res.data.country.trim() : 'Perú'), () => 'Perú')
           : Promise.resolve('Perú'),
-      ]).then(([rows, miembros, respId, paisEmpresa]) => {
+      ]).then(([rows, areasRows, miembros, cfgOrg, paisEmpresa]) => {
         if (!alive) return;
+        const { respId, replicar } = cfgOrg;
         setUnidadResponsableId(respId);
         setTenantCountry(paisEmpresa);
         const filaPorId = new Map(rows.map((r) => [r.id, r]));
@@ -312,7 +326,11 @@ export default function PermisosTab() {
             (!u.parentUnitId && /^sede\s+(principal|central)\b/i.test(u.name.trim()))
           );
         };
-        const haySedePrincipal = rows.some(esPrincipalFisica);
+        const sedePrincipalRow = rows.find(esPrincipalFisica) ?? null;
+        sedePrincipalIdRef.current = sedePrincipalRow?.id ?? null;
+        areaIdsSetRef.current = new Set(areasRows.map((a) => a.id));
+
+        const haySedePrincipal = Boolean(sedePrincipalRow);
         const haySucursalExplicita = rows.some((u) => (u.unitType ?? '').toLowerCase() === 'sucursal');
         const esSucursalDirecta = (u: (typeof rows)[number]): boolean => {
           const tipo = (u.unitType ?? '').toLowerCase();
@@ -333,16 +351,13 @@ export default function PermisosTab() {
           }
           return 'principal';
         };
-        const hayAreasEnPrincipal = rows.some(
-          (u) => resolverScope(u) === 'principal' && !esPrincipalFisica(u),
-        );
-        const rowsVisibles = hayAreasEnPrincipal
-          ? rows.filter((u) => !(esPrincipalFisica(u) && !tieneHijos.has(u.id)))
-          : rows;
-        const mapa = calcularNumeracion(aNodosJerarquia(rowsVisibles));
-        const ordenarPorRuta = (aId: string, bId: string): number => {
-          const pa = (mapa.get(aId)?.ruta ?? '9999').split('.').map(Number);
-          const pb = (mapa.get(bId)?.ruta ?? '9999').split('.').map(Number);
+
+        const hayAreasTabla = areasRows.length > 0;
+        const sedesExternasRows = rows.filter((u) => resolverScope(u) === 'externas');
+        const mapaExternas = calcularNumeracion(aNodosJerarquia(sedesExternasRows));
+        const ordenarPorMapa = (m: Map<string, { ruta: string; nivel: number }>) => (aId: string, bId: string): number => {
+          const pa = (m.get(aId)?.ruta ?? '9999').split('.').map(Number);
+          const pb = (m.get(bId)?.ruta ?? '9999').split('.').map(Number);
           const len = Math.max(pa.length, pb.length);
           for (let i = 0; i < len; i += 1) {
             const va = pa[i] ?? 0;
@@ -351,23 +366,87 @@ export default function PermisosTab() {
           }
           return 0;
         };
-        const ordenadas = [...rowsVisibles].sort((a, b) => ordenarPorRuta(a.id, b.id));
-        const opciones: SelectOption[] = ordenadas.map((u) => {
-          const info = mapa.get(u.id);
-          return {
-            value: u.id,
-            label: respId && u.id === respId ? `${u.name} · Área responsable` : u.name,
-            badge: info?.ruta,
-            nivel: info?.nivel ?? 1,
-            parentValue: u.parentUnitId,
-            scope: resolverScope(u),
-          };
-        });
+
+        const opciones: SelectOption[] = [];
+
+        // 1. Sede principal: usa gp_areas (tabla dedicada) si tiene registros; si no, fallback a rows
+        if (hayAreasTabla) {
+          const nodosAreas = areasRows.map((a) => ({
+            id: a.id,
+            parentId: a.parent_id,
+            orden: a.orden ?? 0,
+            nombre: a.nombre,
+          }));
+          const mapaAreas = calcularNumeracion(nodosAreas);
+          const areasOrdenadas = [...areasRows].sort((a, b) => ordenarPorMapa(mapaAreas)(a.id, b.id));
+          for (const a of areasOrdenadas) {
+            const info = mapaAreas.get(a.id);
+            opciones.push({
+              value: a.id,
+              label: respId && a.id === respId ? `${a.nombre} · Área responsable` : a.nombre,
+              badge: info?.ruta,
+              nivel: info?.nivel ?? 1,
+              parentValue: a.parent_id,
+              scope: 'principal',
+            });
+          }
+
+          // 2. Sucursales + herencia virtual de gp_areas (sin clonar filas en BD ni consultas extra)
+          const externasOrdenadas = [...sedesExternasRows].sort((a, b) => ordenarPorMapa(mapaExternas)(a.id, b.id));
+          for (const u of externasOrdenadas) {
+            const info = mapaExternas.get(u.id);
+            const nivelBase = info?.nivel ?? 1;
+            opciones.push({
+              value: u.id,
+              label: u.name,
+              badge: info?.ruta,
+              nivel: nivelBase,
+              parentValue: u.parentUnitId,
+              scope: 'externas',
+            });
+            if (replicar && !tieneHijos.has(u.id)) {
+              for (const a of areasOrdenadas) {
+                const infoA = mapaAreas.get(a.id);
+                opciones.push({
+                  value: `${u.id}::${a.id}`,
+                  label: a.nombre,
+                  badge: infoA?.ruta,
+                  nivel: nivelBase + (infoA?.nivel ?? 1),
+                  parentValue: a.parent_id ? `${u.id}::${a.parent_id}` : u.id,
+                  scope: 'externas',
+                });
+              }
+            }
+          }
+        } else {
+          const hayAreasEnPrincipal = rows.some((u) => resolverScope(u) === 'principal' && !esPrincipalFisica(u));
+          const rowsVisibles = hayAreasEnPrincipal
+            ? rows.filter((u) => !(esPrincipalFisica(u) && !tieneHijos.has(u.id)))
+            : rows;
+          const mapa = calcularNumeracion(aNodosJerarquia(rowsVisibles));
+          const ordenadas = [...rowsVisibles].sort((a, b) => ordenarPorMapa(mapa)(a.id, b.id));
+          for (const u of ordenadas) {
+            const info = mapa.get(u.id);
+            opciones.push({
+              value: u.id,
+              label: respId && u.id === respId ? `${u.name} · Área responsable` : u.name,
+              badge: info?.ruta,
+              nivel: info?.nivel ?? 1,
+              parentValue: u.parentUnitId,
+              scope: resolverScope(u),
+            });
+          }
+        }
         setUnidadesArea(opciones);
 
         const mapaMiembros: Record<string, string> = {};
         for (const m of miembros) {
-          if (m.user_id && m.sede_id) mapaMiembros[m.user_id] = m.sede_id;
+          if (!m.user_id || !m.sede_id) continue;
+          if (m.area_id) {
+            mapaMiembros[m.user_id] = m.sede_id === sedePrincipalRow?.id ? m.area_id : `${m.sede_id}::${m.area_id}`;
+          } else {
+            mapaMiembros[m.user_id] = m.sede_id;
+          }
         }
         setMiembrosUnidad(mapaMiembros);
       });
@@ -674,6 +753,12 @@ export default function PermisosTab() {
 
     try {
       for (const item of items) {
+        const [sedeIdReal, areaIdReal] = item.unidadId.includes('::')
+          ? item.unidadId.split('::')
+          : areaIdsSetRef.current.has(item.unidadId)
+            ? [sedePrincipalIdRef.current ?? item.unidadId, item.unidadId]
+            : [item.unidadId || null, null];
+
         if (metodoAlta === 'correo') {
           const { data, error: invokeError } = await supabase.functions.invoke('invite-user', {
             body: {
@@ -681,7 +766,8 @@ export default function PermisosTab() {
               tenant_id: perfil.tenantId,
               role: item.rol,
               app_slugs: [APP_SLUG],
-              sede_id: item.unidadId || null,
+              sede_id: sedeIdReal,
+              area_id: areaIdReal,
               full_name: item.nombre || null,
               last_name: item.apellido || null,
             },
@@ -713,7 +799,8 @@ export default function PermisosTab() {
               tenant_id: perfil.tenantId,
               role: item.rol,
               app_slugs: [APP_SLUG],
-              sede_id: item.unidadId || null,
+              sede_id: sedeIdReal,
+              area_id: areaIdReal,
               full_name: item.nombre || null,
               last_name: item.apellido || null,
               phone: item.telefono || null,
