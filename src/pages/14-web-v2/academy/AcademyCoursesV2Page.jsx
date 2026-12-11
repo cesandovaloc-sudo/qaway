@@ -26,6 +26,12 @@ const SORT_LABELS = {
   free: 'Gratis primero',
 }
 
+const MODALITIES = [
+  { key: 'all', label: 'Todas' },
+  { key: 'free', label: 'Gratis' },
+  { key: 'paid', label: 'De pago' },
+]
+
 const LEVELS = ['Principiante', 'Intermedio', 'Avanzado']
 
 function formatPrice(course) {
@@ -43,6 +49,7 @@ export default function AcademyCoursesV2Page() {
   const [search, setSearch] = useState('')
   const [selectedCategories, setSelectedCategories] = useState([])
   const [selectedLevels, setSelectedLevels] = useState([])
+  const [modality, setModality] = useState('all')
   const [sortBy, setSortBy] = useState('recent')
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
   const [loadError, setLoadError] = useState(null)
@@ -118,13 +125,17 @@ export default function AcademyCoursesV2Page() {
       const lvlOk =
         selectedLevels.length === 0 ||
         (course.level ? selectedLevels.includes(course.level) : false)
+      const isCourseFree = Boolean(course.is_free) || Number(course.price || 0) === 0
+      const modOk =
+        modality === 'all' ||
+        (modality === 'free' ? isCourseFree : !isCourseFree)
       const qOk =
         !q ||
         course.title?.toLowerCase().includes(q) ||
         course.description?.toLowerCase().includes(q) ||
         course.category?.toLowerCase().includes(q) ||
         course.level?.toLowerCase().includes(q)
-      return catOk && lvlOk && qOk
+      return catOk && lvlOk && modOk && qOk
     })
 
     return [...list].sort((a, b) => {
@@ -132,18 +143,25 @@ export default function AcademyCoursesV2Page() {
       if (sortBy === 'free') return Number(Boolean(b.is_free)) - Number(Boolean(a.is_free))
       return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime()
     })
-  }, [courses, search, selectedCategories, selectedLevels, sortBy])
+  }, [courses, search, selectedCategories, selectedLevels, modality, sortBy])
 
   const hasFilters =
-    search.trim() !== '' || selectedCategories.length > 0 || selectedLevels.length > 0
+    search.trim() !== '' ||
+    selectedCategories.length > 0 ||
+    selectedLevels.length > 0 ||
+    modality !== 'all'
 
   const activeFilterCount =
-    selectedCategories.length + selectedLevels.length + (sortBy !== 'recent' ? 1 : 0)
+    selectedCategories.length +
+    selectedLevels.length +
+    (modality !== 'all' ? 1 : 0) +
+    (sortBy !== 'recent' ? 1 : 0)
 
   const resetFilters = () => {
     setSearch('')
     setSelectedCategories([])
     setSelectedLevels([])
+    setModality('all')
     setSortBy('recent')
   }
 
@@ -293,20 +311,40 @@ export default function AcademyCoursesV2Page() {
 
                 {/* Ordenar */}
                 <div className="mt-4">
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--qw2-text-muted)]">
+                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--qw2-text-muted)]">
                     Ordenar por
-                  </label>
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--qw2-border-light)] bg-[var(--qw2-bg-light)] px-3.5 py-2.5 text-sm font-medium text-[var(--qw2-text-primary)] focus:border-[var(--qw2-primary)] focus:bg-[var(--qw2-surface-white)] focus:outline-none"
-                  >
+                  </h3>
+                  <div className="flex flex-wrap gap-1.5">
                     {Object.entries(SORT_LABELS).map(([key, label]) => (
-                      <option key={key} value={key}>
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setSortBy(key)}
+                        className={`qw2-filter-btn !px-3 !py-1.5 !text-xs ${sortBy === key ? 'is-active' : ''}`}
+                      >
                         {label}
-                      </option>
+                      </button>
                     ))}
-                  </select>
+                  </div>
+                </div>
+
+                {/* Modalidad */}
+                <div className="mt-4">
+                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[var(--qw2-text-muted)]">
+                    Modalidad
+                  </h3>
+                  <div className="flex flex-wrap gap-1.5">
+                    {MODALITIES.map((item) => (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => setModality(item.key)}
+                        className={`qw2-filter-btn !px-3 !py-1.5 !text-xs ${modality === item.key ? 'is-active' : ''}`}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="my-5 border-t border-[var(--qw2-border-subtle)]" />
@@ -544,24 +582,40 @@ export default function AcademyCoursesV2Page() {
               <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
                 {/* Ordenar por */}
                 <div>
-                  <label
-                    htmlFor="mobile-courses-sort"
-                    className="mb-2 block text-xs font-bold uppercase tracking-wider text-[var(--qw2-text-muted)]"
-                  >
+                  <h4 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[var(--qw2-text-muted)]">
                     Ordenar por
-                  </label>
-                  <select
-                    id="mobile-courses-sort"
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    className="w-full rounded-xl border border-[var(--qw2-border-light)] bg-[var(--qw2-bg-light)] px-3.5 py-2.5 text-sm font-medium text-[var(--qw2-text-primary)] focus:border-[var(--qw2-primary)] focus:bg-[var(--qw2-surface-white)] focus:outline-none"
-                  >
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
                     {Object.entries(SORT_LABELS).map(([key, label]) => (
-                      <option key={key} value={key}>
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => setSortBy(key)}
+                        className={`qw2-filter-btn ${sortBy === key ? 'is-active' : ''}`}
+                      >
                         {label}
-                      </option>
+                      </button>
                     ))}
-                  </select>
+                  </div>
+                </div>
+
+                {/* Modalidad */}
+                <div>
+                  <h4 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[var(--qw2-text-muted)]">
+                    Modalidad
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    {MODALITIES.map((item) => (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() => setModality(item.key)}
+                        className={`qw2-filter-btn ${modality === item.key ? 'is-active' : ''}`}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 {/* Categorías */}

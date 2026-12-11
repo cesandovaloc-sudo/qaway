@@ -16,6 +16,8 @@ import {
 import './gantt.css';
 import '../../shared/reportesAnalytics.css';
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -9108,47 +9110,72 @@ export default function ResumenView({
 
           {/* Resumen Ejecutivo Dinámico de toda la app (2 filas × 3 gráficos) */}
           <div className="rep-analytics-canvas">
-            {/* Fila 1: Avance por Componente, Estado General y Curva S Real */}
-            <div className="charts">
-              {/* 1. Avance por Componente */}
+            {/* Fila 1 (3 columnas: Avance por componente, Estado de actividades, Próximo hito angosto) */}
+            <div className="charts" style={{ gridTemplateColumns: '1.4fr 1.25fr 0.72fr' }}>
+              {/* 1. Avance por Componente (barras horizontales) */}
               <section className="panel">
-                <div className="panel-head">
-                  <h2>Avance por componente</h2>
-                  <p>Porcentaje de cumplimiento real según filtros activos.</p>
+                <div className="panel-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                  <div>
+                    <h2 style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                      <Layers size={16} color="#2563eb" />
+                      Avance por componente
+                    </h2>
+                    <p>Porcentaje de cumplimiento real según filtros activos.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/hub/gestor_proyectos/cronograma')}
+                    style={{ border: 0, background: 'transparent', color: '#2563eb', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', padding: '2px 0' }}
+                  >
+                    Ver detalle →
+                  </button>
                 </div>
-                <div className="bar-chart">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      /* [DEUDA VISUAL TEMPORAL: datos demo cuando no hay registros] */
-                      data={resumenAnalytics.componentProgress.length ? resumenAnalytics.componentProgress : [
-                        { id: '1', name: 'Planificación de la distribución', v: 78 },
-                        { id: '2', name: 'Gestión de almacenes', v: 56 },
-                        { id: '3', name: 'Distribución de materiales', v: 49 },
-                        { id: '4', name: 'Monitoreo y seguimiento', v: 65 },
-                        { id: '5', name: 'Cierre y evaluación', v: 28 },
-                      ]}
-                      margin={{ top: 14, right: 8, bottom: 0, left: -18 }}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 6 }}>
+                  {/* [DEUDA VISUAL TEMPORAL: datos demo cuando no hay registros] */}
+                  {(resumenAnalytics.componentProgress.length
+                    ? resumenAnalytics.componentProgress.map((c: any, idx: number) => ({
+                        id: c.id || String(idx + 1),
+                        name: c.name || `Componente ${idx + 1}`,
+                        v: Number(c.v ?? 0),
+                        color: ['#2563eb', '#10b981', '#f59e0b', '#2563eb', '#60a5fa'][idx % 5],
+                      }))
+                    : [
+                        { id: '1', name: '1. Planificación de la distribución', v: 78, color: '#2563eb' },
+                        { id: '2', name: '2. Gestión de almacenes', v: 56, color: '#10b981' },
+                        { id: '3', name: '3. Distribución de materiales', v: 49, color: '#f59e0b' },
+                        { id: '4', name: '4. Monitoreo y seguimiento', v: 65, color: '#2563eb' },
+                        { id: '5', name: '5. Cierre y evaluación', v: 28, color: '#60a5fa' },
+                      ]
+                  ).map((comp: any) => (
+                    <div
+                      key={comp.id}
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'minmax(160px, 1.15fr) 1fr 42px',
+                        alignItems: 'center',
+                        gap: 12,
+                      }}
                     >
-                      <CartesianGrid stroke="#e2e8f0" vertical={false} strokeDasharray="3 4" />
-                      <XAxis dataKey="id" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                      <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                      <Tooltip
-                        formatter={(v) => [`${v}%`, 'Avance']}
-                        labelFormatter={(label, payload) => (payload?.[0]?.payload?.name ? `${label} · ${payload[0].payload.name}` : String(label))}
-                        cursor={{ fill: 'rgba(37, 99, 235, 0.08)', radius: 4 }}
-                        wrapperStyle={{ zIndex: 30, pointerEvents: 'none' }}
-                          contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px', boxShadow: '0 4px 14px rgba(15,23,42,0.08)' }}
-                      />
-                      <Bar
-                        dataKey="v"
-                        radius={[5, 5, 0, 0]}
-                        fill="#2563eb"
-                        isAnimationActive={true}
-                        animationDuration={750}
-                        activeBar={{ fill: '#1d4ed8', stroke: '#1e40af', strokeWidth: 1.5 }}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 500, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <Layers size={14} color="#3b82f6" style={{ flexShrink: 0 }} />
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{comp.name}</span>
+                      </span>
+                      <div style={{ height: 9, borderRadius: 999, background: '#f1f5f9', overflow: 'hidden' }}>
+                        <div
+                          style={{
+                            width: `${Math.max(0, Math.min(100, comp.v))}%`,
+                            height: '100%',
+                            borderRadius: 999,
+                            background: comp.color,
+                            transition: 'width 0.45s cubic-bezier(0.16, 1, 0.3, 1)',
+                          }}
+                        />
+                      </div>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', textAlign: 'right' }}>
+                        {comp.v}%
+                      </span>
+                    </div>
+                  ))}
                 </div>
               </section>
 
@@ -9158,70 +9185,98 @@ export default function ResumenView({
                   <h2>Estado de actividades</h2>
                   <p>Distribución actual de registros filtrados.</p>
                 </div>
-                <div className="donut-row">
-                  <div className="donut">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Tooltip
-                          formatter={(v: any, name: any) => [`${v} registros (${resumenAnalytics.total > 0 ? Math.round((Number(v) / resumenAnalytics.total) * 100) : 0}%)`, name]}
-                          wrapperStyle={{ zIndex: 30, pointerEvents: 'none' }}
-                          contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px', boxShadow: '0 4px 14px rgba(15,23,42,0.08)' }}
-                        />
-                        <Pie
-                          data={resumenAnalytics.total > 0 ? resumenAnalytics.statusSlices.filter((s) => s.value > 0) : [{ name: 'Sin registros', value: 1, color: '#e2e8f0' }]}
-                          innerRadius={42}
-                          outerRadius={65}
-                          paddingAngle={resumenAnalytics.total > 0 ? 3 : 0}
-                          dataKey="value"
-                          isAnimationActive={true}
-                          animationDuration={800}
-                        >
-                          {(resumenAnalytics.total > 0 ? resumenAnalytics.statusSlices.filter((s) => s.value > 0) : [{ name: 'Sin registros', value: 1, color: '#e2e8f0' }]).map((entry) => (
-                            <Cell key={entry.name} fill={entry.color} />
-                          ))}
-                        </Pie>
-                      </PieChart>
-                    </ResponsiveContainer>
-                    <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', zIndex: 1 }}>
-                      <b style={{ fontSize: '22px', fontWeight: 800, color: '#0f172a', lineHeight: 1 }}>{String(resumenAnalytics.total).padStart(2, '0')}</b>
-                      <small style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>registros</small>
-                    </div>
-                  </div>
-                  <div className="donut-legend">
-                    {resumenAnalytics.statusSlices.map((s) => (
-                      <div key={s.name} className="legend-row">
-                        <span className="legend-dot" style={{ background: s.color }} />
-                        <span>{s.name}</span>
-                        <b>{s.value} ({s.pct}%)</b>
+                {(() => {
+                  /* [DEUDA VISUAL TEMPORAL: datos demo cuando no hay registros] */
+                  const hasReal = resumenAnalytics.total > 0;
+                  const displayTotal = hasReal ? resumenAnalytics.total : 63;
+                  const displaySlices = hasReal
+                    ? resumenAnalytics.statusSlices
+                    : [
+                        { name: 'Completadas', value: 28, pct: 44, color: '#10b981' },
+                        { name: 'En proceso', value: 20, pct: 32, color: '#2563eb' },
+                        { name: 'Pendientes', value: 8, pct: 13, color: '#eab308' },
+                        { name: 'Por iniciar', value: 7, pct: 11, color: '#cbd5e1' },
+                      ];
+                  return (
+                    <div className="donut-row">
+                      <div className="donut">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Tooltip
+                              formatter={(v: any, name: any) => [`${v} registros (${displayTotal > 0 ? Math.round((Number(v) / displayTotal) * 100) : 0}%)`, name]}
+                              wrapperStyle={{ zIndex: 30, pointerEvents: 'none' }}
+                              contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px', boxShadow: '0 4px 14px rgba(15,23,42,0.08)' }}
+                            />
+                            <Pie
+                              data={displaySlices.filter((s) => s.value > 0)}
+                              innerRadius={42}
+                              outerRadius={65}
+                              paddingAngle={3}
+                              dataKey="value"
+                              isAnimationActive={true}
+                              animationDuration={800}
+                            >
+                              {displaySlices.filter((s) => s.value > 0).map((entry) => (
+                                <Cell key={entry.name} fill={entry.color} />
+                              ))}
+                            </Pie>
+                          </PieChart>
+                        </ResponsiveContainer>
+                        <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none', zIndex: 1 }}>
+                          <b style={{ fontSize: '22px', fontWeight: 800, color: '#0f172a', lineHeight: 1 }}>{String(displayTotal).padStart(2, '0')}</b>
+                          <small style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>Actividades</small>
+                        </div>
                       </div>
-                    ))}
-                  </div>
-                </div>
+                      <div className="donut-legend">
+                        {displaySlices.map((s) => (
+                          <div key={s.name} className="legend-row">
+                            <span className="legend-dot" style={{ background: s.color }} />
+                            <span>{s.name}</span>
+                            <b>{s.value} ({s.pct}%)</b>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
               </section>
 
               {/* 3. Próximo hito [DEUDA VISUAL TEMPORAL: hardcodeado] */}
-              <section className="panel" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <section
+                className="panel"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'space-between',
+                  background: 'linear-gradient(180deg, #f8fbff 0%, #eff6ff 100%)',
+                  borderColor: '#dbeafe',
+                }}
+              >
                 <div className="panel-head">
-                  <h2>Próximo hito</h2>
+                  <h2 style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                    <Flag size={16} color="#2563eb" />
+                    Próximo hito
+                  </h2>
                   <p>Hito más cercano en el cronograma.</p>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '8px 0 4px' }}>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: '#0f172a' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '4px 0 8px' }}>
+                  <div style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', lineHeight: 1.25 }}>
                     Capacitación COGECO
                   </div>
-                  <div style={{ fontSize: 13.5, color: '#475569' }}>
-                    15 nov 2026
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, color: '#475569' }}>
+                    <CalendarDays size={15} color="#64748b" />
+                    <span>15 nov 2026</span>
                   </div>
-                  <div>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => navigate('/hub/gestor_proyectos/cronograma')}
-                      style={{ fontSize: 12.5, padding: '6px 12px' }}
-                    >
-                      Ver en cronograma →
-                    </button>
-                  </div>
+                </div>
+                <div>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => navigate('/hub/gestor_proyectos/cronograma')}
+                    style={{ fontSize: 12.5, padding: '6px 12px', background: '#ffffff' }}
+                  >
+                    Ver en cronograma →
+                  </button>
                 </div>
               </section>
             </div>
@@ -9271,13 +9326,48 @@ export default function ResumenView({
                     </div>
                   </div>
                 </div>
-                {!resumenAnalytics.sCurve.hasBaselineData && (
-                  <div style={{ fontSize: 11.5, color: '#b45309', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 7, padding: '6px 10px', marginBottom: 8 }}>
-                    Falta establecer la Línea Base en Proyecto para comparar Base vs. Real.
-                  </div>
-                )}
                 <div className="line-chart">
                   <ResponsiveContainer width="100%" height="100%">
+                    {!resumenAnalytics.sCurve.hasBaselineData ? (
+                      /* [DEUDA VISUAL TEMPORAL: datos demo con sombreado cuando no hay línea base] */
+                      <AreaChart
+                        data={[
+                          { label: 'Sep', real: 28, base: 25 },
+                          { label: 'Oct', real: 39, base: 38 },
+                          { label: 'Nov', real: 52, base: 50 },
+                          { label: 'Dic', real: 62, base: 60 },
+                          { label: 'Ene', real: 69, base: 70 },
+                          { label: 'Feb', real: 75, base: 78 },
+                          { label: 'Mar', real: 81, base: 85 },
+                        ]}
+                        margin={{ top: 14, right: 14, bottom: 8, left: -18 }}
+                      >
+                        <defs>
+                          <linearGradient id="resumenSCurveFill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#2563eb" stopOpacity={0.22} />
+                            <stop offset="100%" stopColor="#2563eb" stopOpacity={0.02} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid stroke="#e2e8f0" vertical={false} strokeDasharray="3 4" />
+                        <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                        <YAxis domain={[0, 100]} ticks={[0, 20, 40, 60, 80, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                        <Tooltip
+                          formatter={(v: any, name: any) => [`${v}%`, name === 'real' ? 'Real' : 'Base']}
+                          wrapperStyle={{ zIndex: 30, pointerEvents: 'none' }}
+                          contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px', boxShadow: '0 4px 14px rgba(15,23,42,0.08)' }}
+                        />
+                        <Area type="monotone" dataKey="base" stroke="#94a3b8" strokeWidth={1.75} strokeDasharray="4 4" fill="transparent" dot={false} />
+                        <Area
+                          type="monotone"
+                          dataKey="real"
+                          stroke="#2563eb"
+                          strokeWidth={2.5}
+                          fill="url(#resumenSCurveFill)"
+                          dot={{ r: 3.5, fill: '#ffffff', stroke: '#2563eb', strokeWidth: 2 }}
+                          activeDot={{ r: 5 }}
+                        />
+                      </AreaChart>
+                    ) : (
                     <LineChart data={resumenAnalytics.sCurveData} margin={{ top: 14, right: 8, bottom: 0, left: -18 }}>
                       <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 4" vertical={false} />
                       <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
@@ -9316,23 +9406,34 @@ export default function ResumenView({
                         animationDuration={850}
                       />
                     </LineChart>
+                    )}
                   </ResponsiveContainer>
                 </div>
               </section>
               {/* 5. Actividad reciente [DEUDA VISUAL TEMPORAL: hardcodeada] */}
               <section className="panel">
-                <div className="panel-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className="panel-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <div>
-                    <h2>Actividad reciente</h2>
+                    <h2 style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                      <Clock size={16} color="#2563eb" />
+                      Actividad reciente
+                    </h2>
                     <p>Últimos movimientos registrados en el proyecto.</p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/hub/gestor_proyectos/cronograma')}
+                    style={{ border: 0, background: 'transparent', color: '#2563eb', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', padding: '2px 0' }}
+                  >
+                    Ver todas →
+                  </button>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 4 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', paddingTop: 2 }}>
                   {[
-                    { text: 'Se completó el componente "1.6 Actualización del cuadro de distribución".', time: 'Hace 20 min' },
-                    { text: 'María Torres fue asignada a la actividad "Capacitación a directores".', time: 'Hace 1 h' },
-                    { text: 'Se registró un nuevo entregable en el componente "1.7 Comunicaciones".', time: 'Hace 2 h' },
-                    { text: 'Se actualizó la fecha de la actividad "Seguimiento de respuestas de II. EE.".', time: 'Hace 3 h' },
+                    { icon: <CheckCircle2 size={15} color="#10b981" />, bg: '#ecfdf5', text: 'Se completó el componente "1.6 Actualización del cuadro de distribución".', time: 'Hace 20 min' },
+                    { icon: <Users size={15} color="#2563eb" />, bg: '#eff6ff', text: 'María Torres fue asignada a la actividad "Capacitación a directores".', time: 'Hace 1 h' },
+                    { icon: <FileText size={15} color="#2563eb" />, bg: '#eff6ff', text: 'Se registró un nuevo entregable en el componente "1.7 Comunicaciones".', time: 'Hace 2 h' },
+                    { icon: <RefreshCw size={15} color="#2563eb" />, bg: '#eff6ff', text: 'Se actualizó la fecha de la actividad "Seguimiento de respuestas de II. EE.".', time: 'Hace 3 h' },
                   ].map((item, idx) => (
                     <div
                       key={idx}
@@ -9340,15 +9441,31 @@ export default function ResumenView({
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
-                        gap: 12,
-                        padding: '8px 0',
+                        gap: 14,
+                        padding: '10px 4px',
                         borderBottom: idx < 3 ? '1px solid #f1f5f9' : 'none',
                         fontSize: 13,
-                        color: '#334155',
+                        color: '#1e293b',
                       }}
                     >
-                      <span>{item.text}</span>
-                      <span style={{ fontSize: 12, color: '#94a3b8', whiteSpace: 'nowrap' }}>{item.time}</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
+                        <span
+                          style={{
+                            width: 28,
+                            height: 28,
+                            borderRadius: 8,
+                            background: item.bg,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {item.icon}
+                        </span>
+                        <span style={{ lineHeight: 1.35 }}>{item.text}</span>
+                      </span>
+                      <span style={{ fontSize: 12, color: '#64748b', fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0 }}>{item.time}</span>
                     </div>
                   ))}
                 </div>

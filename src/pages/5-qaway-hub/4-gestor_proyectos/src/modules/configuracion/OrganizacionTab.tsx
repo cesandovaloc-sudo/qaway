@@ -2376,7 +2376,11 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                                         color: replicarEstructuraSedes ? '#059669' : '#b45309',
                                       }}
                                     >
-                                      {replicarEstructuraSedes ? 'Hereda áreas de la matriz' : 'Sin áreas asignadas'}
+                                      {replicarEstructuraSedes
+                                        ? unidades.length > 0
+                                          ? `Hereda las ${unidades.length} áreas del Paso 1`
+                                          : 'Sin áreas en el Paso 1'
+                                        : 'Sin áreas asignadas'}
                                     </span>
                                   )}
                                   {!s.es_principal && areaAdscritaNombre && (
@@ -2498,7 +2502,8 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
               {modoSedes === 'varias' && <div style={{ color: '#334155', fontWeight: 600 }}>Múltiples sedes · Sede principal y sucursales</div>}
               {modoSedes === 'sin_sede' && <div style={{ color: '#334155', fontWeight: 600 }}>Sin sede física · Operación sin sede asignada</div>}
               <div>
-                Sedes registradas: <strong style={{ color: '#0f172a', fontWeight: 600 }}>{effectiveLoading ? 'Cargando...' : sedes.length}</strong>
+                Sedes registradas: <strong style={{ color: '#0f172a', fontWeight: 600 }}>{effectiveLoading ? '...' : sedes.length}</strong>
+                {effectiveLoading ? '' : ` (1 principal + ${Math.max(0, sedes.length - 1)} ${sedes.length - 1 === 1 ? 'sucursal' : 'sucursales'})`}
                 {' · '}Sede Principal:{' '}
                 {sedePrincipal ? (
                   <span style={{ color: '#059669', fontWeight: 600 }}>{sedePrincipal.nombre}</span>
@@ -2681,9 +2686,9 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                   Marcado: cada sucursal se adscribe a un área del Paso 1. Es independiente de la herencia. Sin ninguna opción marcada, la sede queda como «Sin áreas asignadas».
                 </span>
 
-                {sedesRaiz.length > 0 && (
+                {sedesRaiz.length > 0 && (vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0) && (
                   <span style={{ marginLeft: 'auto', fontSize: '11.5px', fontWeight: 600, color: '#475569', background: '#ffffff', borderRadius: '999px', padding: '2px 8px' }}>
-                    {Object.keys(vinculoSedeArea).length}/{sedesRaiz.length}
+                    {`${Object.keys(vinculoSedeArea).length} de ${sedesRaiz.length} adscritas`}
                   </span>
                 )}
               </div>
@@ -3211,6 +3216,30 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                               {hijos.length} {hijos.length === 1 ? 'anexo' : 'anexos'}
                             </button>
                           )}
+                          {(() => {
+                            const propias = areasPropiasPorSede[sede.id] ?? 0;
+                            const totalPaso1 = unidades.length;
+                            const hereda = replicarEstructuraSedes && propias === 0 && totalPaso1 > 0;
+                            const texto = sede.es_principal
+                              ? `Matriz · ${totalPaso1} ${totalPaso1 === 1 ? 'área' : 'áreas'}`
+                              : propias > 0
+                                ? `${propias} ${propias === 1 ? 'área propia' : 'áreas propias'}`
+                                : hereda
+                                  ? `Hereda las ${totalPaso1} áreas del Paso 1`
+                                  : replicarEstructuraSedes
+                                    ? 'Sin áreas en el Paso 1'
+                                    : 'Sin áreas asignadas';
+                            const tono = sede.es_principal || propias > 0
+                              ? { bg: '#eff6ff', border: '#bfdbfe', color: '#0369a1' }
+                              : hereda
+                                ? { bg: '#ecfdf5', border: '#a7f3d0', color: '#059669' }
+                                : { bg: '#fffbeb', border: '#fde68a', color: '#b45309' };
+                            return (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', padding: '4px 10px', borderRadius: '999px', background: tono.bg, border: `1px solid ${tono.border}`, fontSize: '12px', color: tono.color, fontWeight: 600 }}>
+                                {texto}
+                              </span>
+                            );
+                          })()}
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '4px 10px', borderRadius: '999px', background: '#ecfdf5', border: '1px solid #a7f3d0', fontSize: '12px', color: '#059669', fontWeight: 600 }}>
                             <CheckCircle2 size={13} />
                             <span>Registrada</span>

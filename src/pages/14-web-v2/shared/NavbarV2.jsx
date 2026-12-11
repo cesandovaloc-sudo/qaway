@@ -275,16 +275,28 @@ export default function NavbarV2({ variant: explicitVariant, links = V2_NAV_LINK
                 <div key={link.key} className="group relative flex h-full items-center">
                   <Link
                     to={link.path}
-                    className={`relative whitespace-nowrap py-2 text-[10px] font-bold uppercase tracking-widest transition-colors duration-200 after:absolute after:left-1/2 after:-translate-x-1/2 after:w-[calc(100%-0.5rem)] after:-bottom-[28px] after:h-[1.5px] after:origin-center after:scale-x-0 after:transition-transform after:duration-200 ${isActive(link.path)
+                    className={`relative inline-flex items-center gap-1 whitespace-nowrap py-2 text-[10px] font-bold uppercase tracking-widest transition-colors duration-200 after:absolute after:left-1/2 after:-translate-x-1/2 after:w-[calc(100%-0.5rem)] after:-bottom-[28px] after:h-[1.5px] after:origin-center after:scale-x-0 after:transition-transform after:duration-200 ${isActive(link.path)
                         ? `${linkActiveClass} after:scale-x-100 ${activeLineBg}`
                         : `${linkClass} hover:after:scale-x-100 ${activeLineBg}`
                       }`}
                   >
-                    {link.label}
+                    <span>{link.label}</span>
+                    {link.items && link.items.length > 0 && (
+                      <ChevronDown
+                        size={13}
+                        className="transition-transform duration-200 group-hover:rotate-180"
+                      />
+                    )}
                   </Link>
                   {link.items && link.items.length > 0 && (
-                    <div className="absolute left-1/2 top-[calc(100%+12px)] -translate-x-1/2 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-                      <div className={`flex flex-col min-w-[200px] rounded-[10px] p-3 shadow-xl ${styles.mobileBg}`}>
+                    <div className="invisible absolute left-1/2 top-full -translate-x-1/2 pt-1 opacity-0 transition-all duration-200 group-hover:visible group-hover:opacity-100">
+                      <div
+                        className={`flex min-w-[200px] flex-col rounded-[12px] border p-2 shadow-[0_14px_34px_rgba(15,23,42,0.12)] ${
+                          variant === 'dark'
+                            ? 'border-white/10 bg-[#111]'
+                            : 'border-[var(--qw2-border-light)] bg-white'
+                        }`}
+                      >
                         {link.items.map(subItem => (
                           subItem.external ? (
                             <a
@@ -353,39 +365,38 @@ export default function NavbarV2({ variant: explicitVariant, links = V2_NAV_LINK
                   return (
                     <div key={link.key} className="border-b border-[#20201f]/10 last:border-b-0">
                       <div className="flex items-center justify-between">
-                        <Link
-                          to={link.path}
-                          onClick={() => {
-                            if (!hasItems) setMenuOpen(false)
-                          }}
-                          className={`block py-3 text-xs font-bold uppercase tracking-[0.14em] flex-1 ${styles.mobileLink}`}
-                        >
-                          {link.label}
-                        </Link>
-                        {hasItems && (
+                        {hasItems ? (
                           <button
                             type="button"
-                            aria-label={isExpanded ? `Colapsar submenú de ${link.label}` : `Expandir submenú de ${link.label}`}
-                            aria-expanded={isExpanded}
                             onClick={() => setExpandedMobileKey(isExpanded ? null : link.key)}
-                            className="p-3 -mr-2 text-zinc-400 hover:text-zinc-900 transition-colors"
+                            aria-expanded={isExpanded}
+                            className={`flex flex-1 items-center justify-between py-3 text-left text-xs font-bold uppercase tracking-[0.14em] ${styles.mobileLink}`}
                           >
+                            <span>{link.label}</span>
                             <ChevronDown
                               size={15}
-                              className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+                              className={`text-zinc-400 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
                             />
                           </button>
+                        ) : (
+                          <Link
+                            to={link.path}
+                            onClick={() => setMenuOpen(false)}
+                            className={`block flex-1 py-3 text-xs font-bold uppercase tracking-[0.14em] ${styles.mobileLink}`}
+                          >
+                            {link.label}
+                          </Link>
                         )}
                       </div>
                       {hasItems && isExpanded && (
-                        <div className="flex flex-col pl-4 pb-2">
+                        <div className="mb-2 flex flex-col gap-0.5 pl-3">
                           {link.items.map(subItem => (
                             subItem.external ? (
                               <a
                                 key={subItem.label}
                                 href={subItem.path}
                                 onClick={() => setMenuOpen(false)}
-                                className={`block py-2 text-[10px] font-bold uppercase tracking-wider opacity-60 hover:opacity-100 ${styles.mobileLink}`}
+                                className={`block border-l-2 border-[var(--qw2-primary)]/25 py-2.5 pl-3 text-xs font-semibold transition-colors ${styles.mobileLink} opacity-80 hover:opacity-100`}
                               >
                                 {subItem.label}
                               </a>
@@ -396,7 +407,11 @@ export default function NavbarV2({ variant: explicitVariant, links = V2_NAV_LINK
                                 target={subItem.newTab ? '_blank' : undefined}
                                 rel={subItem.newTab ? 'noopener noreferrer' : undefined}
                                 onClick={() => setMenuOpen(false)}
-                                className={`block py-2 text-[10px] font-bold uppercase tracking-wider ${isActive(subItem.path) ? styles.linkActive : `opacity-60 hover:opacity-100 ${styles.mobileLink}`}`}
+                                className={`block border-l-2 border-[var(--qw2-primary)]/25 py-2.5 pl-3 text-xs font-semibold transition-colors ${
+                                  isActive(subItem.path)
+                                    ? styles.linkActive
+                                    : `${styles.mobileLink} opacity-80 hover:opacity-100`
+                                }`}
                               >
                                 {subItem.label}
                               </Link>

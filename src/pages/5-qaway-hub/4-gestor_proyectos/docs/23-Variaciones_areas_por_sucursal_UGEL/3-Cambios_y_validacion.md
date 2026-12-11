@@ -109,12 +109,24 @@ Antes, marcar un check apagaba el otro. Ese acople se eliminó.
 
 | Cápsula | Color | Cuándo |
 |---|---|---|
-| `Hereda áreas de la matriz` | verde | Hereda y no tiene áreas propias. |
-| `N áreas propias` | azul (botón) | Tiene copia propia desde la matriz. |
+| `Hereda las N áreas del Paso 1` | verde | Hereda y no tiene áreas propias. `N` es el número de áreas del Paso 1. |
+| `N áreas propias` | azul | Tiene copia propia desde la matriz. |
 | `Sin áreas asignadas` | ámbar | No hereda y no tiene áreas propias. |
+| `Sin áreas en el Paso 1` | ámbar | Hereda, pero el Paso 1 no tiene áreas. |
+| `Matriz · N áreas` | azul | Es la Sede Principal. |
 | `Área: X` | azul | Está adscrita a un área del Paso 1. |
 
+La cápsula de estado aparece en las dos listas: «Sucursales registradas» (lectura) y
+la lista de edición del Paso 2, junto a «Registrada».
+
 En **Permisos**, un aviso ámbar lista las sedes sin áreas asignadas.
+
+### Textos del bloque «Organización de áreas en sucursales»
+
+- El encabezado muestra `Sedes registradas: 4 (1 principal + 3 sucursales)`, para
+  que el número no se confunda con las sucursales.
+- El contador de adscripción (`N de M adscritas`) solo aparece cuando la
+  adscripción está activa. Antes aparecía como `0/3` sin explicación.
 
 ### Archivos
 
