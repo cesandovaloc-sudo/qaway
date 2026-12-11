@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "@/config/supabase";
+import { tenantAppRoute } from "../src/config/routes";
 
 export const HUB_APP_OPTIONS = [
   { slug: "gestor-proyectos", label: "Gestor de Proyectos", route: tenantAppRoute("gestor-proyectos") },
