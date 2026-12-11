@@ -2613,255 +2613,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
 
           {modoSedes === 'varias' && (
             <>
-              {/* ¿Cómo se organizan las áreas en tus sucursales? (2 tarjetas independientes con switch) */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>
-                    ¿Cómo se organizan las áreas en tus sucursales?
-                  </span>
-                </div>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                    gap: '12px',
-                  }}
-                >
-                  {/* Tarjeta 1: Replicar áreas de la Sede Principal */}
-                  {(() => {
-                    const activoReplicar = replicarEstructuraSedes;
-                    return (
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={activoReplicar}
-                        onClick={() => {
-                          const checked = !activoReplicar;
-                          setReplicarEstructuraSedes(checked);
-                          void guardarReplicacionEstructura(checked).then((res) => {
-                            if (res.ok) {
-                              setFeedback({
-                                type: 'ok',
-                                text: checked
-                                  ? 'Todas las sedes reciben las áreas del Paso 1.'
-                                  : 'Se desactivó la replicación. Las sedes sin áreas propias quedan como «Sin áreas asignadas».',
-                              });
-                            }
-                          });
-                        }}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          justifyContent: 'space-between',
-                          gap: '12px',
-                          padding: '12px 14px',
-                          borderRadius: '10px',
-                          border: activoReplicar ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
-                          background: activoReplicar ? '#eff6ff' : '#ffffff',
-                          cursor: 'pointer',
-                          textAlign: 'left',
-                          transition: 'border-color 0.15s ease, background-color 0.15s ease',
-                        }}
-                      >
-                        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                          <span style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>
-                            Replicar áreas de la Sede Principal
-                          </span>
-                          <span style={{ fontSize: '11.5px', color: '#475569', lineHeight: 1.4 }}>
-                            Activo: cada sucursal recibe automáticamente las áreas del Paso 1 (puedes personalizarlas luego).
-                          </span>
-                          <span style={{ fontSize: '11.5px', color: '#64748b', lineHeight: 1.4 }}>
-                            Apagado: inician sin áreas asignadas.
-                          </span>
-                        </div>
-                        <span
-                          aria-hidden="true"
-                          style={{
-                            width: '36px',
-                            height: '20px',
-                            borderRadius: '999px',
-                            background: activoReplicar ? '#2563eb' : '#cbd5e1',
-                            padding: '2px',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: activoReplicar ? 'flex-end' : 'flex-start',
-                            flexShrink: 0,
-                            marginTop: '2px',
-                            transition: 'background-color 0.15s ease',
-                          }}
-                        >
-                          <span
-                            style={{
-                              width: '16px',
-                              height: '16px',
-                              borderRadius: '999px',
-                              background: '#ffffff',
-                              boxShadow: '0 1px 2px rgba(15, 23, 42, 0.2)',
-                            }}
-                          />
-                        </span>
-                      </button>
-                    );
-                  })()}
-
-                  {/* Tarjeta 2: Vincular sucursales a un área matriz */}
-                  {(() => {
-                    const activoVincular = vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0;
-                    return (
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={activoVincular}
-                        onClick={() => {
-                          const checked = !activoVincular;
-                          setVinculosSedesAbierto(checked);
-                          if (checked) {
-                            setAreaGeneralColapsada(false);
-                          } else if (areaGeneralSucursalesId) {
-                            setAreaGeneralSucursalesId('');
-                            setAreaGeneralColapsada(false);
-                            void guardarAreaGeneralSucursales('');
-                          }
-                        }}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'flex-start',
-                          justifyContent: 'space-between',
-                          gap: '12px',
-                          padding: '12px 14px',
-                          borderRadius: '10px',
-                          border: activoVincular ? '1.5px solid #2563eb' : '1px solid #e2e8f0',
-                          background: activoVincular ? '#eff6ff' : '#ffffff',
-                          cursor: 'pointer',
-                          textAlign: 'left',
-                          transition: 'border-color 0.15s ease, background-color 0.15s ease',
-                        }}
-                      >
-                        <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                            <span style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>
-                              Vincular sucursales a un área matriz
-                            </span>
-                            {sedesRaiz.length > 0 && activoVincular && (
-                              <span style={{ fontSize: '11px', fontWeight: 600, color: '#1d4ed8', background: '#dbeafe', borderRadius: '999px', padding: '1px 7px' }}>
-                                {`${Object.keys(vinculoSedeArea).length} de ${sedesRaiz.length} adscritas`}
-                              </span>
-                            )}
-                          </div>
-                          <span style={{ fontSize: '11.5px', color: '#475569', lineHeight: 1.4 }}>
-                            Activo: podrás elegir a qué área de la Sede Principal pertenece cada sucursal.
-                          </span>
-                          <span style={{ fontSize: '11.5px', color: '#64748b', lineHeight: 1.4 }}>
-                            Apagado: las sucursales operan con jerarquía propia independiente bajo la organización.
-                          </span>
-                        </div>
-                        <span
-                          aria-hidden="true"
-                          style={{
-                            width: '36px',
-                            height: '20px',
-                            borderRadius: '999px',
-                            background: activoVincular ? '#2563eb' : '#cbd5e1',
-                            padding: '2px',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: activoVincular ? 'flex-end' : 'flex-start',
-                            flexShrink: 0,
-                            marginTop: '2px',
-                            transition: 'background-color 0.15s ease',
-                          }}
-                        >
-                          <span
-                            style={{
-                              width: '16px',
-                              height: '16px',
-                              borderRadius: '999px',
-                              background: '#ffffff',
-                              boxShadow: '0 1px 2px rgba(15, 23, 42, 0.2)',
-                            }}
-                          />
-                        </span>
-                      </button>
-                    );
-                  })()}
-                </div>
-              </div>
-
-              {/* Selector de Área o gerencia general (se colapsa al elegir un área) */}
-              {(vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0) && (
-                unidades.length === 0 ? (
-                  <div style={{ fontSize: '12.5px', color: '#b45309', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px', padding: '8px 10px' }}>
-                    Primero aplica la estructura de áreas en el <strong>Paso 1</strong> para poder asignar a qué área pertenecen.
-                  </div>
-                ) : areaGeneralColapsada && areaGeneralSucursalesId ? (
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '10px',
-                      padding: '8px 12px',
-                      borderRadius: '8px',
-                      background: '#f8fafc',
-                      border: '1px solid #e2e8f0',
-                      fontSize: '13px',
-                    }}
-                  >
-                    <span style={{ color: '#475569' }}>
-                      Adscritas por defecto a:{' '}
-                      <strong style={{ color: '#0f172a' }}>
-                        {(() => {
-                          const u = unidades.find((x) => x.id === areaGeneralSucursalesId);
-                          return u ? `${u.ruta ? `${u.ruta} · ` : ''}${u.alias || u.nombre_estandar}` : 'Área seleccionada';
-                        })()}
-                      </strong>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setAreaGeneralColapsada(false)}
-                      style={{ border: 'none', background: 'transparent', color: '#2563eb', fontSize: '12.5px', fontWeight: 600, cursor: 'pointer', padding: '2px 6px' }}
-                    >
-                      Cambiar
-                    </button>
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155' }}>
-                      Área o gerencia general a la que están adscritas
-                    </span>
-                    <SelectEstilizado
-                      value={areaGeneralSucursalesId}
-                      placeholder="Sin área general (asignar por sucursal)"
-                      searchable
-                      searchPlaceholder="Buscar área..."
-                      options={[
-                        { value: '', label: 'Sin área general (asignar por sucursal)' },
-                        ...unidades.map((u) => ({
-                          value: u.id,
-                          label: u.alias || u.nombre_estandar,
-                          ...(u.ruta ? { badge: u.ruta } : {}),
-                          nivel: u.nivel,
-                          parentValue: u.parentUnitId,
-                        })),
-                      ]}
-                      onChange={(areaId) => {
-                        setAreaGeneralSucursalesId(areaId);
-                        if (areaId) setAreaGeneralColapsada(true);
-                        void guardarAreaGeneralSucursales(areaId).then((res) => {
-                          if (res.ok) {
-                            setFeedback({
-                              type: 'ok',
-                              text: areaId
-                                ? 'Área de adscripción de sucursales guardada.'
-                                : 'Se limpió el área general de adscripción.',
-                            });
-                          }
-                        });
-                      }}
-                    />
-                  </div>
-                )
-              )}
+              {/* Bloque jerárquico de sucursales se muestra debajo de Sede Principal */}
 
               {MOSTRAR_CONTADOR_SEDES && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', padding: '10px 14px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
@@ -3138,7 +2890,271 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                 </form>
               )}
 
-              {renderBarraFiltroSedes()}
+              <div
+                style={{
+                  marginLeft: '14px',
+                  paddingLeft: '16px',
+                  borderLeft: '2px solid #e2e8f0',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                {/* Bloque sutil y subordinado: ¿Cómo se organizan las áreas en tus sucursales? */}
+                <div
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px',
+                    padding: '10px 12px',
+                    borderRadius: '10px',
+                    background: '#f8fafc',
+                    border: '1px solid #e2e8f0',
+                  }}
+                >
+                  <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
+                    ¿Cómo se organizan las áreas en tus sucursales?
+                  </span>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                      gap: '8px',
+                    }}
+                  >
+                    {/* Tarjeta 1 compacta: Replicar áreas de la Sede Principal */}
+                    {(() => {
+                      const activoReplicar = replicarEstructuraSedes;
+                      return (
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={activoReplicar}
+                          onClick={() => {
+                            const checked = !activoReplicar;
+                            setReplicarEstructuraSedes(checked);
+                            void guardarReplicacionEstructura(checked).then((res) => {
+                              if (res.ok) {
+                                setFeedback({
+                                  type: 'ok',
+                                  text: checked
+                                    ? 'Todas las sedes reciben las áreas del Paso 1.'
+                                    : 'Se desactivó la replicación. Las sedes sin áreas propias quedan como «Sin áreas asignadas».',
+                                });
+                              }
+                            });
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '10px',
+                            padding: '8px 12px',
+                            borderRadius: '8px',
+                            border: activoReplicar ? '1px solid #93c5fd' : '1px solid #e2e8f0',
+                            background: activoReplicar ? '#eff6ff' : '#ffffff',
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            transition: 'border-color 0.15s ease, background-color 0.15s ease',
+                          }}
+                        >
+                          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#1e293b' }}>
+                              Replicar áreas de la Sede Principal
+                            </span>
+                            <span style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.35 }}>
+                              {activoReplicar
+                                ? 'Cada sucursal recibe las áreas del Paso 1 (personalizables luego).'
+                                : 'Apagado: inician sin áreas asignadas.'}
+                            </span>
+                          </div>
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              width: '32px',
+                              height: '18px',
+                              borderRadius: '999px',
+                              background: activoReplicar ? '#2563eb' : '#cbd5e1',
+                              padding: '2px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: activoReplicar ? 'flex-end' : 'flex-start',
+                              flexShrink: 0,
+                              transition: 'background-color 0.15s ease',
+                            }}
+                          >
+                            <span
+                              style={{
+                                width: '14px',
+                                height: '14px',
+                                borderRadius: '999px',
+                                background: '#ffffff',
+                                boxShadow: '0 1px 2px rgba(15, 23, 42, 0.2)',
+                              }}
+                            />
+                          </span>
+                        </button>
+                      );
+                    })()}
+
+                    {/* Tarjeta 2 compacta: Vincular sucursales a un área matriz */}
+                    {(() => {
+                      const activoVincular = vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0;
+                      return (
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={activoVincular}
+                          onClick={() => {
+                            const checked = !activoVincular;
+                            setVinculosSedesAbierto(checked);
+                            if (checked) {
+                              setAreaGeneralColapsada(false);
+                            } else if (areaGeneralSucursalesId) {
+                              setAreaGeneralSucursalesId('');
+                              setAreaGeneralColapsada(false);
+                              void guardarAreaGeneralSucursales('');
+                            }
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '10px',
+                            padding: '8px 12px',
+                            borderRadius: '8px',
+                            border: activoVincular ? '1px solid #93c5fd' : '1px solid #e2e8f0',
+                            background: activoVincular ? '#eff6ff' : '#ffffff',
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            transition: 'border-color 0.15s ease, background-color 0.15s ease',
+                          }}
+                        >
+                          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#1e293b' }}>
+                                Vincular sucursales a un área matriz
+                              </span>
+                              {sedesRaiz.length > 0 && activoVincular && (
+                                <span style={{ fontSize: '10.5px', fontWeight: 600, color: '#1d4ed8', background: '#dbeafe', borderRadius: '999px', padding: '1px 6px' }}>
+                                  {`${Object.keys(vinculoSedeArea).length} de ${sedesRaiz.length} adscritas`}
+                                </span>
+                              )}
+                            </div>
+                            <span style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.35 }}>
+                              {activoVincular
+                                ? 'Elige a qué área de la Sede Principal pertenece cada sucursal.'
+                                : 'Apagado: operan con jerarquía propia bajo la organización.'}
+                            </span>
+                          </div>
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              width: '32px',
+                              height: '18px',
+                              borderRadius: '999px',
+                              background: activoVincular ? '#2563eb' : '#cbd5e1',
+                              padding: '2px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: activoVincular ? 'flex-end' : 'flex-start',
+                              flexShrink: 0,
+                              transition: 'background-color 0.15s ease',
+                            }}
+                          >
+                            <span
+                              style={{
+                                width: '14px',
+                                height: '14px',
+                                borderRadius: '999px',
+                                background: '#ffffff',
+                                boxShadow: '0 1px 2px rgba(15, 23, 42, 0.2)',
+                              }}
+                            />
+                          </span>
+                        </button>
+                      );
+                    })()}
+                  </div>
+
+                  {/* Selector de Área o gerencia general */}
+                  {(vinculosSedesAbierto || Boolean(areaGeneralSucursalesId) || Object.keys(vinculoSedeArea).length > 0) && (
+                    unidades.length === 0 ? (
+                      <div style={{ fontSize: '12px', color: '#b45309', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '8px', padding: '7px 10px' }}>
+                        Primero aplica la estructura de áreas en el <strong>Paso 1</strong> para poder asignar a qué área pertenecen.
+                      </div>
+                    ) : areaGeneralColapsada && areaGeneralSucursalesId ? (
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '10px',
+                          padding: '7px 10px',
+                          borderRadius: '8px',
+                          background: '#ffffff',
+                          border: '1px solid #e2e8f0',
+                          fontSize: '12.5px',
+                        }}
+                      >
+                        <span style={{ color: '#475569' }}>
+                          Adscritas por defecto a:{' '}
+                          <strong style={{ color: '#0f172a' }}>
+                            {(() => {
+                              const u = unidades.find((x) => x.id === areaGeneralSucursalesId);
+                              return u ? `${u.ruta ? `${u.ruta} · ` : ''}${u.alias || u.nombre_estandar}` : 'Área seleccionada';
+                            })()}
+                          </strong>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setAreaGeneralColapsada(false)}
+                          style={{ border: 'none', background: 'transparent', color: '#2563eb', fontSize: '12px', fontWeight: 600, cursor: 'pointer', padding: '2px 6px' }}
+                        >
+                          Cambiar
+                        </button>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                        <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
+                          Área o gerencia general a la que están adscritas
+                        </span>
+                        <SelectEstilizado
+                          value={areaGeneralSucursalesId}
+                          placeholder="Sin área general (asignar por sucursal)"
+                          searchable
+                          searchPlaceholder="Buscar área..."
+                          options={[
+                            { value: '', label: 'Sin área general (asignar por sucursal)' },
+                            ...unidades.map((u) => ({
+                              value: u.id,
+                              label: u.alias || u.nombre_estandar,
+                              ...(u.ruta ? { badge: u.ruta } : {}),
+                              nivel: u.nivel,
+                              parentValue: u.parentUnitId,
+                            })),
+                          ]}
+                          onChange={(areaId) => {
+                            setAreaGeneralSucursalesId(areaId);
+                            if (areaId) setAreaGeneralColapsada(true);
+                            void guardarAreaGeneralSucursales(areaId).then((res) => {
+                              if (res.ok) {
+                                setFeedback({
+                                  type: 'ok',
+                                  text: areaId
+                                    ? 'Área de adscripción de sucursales guardada.'
+                                    : 'Se limpió el área general de adscripción.',
+                                });
+                              }
+                            });
+                          }}
+                        />
+                      </div>
+                    )
+                  )}
+                </div>
+
+                {renderBarraFiltroSedes()}
 
               {(() => {
                 const renderNodoEdicion = (sede: SedeRow, idx: number, nivel: number): React.ReactNode => {
@@ -3461,6 +3477,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                   </>
                 );
               })()}
+              </div>
 
               {MOSTRAR_CONTADOR_SEDES && sedePrincipal && !mapaSedeCentralAbierto && cantidadGuardada !== null && Number(cantidadSedes) === cantidadGuardada && !registrandoExternas && cantidadGuardada > (1 + sedesRaiz.length) && (() => {
                 const faltantes = cantidadGuardada - (1 + sedesRaiz.length);
