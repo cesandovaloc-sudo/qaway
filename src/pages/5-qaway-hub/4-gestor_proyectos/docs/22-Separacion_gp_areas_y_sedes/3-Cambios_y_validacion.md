@@ -23,8 +23,10 @@
 
 ## Complemento (2026-12-11) — area_id en user_invites, Edge Functions y guardar
 
-### Base de datos (pendiente de ejecucion)
-- Migracion preparada: `supabase/migrations/20261211090000_gp_areas_complemento_area_id.sql`
+### Base de datos [EJECUTADO Y VALIDADO]
+- Fecha de ejecucion: 2026-12-11 (por el usuario)
+- Migracion: `supabase/migrations/20261211090000_gp_areas_complemento_area_id.sql`
+- Resultado: ejecutada sin errores reportados
   - Agrega columna `area_id` a `public.user_invites` (FK a `gp_areas`, ON DELETE SET NULL) + indice.
   - Actualiza restriccion unica `gp_sede_miembros_sede_user_uniq` a `(sede_id, user_id, area_id)` con `NULLS NOT DISTINCT`.
   - Reescribe politicas RLS de `gp_sede_miembros` con patron InitPlan `(select ...)`.

@@ -389,7 +389,7 @@ function HubPageContent() {
     return (
       <Link to={route.path} className="group block h-full">
         <motion.article
-          className={`relative flex h-full ${isWide ? 'min-h-[280px]' : 'min-h-[300px]'} flex-col justify-end overflow-hidden rounded-[14px] border border-slate-200/90 p-7 sm:p-9 shadow-[0_4px_20px_rgba(0,0,0,0.03)] ${gradient}`}
+          className={`relative flex h-full ${isWide ? 'sm:min-h-[280px]' : 'min-h-[300px]'} flex-col ${isWide ? 'sm:justify-end sm:p-9' : 'justify-end p-7 sm:p-9'} overflow-hidden rounded-[14px] border border-slate-200/90 shadow-[0_4px_20px_rgba(0,0,0,0.03)] ${gradient}`}
           initial={isWide ? { opacity: 0, x: slideX } : false}
           whileInView={isWide ? { opacity: 1, x: 0 } : undefined}
           viewport={{ once: true, amount: 0.2 }}
@@ -398,12 +398,12 @@ function HubPageContent() {
         >
           {/* Mockup lateral */}
           {hasPreview ? (
-            <div className={`absolute right-0 top-3 bottom-3 ${isWide ? 'w-[54%] pr-3' : 'w-[48%]'} flex items-center`}>
-              <div className={`h-full w-full ${isWide ? 'rounded-2xl border' : 'rounded-l-2xl border-y border-l'} bg-white p-1.5 shadow-xl border-black/[0.04] overflow-hidden`}>
+            <div className={isWide ? 'p-4 pb-0 sm:p-0 sm:pr-3 sm:absolute sm:right-0 sm:top-3 sm:bottom-3 sm:w-[54%] sm:flex sm:items-center' : 'absolute right-0 top-3 bottom-3 w-[48%] flex items-center'}>
+              <div className={`w-full ${isWide ? 'rounded-xl border bg-white p-1.5 shadow-sm border-black/[0.04] overflow-hidden sm:h-full sm:rounded-2xl sm:shadow-xl' : 'h-full rounded-l-2xl border-y border-l bg-white p-1.5 shadow-xl border-black/[0.04] overflow-hidden'}`}>
                 <img
                   src={route.preview}
                   alt={route.title}
-                  className={`h-full w-full ${isWide ? 'rounded-xl object-contain object-center bg-slate-50' : 'rounded-l-xl object-cover object-left-top'}`}
+                  className={isWide ? 'block w-full h-auto rounded-lg object-cover object-top sm:h-full sm:rounded-xl sm:object-contain sm:object-center sm:bg-slate-50' : 'h-full w-full rounded-l-xl object-cover object-left-top'}
                   loading="lazy"
                 />
               </div>
@@ -416,7 +416,7 @@ function HubPageContent() {
           )}
 
           {/* Contenido de texto */}
-          <div className={`relative z-10 ${isWide ? 'max-w-[43%]' : 'max-w-[48%]'}`}>
+          <div className={`relative z-10 ${isWide ? 'p-6 sm:p-0 sm:max-w-[43%]' : 'max-w-[48%]'}`}>
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#191918]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#191918]">
                 {route.access === 'free' ? (
