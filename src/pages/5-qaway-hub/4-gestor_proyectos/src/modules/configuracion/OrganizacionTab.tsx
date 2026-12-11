@@ -176,6 +176,8 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
   const [areaGeneralColapsada, setAreaGeneralColapsada] = useState<boolean>(false);
   const [vinculosSedesAbierto, setVinculosSedesAbierto] = useState<boolean>(false);
   const [nuevaSucursalAreaMap, setNuevaSucursalAreaMap] = useState<Record<number, string>>({});
+  const [tipoNuevaSedeMap, setTipoNuevaSedeMap] = useState<Record<number, 'sucursal' | 'anexo'>>({});
+  const [padreNuevaSedeMap, setPadreNuevaSedeMap] = useState<Record<number, string>>({});
   const [areasLecturaAbiertas, setAreasLecturaAbiertas] = useState<boolean>(false);
   const [colapsadosUnidades, setColapsadosUnidades] = useState<Record<string, boolean>>({});
   const calcularColapsadosUnidadesDesdeNivel2 = (lista: typeof unidades, nivelDesde: number = 2): Record<string, boolean> => {
@@ -393,7 +395,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
           .from('gp_sedes')
           .delete()
           .eq('empresa_id', perfil.tenantId)
-          .in('tipo_codigo', ['sede_principal', 'sucursal', 'sede_operativa']);
+          .in('tipo_codigo', ['sede_principal', 'sucursal', 'sede_operativa', 'anexo']);
         if (delErr) {
           setFeedback({ type: 'err', text: `No se pudieron eliminar las sedes: ${delErr.message}` });
           return;
@@ -420,7 +422,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
           .delete()
           .eq('empresa_id', perfil.tenantId)
           .eq('es_principal', false)
-          .in('tipo_codigo', ['sucursal', 'sede_operativa']);
+          .in('tipo_codigo', ['sucursal', 'sede_operativa', 'anexo']);
         if (delErr) {
           setFeedback({ type: 'err', text: `No se pudieron eliminar las sucursales: ${delErr.message}` });
           return;
@@ -446,7 +448,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
 
   const aplicarDatos = (sRes: any, gRes: any, jerarquia: any[]) => {
     const jerarquiaAreas = jerarquia.filter(
-      (u) => u.unitType !== 'sede_principal' && u.unitType !== 'sede_operativa' && u.unitType !== 'sucursal',
+      (u) => u.unitType !== 'sede_principal' && u.unitType !== 'sede_operativa' && u.unitType !== 'sucursal' && u.unitType !== 'anexo',
     );
     const numeracionMap = jerarquiaAreas.length > 0
       ? calcularNumeracion(aNodosJerarquia(jerarquiaAreas), fallbackInsercionDesde(jerarquiaAreas))
@@ -964,19 +966,26 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
 
   const handleGuardarSedesExternas = (e: React.FormEvent) => {
     e.preventDefault();
-    const validas = externas.filter((s) => s.nombre.trim());
+    const validas = externas
+      .map((s, origIdx) => ({ s, origIdx }))
+      .filter(({ s }) => s.nombre.trim());
     if (validas.length === 0) {
       setFeedback({ type: 'err', text: 'Indica el nombre de las sucursales.' });
       return;
     }
+    const anexoSinPadre = externas.find((s, i) => s.nombre.trim() && tipoNuevaSedeMap[i] === 'anexo' && !padreNuevaSedeMap[i]);
+    if (anexoSinPadre) {
+      setFeedback({ type: 'err', text: 'Indica de qué sede cuelga el anexo.' });
+      return;
+    }
     const baseOrden = sedesRaiz.length;
-    const nuevas: SedeRow[] = validas.map((s, idx) => ({
+    const nuevas: SedeRow[] = validas.map(({ s, origIdx }, idx) => ({
       id: `tmp-${Date.now()}-${idx}`,
       nombre: s.nombre.trim(),
-      tipo_codigo: 'sucursal',
+      tipo_codigo: tipoNuevaSedeMap[origIdx] === 'anexo' ? 'anexo' : 'sucursal',
       es_principal: false,
-      sede_padre_id: null,
-      orden: baseOrden + idx + 1,
+      sede_padre_id: tipoNuevaSedeMap[origIdx] === 'anexo' ? (padreNuevaSedeMap[origIdx] || null) : null,
+      orden: tipoNuevaSedeMap[origIdx] === 'anexo' ? null : baseOrden + idx + 1,
       pais: s.pais.trim() || null,
       departamento: s.departamento.trim() || null,
       provincia: s.provincia.trim() || null,
@@ -1007,6 +1016,8 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
     setCantidadSedes(String(nuevoTotal));
     setRegistrandoExternas(false);
     setExternas([]);
+    setTipoNuevaSedeMap({});
+    setPadreNuevaSedeMap({});
     setFeedback({ type: 'ok', text: 'Sucursal agregada al borrador. Pulsa Guardar arriba para confirmar en Supabase.' });
   };
 
@@ -1076,7 +1087,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
           return {
             empresa_id: perfil.tenantId!,
             nombre: s.nombre,
-            tipo_codigo: 'sucursal',
+            tipo_codigo: s.tipo_codigo || 'sucursal',
             es_principal: false,
             orden: pos >= 0 ? pos + 1 : s.orden ?? 1,
             pais: s.pais,
@@ -1112,6 +1123,33 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
             setVinculoSedeArea(mapaActualizado);
             await guardarVinculoSedeArea(mapaActualizado);
           }
+        }
+      }
+
+      const nuevosAnexos = sedes.filter((s) => s.id.startsWith('tmp-') && s.sede_padre_id);
+      if (nuevosAnexos.length > 0) {
+        const filasAnexos = nuevosAnexos.map((s, i) => ({
+          empresa_id: perfil.tenantId!,
+          nombre: s.nombre,
+          tipo_codigo: s.tipo_codigo || 'anexo',
+          es_principal: false,
+          sede_padre_id: s.sede_padre_id,
+          orden: i + 1,
+          pais: s.pais,
+          departamento: s.departamento,
+          provincia: s.provincia,
+          distrito: s.distrito,
+          ubigeo: s.ubigeo,
+          direccion: s.direccion,
+          referencia_ubicacion: s.referencia_ubicacion,
+          latitud: s.latitud,
+          longitud: s.longitud,
+          activo: true,
+        }));
+        const { error: errAnexos } = await supabase.from('gp_sedes').insert(filasAnexos);
+        if (errAnexos) {
+          setFeedback({ type: 'err', text: errAnexos.message });
+          return;
         }
       }
 
@@ -2273,7 +2311,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                                     <span style={{ width: '15px', flexShrink: 0 }} />
                                   )}
                                   <Building size={15} color="#0284c7" style={{ flexShrink: 0 }} />
-                                  <span style={{ color: '#64748b' }}>{nivel === 1 ? `Sucursal ${idx + 1}:` : 'Anexo:'}</span>
+                                  <span style={{ color: '#64748b' }}>{s.tipo_codigo === 'anexo' || nivel > 1 ? 'Anexo:' : `Sucursal ${idx + 1}:`}</span>
                                   <span style={{ color: '#0f172a', fontWeight: 500 }}>{s.nombre}</span>
                                 </div>
                                 {tieneHijos && (
@@ -2303,7 +2341,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                       }
                       return (
                         <>
-                          {sedesRaizVisibles.map((s, idx) => renderNodoLectura(s, idx, 1))}
+                          {sedesRaizVisibles.map((s, idx) => renderNodoLectura(s, idx, s.tipo_codigo === 'anexo' ? 2 : 1))}
                           {renderPaginadorSedes()}
                         </>
                       );
@@ -2720,6 +2758,52 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                           onChange={(patch) => setExternas((prev) => prev.map((x, idx) => (idx === i ? { ...x, ...patch } : x)))}
                           placeholderNombre="Nombre de la sucursal"
                         />
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155' }}>Tipo de sede</span>
+                          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                            {([
+                              { value: 'sucursal' as const, label: 'Sucursal' },
+                              { value: 'anexo' as const, label: 'Anexo' },
+                            ]).map((op) => {
+                              const activo = (tipoNuevaSedeMap[i] ?? 'sucursal') === op.value;
+                              return (
+                                <button
+                                  key={op.value}
+                                  type="button"
+                                  onClick={() => setTipoNuevaSedeMap((prev) => ({ ...prev, [i]: op.value }))}
+                                  style={{
+                                    padding: '6px 14px',
+                                    borderRadius: '8px',
+                                    border: `1px solid ${activo ? '#2563eb' : '#cbd5e1'}`,
+                                    background: activo ? '#eff6ff' : '#ffffff',
+                                    color: activo ? '#1d4ed8' : '#475569',
+                                    fontSize: '12.5px',
+                                    fontWeight: 600,
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  {op.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                        {(tipoNuevaSedeMap[i] ?? 'sucursal') === 'anexo' && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155' }}>Cuelga de</span>
+                            <SelectEstilizado
+                              value={padreNuevaSedeMap[i] ?? ''}
+                              placeholder="Selecciona la sede a la que pertenece..."
+                              options={[
+                                ...(sedePrincipal ? [{ value: sedePrincipal.id, label: `Sede Principal · ${sedePrincipal.nombre}` }] : []),
+                                ...sedesRaiz
+                                  .filter((r) => !r.id.startsWith('tmp-') && r.tipo_codigo !== 'anexo')
+                                  .map((r) => ({ value: r.id, label: r.nombre })),
+                              ]}
+                              onChange={(padreId) => setPadreNuevaSedeMap((prev) => ({ ...prev, [i]: padreId }))}
+                            />
+                          </div>
+                        )}
                         {unidades.length > 0 && (vinculosSedesAbierto || Object.keys(vinculoSedeArea).length > 0) && (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', paddingTop: '4px' }}>
                             <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155' }}>
@@ -2870,7 +2954,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                         >
                           <label style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13.5px', fontWeight: 600, color: '#0f172a' }}>
                             <Building size={15} color="#0284c7" />
-                            <span>{nivel === 1 ? `Sucursal: ${sede.nombre}` : `Anexo: ${sede.nombre}`}</span>
+                            <span>{sede.tipo_codigo === 'anexo' || nivel > 1 ? `Anexo: ${sede.nombre}` : `Sucursal: ${sede.nombre}`}</span>
                           </label>
                           <SedeUbicacionFields
                             valor={sedeExternaDraft}
@@ -2959,7 +3043,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
                             <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {nivel === 1 ? `Sucursal ${idx + 1} · ${sede.nombre}` : `Anexo · ${sede.nombre}`}
+                              {sede.tipo_codigo === 'anexo' || nivel > 1 ? `Anexo · ${sede.nombre}` : `Sucursal ${idx + 1} · ${sede.nombre}`}
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '12.5px', color: '#64748b' }}>
                               <MapPin size={12} style={{ flexShrink: 0 }} />
@@ -3132,7 +3216,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                 };
                 return (
                   <>
-                    {sedesRaizVisibles.map((sede, idx) => renderNodoEdicion(sede, idx, 1))}
+                    {sedesRaizVisibles.map((sede, idx) => renderNodoEdicion(sede, idx, sede.tipo_codigo === 'anexo' ? 2 : 1))}
                     {renderPaginadorSedes()}
                   </>
                 );

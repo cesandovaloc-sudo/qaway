@@ -89,7 +89,7 @@ function normalizeStatus(value) {
     return { key: "trialing", label: "En prueba" };
   }
 
-  if (["inactive", "inactivo", "inactiva", "disabled", "cancelled", "cancelado"].includes(status)) {
+  if (["inactive", "inactivo", "inactiva", "disabled", "cancelled", "cancelado", "archived", "archivado"].includes(status)) {
     return { key: "inactive", label: "Inactiva" };
   }
 
@@ -374,7 +374,7 @@ export default function EmpresasModule({
         console.warn("Delete directo en tenants falló, aplicando soft-delete:", delErr);
         const { error: upErr } = await supabase
           .from("tenants")
-          .update({ status: "inactive", deleted_at: new Date().toISOString() })
+          .update({ status: "archived", deleted_at: new Date().toISOString() })
           .eq("id", company.id);
         if (upErr) throw new Error(delErr.message || upErr.message);
       }
