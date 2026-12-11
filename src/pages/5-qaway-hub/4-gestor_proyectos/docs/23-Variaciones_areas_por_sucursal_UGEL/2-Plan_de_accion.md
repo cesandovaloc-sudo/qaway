@@ -3,9 +3,9 @@
 **Fecha:** 2026-12-11  
 **Módulo:** `4-gestor_proyectos`  
 **Carpeta:** `src/pages/5-qaway-hub/4-gestor_proyectos/docs/23-Variaciones_areas_por_sucursal_UGEL/`  
-**Estado:** Documentado, sin iniciar. No hay migración aplicada ni cambios de código.
+**Estado:** Migración aplicada y validada (2026-12-11). Frontend pendiente.
 
-## 1. Migración SQL (Propuesta en borrador — sin ejecutar)
+## 1. Migración SQL (ejecutada y validada 2026-12-11)
 
 Agregar `sede_id` nullable a `public.gp_areas`:
 

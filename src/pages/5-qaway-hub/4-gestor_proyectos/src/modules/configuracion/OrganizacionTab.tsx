@@ -566,7 +566,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
           .from('gp_sedes')
           .select('id, nombre, tipo_codigo, es_principal, sede_padre_id, orden, pais, departamento, provincia, distrito, ubigeo, direccion, referencia_ubicacion, latitud, longitud')
           .eq('empresa_id', perfil.tenantId)
-          .in('tipo_codigo', ['sede_principal', 'sucursal', 'sede_operativa'])
+          .in('tipo_codigo', ['sede_principal', 'sucursal', 'sede_operativa', 'anexo'])
           .order('es_principal', { ascending: false })
           .order('orden', { ascending: true, nullsFirst: false })
           .order('created_at', { ascending: true })

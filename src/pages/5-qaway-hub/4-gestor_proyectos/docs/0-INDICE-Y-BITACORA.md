@@ -66,7 +66,7 @@ doc2/
 | **23** | **`23-Variaciones_areas_por_sucursal_UGEL/`** | **Soporte futuro de áreas propias por sucursal/UGEL sin alterar la Matriz: columna `sede_id` en `gp_areas`.** | ⬜ **documentado — sin iniciar** |
 | 23.1 | `1-Diagnostico.md` | Situación actual (`gp_areas` sin `sede_id`), herencia virtual con `replicar_estructura_sedes` y requerimiento de organigramas por sede. | ✅ vigente |
 | 23.2 | `2-Plan_de_accion.md` | Migración propuesta (borrador sin ejecutar), cambios en `OrganizacionTab.tsx`/`PermisosTab.tsx` y criterios de validación. | ✅ vigente |
-| 23.3 | `3-SQL-propuesto.sql` | DDL final listo para revisión: `sede_id`, índices únicos por ámbito, trigger de `parent_id` y rollback. **Sin ejecutar.** | ⬜ pendiente de "aplica" |
+| 23.3 | `supabase/migrations/20261211130000_gp_areas_sede_id.sql` | `gp_areas.sede_id`, índices únicos por ámbito y trigger de `parent_id`. | ✅ **ejecutado y validado 11-12-2026** |
 
 > Carpetas `11-` a `18-`, `20` y `22` existen en disco y aún no tienen fila en este mapa; se indexan en la próxima revisión (21 ya está indexado).
 

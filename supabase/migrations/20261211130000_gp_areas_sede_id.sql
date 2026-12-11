@@ -1,7 +1,7 @@
--- BORRADOR — SIN EJECUTAR
+-- Migración ejecutada y validada en Supabase (2026-12-11): Success. No rows returned
 -- Objetivo: permitir áreas propias por sede/UGEL en public.gp_areas (bloque 23).
 -- Base: gp_areas creada en 20261210190000_gp_areas_y_area_id_sede_miembros.sql.
--- No ejecutar sin la palabra "aplica" del responsable.
+-- No re-ejecutar: es idempotente, pero ya está aplicada.
 
 begin;
 
