@@ -1,5 +1,9 @@
 # Pautas de Implementación: Módulo Dedicado de Bandeja de Tareas (Task Inbox)
 
+> **[SUPERADO — NO APLICAR]** Pauta del app retirado `11-gestor-de-proyectos`.
+> La app vigente es `4-gestor_proyectos`, que usa sesión real y permisos del Hub;
+> el contexto local de perspectivas de rol fue retirado. No reintroducirlo.
+
 ## 1. Contexto y Objetivos del Negocio
 Actualmente en el Sidebar (`Sidebar.tsx`), el ítem **Bandeja de Tareas** (`Mi Bandeja`) apunta a:
 `/proyectos/proj-minedu-2027?tab=kanban&view=bandeja`

@@ -1,4 +1,9 @@
 # 📋 Pautas de Ejecución: Gobernanza de Roles, Administrador y Gestión de Proyectos
+
+> **[SUPERADO — NO APLICAR]** Pauta del app retirado `11-gestor-de-proyectos`.
+> La app vigente es `4-gestor_proyectos`, que usa sesión real y permisos del Hub;
+> el contexto local de perspectivas de rol fue retirado. No reintroducirlo.
+
 **Módulo:** `src/pages/5-qaway-hub/11-gestor-de-proyectos`  
 **Destinatario:** Subagente OpenCode (`opencode`)  
 **Fecha y Hora:** 11/10/2026 - 17:05  

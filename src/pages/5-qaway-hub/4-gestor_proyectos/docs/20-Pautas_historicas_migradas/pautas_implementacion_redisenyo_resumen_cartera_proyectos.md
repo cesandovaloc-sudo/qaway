@@ -1,5 +1,9 @@
 # Pautas de Implementación: Rediseño Ejecutivo del Resumen de Cartera de Proyectos
 
+> **[SUPERADO — NO APLICAR]** Pauta del app retirado `11-gestor-de-proyectos`.
+> La app vigente es `4-gestor_proyectos`, que usa sesión real y permisos del Hub;
+> el contexto local de perspectivas de rol fue retirado. No reintroducirlo.
+
 ## 1. Contexto y Objetivos
 El usuario ha solicitado rediseñar el módulo de **Resumen** (`DashboardPage.tsx`) en el **Gestor de Proyectos** (`src/pages/5-qaway-hub/11-gestor-de-proyectos/src/pages/DashboardPage.tsx`), basándose en el diseño ejecutivo de referencia internacional (`orca-paste-1791759943101-7ef8a390-0fe4-4224-9ad9-e98b75d03139.png`).
 
