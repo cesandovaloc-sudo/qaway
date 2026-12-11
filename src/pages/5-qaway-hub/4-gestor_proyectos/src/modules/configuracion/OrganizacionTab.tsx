@@ -1224,7 +1224,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
     }
     const hijos = hijosPorSede.get(sede.id) ?? [];
     if (hijos.length > 0) {
-      setFeedback({ type: 'err', text: `No puedes eliminar "${sede.nombre}" porque tiene ${hijos.length} sub-sede(s) asociadas.` });
+      setFeedback({ type: 'err', text: `No puedes eliminar "${sede.nombre}" porque tiene ${hijos.length} anexo(s) asociados.` });
       setConfirmDeleteSedeId(null);
       return;
     }
@@ -2273,7 +2273,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                                     <span style={{ width: '15px', flexShrink: 0 }} />
                                   )}
                                   <Building size={15} color="#0284c7" style={{ flexShrink: 0 }} />
-                                  <span style={{ color: '#64748b' }}>{nivel === 1 ? `Sucursal ${idx + 1}:` : 'Sub-sede:'}</span>
+                                  <span style={{ color: '#64748b' }}>{nivel === 1 ? `Sucursal ${idx + 1}:` : 'Anexo:'}</span>
                                   <span style={{ color: '#0f172a', fontWeight: 500 }}>{s.nombre}</span>
                                 </div>
                                 {tieneHijos && (
@@ -2282,7 +2282,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                                     onClick={() => setSedesAbiertas((p) => ({ ...p, [s.id]: !p[s.id] }))}
                                     style={{ fontSize: '11.5px', fontWeight: 600, color: '#475569', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '2px 9px', cursor: 'pointer' }}
                                   >
-                                    {hijos.length} {hijos.length === 1 ? 'sub-sede' : 'sub-sedes'}
+                                    {hijos.length} {hijos.length === 1 ? 'anexo' : 'anexos'}
                                   </button>
                                 )}
                               </div>
@@ -2870,7 +2870,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                         >
                           <label style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13.5px', fontWeight: 600, color: '#0f172a' }}>
                             <Building size={15} color="#0284c7" />
-                            <span>{nivel === 1 ? `Sucursal: ${sede.nombre}` : `Sub-sede: ${sede.nombre}`}</span>
+                            <span>{nivel === 1 ? `Sucursal: ${sede.nombre}` : `Anexo: ${sede.nombre}`}</span>
                           </label>
                           <SedeUbicacionFields
                             valor={sedeExternaDraft}
@@ -2959,7 +2959,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
                             <div style={{ fontSize: '13.5px', fontWeight: 600, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {nivel === 1 ? `Sucursal ${idx + 1} · ${sede.nombre}` : `Sub-sede · ${sede.nombre}`}
+                              {nivel === 1 ? `Sucursal ${idx + 1} · ${sede.nombre}` : `Anexo · ${sede.nombre}`}
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '12.5px', color: '#64748b' }}>
                               <MapPin size={12} style={{ flexShrink: 0 }} />
@@ -3011,7 +3011,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                               onClick={() => setSedesAbiertas((p) => ({ ...p, [`edit-${sede.id}`]: !p[`edit-${sede.id}`] }))}
                               style={{ fontSize: '11.5px', fontWeight: 600, color: '#475569', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '4px 10px', cursor: 'pointer' }}
                             >
-                              {hijos.length} {hijos.length === 1 ? 'sub-sede' : 'sub-sedes'}
+                              {hijos.length} {hijos.length === 1 ? 'anexo' : 'anexos'}
                             </button>
                           )}
                           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '4px 10px', borderRadius: '999px', background: '#ecfdf5', border: '1px solid #a7f3d0', fontSize: '12px', color: '#059669', fontWeight: 600 }}>

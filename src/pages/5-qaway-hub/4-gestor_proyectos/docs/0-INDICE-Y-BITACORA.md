@@ -3,7 +3,7 @@
 **Este es el archivo que se abre primero.** Dice qué es cada documento, en qué orden se leen,
 en qué etapa estamos y cuál es el siguiente archivo a crear.
 
-Última actualización: **08-12-2026**
+Última actualización: **11-12-2026**
 
 ---
 
@@ -59,8 +59,11 @@ doc2/
 | 19.2 | `19.2-Plan_de_accion.md` | Fase 1 solo `gp_nodos_edt`: helpers de conjunto, índices, política equivalente; más el arreglo de la vista. Verificación de paridad de filas y rollback. | ✅ vigente |
 | 19.3 | `19.3-Cambios_y_validacion.md` | Cambios aplicados en código (error de lectura en vez de "proyecto vacío") y evidencia del SQL: tiempo y paridad de filas. | ✅ **validado 09-12-2026** (typecheck 0) |
 | 19.4 | `4-SQL-propuesto/20261209_0100_rls_gp_nodos_edt_conjunto.sql` | Propuesta original del SQL: helpers `gp_mis_empresas`/`gp_mis_proyectos`, índices y política de conjunto con rollback. | ✅ **[EJECUTADO Y VALIDADO 09-12-2026]** — final en `supabase/migrations/20261209120000_gp_nodos_edt_rls_conjunto.sql` (18.382 ms → 6,583 ms; 6704 = 6704). **No re-ejecutar.** |
+| **23** | **`23-Variaciones_areas_por_sucursal_UGEL/`** | **Soporte futuro de áreas propias por sucursal/UGEL sin alterar la Matriz: columna `sede_id` en `gp_areas`.** | ⬜ **documentado — sin iniciar** |
+| 23.1 | `1-Diagnostico.md` | Situación actual (`gp_areas` sin `sede_id`), herencia virtual con `replicar_estructura_sedes` y requerimiento de organigramas por sede. | ✅ vigente |
+| 23.2 | `2-Plan_de_accion.md` | Migración propuesta (borrador sin ejecutar), cambios en `OrganizacionTab.tsx`/`PermisosTab.tsx` y criterios de validación. | ✅ vigente |
 
-> Carpetas `11-` a `18-` existen en disco y aún no tienen fila en este mapa; se indexan en la próxima revisión.
+> Carpetas `11-` a `18-` y `20-22` existen en disco y aún no tienen fila en este mapa; se indexan en la próxima revisión.
 
 **Leyenda de estado:** ✅ vigente y correcto · ⚠️ vigente pero requiere cambio ya especificado · ❌ superado.
 

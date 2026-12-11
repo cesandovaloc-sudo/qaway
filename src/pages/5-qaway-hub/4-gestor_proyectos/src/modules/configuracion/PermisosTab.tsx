@@ -1817,6 +1817,23 @@ export default function PermisosTab() {
                         : borradorItem.permisos.length > 0
                           ? 'Personalizado'
                           : (borradorItem.rol.charAt(0).toUpperCase() + borradorItem.rol.slice(1));
+                      const estadoItem = u.membershipStatus === 'invited'
+                        ? { label: 'Pendiente', bg: '#fef3c7', color: '#b45309', border: '#fde68a' }
+                        : u.mustChangePassword
+                          ? { label: 'Por activar', bg: '#fef3c7', color: '#b45309', border: '#fde68a' }
+                          : { label: 'Activo', bg: '#ecfdf5', color: '#059669', border: '#a7f3d0' };
+                      const unidadIdItem = borradoresUnidad[u.id] ?? (miembrosUnidad[u.id] ?? '');
+                      const unidadOpt = unidadesArea.find((opt) => opt.value === unidadIdItem);
+                      const sedeAreaTexto = (() => {
+                        if (!unidadIdItem || !unidadOpt) return 'Sin sede ni área asignada';
+                        if (unidadIdItem.includes('::')) {
+                          const sedeIdParte = unidadIdItem.split('::')[0];
+                          const sedeOpt = unidadesArea.find((opt) => opt.value === sedeIdParte);
+                          return sedeOpt ? `${sedeOpt.label} · ${unidadOpt.label}` : unidadOpt.label;
+                        }
+                        if (unidadOpt.scope === 'externas') return unidadOpt.label;
+                        return `Sede Principal · ${unidadOpt.label}`;
+                      })();
                       return (
                         <button
                           key={u.id}
@@ -1854,11 +1871,40 @@ export default function PermisosTab() {
                               {esAdminItem ? <ShieldCheck size={15} /> : <Users size={15} />}
                             </div>
                             <div style={{ minWidth: 0 }}>
-                              <div style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {nombreLimpio ?? (u.email ?? u.id)}
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                                <span style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {nombreLimpio ?? (u.email ?? u.id)}
+                                </span>
+                                <span
+                                  style={{
+                                    fontSize: '10px',
+                                    fontWeight: 600,
+                                    padding: '1px 6px',
+                                    borderRadius: '999px',
+                                    flexShrink: 0,
+                                    background: estadoItem.bg,
+                                    color: estadoItem.color,
+                                    border: `1px solid ${estadoItem.border}`,
+                                  }}
+                                >
+                                  {estadoItem.label}
+                                </span>
                               </div>
                               <div style={{ fontSize: '11.5px', color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                 {u.email ?? u.id}
+                              </div>
+                              <div
+                                title={sedeAreaTexto}
+                                style={{
+                                  fontSize: '11px',
+                                  color: unidadOpt ? '#475569' : '#94a3b8',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                  marginTop: '1px',
+                                }}
+                              >
+                                {sedeAreaTexto}
                               </div>
                             </div>
                           </div>
