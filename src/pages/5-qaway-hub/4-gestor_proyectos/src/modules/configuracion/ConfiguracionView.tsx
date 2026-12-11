@@ -77,7 +77,7 @@ import {
 } from '../../services/gestorCronogramaService';
 import { usePerfilGp } from '../../services/gpPermisosService';
 import { usePerfilVisible } from '../../services/perfilVisibleService';
-import { listarUnidadesParaJerarquia } from '../../services/organizacionJerarquiaLectura';
+import { listarAreasParaJerarquia } from '../../services/organizacionJerarquiaLectura';
 import { supabase } from '../../services/supabaseClient';
 
 export type ConfigBinds = { notify: (m: string) => void };
@@ -456,7 +456,7 @@ export default function ConfiguracionView({
     const cargarEstadoOrganizacion = () => {
       if (!supabase) return;
       Promise.all([
-        listarUnidadesParaJerarquia({ tenantId }).catch(() => []),
+        listarAreasParaJerarquia({ tenantId }).catch(() => []),
         supabase
           .from('gp_config_gestion_proyectos')
           .select('unidad_responsable_id, metadata')
