@@ -156,6 +156,8 @@ export interface UnidadJerarquia {
   createdAt: string | null;
   /** false = la columna orden NO existe aún (0005 pendiente): degradación explícita. */
   ordenDisponible: boolean;
+  /** Sede dueña del área en gp_areas (bloque 23). null = área de la matriz. */
+  sedeId?: string | null;
 }
 
 function mapearUnidadJerarquia(fila: FilaBD, ordenDisponible: boolean): UnidadJerarquia {
@@ -234,8 +236,8 @@ export async function listarUnidadesParaJerarquia(
 // leyendo gp_sedes vía listarUnidadesParaJerarquia).
 // ---------------------------------------------------------------------------
 
-const COLUMNAS_AREAS_JERARQUIA = 'id,empresa_id,parent_id,nombre,codigo,orden,metadata,created_at';
-const COLUMNAS_AREAS_SIN_ORDEN = 'id,empresa_id,parent_id,nombre,codigo,metadata,created_at';
+const COLUMNAS_AREAS_JERARQUIA = 'id,empresa_id,parent_id,nombre,codigo,orden,metadata,sede_id,created_at';
+const COLUMNAS_AREAS_SIN_ORDEN = 'id,empresa_id,parent_id,nombre,codigo,metadata,sede_id,created_at';
 
 function mapearAreaJerarquia(fila: FilaBD, ordenDisponible: boolean): UnidadJerarquia {
   const ordenBruta = fila['orden'];
@@ -254,6 +256,7 @@ function mapearAreaJerarquia(fila: FilaBD, ordenDisponible: boolean): UnidadJera
       ordenDisponible && typeof ordenBruta === 'number' && Number.isFinite(ordenBruta) ? ordenBruta : null,
     createdAt: typeof fila['created_at'] === 'string' ? (fila['created_at'] as string) : null,
     ordenDisponible,
+    sedeId: fila['sede_id'] == null ? null : String(fila['sede_id']),
   };
 }
 

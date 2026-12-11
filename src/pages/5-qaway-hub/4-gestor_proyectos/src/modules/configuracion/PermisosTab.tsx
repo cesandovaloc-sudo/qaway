@@ -279,10 +279,10 @@ export default function PermisosTab() {
         supabase
           ? supabase
               .from('gp_areas')
-              .select('id, nombre, parent_id, orden')
+              .select('id, nombre, parent_id, orden, sede_id')
               .eq('empresa_id', perfil.tenantId)
               .order('orden', { ascending: true })
-              .then((res) => (res.data ?? []) as Array<{ id: string; nombre: string; parent_id: string | null; orden: number | null }>, () => [])
+              .then((res) => (res.data ?? []) as Array<{ id: string; nombre: string; parent_id: string | null; orden: number | null; sede_id: string | null }>, () => [])
           : Promise.resolve([]),
         supabase
           ? supabase
@@ -352,7 +352,15 @@ export default function PermisosTab() {
           return 'principal';
         };
 
-        const hayAreasTabla = areasRows.length > 0;
+        const areasBaseRows = areasRows.filter((a) => a.sede_id == null);
+        const areasPorSede = new Map<string, typeof areasRows>();
+        for (const a of areasRows) {
+          if (!a.sede_id) continue;
+          const lista = areasPorSede.get(a.sede_id);
+          if (lista) lista.push(a);
+          else areasPorSede.set(a.sede_id, [a]);
+        }
+        const hayAreasTabla = areasBaseRows.length > 0;
         const sedesExternasRows = rows.filter((u) => resolverScope(u) === 'externas');
         const mapaExternas = calcularNumeracion(aNodosJerarquia(sedesExternasRows));
         const ordenarPorMapa = (m: Map<string, { ruta: string; nivel: number }>) => (aId: string, bId: string): number => {
@@ -371,14 +379,14 @@ export default function PermisosTab() {
 
         // 1. Sede principal: usa gp_areas (tabla dedicada) si tiene registros; si no, fallback a rows
         if (hayAreasTabla) {
-          const nodosAreas = areasRows.map((a) => ({
+          const nodosAreas = areasBaseRows.map((a) => ({
             id: a.id,
             parentId: a.parent_id,
             orden: a.orden ?? 0,
             nombre: a.nombre,
           }));
           const mapaAreas = calcularNumeracion(nodosAreas);
-          const areasOrdenadas = [...areasRows].sort((a, b) => ordenarPorMapa(mapaAreas)(a.id, b.id));
+          const areasOrdenadas = [...areasBaseRows].sort((a, b) => ordenarPorMapa(mapaAreas)(a.id, b.id));
           for (const a of areasOrdenadas) {
             const info = mapaAreas.get(a.id);
             opciones.push({
@@ -404,7 +412,27 @@ export default function PermisosTab() {
               parentValue: u.parentUnitId,
               scope: 'externas',
             });
-            if (replicar && !tieneHijos.has(u.id)) {
+            const areasSede = areasPorSede.get(u.id) ?? [];
+            if (areasSede.length > 0) {
+              const mapaSede = calcularNumeracion(areasSede.map((a) => ({
+                id: a.id,
+                parentId: a.parent_id,
+                orden: a.orden ?? 0,
+                nombre: a.nombre,
+              })));
+              const ordenadasSede = [...areasSede].sort((a, b) => ordenarPorMapa(mapaSede)(a.id, b.id));
+              for (const a of ordenadasSede) {
+                const infoA = mapaSede.get(a.id);
+                opciones.push({
+                  value: `${u.id}::${a.id}`,
+                  label: a.nombre,
+                  badge: infoA?.ruta,
+                  nivel: nivelBase + (infoA?.nivel ?? 1),
+                  parentValue: a.parent_id ? `${u.id}::${a.parent_id}` : u.id,
+                  scope: 'externas',
+                });
+              }
+            } else if (replicar && !tieneHijos.has(u.id)) {
               for (const a of areasOrdenadas) {
                 const infoA = mapaAreas.get(a.id);
                 opciones.push({

@@ -1,0 +1,73 @@
+# Cambios y Validación: Áreas Propias por Sede
+
+**Fecha:** 2026-12-11
+**Módulo:** `4-gestor_proyectos`
+**Estado:** implementado y validado con `typecheck`. **No probado en la app.**
+
+## 1. SQL ejecutado
+
+- `supabase/migrations/20261211130000_gp_areas_sede_id.sql`
+  **[EJECUTADO Y VALIDADO 2026-12-11]** — `Success. No rows returned`.
+- Agrega `gp_areas.sede_id`, índices únicos por ámbito y el trigger
+  `trg_gp_areas_parent_ambito` (el padre no puede cruzar empresa ni sede).
+
+## 2. Código
+
+### `src/services/organizacionEscritura.ts`
+- Nueva función `clonarAreasBaseASede({ tenantId, sedeId })`:
+  - Lee las áreas base de la matriz (`empresa_id = tenantId`, `sede_id IS NULL`).
+  - Las copia como filas propias de la sede (`sede_id = sedeId`), con ids nuevos
+    y `parent_id` remapeado. Inserta por niveles: padres antes que hijos.
+  - Es idempotente: si la sede ya tiene áreas propias, no inserta nada y
+    devuelve `yaExistian: true`.
+  - Ante un fallo, revierte las filas insertadas y verifica cada borrado.
+  - No toca las áreas de la matriz ni de otras sedes.
+
+### `src/services/organizacionJerarquiaLectura.ts`
+- `gp_areas` ahora se lee con `sede_id`.
+- `UnidadJerarquia` expone `sedeId?: string | null`
+  (`null` = área de la matriz).
+
+### `src/modules/configuracion/OrganizacionTab.tsx`
+- La lista de **Áreas registradas** de la matriz excluye las áreas propias de
+  sedes: solo muestra `sedeId === null`.
+- Cada sede muestra un botón **Personalizar áreas** (o **N áreas propias**).
+- El botón pide confirmación en línea y llama a `clonarAreasBaseASede`.
+- El contador de áreas propias se recarga al entrar y después de copiar.
+
+### `src/modules/configuracion/PermisosTab.tsx`
+- Lee `gp_areas.sede_id`.
+- La sede principal y la herencia virtual usan solo áreas base
+  (`sede_id IS NULL`).
+- Si una sede tiene filas propias, el selector de **Área / Unidad** lista esas
+  filas en lugar de la herencia virtual.
+- Si no tiene filas propias, se mantiene la herencia cuando
+  `replicar_estructura_sedes = true`.
+
+## 3. Comportamiento esperado
+
+- La Matriz conserva sus áreas originales.
+- Una sede personalizada tiene su propio organigrama de áreas.
+- Las demás sedes siguen heredando la estructura base.
+- Copiar dos veces a la misma sede no duplica filas.
+
+## 4. Validación ejecutada
+
+- `npx tsc --noEmit -p src/pages/5-qaway-hub/4-gestor_proyectos/tsconfig.json` → EXIT 0.
+- `npm run typecheck` → EXIT 0.
+- No se abrió la app ni se probó el flujo en pantalla.
+
+## 5. Pendiente de verificación manual
+
+1. Entrar a **Organización y Sedes** y pulsar **Personalizar áreas** en una
+   sucursal.
+2. Confirmar que la Matriz no cambia y que la sucursal muestra sus áreas.
+3. En **Permisos**, verificar que el selector de área de esa sede lista las
+   áreas copiadas.
+4. Verificar que una sede sin personalización sigue heredando la estructura base.
+
+## 6. Corrección previa (A2)
+
+La consulta principal de `gp_sedes` en `OrganizacionTab.tsx` no incluía el tipo
+`anexo`: los anexos se guardaban pero no aparecían al recargar. Se agregó
+`anexo` a esa consulta (commit `fdb867a3`).

@@ -1045,3 +1045,134 @@ export async function renombrarUnidad(opciones: {
   );
   return { unidadId: opciones.unidadId, name: nombre };
 }
+
+// ---------------------------------------------------------------------------
+// Áreas propias por sede (bloque 23)
+// ---------------------------------------------------------------------------
+
+export interface ResultadoClonadoAreas {
+  sedeId: string;
+  insertadas: number;
+  yaExistian: boolean;
+}
+
+/**
+ * Copia las áreas base de la empresa (`sede_id IS NULL`) como áreas propias de
+ * una sede (`sede_id = sedeId`), remapeando `parent_id` e insertando por
+ * niveles (padres primero). Idempotente: si la sede ya tiene áreas propias, no
+ * inserta nada. Ante el primer fallo revierte las filas insertadas.
+ */
+export async function clonarAreasBaseASede(opciones: {
+  tenantId: string;
+  sedeId: string;
+  db?: AdaptadorBD;
+  verificarAutorizacion?: (tenantId: string) => boolean | Promise<boolean>;
+  generarId?: () => string;
+}): Promise<ResultadoClonadoAreas> {
+  const tenantId = validarTenantId(opciones.tenantId);
+  const sedeId = typeof opciones.sedeId === 'string' ? opciones.sedeId.trim() : '';
+  if (sedeId === '') {
+    throw new ErrorOrganizacion('BORRADORES_INVALIDOS', 'clonarAreasBaseASede requiere un sedeId válido.', {});
+  }
+  await verificarAcceso(opciones, tenantId);
+  const db = opciones.db ?? obtenerAdaptadorPorDefecto();
+
+  const existentes = await db.seleccionar(TABLA_AREAS, {
+    columnas: 'id',
+    eq: [['empresa_id', tenantId], ['sede_id', sedeId]],
+  });
+  if (existentes.length > 0) return { sedeId, insertadas: 0, yaExistian: true };
+
+  const base = await db.seleccionar(TABLA_AREAS, {
+    columnas: 'id,parent_id,nombre,codigo,orden,metadata',
+    eq: [['empresa_id', tenantId]],
+    isNull: ['sede_id'],
+  });
+  if (base.length === 0) {
+    throw new ErrorOrganizacion(
+      'BORRADORES_INVALIDOS',
+      'No hay áreas base en la matriz para copiar a esta sede.',
+      { sedeId },
+    );
+  }
+
+  const porPadre = new Map<string | null, FilaBD[]>();
+  for (const fila of base) {
+    const padre = fila['parent_id'] == null ? null : String(fila['parent_id']);
+    const lista = porPadre.get(padre);
+    if (lista) lista.push(fila);
+    else porPadre.set(padre, [fila]);
+  }
+
+  const nuevosIds = new Map<string, string>();
+  const insertadas: string[] = [];
+  try {
+    let nivel: Array<string | null> = [null];
+    let guardia = 0;
+    while (nivel.length > 0 && guardia <= base.length + 1) {
+      const siguiente: Array<string | null> = [];
+      for (const padreViejo of nivel) {
+        for (const fila of porPadre.get(padreViejo) ?? []) {
+          const idViejo = String(fila['id']);
+          let idNuevo = '';
+          for (let intento = 0; intento < REINTENTOS_SUFIJO && idNuevo === ''; intento++) {
+            const candidato = generarIdUnidad(opciones.generarId);
+            if (!nuevosIds.has(candidato) && !insertadas.includes(candidato)) idNuevo = candidato;
+          }
+          if (idNuevo === '') {
+            throw new ErrorOrganizacion(
+              'ID_COLISION',
+              `No se pudo generar un id único para clonar el área "${idViejo}".`,
+              { sedeId, idViejo },
+            );
+          }
+          const filaNueva: FilaBD = {
+            id: idNuevo,
+            empresa_id: tenantId,
+            sede_id: sedeId,
+            parent_id: padreViejo === null ? null : nuevosIds.get(padreViejo) ?? null,
+            nombre: fila['nombre'],
+            codigo: fila['codigo'],
+            orden: typeof fila['orden'] === 'number' ? fila['orden'] : 0,
+            metadata: fila['metadata'] ?? {},
+          };
+          await db.insertar(TABLA_AREAS, filaNueva);
+          nuevosIds.set(idViejo, idNuevo);
+          insertadas.push(idNuevo);
+          siguiente.push(idViejo);
+        }
+      }
+      nivel = siguiente;
+      guardia += 1;
+    }
+    if (nuevosIds.size !== base.length) {
+      throw new ErrorOrganizacion(
+        'BORRADORES_INVALIDOS',
+        'Las áreas base tienen padres fuera del ámbito de la matriz; no se puede copiar la estructura.',
+        { sedeId, base: base.length, copiadas: nuevosIds.size },
+      );
+    }
+  } catch (error) {
+    const pendientes: string[] = [];
+    for (const id of [...insertadas].reverse()) {
+      try {
+        const borradas = await db.eliminar(TABLA_AREAS, {
+          eq: [['id', id], ['empresa_id', tenantId], ['sede_id', sedeId]],
+        });
+        if (borradas.length !== 1) pendientes.push(id);
+      } catch {
+        pendientes.push(id);
+      }
+    }
+    throw new ErrorOrganizacion(
+      'INSERCION_LOTE',
+      `No se pudieron copiar las áreas a la sede (${mensajeDe(error)}). ` +
+        (pendientes.length === 0
+          ? 'La copia se revirtió por completo.'
+          : `Quedaron ${pendientes.length} fila(s) sin limpiar: ${pendientes.join(', ')}.`),
+      { sedeId, pendientes },
+    );
+  }
+
+  return { sedeId, insertadas: insertadas.length, yaExistian: false };
+}

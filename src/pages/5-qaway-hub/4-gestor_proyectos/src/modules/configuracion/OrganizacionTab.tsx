@@ -4,7 +4,7 @@ import { SaveHistoryToolbar, useModoSync } from '../../shared/project-shell';
 import { supabase } from '../../services/supabaseClient';
 import { usePerfilGp } from '../../services/gpPermisosService';
 import { construirBorradoresPlantilla, type GestorUnitBorrador, type PlantillaSector } from '../../services/organizacionPlantillas';
-import { crearEstructuraDesdePlantilla } from '../../services/organizacionEscritura';
+import { clonarAreasBaseASede, crearEstructuraDesdePlantilla } from '../../services/organizacionEscritura';
 import { calcularNumeracion } from '../../services/organizacionJerarquia';
 import { aNodosJerarquia, fallbackInsercionDesde, listarUnidadesParaJerarquia, listarAreasParaJerarquia } from '../../services/organizacionJerarquiaLectura';
 import SelectEstilizado from './SelectEstilizado';
@@ -179,6 +179,9 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
   const [tipoNuevaSedeMap, setTipoNuevaSedeMap] = useState<Record<number, 'sucursal' | 'anexo'>>({});
   const [padreNuevaSedeMap, setPadreNuevaSedeMap] = useState<Record<number, string>>({});
   const [areasLecturaAbiertas, setAreasLecturaAbiertas] = useState<boolean>(false);
+  const [areasPropiasPorSede, setAreasPropiasPorSede] = useState<Record<string, number>>({});
+  const [confirmandoPersonalizarSede, setConfirmandoPersonalizarSede] = useState<string | null>(null);
+  const [personalizandoSede, setPersonalizandoSede] = useState<string | null>(null);
   const [colapsadosUnidades, setColapsadosUnidades] = useState<Record<string, boolean>>({});
   const calcularColapsadosUnidadesDesdeNivel2 = (lista: typeof unidades, nivelDesde: number = 2): Record<string, boolean> => {
     const res: Record<string, boolean> = {};
@@ -448,7 +451,9 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
 
   const aplicarDatos = (sRes: any, gRes: any, jerarquia: any[]) => {
     const jerarquiaAreas = jerarquia.filter(
-      (u) => u.unitType !== 'sede_principal' && u.unitType !== 'sede_operativa' && u.unitType !== 'sucursal' && u.unitType !== 'anexo',
+      (u) =>
+        (u.sedeId ?? null) === null &&
+        u.unitType !== 'sede_principal' && u.unitType !== 'sede_operativa' && u.unitType !== 'sucursal' && u.unitType !== 'anexo',
     );
     const numeracionMap = jerarquiaAreas.length > 0
       ? calcularNumeracion(aNodosJerarquia(jerarquiaAreas), fallbackInsercionDesde(jerarquiaAreas))
@@ -543,6 +548,43 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
     }
   };
 
+  const cargarAreasPropiasPorSede = async () => {
+    if (!supabase || !perfil?.tenantId) return;
+    const { data } = await supabase
+      .from('gp_areas')
+      .select('sede_id')
+      .eq('empresa_id', perfil.tenantId)
+      .not('sede_id', 'is', null)
+      .limit(2000);
+    const conteo: Record<string, number> = {};
+    for (const fila of (data ?? []) as Array<{ sede_id: string | null }>) {
+      if (fila.sede_id) conteo[fila.sede_id] = (conteo[fila.sede_id] ?? 0) + 1;
+    }
+    setAreasPropiasPorSede(conteo);
+  };
+
+  const handlePersonalizarAreas = async (sede: SedeRow) => {
+    if (!perfil?.tenantId) return;
+    setPersonalizandoSede(sede.id);
+    setFeedback(null);
+    try {
+      const res = await clonarAreasBaseASede({ tenantId: perfil.tenantId, sedeId: sede.id });
+      setConfirmandoPersonalizarSede(null);
+      await cargarAreasPropiasPorSede();
+      setFeedback({
+        type: 'ok',
+        text: res.yaExistian
+          ? `"${sede.nombre}" ya tenía áreas propias. No se copió nada.`
+          : `Se copiaron ${res.insertadas} áreas de la matriz a "${sede.nombre}".`,
+      });
+      window.dispatchEvent(new CustomEvent('gp:organizacion-actualizada'));
+    } catch (e: any) {
+      setFeedback({ type: 'err', text: e?.message || 'No se pudieron copiar las áreas a la sede.' });
+    } finally {
+      setPersonalizandoSede(null);
+    }
+  };
+
   const cargarEstado = async (usarCache = false, aliveCheck: () => boolean = () => true) => {
     if (!supabase || !perfil?.tenantId) {
       if (aliveCheck()) setLoading(false);
@@ -593,6 +635,10 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
     return () => {
       alive = false;
     };
+  }, [perfil?.tenantId]);
+
+  useEffect(() => {
+    void cargarAreasPropiasPorSede();
   }, [perfil?.tenantId]);
 
   const handlePrecargarPlantilla = async () => {
@@ -2314,15 +2360,24 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                                   <span style={{ color: '#64748b' }}>{s.tipo_codigo === 'anexo' || nivel > 1 ? 'Anexo:' : `Sucursal ${idx + 1}:`}</span>
                                   <span style={{ color: '#0f172a', fontWeight: 500 }}>{s.nombre}</span>
                                 </div>
-                                {tieneHijos && (
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                   <button
                                     type="button"
-                                    onClick={() => setSedesAbiertas((p) => ({ ...p, [s.id]: !p[s.id] }))}
-                                    style={{ fontSize: '11.5px', fontWeight: 600, color: '#475569', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '2px 9px', cursor: 'pointer' }}
+                                    onClick={() => setConfirmandoPersonalizarSede((prev) => (prev === s.id ? null : s.id))}
+                                    style={{ fontSize: '11.5px', fontWeight: 600, color: '#0369a1', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '999px', padding: '2px 9px', cursor: 'pointer' }}
                                   >
-                                    {hijos.length} {hijos.length === 1 ? 'anexo' : 'anexos'}
+                                    {areasPropiasPorSede[s.id] ? `${areasPropiasPorSede[s.id]} áreas propias` : 'Personalizar áreas'}
                                   </button>
-                                )}
+                                  {tieneHijos && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setSedesAbiertas((p) => ({ ...p, [s.id]: !p[s.id] }))}
+                                      style={{ fontSize: '11.5px', fontWeight: 600, color: '#475569', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '2px 9px', cursor: 'pointer' }}
+                                    >
+                                      {hijos.length} {hijos.length === 1 ? 'anexo' : 'anexos'}
+                                    </button>
+                                  )}
+                                </div>
                               </div>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#475569', paddingLeft: '46px' }}>
                                 <MapPin size={13} color="#64748b" style={{ flexShrink: 0 }} />
@@ -2331,6 +2386,26 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                                   {s.referencia_ubicacion ? ` · Ref: ${s.referencia_ubicacion}` : ''}
                                 </span>
                               </div>
+                              {confirmandoPersonalizarSede === s.id && (
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', padding: '8px 10px', marginLeft: '46px', border: '1px solid #bfdbfe', background: '#eff6ff', borderRadius: '8px', fontSize: '12.5px', color: '#1e3a8a' }}>
+                                  <span>¿Copiar las áreas de la matriz a esta sede? Las áreas de la matriz no cambian.</span>
+                                  <button
+                                    type="button"
+                                    disabled={personalizandoSede === s.id}
+                                    onClick={() => void handlePersonalizarAreas(s)}
+                                    style={{ fontSize: '12px', fontWeight: 600, color: '#ffffff', background: '#2563eb', border: '1px solid #2563eb', borderRadius: '6px', padding: '3px 10px', cursor: personalizandoSede === s.id ? 'wait' : 'pointer' }}
+                                  >
+                                    {personalizandoSede === s.id ? 'Copiando…' : 'Sí, copiar'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmandoPersonalizarSede(null)}
+                                    style={{ fontSize: '12px', fontWeight: 600, color: '#475569', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '3px 10px', cursor: 'pointer' }}
+                                  >
+                                    Cancelar
+                                  </button>
+                                </div>
+                              )}
                             </div>
                             {tieneHijos && abierto && hijos.map((h, hi) => renderNodoLectura(h, hi, nivel + 1))}
                           </React.Fragment>
