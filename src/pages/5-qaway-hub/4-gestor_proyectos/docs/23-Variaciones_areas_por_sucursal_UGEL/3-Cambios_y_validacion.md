@@ -66,7 +66,29 @@
    áreas copiadas.
 4. Verificar que una sede sin personalización sigue heredando la estructura base.
 
-## 6. Corrección previa (A2)
+## 6. Regla única de herencia (11-12-2026)
+
+Había dos mecanismos que parecían hacer lo mismo. Quedó así:
+
+- El check **«Heredar la estructura de áreas de la Sede Principal (Paso 1)»** es el
+  interruptor global. Guarda `replicar_estructura_sedes` en
+  `gp_config_gestion_proyectos.metadata`.
+- **Marcado:** cada sede sin áreas propias muestra en Permisos las áreas de la
+  matriz. Es herencia virtual: no crea filas en `gp_areas`.
+- **Apagado:** la sede no hereda nada. Hay que copiarle áreas.
+- **Personalizar áreas** crea la copia editable de **una** sede. La matriz no cambia.
+- La **Sede Principal** no muestra el botón: ella es la matriz.
+- El botón se llama **Copiar áreas de la matriz** cuando el check está apagado y
+  **Personalizar áreas** cuando está marcado. La confirmación explica el estado.
+
+### Corrección de comportamiento
+
+En `PermisosTab.tsx`, la herencia tenía la condición
+`replicar && !tieneHijos.has(u.id)`: una sucursal **con anexos** dejaba de heredar
+las áreas de la matriz. Se quitó esa condición. Ahora toda sede sin áreas propias
+hereda, tenga o no anexos.
+
+## 7. Corrección previa (A2)
 
 La consulta principal de `gp_sedes` en `OrganizacionTab.tsx` no incluía el tipo
 `anexo`: los anexos se guardaban pero no aparecían al recargar. Se agregó

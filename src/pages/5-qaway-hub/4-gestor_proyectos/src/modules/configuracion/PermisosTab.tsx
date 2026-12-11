@@ -432,7 +432,7 @@ export default function PermisosTab() {
                   scope: 'externas',
                 });
               }
-            } else if (replicar && !tieneHijos.has(u.id)) {
+            } else if (replicar) {
               for (const a of areasOrdenadas) {
                 const infoA = mapaAreas.get(a.id);
                 opciones.push({

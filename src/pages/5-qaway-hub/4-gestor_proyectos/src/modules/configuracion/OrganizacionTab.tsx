@@ -2367,7 +2367,11 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                                       onClick={() => setConfirmandoPersonalizarSede((prev) => (prev === s.id ? null : s.id))}
                                       style={{ fontSize: '11.5px', fontWeight: 600, color: '#0369a1', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '999px', padding: '2px 9px', cursor: 'pointer' }}
                                     >
-                                      {areasPropiasPorSede[s.id] ? `${areasPropiasPorSede[s.id]} áreas propias` : 'Personalizar áreas'}
+                                      {areasPropiasPorSede[s.id]
+                                        ? `${areasPropiasPorSede[s.id]} áreas propias`
+                                        : replicarEstructuraSedes
+                                          ? 'Personalizar áreas'
+                                          : 'Copiar áreas de la matriz'}
                                     </button>
                                   )}
                                   {tieneHijos && (
@@ -2390,7 +2394,11 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                               </div>
                               {confirmandoPersonalizarSede === s.id && (
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', padding: '8px 10px', marginLeft: '46px', border: '1px solid #bfdbfe', background: '#eff6ff', borderRadius: '8px', fontSize: '12.5px', color: '#1e3a8a' }}>
-                                  <span>¿Copiar las áreas de la matriz a esta sede? Las áreas de la matriz no cambian.</span>
+                                  <span>
+                                    {replicarEstructuraSedes
+                                      ? 'Esta sede ya usa las áreas de la matriz (heredadas, sin copia). Si copias, tendrá su propia copia editable y la matriz no cambia.'
+                                      : 'Esta sede no hereda áreas. Copiar crea su estructura propia desde la matriz y la matriz no cambia.'}
+                                  </span>
                                   <button
                                     type="button"
                                     disabled={personalizandoSede === s.id}
@@ -2610,6 +2618,9 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                   />
                   <span>Heredar la estructura de áreas de la Sede Principal (Paso 1)</span>
                 </label>
+                <span style={{ flexBasis: '100%', fontSize: '11.5px', color: '#64748b' }}>
+                  Marcado: cada sede muestra las áreas del Paso 1 sin copiarlas. Para editarlas en una sede, usa «Personalizar áreas».
+                </span>
 
                 <label
                   style={{

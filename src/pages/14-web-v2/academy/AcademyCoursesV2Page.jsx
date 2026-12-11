@@ -7,7 +7,9 @@ import {
   Clock3,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   Sparkles,
+  X,
 } from 'lucide-react'
 import WebV2Layout from '../shared/WebV2Layout'
 import { WebH2, WebCardTitle } from '../shared/WebTypography'
@@ -42,6 +44,7 @@ export default function AcademyCoursesV2Page() {
   const [selectedCategories, setSelectedCategories] = useState([])
   const [selectedLevels, setSelectedLevels] = useState([])
   const [sortBy, setSortBy] = useState('recent')
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -121,6 +124,9 @@ export default function AcademyCoursesV2Page() {
   const hasFilters =
     search.trim() !== '' || selectedCategories.length > 0 || selectedLevels.length > 0
 
+  const activeFilterCount =
+    selectedCategories.length + selectedLevels.length + (sortBy !== 'recent' ? 1 : 0)
+
   const resetFilters = () => {
     setSearch('')
     setSelectedCategories([])
@@ -128,54 +134,145 @@ export default function AcademyCoursesV2Page() {
     setSortBy('recent')
   }
 
+  useEffect(() => {
+    if (!mobileFiltersOpen) return
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setMobileFiltersOpen(false)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [mobileFiltersOpen])
+
   return (
     <WebV2Layout>
       {/* Catálogo fijo en viewport: header y filtros estáticos, solo la grilla de cursos hace scroll */}
       <section
         id="catalogo-cursos"
-        className="bg-white pt-20 pb-12 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden lg:pb-0"
+        className="bg-[var(--qw2-bg-light)] pt-20 pb-12 lg:flex lg:h-screen lg:flex-col lg:overflow-hidden lg:pb-0"
       >
         {/* Header estático del catálogo */}
-        <div className="shrink-0 border-b border-slate-200/80 bg-white">
-          <div className="mx-auto flex max-w-[1330px] flex-col gap-3 px-6 py-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="shrink-0 border-b border-[var(--qw2-border-light)] bg-[var(--qw2-surface-white)]">
+          <div className="mx-auto flex max-w-[1330px] flex-col gap-3 px-4 py-5 sm:flex-row sm:items-end sm:justify-between sm:px-6">
             <div>
               <WebH2>Explora nuestros cursos</WebH2>
-              <p className="mt-1 text-sm text-[#71717a]">
+              <p className="mt-1 text-sm text-[var(--qw2-text-muted)]">
                 Elige el curso que mejor se adapte a tus objetivos profesionales.
               </p>
             </div>
-            <p className="text-sm font-medium text-[#52525b] tabular-nums">
-              Mostrando <span className="font-bold text-[#111111]">{filteredCourses.length}</span>{' '}
+            <p className="text-sm font-medium text-[var(--qw2-text-secondary)] tabular-nums">
+              Mostrando{' '}
+              <span className="font-bold text-[var(--qw2-text-primary)]">
+                {filteredCourses.length}
+              </span>{' '}
               curso{filteredCourses.length !== 1 ? 's' : ''}
             </p>
           </div>
         </div>
 
-        <div className="mx-auto flex w-full max-w-[1330px] flex-1 flex-col px-6 lg:min-h-0">
+        {/* Barra compacta de filtros en móvil (< lg) */}
+        <div className="border-b border-[var(--qw2-border-light)] bg-[var(--qw2-surface-white)] lg:hidden">
+          <div className="mx-auto max-w-[1330px] space-y-3 px-4 py-3 sm:px-6">
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--qw2-text-muted)]" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Buscar cursos..."
+                  aria-label="Buscar cursos"
+                  className="w-full rounded-[10px] border border-[var(--qw2-border-light)] bg-[var(--qw2-bg-light)] py-2 pl-9 pr-8 text-sm text-[var(--qw2-text-primary)] placeholder:text-[var(--qw2-text-muted)] focus:border-[var(--qw2-primary)] focus:bg-[var(--qw2-surface-white)] focus:outline-none"
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    aria-label="Limpiar búsqueda"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-[var(--qw2-text-muted)] hover:text-[var(--qw2-text-primary)]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                aria-expanded={mobileFiltersOpen}
+                aria-controls="mobile-courses-filter-drawer"
+                className={`qw2-filter-btn gap-1.5 ${activeFilterCount > 0 ? 'is-active' : ''}`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>Filtros</span>
+                {activeFilterCount > 0 && (
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-white/20 px-1 text-[11px] font-bold text-white tabular-nums">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {categoryItems.length > 0 && (
+              <div className="flex items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategories([])}
+                  className={`qw2-filter-btn ${selectedCategories.length === 0 ? 'is-active' : ''}`}
+                >
+                  Todas
+                </button>
+                {categoryItems.map((cat) => {
+                  const isActive = selectedCategories.includes(cat.name)
+                  return (
+                    <button
+                      key={cat.name}
+                      type="button"
+                      onClick={() => toggleCategory(cat.name)}
+                      className={`qw2-filter-btn ${isActive ? 'is-active' : ''}`}
+                    >
+                      {cat.name}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="mx-auto flex w-full max-w-[1330px] flex-1 flex-col px-4 sm:px-6 lg:min-h-0">
           {/* Layout 2 columnas: Sidebar fija + Grid con scroll propio */}
           <div className="mt-6 flex flex-1 flex-col gap-8 lg:mt-0 lg:min-h-0 lg:flex-row">
-            {/* Sidebar izquierda fija (sin scroll junto a las tarjetas, scrollbar oculto) */}
-            <aside className="w-full shrink-0 lg:w-72 lg:overflow-y-auto lg:py-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <div className="rounded-2xl border border-[#e4e4e7] bg-white p-5 shadow-[0_12px_34px_rgba(0,0,0,0.05)]">
+            {/* Sidebar izquierda fija (solo desktop lg+, scrollbar oculto) */}
+            <aside className="hidden shrink-0 lg:block lg:w-72 lg:overflow-y-auto lg:py-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="rounded-2xl border border-[var(--qw2-border-light)] bg-[var(--qw2-surface-white)] p-5 shadow-[0_12px_34px_rgba(0,0,0,0.05)]">
                 {/* Búsqueda con botón */}
                 <form
                   onSubmit={(e) => e.preventDefault()}
                   className="flex items-center gap-2"
                 >
                   <div className="relative flex-1">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--qw2-text-muted)]" />
                     <input
                       type="text"
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Buscar cursos..."
-                      className="w-full rounded-xl border border-[#e4e4e7] bg-[#f8f9fc] py-2.5 pl-9 pr-3 text-sm text-[#111111] placeholder:text-[#71717a] focus:border-[var(--qw2-primary)] focus:bg-white focus:outline-none"
+                      className="w-full rounded-xl border border-[var(--qw2-border-light)] bg-[var(--qw2-bg-light)] py-2.5 pl-9 pr-3 text-sm text-[var(--qw2-text-primary)] placeholder:text-[var(--qw2-text-muted)] focus:border-[var(--qw2-primary)] focus:bg-[var(--qw2-surface-white)] focus:outline-none"
                     />
                   </div>
                   <button
                     type="submit"
                     aria-label="Buscar cursos"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--qw2-primary)] text-white shadow-sm transition hover:bg-[#0046d5]"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--qw2-primary)] text-white shadow-sm transition hover:bg-[var(--qw2-primary-hover)]"
                   >
                     <Search className="h-4 w-4" />
                   </button>
@@ -183,13 +280,13 @@ export default function AcademyCoursesV2Page() {
 
                 {/* Ordenar */}
                 <div className="mt-4">
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#71717a]">
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[var(--qw2-text-muted)]">
                     Ordenar por
                   </label>
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
-                    className="w-full rounded-xl border border-[#e4e4e7] bg-[#f8f9fc] px-3.5 py-2.5 text-sm font-medium text-[#111111] focus:border-[var(--qw2-primary)] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-[var(--qw2-border-light)] bg-[var(--qw2-bg-light)] px-3.5 py-2.5 text-sm font-medium text-[var(--qw2-text-primary)] focus:border-[var(--qw2-primary)] focus:bg-[var(--qw2-surface-white)] focus:outline-none"
                   >
                     {Object.entries(SORT_LABELS).map(([key, label]) => (
                       <option key={key} value={key}>
@@ -199,10 +296,10 @@ export default function AcademyCoursesV2Page() {
                   </select>
                 </div>
 
-                <div className="my-5 border-t border-slate-100" />
+                <div className="my-5 border-t border-[var(--qw2-border-subtle)]" />
 
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#71717a]">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--qw2-text-muted)]">
                     Categorías
                   </h3>
                   {hasFilters && (
@@ -226,7 +323,7 @@ export default function AcademyCoursesV2Page() {
                         className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-sm transition ${
                           checked
                             ? 'bg-[var(--qw2-primary-soft)] font-semibold text-[var(--qw2-primary)]'
-                            : 'text-[#52525b] hover:bg-slate-50 hover:text-[#111111]'
+                            : 'text-[var(--qw2-text-secondary)] hover:bg-[var(--qw2-bg-light)] hover:text-[var(--qw2-text-primary)]'
                         }`}
                       >
                         <span className="flex items-center gap-2.5">
@@ -234,19 +331,19 @@ export default function AcademyCoursesV2Page() {
                             type="checkbox"
                             checked={checked}
                             onChange={() => toggleCategory(cat.name)}
-                            className="h-4 w-4 rounded border-slate-300 accent-[var(--qw2-primary)] focus:ring-[var(--qw2-primary)]"
+                            className="h-4 w-4 rounded border-[var(--qw2-border-light)] accent-[var(--qw2-primary)] focus:ring-[var(--qw2-primary)]"
                           />
                           <span>{cat.name}</span>
                         </span>
-                        <span className="text-xs text-[#71717a] tabular-nums">{cat.count}</span>
+                        <span className="text-xs text-[var(--qw2-text-muted)] tabular-nums">{cat.count}</span>
                       </label>
                     )
                   })}
                 </div>
 
-                <div className="my-5 border-t border-slate-100" />
+                <div className="my-5 border-t border-[var(--qw2-border-subtle)]" />
 
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#71717a]">Nivel</h3>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--qw2-text-muted)]">Nivel</h3>
                 <div className="mt-3 space-y-2">
                   {levelItems.map((lvl) => {
                     const checked = selectedLevels.includes(lvl.name)
@@ -256,7 +353,7 @@ export default function AcademyCoursesV2Page() {
                         className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-sm transition ${
                           checked
                             ? 'bg-[var(--qw2-primary-soft)] font-semibold text-[var(--qw2-primary)]'
-                            : 'text-[#52525b] hover:bg-slate-50 hover:text-[#111111]'
+                            : 'text-[var(--qw2-text-secondary)] hover:bg-[var(--qw2-bg-light)] hover:text-[var(--qw2-text-primary)]'
                         }`}
                       >
                         <span className="flex items-center gap-2.5">
@@ -264,11 +361,11 @@ export default function AcademyCoursesV2Page() {
                             type="checkbox"
                             checked={checked}
                             onChange={() => toggleLevel(lvl.name)}
-                            className="h-4 w-4 rounded border-slate-300 accent-[var(--qw2-primary)] focus:ring-[var(--qw2-primary)]"
+                            className="h-4 w-4 rounded border-[var(--qw2-border-light)] accent-[var(--qw2-primary)] focus:ring-[var(--qw2-primary)]"
                           />
                           <span>{lvl.name}</span>
                         </span>
-                        <span className="text-xs text-[#71717a] tabular-nums">{lvl.count}</span>
+                        <span className="text-xs text-[var(--qw2-text-muted)] tabular-nums">{lvl.count}</span>
                       </label>
                     )
                   })}
@@ -283,21 +380,21 @@ export default function AcademyCoursesV2Page() {
                   {[1, 2, 3, 4, 5, 6].map((n) => (
                     <div
                       key={n}
-                      className="h-80 animate-pulse rounded-2xl border border-[#e4e4e7] bg-slate-50 p-5"
+                      className="h-80 animate-pulse rounded-2xl border border-[var(--qw2-border-light)] bg-[var(--qw2-surface-white)] p-5"
                     />
                   ))}
                 </div>
               ) : filteredCourses.length === 0 ? (
-                <div className="rounded-2xl border border-[#e4e4e7] bg-slate-50/60 p-12 text-center">
+                <div className="rounded-2xl border border-[var(--qw2-border-light)] bg-[var(--qw2-surface-white)] p-12 text-center">
                   <WebH2 className="text-xl">No se encontraron cursos</WebH2>
-                  <p className="mt-2 text-sm text-[#71717a]">
+                  <p className="mt-2 text-sm text-[var(--qw2-text-muted)]">
                     Prueba ajustando los filtros o términos de búsqueda.
                   </p>
                   {hasFilters && (
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--qw2-primary)] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0046d5]"
+                      className="qw2-btn-secondary mt-5"
                     >
                       Ver todos los cursos
                     </button>
@@ -317,20 +414,22 @@ export default function AcademyCoursesV2Page() {
                         to={targetUrl}
                         className="block h-full"
                       >
-                        <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e4e4e7] bg-white shadow-[0_12px_34px_rgba(0,0,0,0.05)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_18px_45px_rgba(0,0,0,0.09)]">
-                          <div className="aspect-[16/10] w-full overflow-hidden border-b border-slate-100 bg-[#f4f6fa]">
-                            {course.thumbnail_url || course.image_url ? (
-                              <img
-                                src={course.thumbnail_url || course.image_url}
-                                alt={course.title}
-                                className="h-full w-full object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
-                                loading="lazy"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0057ff]/10 to-slate-100">
-                                <BookOpen className="h-10 w-10 text-[#0057ff]/40" />
-                              </div>
-                            )}
+                        <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--qw2-border-light)] bg-[var(--qw2-surface-white)] shadow-[0_12px_34px_rgba(0,0,0,0.05)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_18px_45px_rgba(0,0,0,0.09)]">
+                          <div className="border-b border-[var(--qw2-border-light)] bg-gradient-to-b from-[var(--qw2-surface-canvas)] to-[var(--qw2-surface-ice)] p-4 pb-0">
+                            <div className="aspect-[16/10] w-full overflow-hidden rounded-t-[8px] border border-b-0 border-black/6 bg-[var(--qw2-surface-white)]">
+                              {course.thumbnail_url || course.image_url ? (
+                                <img
+                                  src={course.thumbnail_url || course.image_url}
+                                  alt={course.title}
+                                  className="h-full w-full object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+                                  loading="lazy"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[var(--qw2-primary-soft)] to-[var(--qw2-surface-ice)]">
+                                  <BookOpen className="h-10 w-10 text-[var(--qw2-primary)]/40" />
+                                </div>
+                              )}
+                            </div>
                           </div>
 
                           <div className="flex flex-1 flex-col justify-between p-6">
@@ -345,30 +444,30 @@ export default function AcademyCoursesV2Page() {
                                 </span>
                               </div>
 
-                              <WebCardTitle as="h3" className="mb-2 line-clamp-2 text-[#111111]">
+                              <WebCardTitle as="h3" className="mb-2 line-clamp-2 text-[var(--qw2-text-primary)]">
                                 {course.title}
                               </WebCardTitle>
 
-                              <p className="line-clamp-2 text-[14.5px] leading-[1.55] text-[#71717a]">
+                              <p className="line-clamp-2 text-[14.5px] leading-[1.55] text-[var(--qw2-text-muted)]">
                                 {course.description ||
                                   'Aprende los fundamentos y mejores prácticas paso a paso con ejemplos aplicados.'}
                               </p>
                             </div>
 
-                            <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
-                              <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[#52525b]">
+                            <div className="mt-5 flex items-center justify-between border-t border-[var(--qw2-border-subtle)] pt-4">
+                              <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-[var(--qw2-text-secondary)]">
                                 <span className="inline-flex items-center gap-1.5">
-                                  <Clock3 size={14} className="text-[#71717a]" />
+                                  <Clock3 size={14} className="text-[var(--qw2-text-muted)]" />
                                   <span>{course.duration || 'A tu ritmo'}</span>
                                 </span>
                                 {course.level ? (
                                   <span className="inline-flex items-center gap-1.5">
-                                    <BarChart3 size={14} className="text-[#71717a]" />
+                                    <BarChart3 size={14} className="text-[var(--qw2-text-muted)]" />
                                     <span>{course.level}</span>
                                   </span>
                                 ) : null}
                               </div>
-                              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#e4e4e7] text-[var(--qw2-primary)] transition-colors group-hover:border-[var(--qw2-primary)] group-hover:bg-[var(--qw2-primary)] group-hover:text-white">
+                              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--qw2-border-light)] text-[var(--qw2-primary)] transition-colors group-hover:border-[var(--qw2-primary)] group-hover:bg-[var(--qw2-primary)] group-hover:text-white">
                                 <ArrowRight size={15} />
                               </span>
                             </div>
@@ -382,6 +481,142 @@ export default function AcademyCoursesV2Page() {
             </div>
           </div>
         </div>
+
+        {/* Drawer / Bottom Sheet de filtros en móvil (< lg) */}
+        {mobileFiltersOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-end bg-slate-950/45 backdrop-blur-[2px] lg:hidden"
+            onClick={() => setMobileFiltersOpen(false)}
+          >
+            <div
+              id="mobile-courses-filter-drawer"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Filtrar cursos"
+              onClick={(e) => e.stopPropagation()}
+              className="flex max-h-[85vh] w-full flex-col rounded-t-2xl border-t border-[var(--qw2-border-light)] bg-[var(--qw2-surface-white)] shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-[var(--qw2-border-light)] px-5 py-4">
+                <div className="flex items-center gap-2">
+                  <SlidersHorizontal className="h-4 w-4 text-[var(--qw2-primary)]" />
+                  <h3 className="text-base font-bold text-[var(--qw2-text-primary)]">
+                    Filtrar cursos
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  aria-label="Cerrar filtros"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--qw2-border-light)] text-[var(--qw2-text-secondary)] hover:bg-[var(--qw2-bg-light)]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+                {/* Ordenar por */}
+                <div>
+                  <label
+                    htmlFor="mobile-courses-sort"
+                    className="mb-2 block text-xs font-bold uppercase tracking-wider text-[var(--qw2-text-muted)]"
+                  >
+                    Ordenar por
+                  </label>
+                  <select
+                    id="mobile-courses-sort"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--qw2-border-light)] bg-[var(--qw2-bg-light)] px-3.5 py-2.5 text-sm font-medium text-[var(--qw2-text-primary)] focus:border-[var(--qw2-primary)] focus:bg-[var(--qw2-surface-white)] focus:outline-none"
+                  >
+                    {Object.entries(SORT_LABELS).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Categorías */}
+                {categoryItems.length > 0 && (
+                  <div>
+                    <h4 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[var(--qw2-text-muted)]">
+                      Categorías
+                    </h4>
+                    <div className="flex flex-wrap gap-2">
+                      {categoryItems.map((cat) => {
+                        const isActive = selectedCategories.includes(cat.name)
+                        return (
+                          <button
+                            key={cat.name}
+                            type="button"
+                            onClick={() => toggleCategory(cat.name)}
+                            className={`qw2-filter-btn gap-1.5 ${isActive ? 'is-active' : ''}`}
+                          >
+                            <span>{cat.name}</span>
+                            <span
+                              className={`text-[11px] tabular-nums ${
+                                isActive ? 'text-white/80' : 'text-[var(--qw2-text-muted)]'
+                              }`}
+                            >
+                              {cat.count}
+                            </span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Nivel */}
+                <div>
+                  <h4 className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[var(--qw2-text-muted)]">
+                    Nivel
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    {levelItems.map((lvl) => {
+                      const isActive = selectedLevels.includes(lvl.name)
+                      return (
+                        <button
+                          key={lvl.name}
+                          type="button"
+                          onClick={() => toggleLevel(lvl.name)}
+                          className={`qw2-filter-btn gap-1.5 ${isActive ? 'is-active' : ''}`}
+                        >
+                          <span>{lvl.name}</span>
+                          <span
+                            className={`text-[11px] tabular-nums ${
+                              isActive ? 'text-white/80' : 'text-[var(--qw2-text-muted)]'
+                            }`}
+                          >
+                            {lvl.count}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              {/* Footer sticky del drawer */}
+              <div className="sticky bottom-0 flex items-center gap-3 border-t border-[var(--qw2-border-light)] bg-[var(--qw2-surface-white)] px-5 py-4">
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="qw2-btn-secondary flex-1 !px-4 !py-2.5 !text-sm"
+                >
+                  Limpiar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  className="qw2-btn-primary flex-[2] !px-4 !py-2.5 !text-sm"
+                >
+                  Ver {filteredCourses.length} curso{filteredCourses.length !== 1 ? 's' : ''}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </section>
     </WebV2Layout>
   )

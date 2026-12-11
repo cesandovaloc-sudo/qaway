@@ -67,7 +67,7 @@ doc2/
 | 23.1 | `1-Diagnostico.md` | Situación actual (`gp_areas` sin `sede_id`), herencia virtual con `replicar_estructura_sedes` y requerimiento de organigramas por sede. | ✅ vigente |
 | 23.2 | `2-Plan_de_accion.md` | Migración propuesta (borrador sin ejecutar), cambios en `OrganizacionTab.tsx`/`PermisosTab.tsx` y criterios de validación. | ✅ vigente |
 | 23.3 | `supabase/migrations/20261211130000_gp_areas_sede_id.sql` | `gp_areas.sede_id`, índices únicos por ámbito y trigger de `parent_id`. | ✅ **ejecutado y validado 11-12-2026** |
-| 23.4 | `3-Cambios_y_validacion.md` | Clonación de áreas base a una sede, contador y acción **Personalizar áreas**, consumo por sede en Permisos. | ✅ typecheck OK; falta probar en la app |
+| 23.4 | `3-Cambios_y_validacion.md` | Clonación de áreas base a una sede, contador y acción **Personalizar áreas**, consumo por sede en Permisos. §6: regla única de herencia (el check es el interruptor) y arreglo de herencia en sedes con anexos. | ✅ typecheck OK; falta probar en la app |
 
 > Carpetas `11-` a `18-`, `20` y `22` existen en disco y aún no tienen fila en este mapa; se indexan en la próxima revisión (21 ya está indexado).
 
