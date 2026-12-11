@@ -1227,3 +1227,94 @@ export async function clonarAreasBaseASede(opciones: {
 
   return { sedeId, insertadas: insertadas.length, yaExistian: false };
 }
+
+export async function replicarAreasDeSedeATodas(opciones: {
+  tenantId: string;
+  sedeOrigenId: string;
+  sedeDestinoIds: string[];
+  db?: AdaptadorBD;
+  verificarAutorizacion?: (tenantId: string) => boolean | Promise<boolean>;
+  generarId?: () => string;
+}): Promise<{ replicadas: number }> {
+  const tenantId = validarTenantId(opciones.tenantId);
+  const sedeOrigenId = typeof opciones.sedeOrigenId === 'string' ? opciones.sedeOrigenId.trim() : '';
+  if (!sedeOrigenId) {
+    throw new ErrorOrganizacion('BORRADORES_INVALIDOS', 'replicarAreasDeSedeATodas requiere sedeOrigenId.', {});
+  }
+  await verificarAcceso(opciones, tenantId);
+  const db = opciones.db ?? obtenerAdaptadorPorDefecto();
+
+  const origen = await db.seleccionar(TABLA_AREAS, {
+    columnas: 'id,parent_id,nombre,codigo,orden,metadata',
+    eq: [['empresa_id', tenantId], ['sede_id', sedeOrigenId]],
+  });
+  if (origen.length === 0) {
+    throw new ErrorOrganizacion(
+      'BORRADORES_INVALIDOS',
+      'La sucursal origen no tiene áreas propias para replicar.',
+      { sedeOrigenId },
+    );
+  }
+
+  const porPadre = new Map<string | null, FilaBD[]>();
+  for (const fila of origen) {
+    const padre = fila['parent_id'] == null ? null : String(fila['parent_id']);
+    const lista = porPadre.get(padre);
+    if (lista) lista.push(fila);
+    else porPadre.set(padre, [fila]);
+  }
+
+  const destinos = opciones.sedeDestinoIds.filter((id) => id && id !== sedeOrigenId);
+  let replicadas = 0;
+
+  for (const destinoId of destinos) {
+    const previas = await db.seleccionar(TABLA_AREAS, {
+      columnas: 'id',
+      eq: [['empresa_id', tenantId], ['sede_id', destinoId]],
+    });
+    for (const p of previas) {
+      await db.eliminar(TABLA_AREAS, {
+        eq: [['id', String(p['id'])], ['empresa_id', tenantId], ['sede_id', destinoId]],
+      });
+    }
+
+    const nuevosIds = new Map<string, string>();
+    const insertadas: string[] = [];
+    let nivel: Array<string | null> = [null];
+    let guardia = 0;
+    while (nivel.length > 0 && guardia <= origen.length + 1) {
+      const siguiente: Array<string | null> = [];
+      for (const padreViejo of nivel) {
+        for (const fila of porPadre.get(padreViejo) ?? []) {
+          const idViejo = String(fila['id']);
+          let idNuevo = '';
+          for (let intento = 0; intento < REINTENTOS_SUFIJO && idNuevo === ''; intento++) {
+            const candidato = generarIdUnidad(opciones.generarId);
+            if (!nuevosIds.has(candidato) && !insertadas.includes(candidato)) idNuevo = candidato;
+          }
+          if (!idNuevo) {
+            throw new ErrorOrganizacion('ID_COLISION', 'No se pudo generar un id único al replicar.', { destinoId });
+          }
+          await db.insertar(TABLA_AREAS, {
+            id: idNuevo,
+            empresa_id: tenantId,
+            sede_id: destinoId,
+            parent_id: padreViejo === null ? null : (nuevosIds.get(padreViejo) ?? null),
+            nombre: fila['nombre'],
+            codigo: fila['codigo'],
+            orden: typeof fila['orden'] === 'number' ? fila['orden'] : 0,
+            metadata: fila['metadata'] ?? {},
+          });
+          nuevosIds.set(idViejo, idNuevo);
+          insertadas.push(idNuevo);
+          siguiente.push(idViejo);
+        }
+      }
+      nivel = siguiente;
+      guardia += 1;
+    }
+    replicadas += 1;
+  }
+
+  return { replicadas };
+}

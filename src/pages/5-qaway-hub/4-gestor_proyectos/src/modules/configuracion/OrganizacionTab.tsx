@@ -4,7 +4,7 @@ import { SaveHistoryToolbar, useModoSync } from '../../shared/project-shell';
 import { supabase } from '../../services/supabaseClient';
 import { usePerfilGp } from '../../services/gpPermisosService';
 import { construirBorradoresPlantilla, type GestorUnitBorrador, type PlantillaSector } from '../../services/organizacionPlantillas';
-import { clonarAreasBaseASede, crearEstructuraDesdePlantilla } from '../../services/organizacionEscritura';
+import { clonarAreasBaseASede, crearEstructuraDesdePlantilla, esAreaSoloMatriz, nombreRaizSucursal, replicarAreasDeSedeATodas } from '../../services/organizacionEscritura';
 import { calcularNumeracion } from '../../services/organizacionJerarquia';
 import { aNodosJerarquia, fallbackInsercionDesde, listarUnidadesParaJerarquia, listarAreasParaJerarquia } from '../../services/organizacionJerarquiaLectura';
 import SelectEstilizado from './SelectEstilizado';
@@ -182,6 +182,12 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
   const [areasPropiasPorSede, setAreasPropiasPorSede] = useState<Record<string, number>>({});
   const [confirmandoPersonalizarSede, setConfirmandoPersonalizarSede] = useState<string | null>(null);
   const [personalizandoSede, setPersonalizandoSede] = useState<string | null>(null);
+  const [tabEdicionSede, setTabEdicionSede] = useState<'ubicacion' | 'jerarquia'>('ubicacion');
+  const [areasSedeEdit, setAreasSedeEdit] = useState<Array<{ id: string; parent_id: string | null; nombre: string; orden: number }>>([]);
+  const [cargandoAreasSede, setCargandoAreasSede] = useState(false);
+  const [aliasSedeEdits, setAliasSedeEdits] = useState<Record<string, string>>({});
+  const [guardandoJerarquiaSede, setGuardandoJerarquiaSede] = useState(false);
+  const [confirmandoReplicarTodas, setConfirmandoReplicarTodas] = useState(false);
   const [colapsadosUnidades, setColapsadosUnidades] = useState<Record<string, boolean>>({});
   const calcularColapsadosUnidadesDesdeNivel2 = (lista: typeof unidades, nivelDesde: number = 2): Record<string, boolean> => {
     const res: Record<string, boolean> = {};
@@ -563,6 +569,106 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
     setAreasPropiasPorSede(conteo);
   };
 
+  const cargarAreasDeSede = async (sedeId: string) => {
+    if (!supabase || !perfil?.tenantId) return;
+    setCargandoAreasSede(true);
+    try {
+      const { data } = await supabase
+        .from('gp_areas')
+        .select('id, parent_id, nombre, orden')
+        .eq('empresa_id', perfil.tenantId)
+        .eq('sede_id', sedeId)
+        .order('orden', { ascending: true });
+      const filas = (data ?? []).map((r: any) => ({
+        id: String(r.id),
+        parent_id: r.parent_id ? String(r.parent_id) : null,
+        nombre: String(r.nombre || ''),
+        orden: typeof r.orden === 'number' ? r.orden : 0,
+      }));
+      setAreasSedeEdit(filas);
+      setAliasSedeEdits({});
+    } finally {
+      setCargandoAreasSede(false);
+    }
+  };
+
+  const handleGuardarNombresSede = async (sedeId: string) => {
+    if (!supabase || !perfil?.tenantId) return;
+    const cambios = Object.entries(aliasSedeEdits).filter(([id, val]) => {
+      const orig = areasSedeEdit.find((a) => a.id === id);
+      return orig && val.trim() !== '' && val.trim() !== orig.nombre;
+    });
+    if (cambios.length === 0) return;
+    setGuardandoJerarquiaSede(true);
+    try {
+      for (const [id, nombre] of cambios) {
+        await supabase
+          .from('gp_areas')
+          .update({ nombre: nombre.trim() })
+          .eq('id', id)
+          .eq('empresa_id', perfil.tenantId)
+          .eq('sede_id', sedeId);
+      }
+      await cargarAreasDeSede(sedeId);
+      await cargarAreasPropiasPorSede();
+      setFeedback({ type: 'ok', text: 'Nombres de áreas de la sucursal actualizados.' });
+      window.dispatchEvent(new CustomEvent('gp:organizacion-actualizada'));
+    } finally {
+      setGuardandoJerarquiaSede(false);
+    }
+  };
+
+  const handleReplicarJerarquiaATodas = async (sedeOrigenId: string) => {
+    if (!perfil?.tenantId) return;
+    const destinos = sedesExternas
+      .filter((x) => x.id !== sedeOrigenId && x.tipo_codigo !== 'anexo')
+      .map((x) => x.id);
+    if (destinos.length === 0) {
+      setFeedback({ type: 'ok', text: 'No hay otras sucursales registradas a las cuales replicar.' });
+      setConfirmandoReplicarTodas(false);
+      return;
+    }
+    setGuardandoJerarquiaSede(true);
+    try {
+      const res = await replicarAreasDeSedeATodas({
+        tenantId: perfil.tenantId,
+        sedeOrigenId,
+        sedeDestinoIds: destinos,
+      });
+      setConfirmandoReplicarTodas(false);
+      await cargarAreasPropiasPorSede();
+      setFeedback({
+        type: 'ok',
+        text: `Jerarquía replicada a ${res.replicadas} ${res.replicadas === 1 ? 'sucursal' : 'sucursales'} sin alterar la Sede Principal.`,
+      });
+      window.dispatchEvent(new CustomEvent('gp:organizacion-actualizada'));
+    } catch (e: any) {
+      setFeedback({ type: 'err', text: e?.message || 'No se pudo replicar la jerarquía.' });
+    } finally {
+      setGuardandoJerarquiaSede(false);
+    }
+  };
+
+  const abrirAltaAnexoPara = (padreSedeId: string) => {
+    setRegistrandoExternas(true);
+    setExternas([
+      {
+        nombre: '',
+        pais: sedeCentral.pais || 'Perú',
+        departamento: '',
+        provincia: '',
+        distrito: '',
+        ubigeo: '',
+        direccion: '',
+        referencia: '',
+        latitud: '',
+        longitud: '',
+      },
+    ]);
+    setTipoNuevaSedeMap({ 0: 'anexo' });
+    setPadreNuevaSedeMap({ 0: padreSedeId });
+  };
+
   const handlePersonalizarAreas = async (sede: SedeRow) => {
     if (!perfil?.tenantId) return;
     setPersonalizandoSede(sede.id);
@@ -577,6 +683,9 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
       });
       setConfirmandoPersonalizarSede(null);
       await cargarAreasPropiasPorSede();
+      if (sedeExternaEditId === sede.id) {
+        await cargarAreasDeSede(sede.id);
+      }
       setFeedback({
         type: 'ok',
         text: res.yaExistian
@@ -2840,14 +2949,24 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                       <span>Registrada</span>
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    className="cfg-action-btn"
-                    onClick={() => setMapaSedeCentralAbierto(true)}
-                  >
-                    <Pencil size={13} />
-                    <span>Editar ubicación</span>
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="cfg-action-btn"
+                      onClick={() => setMapaSedeCentralAbierto(true)}
+                    >
+                      <Pencil size={13} />
+                      <span>Editar ubicación</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="cfg-action-btn"
+                      onClick={() => abrirAltaAnexoPara(sedePrincipal.id)}
+                    >
+                      <Plus size={13} />
+                      <span>Anexo</span>
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <form
@@ -3167,8 +3286,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                   if (sedeExternaEditId === sede.id && sedeExternaDraft) {
                     return (
                       <React.Fragment key={sede.id}>
-                        <form
-                          onSubmit={handleActualizarSedeExterna}
+                        <div
                           style={{
                             marginLeft: `${nivel * 20}px`,
                             display: 'flex',
@@ -3177,36 +3295,212 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                             padding: '16px',
                             borderRadius: '10px',
                             background: '#ffffff',
-                            border: '1px solid #e2e8f0',
+                            border: '1px solid #cbd5e1',
                           }}
                         >
-                          <label style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13.5px', fontWeight: 600, color: '#0f172a' }}>
-                            <Building size={15} color="#0284c7" />
-                            <span>{sede.tipo_codigo === 'anexo' || nivel > 1 ? `Anexo: ${sede.nombre}` : `Sucursal: ${sede.nombre}`}</span>
-                          </label>
-                          <SedeUbicacionFields
-                            valor={sedeExternaDraft}
-                            onChange={(patch) => setSedeExternaDraft((prev) => (prev ? { ...prev, ...patch } : prev))}
-                            placeholderNombre="Nombre de la sucursal"
-                          />
-                          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                            <button type="submit" className="btn-save" disabled={saving} style={{ alignSelf: 'flex-start' }}>
-                              <Check size={15} />
-                              <span>Aplicar al borrador</span>
-                            </button>
-                            <button
-                              type="button"
-                              disabled={saving}
-                              onClick={() => {
-                                setSedeExternaEditId(null);
-                                setSedeExternaDraft(null);
-                              }}
-                              style={{ padding: '7px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#475569', fontSize: '12.5px', fontWeight: 500, cursor: 'pointer' }}
-                            >
-                              Ocultar mapa
-                            </button>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', borderBottom: '1px solid #f1f5f9', paddingBottom: '10px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13.5px', fontWeight: 600, color: '#0f172a' }}>
+                              <Building size={15} color="#0284c7" />
+                              <span>{sede.tipo_codigo === 'anexo' || nivel > 1 ? `Anexo: ${sede.nombre}` : `Sucursal: ${sede.nombre}`}</span>
+                            </div>
+                            <div style={{ display: 'inline-flex', gap: '4px', background: '#f1f5f9', padding: '3px', borderRadius: '8px' }} role="tablist">
+                              <button
+                                type="button"
+                                role="tab"
+                                aria-selected={tabEdicionSede === 'ubicacion'}
+                                onClick={() => setTabEdicionSede('ubicacion')}
+                                style={{
+                                  padding: '5px 12px',
+                                  borderRadius: '6px',
+                                  border: 'none',
+                                  background: tabEdicionSede === 'ubicacion' ? '#ffffff' : 'transparent',
+                                  color: tabEdicionSede === 'ubicacion' ? '#0f172a' : '#64748b',
+                                  fontSize: '12px',
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  boxShadow: tabEdicionSede === 'ubicacion' ? '0 1px 2px rgba(15,23,42,0.08)' : 'none',
+                                }}
+                              >
+                                Ubicación
+                              </button>
+                              <button
+                                type="button"
+                                role="tab"
+                                aria-selected={tabEdicionSede === 'jerarquia'}
+                                onClick={() => {
+                                  setTabEdicionSede('jerarquia');
+                                  setConfirmandoReplicarTodas(false);
+                                  void cargarAreasDeSede(sede.id);
+                                }}
+                                style={{
+                                  padding: '5px 12px',
+                                  borderRadius: '6px',
+                                  border: 'none',
+                                  background: tabEdicionSede === 'jerarquia' ? '#ffffff' : 'transparent',
+                                  color: tabEdicionSede === 'jerarquia' ? '#0f172a' : '#64748b',
+                                  fontSize: '12px',
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                  boxShadow: tabEdicionSede === 'jerarquia' ? '0 1px 2px rgba(15,23,42,0.08)' : 'none',
+                                }}
+                              >
+                                Jerarquía de áreas
+                              </button>
+                            </div>
                           </div>
-                        </form>
+
+                          {tabEdicionSede === 'ubicacion' ? (
+                            <form onSubmit={handleActualizarSedeExterna} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                              <SedeUbicacionFields
+                                valor={sedeExternaDraft}
+                                onChange={(patch) => setSedeExternaDraft((prev) => (prev ? { ...prev, ...patch } : prev))}
+                                placeholderNombre="Nombre de la sucursal"
+                              />
+                              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                                <button type="submit" className="btn-save" disabled={saving} style={{ alignSelf: 'flex-start' }}>
+                                  <Check size={15} />
+                                  <span>Aplicar al borrador</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={saving}
+                                  onClick={() => {
+                                    setSedeExternaEditId(null);
+                                    setSedeExternaDraft(null);
+                                  }}
+                                  style={{ padding: '7px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#475569', fontSize: '12.5px', fontWeight: 500, cursor: 'pointer' }}
+                                >
+                                  Ocultar mapa
+                                </button>
+                              </div>
+                            </form>
+                          ) : (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                              {cargandoAreasSede ? (
+                                <div style={{ fontSize: '12.5px', color: '#64748b', padding: '8px 0' }}>Cargando jerarquía de la sucursal…</div>
+                              ) : areasSedeEdit.length === 0 ? (
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '10px 12px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                                  <span style={{ fontSize: '12.5px', color: '#334155' }}>
+                                    Esta sucursal utiliza actualmente la estructura estándar ({nombreRaizSucursal(sector)} + {unidades.filter((u) => !esAreaSoloMatriz({ origen_unit_type: u.unitType })).length} áreas). Habilita su estructura independiente para editar sus áreas o replicarla a otras sucursales.
+                                  </span>
+                                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                    <button
+                                      type="button"
+                                      disabled={personalizandoSede === sede.id}
+                                      onClick={() => void handlePersonalizarAreas(sede)}
+                                      style={{ fontSize: '12px', fontWeight: 600, color: '#ffffff', background: '#2563eb', border: '1px solid #2563eb', borderRadius: '6px', padding: '6px 12px', cursor: 'pointer' }}
+                                    >
+                                      {personalizandoSede === sede.id ? 'Habilitando…' : 'Personalizar estructura'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => { setSedeExternaEditId(null); setSedeExternaDraft(null); }}
+                                      style={{ fontSize: '12px', fontWeight: 500, color: '#475569', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '6px 12px', cursor: 'pointer' }}
+                                    >
+                                      Cerrar
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (() => {
+                                const hijosDe = new Map<string | null, typeof areasSedeEdit>();
+                                areasSedeEdit.forEach((a) => {
+                                  const arr = hijosDe.get(a.parent_id) ?? [];
+                                  arr.push(a);
+                                  hijosDe.set(a.parent_id, arr);
+                                });
+                                const ordenadasPlanas: Array<{ item: (typeof areasSedeEdit)[number]; profundidad: number }> = [];
+                                const recorrer = (pid: string | null, prof: number) => {
+                                  for (const h of hijosDe.get(pid) ?? []) {
+                                    ordenadasPlanas.push({ item: h, profundidad: prof });
+                                    recorrer(h.id, prof + 1);
+                                  }
+                                };
+                                recorrer(null, 0);
+                                const pendientesNombres = Object.entries(aliasSedeEdits).filter(([id, val]) => {
+                                  const orig = areasSedeEdit.find((a) => a.id === id);
+                                  return orig && val.trim() !== '' && val.trim() !== orig.nombre;
+                                }).length;
+                                return (
+                                  <>
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                      {ordenadasPlanas.map(({ item, profundidad }) => (
+                                        <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingLeft: `${profundidad * 18}px` }}>
+                                          {profundidad > 0 && <CornerDownRight size={13} color="#94a3b8" style={{ flexShrink: 0 }} />}
+                                          <input
+                                            type="text"
+                                            value={aliasSedeEdits[item.id] ?? item.nombre}
+                                            onChange={(e) => setAliasSedeEdits((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                                            style={{
+                                              flex: 1,
+                                              padding: '6px 10px',
+                                              borderRadius: '6px',
+                                              border: '1px solid #cbd5e1',
+                                              fontSize: '12.5px',
+                                              color: '#0f172a',
+                                              fontWeight: profundidad === 0 ? 600 : 400,
+                                            }}
+                                          />
+                                        </div>
+                                      ))}
+                                    </div>
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', paddingTop: '6px' }}>
+                                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                        {pendientesNombres > 0 && (
+                                          <button
+                                            type="button"
+                                            disabled={guardandoJerarquiaSede}
+                                            onClick={() => void handleGuardarNombresSede(sede.id)}
+                                            className="btn-save"
+                                            style={{ fontSize: '12px', padding: '6px 12px' }}
+                                          >
+                                            <Check size={14} />
+                                            <span>{guardandoJerarquiaSede ? 'Guardando…' : `Guardar nombres (${pendientesNombres})`}</span>
+                                          </button>
+                                        )}
+                                        {confirmandoReplicarTodas ? (
+                                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: '8px', background: '#eff6ff', border: '1px solid #bfdbfe' }}>
+                                            <span style={{ fontSize: '12px', color: '#1e3a8a', fontWeight: 500 }}>¿Replicar a todas las sucursales?</span>
+                                            <button
+                                              type="button"
+                                              disabled={guardandoJerarquiaSede}
+                                              onClick={() => void handleReplicarJerarquiaATodas(sede.id)}
+                                              style={{ fontSize: '12px', fontWeight: 600, color: '#ffffff', background: '#2563eb', border: 'none', borderRadius: '6px', padding: '4px 10px', cursor: 'pointer' }}
+                                            >
+                                              {guardandoJerarquiaSede ? 'Replicando…' : 'Confirmar'}
+                                            </button>
+                                            <button
+                                              type="button"
+                                              onClick={() => setConfirmandoReplicarTodas(false)}
+                                              style={{ fontSize: '12px', color: '#475569', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px 8px', cursor: 'pointer' }}
+                                            >
+                                              Cancelar
+                                            </button>
+                                          </div>
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            disabled={guardandoJerarquiaSede}
+                                            onClick={() => setConfirmandoReplicarTodas(true)}
+                                            style={{ fontSize: '12px', fontWeight: 600, color: '#0369a1', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '6px', padding: '6px 12px', cursor: 'pointer' }}
+                                          >
+                                            Replicar jerarquía a todas las sucursales
+                                          </button>
+                                        )}
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => { setSedeExternaEditId(null); setSedeExternaDraft(null); }}
+                                        style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#475569', fontSize: '12px', fontWeight: 500, cursor: 'pointer' }}
+                                      >
+                                        Cerrar
+                                      </button>
+                                    </div>
+                                  </>
+                                );
+                              })()}
+                            </div>
+                          )}
+                        </div>
                         {tieneHijos && abierto && hijos.map((h, hi) => renderNodoEdicion(h, hi, nivel + 1))}
                       </React.Fragment>
                     );
@@ -3421,12 +3715,25 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                               />
                             </label>
                           )}
+                          {sede.tipo_codigo !== 'anexo' && nivel === 1 && (
+                            <button
+                              type="button"
+                              className="cfg-action-btn"
+                              onClick={() => abrirAltaAnexoPara(sede.id)}
+                              title={`Agregar anexo a ${sede.nombre}`}
+                            >
+                              <Plus size={13} />
+                              <span>Anexo</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="cfg-action-btn"
                             onClick={() => {
                               setSedeExternaEditId(sede.id);
                               setSedeExternaDraft(sedeADatos(sede));
+                              setTabEdicionSede('ubicacion');
+                              setConfirmandoReplicarTodas(false);
                             }}
                           >
                             <Pencil size={13} />
