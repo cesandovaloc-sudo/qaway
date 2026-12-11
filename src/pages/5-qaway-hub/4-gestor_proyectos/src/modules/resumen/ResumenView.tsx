@@ -962,13 +962,10 @@ const CustomSelect = ({
 
 export default function ResumenView({
   onActions,
-  onSwitchPerspective,
   activeProject,
-  perspective = 'maestro',
   isActive = true,
 }: {
   onActions?: ((h: any) => void) | undefined;
-  onSwitchPerspective?: ((p: any) => void) | undefined;
   activeProject?: {
     id: string;
     code: string;
@@ -979,9 +976,10 @@ export default function ResumenView({
     descSedes?: string | undefined;
     moduleDescriptions?: Record<string, string> | undefined;
   } | undefined;
-  perspective?: 'maestro' | 'sedes' | 'equipo';
   isActive?: boolean;
 }) {
+  const vista: 'maestro' | 'sedes' | 'equipo' = 'maestro';
+  const navigate = useNavigate();
   const projectId = activeProject?.id || '';
   const currentPidRef = useRef(projectId);
   const permisosGp = usePermisosGpModulo();
@@ -997,9 +995,9 @@ export default function ResumenView({
   // Se retiró el parche local `cargandoNube` (docs/11-Soluciones_incidentes_hub/2-Popup_y_alta_tenant.md:16-19):
   // App.tsx ya no monta este canvas hasta que identidad y proyectos terminaron.
 
-  /* FASE 1 — Aislamiento de UI: claves de configuración de columnas/anchos por módulo+perspectiva
+  /* FASE 1 — Aislamiento de UI: claves de configuración de columnas/anchos por módulo+vista
      (qaway-cronograma-{maestro|territorial|equipo}-*) para que la config de un módulo no pise la de otro. */
-  const uiKey = (k: string) => `qaway-cronograma-${perspective}-${k}`;
+  const uiKey = (k: string) => `qaway-cronograma-${vista}-${k}`;
 
   // Estado reactivo de tareas operativas sincronizadas desde /tareas
   const [rawTasks, setRawTasks] = useState<any[]>(() => {
@@ -1023,7 +1021,7 @@ export default function ResumenView({
   }, [tenantKey]);
 
   const loadProjectItems = (pid: string, tasksOverride?: any[]): Item[] => {
-    const isMaestro = perspective === 'maestro' || perspective === 'equipo';
+    const isMaestro = vista === 'maestro' || vista === 'equipo';
     const storageKey = isMaestro ? `qaway-gantt-items-${pid}-maestro` : `qaway-gantt-items-${pid}`;
 
     try {
@@ -1065,19 +1063,19 @@ export default function ResumenView({
 
   const [items, setItems] = useState<Item[]>(() => loadProjectItems(projectId, rawTasks));
 
-  // Sincronización reactiva con Keep-Alive al conmutar de proyecto o perspectiva
-  const currentPerspectiveRef = useRef(perspective);
+  // Sincronización reactiva con Keep-Alive al conmutar de proyecto o vista
+  const currentVistaRef = useRef(vista);
   const currentTenantRef = useRef(tenantKey);
   useEffect(() => {
-    if (currentPidRef.current !== projectId || currentPerspectiveRef.current !== perspective || currentTenantRef.current !== tenantKey) {
+    if (currentPidRef.current !== projectId || currentVistaRef.current !== vista || currentTenantRef.current !== tenantKey) {
       currentPidRef.current = projectId;
-      currentPerspectiveRef.current = perspective;
+      currentVistaRef.current = vista;
       currentTenantRef.current = tenantKey;
       const loaded = loadProjectItems(projectId, rawTasks);
       setItems(loaded);
       setSelectedId(null);
     }
-  }, [projectId, perspective, tenantKey]);
+  }, [projectId, vista, tenantKey]);
 
   /* Índices O(1) del EDT: evitan recorridos O(n²) al filtrar miles de ítems de sedes */
   const itemsById = useMemo(() => {
@@ -1119,7 +1117,7 @@ export default function ResumenView({
   useEffect(() => {
     if (!isActive || !projectId) return;
     let isCancelled = false;
-    const isMaestro = perspective === 'maestro' || perspective === 'equipo';
+    const isMaestro = vista === 'maestro' || vista === 'equipo';
     const storageKey = isMaestro ? `qaway-gantt-items-${projectId}-maestro` : `qaway-gantt-items-${projectId}`;
     fetchCronogramaFromSupabase(projectId, { maestroOnly: isMaestro }).then((cloudItems) => {
       if (isCancelled || cloudItems === null) return;
@@ -1154,7 +1152,7 @@ export default function ResumenView({
     return () => {
       isCancelled = true;
     };
-  }, [projectId, isActive, perspective]);
+  }, [projectId, isActive, vista]);
 
   // Sincronización reactiva bidireccional con el módulo de tareas operativas (/tareas)
   useEffect(() => {
@@ -1271,7 +1269,7 @@ export default function ResumenView({
   useEffect(() => {
     if (!isActive) return;
     if (currentPidRef.current === projectId) {
-      const isMaestro = perspective === 'maestro';
+      const isMaestro = vista === 'maestro';
       const storageKey = isMaestro ? `qaway-gantt-items-${projectId}-maestro` : `qaway-gantt-items-${projectId}`;
       try {
         localStorage.setItem(storageKey, JSON.stringify(items));
@@ -1303,7 +1301,7 @@ export default function ResumenView({
         setPendingChangesCount(Object.keys(pendingEquipoUpdates).length);
       }
     }
-  }, [items, projectId, isActive, perspective, modoSync, pendingEquipoUpdates]);
+  }, [items, projectId, isActive, vista, modoSync, pendingEquipoUpdates]);
 
   const [resizingCol, setResizingCol] = useState<ColKey | null>(null);
   const prevVisibleColsRef = useRef<ColKey[]>([...DEFAULT_VISIBLE_COLS]);
@@ -1843,15 +1841,15 @@ export default function ResumenView({
   const [isDocked] = useState(false);
   const [viewMode, setViewMode] = useState<
     'portada' | 'gantt' | 'lista' | 'kanban' | 'calendario' | 'mapa' | 'arbol' | 'organigrama' | 'directorio' | 'sedes' | 'carga'
-  >(() => (perspective === 'equipo' ? 'organigrama' : (perspective === 'sedes' ? 'portada' : 'gantt')));
+  >(() => (vista === 'equipo' ? 'organigrama' : (vista === 'sedes' ? 'portada' : 'gantt')));
 
   useEffect(() => {
-    if (perspective !== 'sedes' && viewMode === 'portada') {
+    if (vista !== 'sedes' && viewMode === 'portada') {
       setViewMode('gantt');
     }
-  }, [perspective, viewMode]);
+  }, [vista, viewMode]);
 
-  // Estado dedicado para perspectiva equipo (100% Supabase directo, cero datos locales estáticos)
+  // Estado dedicado para vista equipo (100% Supabase directo, cero datos locales estáticos)
   const [equipoIntegrantes, setEquipoIntegrantes] = useState<any[]>([]);
   const [equipoSedes, setEquipoSedes] = useState<any[]>([]);
   const [equipoAreas] = useState<any[]>([]);
@@ -1869,7 +1867,7 @@ export default function ResumenView({
 
   // Carga reactiva de integrantes y sedes directamente desde Supabase (cero fallbacks locales)
   useEffect(() => {
-    if (perspective === 'equipo' && isActive) {
+    if (vista === 'equipo' && isActive) {
       let isMounted = true;
       setIsEquipoLoading(true);
 
@@ -1893,7 +1891,7 @@ export default function ResumenView({
         isMounted = false;
       };
     }
-  }, [perspective, isActive]);
+  }, [vista, isActive]);
 
   const equipoMetrics = useMemo(() => {
     const total = equipoIntegrantes.length;
@@ -1941,7 +1939,7 @@ export default function ResumenView({
     UNIDADES_REMOTAS_POR_TENANT.delete(tenantKey);
     setUnidades((prev) => [formatted, ...prev]);
 
-    if (perspective === 'sedes') {
+    if (vista === 'sedes') {
       const esMatriz = nueva.unitType === 'central' || nueva.unitType === 'matriz';
       const newItem: any = {
         id: nueva.id || `sede-${Date.now()}`,
@@ -4169,8 +4167,8 @@ export default function ResumenView({
     if (modeMap && id in modeMap) {
       return !modeMap[id];
     }
-    // En perspectiva territorial (Módulo Sedes), las regiones y sedes inician colapsadas para evitar carga masiva de inicio
-    if (perspective === 'sedes') {
+    // En vista territorial (Módulo Sedes), las regiones y sedes inician colapsadas para evitar carga masiva de inicio
+    if (vista === 'sedes') {
       return false;
     }
     return defaultExpanded;
@@ -4334,7 +4332,7 @@ export default function ResumenView({
   }, [items, gestorFilter]);
 
   const shownBase = useMemo(() => {
-    const isMaestro = perspective === 'maestro';
+    const isMaestro = vista === 'maestro';
     const macroDef = macroFilter !== 'Todos' ? regionGroups.find((g) => g.id === macroFilter) : undefined;
     const targetPhaseDef =
       phaseFilter !== 'Todas'
@@ -4752,7 +4750,7 @@ export default function ResumenView({
 
   useEffect(() => {
     setRenderedRowCount(120);
-  }, [projectId, perspective, engine.hasFilters]);
+  }, [projectId, vista, engine.hasFilters]);
 
   useEffect(() => {
     const sentinel = prefetchSentinelRef.current;
@@ -6447,22 +6445,22 @@ export default function ResumenView({
   };
 
   return (
-    <div className={`gantt-v2 perspective-${perspective}`}>
+    <div className={`gantt-v2 vista-${vista}`}>
       <div className="app">
         {/* Header Principal */}
         <ProjectShellHeader
-          perspective={perspective}
+          vista={vista}
           title={
-            perspective === 'equipo'
+            vista === 'equipo'
               ? `Equipo del Proyecto · ${activeProject?.name || 'Proyecto'}`
-              : perspective === 'sedes'
+              : vista === 'sedes'
               ? `Sedes · ${activeProject?.name || 'Gestión del Proyecto'}`
               : `Resumen · ${activeProject?.name || 'Gestión del Proyecto'}`
           }
           description={
-            perspective === 'equipo'
+            vista === 'equipo'
               ? (activeProject?.moduleDescriptions?.['usuarios'] || 'Padrón operativo y equipos de trabajo.')
-              : perspective === 'sedes'
+              : vista === 'sedes'
               ? (activeProject?.moduleDescriptions?.['sedes'] || activeProject?.descSedes || 'Seguimiento de sedes y unidades en tiempo real.')
               : (activeProject?.moduleDescriptions?.['resumen'] || 'Visión ejecutiva consolidada de avance, hitos y estado operativo.')
           }
@@ -6494,7 +6492,7 @@ export default function ResumenView({
                 <Upload size={15} />
                 <span>Importar</span>
               </button>
-              {perspective === 'sedes' ? (
+              {vista === 'sedes' ? (
                 <button
                   className="btn primary"
                   onClick={() => setIsSedeNuevaOpen(true)}
@@ -6530,7 +6528,7 @@ export default function ResumenView({
                         <FileText size={15} />
                         <span>Nuevo paquete de trabajo</span>
                       </button>
-                      {perspective === 'equipo' && (
+                      {vista === 'equipo' && (
                         <button
                           onClick={() => {
                             setNewMenu(false);
@@ -6551,7 +6549,7 @@ export default function ResumenView({
 
         {/* Tarjetas Métricas Directivas */}
         {showSummaryCards && (
-          perspective === 'equipo' ? (
+          vista === 'equipo' ? (
             <section className="metrics">
               <article
                 className="metric blue"
@@ -6771,7 +6769,7 @@ export default function ResumenView({
                   closeMenus();
                 }}
               >
-                Todos <span>({perspective === 'sedes' ? countSedes : items.length})</span>
+                Todos <span>({vista === 'sedes' ? countSedes : items.length})</span>
               </button>
 
               {/* Filtro Universal 2: Estado de avance (Multiselección) + plazos de vencimiento */}
@@ -7492,7 +7490,7 @@ export default function ResumenView({
                 onClick={(e) => {
                   e.stopPropagation();
                   setSearch('');
-                  if (perspective === 'equipo') {
+                  if (vista === 'equipo') {
                     setEquipoSedeFilter('todas');
                     setEquipoEstadoOpFilter('todos');
                     setEquipoEstadoCuentaFilter('todos');
@@ -7580,7 +7578,7 @@ export default function ResumenView({
                         const rStr = roleLabels[wbsRoleFilter];
 
                         if (wbsDepthFilter === 'todos' && wbsRoleFilter === 'todos') {
-                          return `Todos los niveles (${perspective === 'sedes' ? countSedes : items.length})`;
+                          return `Todos los niveles (${vista === 'sedes' ? countSedes : items.length})`;
                         }
                         if (wbsDepthFilter !== 'todos' && wbsRoleFilter === 'todos') {
                           return dStr;
@@ -7647,7 +7645,7 @@ export default function ResumenView({
                             <strong>Todos los niveles</strong>
                           </span>
                         </span>
-                        <span className="wbs-level-badge">{perspective === 'sedes' ? countSedes : items.length}</span>
+                        <span className="wbs-level-badge">{vista === 'sedes' ? countSedes : items.length}</span>
                       </button>
 
                       {/* Niveles dinámicos 1..n existentes en el proyecto (no se renderizan si el conteo es 0) */}
@@ -7719,7 +7717,7 @@ export default function ResumenView({
               </div>
 
             {/* Filtro Contextual 2 (Vista de sedes): Sede o gestor de campo */}
-            {perspective === 'sedes' ? (
+            {vista === 'sedes' ? (
               <div className="filter-dropdown-wrap contextual-filter-wrap sede-filter-wrap">
                 <button
                   type="button"
@@ -8117,7 +8115,7 @@ export default function ResumenView({
                   ))}
                 </div>
               </>
-            ) : viewMode === 'organigrama' && (perspective === 'maestro' || perspective === 'sedes') ? (
+            ) : viewMode === 'organigrama' && (vista === 'maestro' || vista === 'sedes') ? (
               /* En Modo Organigrama EDT: Controles Oficiales de Zoom y Ajuste */
               <>
                 <button
@@ -8228,12 +8226,12 @@ export default function ResumenView({
             ) : null}
 
             {/* Separador vertical: Bloque 2 (Tiempo) | Bloque 3 (Capas y Visualización de Cronograma) */}
-            {(viewMode === 'gantt' || viewMode === 'calendario' || perspective === 'equipo') && (
+            {(viewMode === 'gantt' || viewMode === 'calendario' || vista === 'equipo') && (
               <div className="filter-group-divider" aria-hidden="true" />
             )}
 
             {/* Bloque 3: Acordeón Maestro de Capas y Visualización de Barras (Línea Base + %, dependencias y responsables) */}
-            {(viewMode === 'gantt' || viewMode === 'calendario' || perspective === 'equipo') && (
+            {(viewMode === 'gantt' || viewMode === 'calendario' || vista === 'equipo') && (
               <div
                 className={'bar-tools-accordion ' + (
                   (viewMode === 'calendario' ? (calShowBaseline || calShowBarLabels) : (showBaseline || showBarLabels || showCriticalPath || showBarAvatars)) ? 'has-active' : ''
@@ -9116,8 +9114,10 @@ export default function ResumenView({
               <section className="panel">
                 <div className="panel-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <div>
-                    <h2 style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                      <Layers size={16} color="#2563eb" />
+                    <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span style={{ width: 28, height: 28, borderRadius: 8, background: '#eff6ff', border: '1px solid #dbeafe', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <Layers size={17} color="#2563eb" strokeWidth={2.2} />
+                      </span>
                       Avance por componente
                     </h2>
                     <p>Porcentaje de cumplimiento real según filtros activos.</p>
@@ -9130,7 +9130,7 @@ export default function ResumenView({
                     Ver detalle →
                   </button>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 6 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 6, paddingLeft: 16 }}>
                   {/* [DEUDA VISUAL TEMPORAL: datos demo cuando no hay registros] */}
                   {(resumenAnalytics.componentProgress.length
                     ? resumenAnalytics.componentProgress.map((c: any, idx: number) => ({
@@ -9151,7 +9151,7 @@ export default function ResumenView({
                       key={comp.id}
                       style={{
                         display: 'grid',
-                        gridTemplateColumns: 'minmax(160px, 1.15fr) 1fr 42px',
+                        gridTemplateColumns: 'minmax(175px, 0.85fr) 1.4fr 40px',
                         alignItems: 'center',
                         gap: 12,
                       }}
@@ -9160,7 +9160,7 @@ export default function ResumenView({
                         <Layers size={14} color="#3b82f6" style={{ flexShrink: 0 }} />
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{comp.name}</span>
                       </span>
-                      <div style={{ height: 9, borderRadius: 999, background: '#f1f5f9', overflow: 'hidden' }}>
+                      <div style={{ height: 16, borderRadius: 999, background: '#f1f5f9', overflow: 'hidden' }}>
                         <div
                           style={{
                             width: `${Math.max(0, Math.min(100, comp.v))}%`,
@@ -9182,7 +9182,12 @@ export default function ResumenView({
               {/* 2. Estado General (Donut dinámico) */}
               <section className="panel">
                 <div className="panel-head">
-                  <h2>Estado de actividades</h2>
+                  <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span style={{ width: 28, height: 28, borderRadius: 8, background: '#eff6ff', border: '1px solid #dbeafe', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <CheckSquare size={17} color="#2563eb" strokeWidth={2.2} />
+                    </span>
+                    Estado de actividades
+                  </h2>
                   <p>Distribución actual de registros filtrados.</p>
                 </div>
                 {(() => {
@@ -9253,8 +9258,10 @@ export default function ResumenView({
                 }}
               >
                 <div className="panel-head">
-                  <h2 style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                    <Flag size={16} color="#2563eb" />
+                  <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span style={{ width: 28, height: 28, borderRadius: 8, background: '#dbeafe', border: '1px solid #bfdbfe', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <Flag size={17} color="#2563eb" strokeWidth={2.2} />
+                    </span>
                     Próximo hito
                   </h2>
                   <p>Hito más cercano en el cronograma.</p>
@@ -9287,7 +9294,12 @@ export default function ResumenView({
               <section className="panel">
                 <div className="panel-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
                   <div>
-                    <h2>Curva S · Programado vs. Real</h2>
+                    <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span style={{ width: 28, height: 28, borderRadius: 8, background: '#eff6ff', border: '1px solid #dbeafe', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <BarChart3 size={17} color="#2563eb" strokeWidth={2.2} />
+                      </span>
+                      Curva S · Programado vs. Real
+                    </h2>
                     <p>{!resumenAnalytics.sCurve.hasBaselineData ? "Falta establecer la Línea Base en Proyecto." : resumenAnalytics.sCurve.hasHistoricalProgress ? "Línea Base vs. Avance Real · Con historial." : "Línea Base vs. Avance Real · Sin historial previo."}</p>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 5, flexShrink: 0 }}>
@@ -9414,8 +9426,10 @@ export default function ResumenView({
               <section className="panel">
                 <div className="panel-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <div>
-                    <h2 style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                      <Clock size={16} color="#2563eb" />
+                    <h2 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span style={{ width: 28, height: 28, borderRadius: 8, background: '#eff6ff', border: '1px solid #dbeafe', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <Clock size={17} color="#2563eb" strokeWidth={2.2} />
+                      </span>
                       Actividad reciente
                     </h2>
                     <p>Últimos movimientos registrados en el proyecto.</p>
@@ -9428,7 +9442,7 @@ export default function ResumenView({
                     Ver todas →
                   </button>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', paddingTop: 2 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', paddingTop: 2, paddingLeft: 16 }}>
                   {[
                     { icon: <CheckCircle2 size={15} color="#10b981" />, bg: '#ecfdf5', text: 'Se completó el componente "1.6 Actualización del cuadro de distribución".', time: 'Hace 20 min' },
                     { icon: <Users size={15} color="#2563eb" />, bg: '#eff6ff', text: 'María Torres fue asignada a la actividad "Capacitación a directores".', time: 'Hace 1 h' },
@@ -9475,18 +9489,18 @@ export default function ResumenView({
           {/* Footer de Paginación */}
           <footer className="footer">
             <span>
-              {(perspective === 'equipo' && viewMode === 'organigrama')
+              {(vista === 'equipo' && viewMode === 'organigrama')
                 ? `Organigrama Interactivo · Datos de demostración`
-                : (perspective === 'equipo' && ['sedes', 'carga'].includes(viewMode))
+                : (vista === 'equipo' && ['sedes', 'carga'].includes(viewMode))
                 ? `Mostrando ${equipoIntegrantes.length ? 1 : 0}–${equipoIntegrantes.length} de ${equipoIntegrantes.length} integrantes registrados`
-                : `Mostrando ${shown.length ? 1 : 0}–${shown.length} de ${perspective === 'sedes' ? countSedes : items.length} ${perspective === 'sedes' ? 'sedes' : 'registros'}`}
+                : `Mostrando ${shown.length ? 1 : 0}–${shown.length} de ${vista === 'sedes' ? countSedes : items.length} ${vista === 'sedes' ? 'sedes' : 'registros'}`}
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <button
                 className="btn secondary"
                 style={{ minHeight: '32px', fontSize: '12px' }}
                 onClick={() => {
-                  if (perspective === 'equipo' && ['organigrama', 'sedes', 'carga'].includes(viewMode)) {
+                  if (vista === 'equipo' && ['organigrama', 'sedes', 'carga'].includes(viewMode)) {
                     if (equipoSelectedId) {
                       setEquipoSelectedId(null);
                     } else if (equipoIntegrantes[0]) {
@@ -9504,7 +9518,7 @@ export default function ResumenView({
                 title="Abrir o cerrar panel de detalles del elemento seleccionado"
               >
                 <PanelRightOpen size={14} />
-                <span>{((perspective === 'equipo' && ['organigrama', 'sedes', 'carga'].includes(viewMode)) ? Boolean(equipoSelectedId) : panelOpen) ? 'Ocultar Detalle' : 'Ver Detalle'}</span>
+                <span>{((vista === 'equipo' && ['organigrama', 'sedes', 'carga'].includes(viewMode)) ? Boolean(equipoSelectedId) : panelOpen) ? 'Ocultar Detalle' : 'Ver Detalle'}</span>
               </button>
               <button
                 className="btn secondary"
@@ -9518,8 +9532,8 @@ export default function ResumenView({
           </footer>
         </ProjectShellWorkspace>
 
-        {/* Modales y Drawer Exclusivos de la Perspectiva Equipo */}
-        {perspective === 'equipo' && (
+        {/* Modales y Drawer Exclusivos de la Vista Equipo */}
+        {vista === 'equipo' && (
           <>
             {equipoSelectedIntegrante && (
               <EquipoDrawer

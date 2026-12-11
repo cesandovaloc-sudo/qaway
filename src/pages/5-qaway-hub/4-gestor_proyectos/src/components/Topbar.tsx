@@ -122,8 +122,8 @@ export default function Topbar({
     setIsProfileMenuOpen(false);
     notify(
       newRole === 'coordinador'
-        ? 'Perspectiva cambiada: Carlos Sandoval (Coordinador General · Creación de Proyectos y Gantt)'
-        : 'Perspectiva cambiada: María Salazar (Gestora de campo · Monitoreo Operativo)'
+        ? 'Rol cambiado: Carlos Sandoval (Coordinador General · Creación de Proyectos y Gantt)'
+        : 'Rol cambiado: María Salazar (Gestora de campo · Monitoreo Operativo)'
     );
   };
 

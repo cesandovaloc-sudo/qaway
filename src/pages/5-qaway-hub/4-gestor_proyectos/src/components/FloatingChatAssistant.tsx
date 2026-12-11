@@ -85,12 +85,12 @@ const MODULE_CONTEXT_INFO: Record<ModuleKey, { title: string; hint: string; sugg
   },
   tareas2: {
     title: 'Tareas 2',
-    hint: 'Perspectiva de tareas basada en el módulo Proyecto.',
+    hint: 'Vista de tareas basada en el módulo Proyecto.',
     suggestions: ['Revisar avance del proyecto', 'Analizar tareas críticas', 'Consultar próximos vencimientos']
   },
   reuniones2: {
     title: 'Reuniones 2',
-    hint: 'Perspectiva de reuniones basada en el módulo Proyecto.',
+    hint: 'Vista de reuniones basada en el módulo Proyecto.',
     suggestions: ['Revisar avance del proyecto', 'Analizar tareas críticas', 'Consultar próximos vencimientos']
   },
   reportes2: {

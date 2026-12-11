@@ -37,7 +37,7 @@ type SidebarProps = {
   notifyActive: (m: string) => void;
   setTasksView?: (v: string) => void;
   userRole: UserRole;
-  /** 6-D: capacidad real de UI (sesión) o fallback demo por perspectiva. */
+  /** 6-D: capacidad real de UI (sesión) o fallback demo por rol. */
   canCreateProject?: boolean;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
@@ -251,7 +251,7 @@ export default function Sidebar({
               );
             })}
 
-            {/* Acción de creación: capacidad real (6-B/6-D) o perspectiva demo */}
+            {/* Acción de creación: capacidad real (6-B/6-D) o rol demo */}
             {puedeCrearProyecto && (
               <button
                 onClick={() => {

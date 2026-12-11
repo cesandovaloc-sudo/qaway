@@ -5241,7 +5241,7 @@ body.gantt-resizing {
 }
 
 /* ==========================================================================
-   TABS HEADER ROW & PERSPECTIVE SWITCH (GANTT MAESTRO VS POR SEDE)
+   TABS HEADER ROW & VISTA SWITCH (GANTT MAESTRO VS POR SEDE)
    ========================================================================== */
 .gantt-v2 .tabs-header-row {
   display: flex;
@@ -5257,7 +5257,7 @@ body.gantt-resizing {
   border-bottom: none;
 }
 
-.gantt-v2 .perspective-pill-group {
+.gantt-v2 .vista-pill-group {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -5267,7 +5267,7 @@ body.gantt-resizing {
   border: 1px solid #e2e8f0;
 }
 
-.gantt-v2 .perspective-btn {
+.gantt-v2 .vista-btn {
   border: 0;
   background: transparent;
   font-size: 12px;
@@ -5284,11 +5284,11 @@ body.gantt-resizing {
   user-select: none;
 }
 
-.gantt-v2 .perspective-btn:hover {
+.gantt-v2 .vista-btn:hover {
   color: #0f172a;
 }
 
-.gantt-v2 .perspective-btn.active {
+.gantt-v2 .vista-btn.active {
   background: #ffffff;
   color: #0284c7;
   font-weight: 700;
@@ -6251,8 +6251,8 @@ body.gantt-resizing {
   display: none !important;
 }
 
-/* Blindaje de perspectiva: La carÃ¡tula territorial solo opera en perspectiva territorial (Sedes) */
-.gantt-v2.perspective-maestro .view-mode-btn-portada {
+/* Blindaje de vista: La carÃ¡tula territorial solo opera en vista territorial (Sedes) */
+.gantt-v2.vista-maestro .view-mode-btn-portada {
   display: none !important;
 }
 

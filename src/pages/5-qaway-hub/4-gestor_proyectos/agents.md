@@ -7,8 +7,8 @@ Incluye arquitectura de shell maestro persistente con Sidebar unificado, Topbar 
 ## Mapeo de Enrutamiento y Slugs Canónicos
 Cada módulo del gestor cuenta con su propio slug canónico en la URL bajo el prefijo `/gestor_proyectos` (sin `/hub`) para navegación directa e historial:
 * `/gestor_proyectos/resumen`: Resumen del proyecto y métricas clave.
-* `/gestor_proyectos/proyecto`: Cronograma maestro y perspectiva de Proyecto.
-* `/gestor_proyectos/sedes`: Cronograma territorial y perspectiva de Sedes.
+* `/gestor_proyectos/proyecto`: Cronograma maestro y vista de Proyecto.
+* `/gestor_proyectos/sedes`: Cronograma territorial y vista de Sedes.
 * `/gestor_proyectos/tareas`: Bandeja de tareas y tableros operativos.
 * `/gestor_proyectos/componentes`: Componentes rectores e hitos (alias: `/hitos`).
 * `/gestor_proyectos/reuniones`: Coordinación de reuniones, agenda, calendario y traslados.
@@ -30,7 +30,7 @@ Cada módulo del gestor cuenta con su propio slug canónico en la URL bajo el pr
 
 ## 🛡️ PROTOCOLO OBLIGATORIO: FASE E — DESVINCULACIÓN CONTROLADA (BLINDAJE MAESTRO)
 
-Queda TERMINANTEMENTE PROHIBIDO que cualquier agente modifique, reemplace o destruya el módulo Sedes (`SedesView.tsx` / perspectiva territorial) o altere el shell maestro de navegación bajo pretexto de "desvincular", "desacoplar" o "optimizar".
+Queda TERMINANTEMENTE PROHIBIDO que cualquier agente modifique, reemplace o destruya el módulo Sedes (`SedesView.tsx` / vista territorial) o altere el shell maestro de navegación bajo pretexto de "desvincular", "desacoplar" o "optimizar".
 
 El módulo Sedes debe conservar su estructura visual oficial completa (Gantt territorial, barras, celdas de fechas, avances y entregables), cargando sus propios datos territoriales limpios sin generar mezclas ni cargas cruzadas con el módulo Proyecto.
 

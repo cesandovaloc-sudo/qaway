@@ -410,11 +410,11 @@ export default function ReportesView({ activeProject, onActions }: ReportesViewP
   };
 
   return (
-    <div className="gantt-v2 perspective-maestro">
+    <div className="gantt-v2 vista-maestro">
       <div className="app">
         {/* Header Principal */}
         <ProjectShellHeader
-          perspective="maestro"
+          vista="maestro"
           title={`Reportes · ${activeProject?.name || 'Gestión del Proyecto'}`}
           description={
             activeProject?.moduleDescriptions?.['reportes'] ||

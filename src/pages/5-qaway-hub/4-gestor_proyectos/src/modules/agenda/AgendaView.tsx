@@ -919,13 +919,10 @@ const CustomSelect = ({
 
 export default function AgendaView({
   onActions,
-  onSwitchPerspective,
   activeProject,
-  perspective = 'maestro',
   isActive = true,
 }: {
   onActions?: ((h: any) => void) | undefined;
-  onSwitchPerspective?: ((p: any) => void) | undefined;
   activeProject?: {
     id: string;
     code: string;
@@ -936,9 +933,9 @@ export default function AgendaView({
     descSedes?: string | undefined;
     moduleDescriptions?: Record<string, string> | undefined;
   } | undefined;
-  perspective?: 'maestro' | 'sedes' | 'equipo';
   isActive?: boolean;
 }) {
+  const vista: 'maestro' | 'sedes' | 'equipo' = 'maestro';
   const projectId = activeProject?.id || '';
   const currentPidRef = useRef(projectId);
   const { perfil: perfilGp, cargando: cargandoPerfilGp } = usePerfilGp();
@@ -1051,7 +1048,7 @@ export default function AgendaView({
   };
 
   const loadProjectItems = (pid: string, tasksOverride?: any[]): Item[] => {
-    const isMaestro = perspective === 'maestro';
+    const isMaestro = vista === 'maestro';
     const storageKey = isMaestro ? `qaway-gantt-items-${pid}-maestro` : `qaway-gantt-items-${pid}`;
 
     try {
@@ -1090,19 +1087,19 @@ export default function AgendaView({
 
   const [items, setItems] = useState<Item[]>(() => loadReuniones2Items(projectId));
 
-  // Sincronización reactiva con Keep-Alive al conmutar de proyecto o perspectiva
-  const currentPerspectiveRef = useRef(perspective);
+  // Sincronización reactiva con Keep-Alive al conmutar de proyecto o vista
+  const currentVistaRef = useRef(vista);
   const currentTenantRef = useRef(tenantKey);
   useEffect(() => {
-    if (currentPidRef.current !== projectId || currentPerspectiveRef.current !== perspective || currentTenantRef.current !== tenantKey) {
+    if (currentPidRef.current !== projectId || currentVistaRef.current !== vista || currentTenantRef.current !== tenantKey) {
       currentPidRef.current = projectId;
-      currentPerspectiveRef.current = perspective;
+      currentVistaRef.current = vista;
       currentTenantRef.current = tenantKey;
       const loaded = loadReuniones2Items(projectId);
       setItems(loaded);
       setSelectedId(null);
     }
-  }, [projectId, perspective, tenantKey]);
+  }, [projectId, vista, tenantKey]);
 
   const lastSavedAgendaSnapRef = useRef<{ key: string; map: Map<string, string> }>({ key: '', map: new Map() });
   const [pendingAgendaChangesCount, setPendingAgendaChangesCount] = useState(0);
@@ -1687,9 +1684,9 @@ export default function AgendaView({
   const [isDocked] = useState(false);
   const [viewMode, setViewMode] = useState<
     'gantt' | 'lista' | 'kanban' | 'calendario' | 'mapa' | 'itinerario' | 'actas' | 'arbol' | 'organigrama' | 'directorio' | 'sedes' | 'carga'
-  >(() => (perspective === 'equipo' ? 'directorio' : 'calendario'));
+  >(() => (vista === 'equipo' ? 'directorio' : 'calendario'));
 
-  // Estado dedicado para perspectiva equipo (100% Supabase directo, cero datos locales estáticos)
+  // Estado dedicado para vista equipo (100% Supabase directo, cero datos locales estáticos)
   const [equipoIntegrantes, setEquipoIntegrantes] = useState<any[]>([]);
   const [equipoSedes, setEquipoSedes] = useState<any[]>([]);
   const [equipoAreas] = useState<any[]>([]);
@@ -1706,7 +1703,7 @@ export default function AgendaView({
 
   // Carga reactiva de integrantes y sedes directamente desde Supabase (cero fallbacks locales)
   useEffect(() => {
-    if (perspective === 'equipo' && isActive) {
+    if (vista === 'equipo' && isActive) {
       let isMounted = true;
       setIsEquipoLoading(true);
 
@@ -1730,7 +1727,7 @@ export default function AgendaView({
         isMounted = false;
       };
     }
-  }, [perspective, isActive]);
+  }, [vista, isActive]);
 
   const equipoMetrics = useMemo(() => {
     const total = equipoIntegrantes.length;
@@ -3946,8 +3943,8 @@ export default function AgendaView({
     if (modeMap && id in modeMap) {
       return !modeMap[id];
     }
-    // En perspectiva territorial (Módulo Sedes), las regiones y sedes inician colapsadas para evitar carga masiva de inicio
-    if (perspective === 'sedes') {
+    // En vista territorial (Módulo Sedes), las regiones y sedes inician colapsadas para evitar carga masiva de inicio
+    if (vista === 'sedes') {
       return false;
     }
     return defaultExpanded;
@@ -4111,7 +4108,7 @@ export default function AgendaView({
   }, [items, gestorFilter]);
 
   const shownBase = useMemo(() => {
-    const isMaestro = perspective === 'maestro';
+    const isMaestro = vista === 'maestro';
     return items.filter((x) => {
       if (isMaestro && isSedeOnlyItem(x)) {
         return false;
@@ -4421,7 +4418,7 @@ export default function AgendaView({
 
   useEffect(() => {
     setRenderedRowCount(120);
-  }, [projectId, perspective, engine.hasFilters]);
+  }, [projectId, vista, engine.hasFilters]);
 
   useEffect(() => {
     const sentinel = prefetchSentinelRef.current;
@@ -5836,18 +5833,18 @@ export default function AgendaView({
       <div className="app">
         {/* Header Principal */}
         <ProjectShellHeader
-          perspective={perspective}
+          vista={vista}
           title={
-            perspective === 'equipo'
+            vista === 'equipo'
               ? `Equipo del Proyecto · ${activeProject?.name || 'Proyecto activo'}`
-              : perspective === 'sedes'
+              : vista === 'sedes'
               ? `Sedes · ${activeProject?.name || 'Gestión del Proyecto'}`
               : `Agenda · ${activeProject?.name || 'Gestión del Proyecto'}`
           }
           description={
-            perspective === 'equipo'
+            vista === 'equipo'
               ? (activeProject?.moduleDescriptions?.['usuarios'] || 'Padrón operativo y equipos de trabajo.')
-              : perspective === 'sedes'
+              : vista === 'sedes'
               ? (activeProject?.moduleDescriptions?.['sedes'] || activeProject?.descSedes || 'Seguimiento de sedes y unidades en tiempo real.')
               : (activeProject?.moduleDescriptions?.['cronograma'] || activeProject?.descProyecto || 'Línea de tiempo oficial y calibración de entregables.')
           }
@@ -5906,7 +5903,7 @@ export default function AgendaView({
                       <FileText size={15} />
                       <span>Nuevo subcomponente / subproceso</span>
                     </button>
-                    {perspective === 'equipo' && (
+                    {vista === 'equipo' && (
                       <button
                         onClick={() => {
                           setNewMenu(false);
@@ -5926,7 +5923,7 @@ export default function AgendaView({
 
         {/* Tarjetas Métricas Directivas */}
         {showSummaryCards && (
-          perspective === 'equipo' ? (
+          vista === 'equipo' ? (
             <section className="metrics">
               <article
                 className="metric blue"
@@ -6146,7 +6143,7 @@ export default function AgendaView({
                   closeMenus();
                 }}
               >
-                Todos <span>({perspective === 'sedes' ? countSedes : items.length})</span>
+                Todos <span>({vista === 'sedes' ? countSedes : items.length})</span>
               </button>
 
               {/* Filtro Universal 2: Estado de avance (Multiselección) + plazos de vencimiento */}
@@ -6863,7 +6860,7 @@ export default function AgendaView({
                 onClick={(e) => {
                   e.stopPropagation();
                   setSearch('');
-                  if (perspective === 'equipo') {
+                  if (vista === 'equipo') {
                     setEquipoSedeFilter('todas');
                     setEquipoEstadoOpFilter('todos');
                     setEquipoEstadoCuentaFilter('todos');
@@ -6995,7 +6992,7 @@ export default function AgendaView({
                         const rStr = roleLabels[wbsRoleFilter];
 
                         if (wbsDepthFilter === 'todos' && wbsRoleFilter === 'todos') {
-                          return `Todos los niveles (${perspective === 'sedes' ? countSedes : items.length})`;
+                          return `Todos los niveles (${vista === 'sedes' ? countSedes : items.length})`;
                         }
                         if (wbsDepthFilter !== 'todos' && wbsRoleFilter === 'todos') {
                           return dStr;
@@ -7062,7 +7059,7 @@ export default function AgendaView({
                             <strong>Todos los niveles</strong>
                           </span>
                         </span>
-                        <span className="wbs-level-badge">{perspective === 'sedes' ? countSedes : items.length}</span>
+                        <span className="wbs-level-badge">{vista === 'sedes' ? countSedes : items.length}</span>
                       </button>
 
                       {/* Niveles dinámicos 1..n existentes en el proyecto (no se renderizan si el conteo es 0) */}
@@ -7134,7 +7131,7 @@ export default function AgendaView({
               </div>
 
             {/* Filtro Contextual 2 (Vista de sedes): Sede o gestor de campo */}
-            {perspective === 'sedes' ? (
+            {vista === 'sedes' ? (
               <div className="filter-dropdown-wrap contextual-filter-wrap sede-filter-wrap">
                 <button
                   type="button"
@@ -7573,12 +7570,12 @@ export default function AgendaView({
             ) : null}
 
             {/* Separador vertical: Bloque 2 (Tiempo) | Bloque 3 (Capas y Visualización de Cronograma) */}
-            {(viewMode === 'gantt' || viewMode === 'calendario' || perspective === 'equipo') && (
+            {(viewMode === 'gantt' || viewMode === 'calendario' || vista === 'equipo') && (
               <div className="filter-group-divider" aria-hidden="true" />
             )}
 
             {/* Bloque 3: Acordeón Maestro de Capas y Visualización de Barras (Línea Base + %, dependencias y responsables) */}
-            {(viewMode === 'gantt' || viewMode === 'calendario' || perspective === 'equipo') && (
+            {(viewMode === 'gantt' || viewMode === 'calendario' || vista === 'equipo') && (
               <div
                 className={'bar-tools-accordion ' + (
                   (viewMode === 'calendario' ? (calShowBaseline || calShowBarLabels) : (showBaseline || showBarLabels || showCriticalPath || showBarAvatars)) ? 'has-active' : ''
@@ -8030,7 +8027,7 @@ export default function AgendaView({
 
           {/* Presentación Oficial Aprobada: Lista e Itinerario */}
           {(viewMode === 'lista' || viewMode === 'itinerario') && (
-            <div className={`gantt-master-view-wrap ${viewMode === 'lista' || viewMode === 'itinerario' || perspective === 'equipo' ? 'view-lista-fullwidth' : ''}`}>
+            <div className={`gantt-master-view-wrap ${viewMode === 'lista' || viewMode === 'itinerario' || vista === 'equipo' ? 'view-lista-fullwidth' : ''}`}>
               <div className="gantt-table-card">
           {/* Cabecera Fija Inmutable (Desacoplada del scroll horizontal para evitar desalineamiento) */}
           <div className="table-head" ref={tableHeadRef}>
@@ -8981,7 +8978,7 @@ export default function AgendaView({
           )}
 
           {/* Barra de Cálculos al pie Notion / Excel */}
-          {(perspective === 'maestro' || perspective === 'sedes') && Object.keys(colCalculations).length > 0 && (
+          {(vista === 'maestro' || vista === 'sedes') && Object.keys(colCalculations).length > 0 && (
             <div className="te-table-calc-bar" role="status" aria-label="Cálculos de columna activos">
               <div className="te-calc-bar-header">
                 <Sigma size={13} className="te-calc-bar-icon" />
@@ -9009,16 +9006,16 @@ export default function AgendaView({
           {/* Footer de Paginación */}
           <footer className="footer">
             <span>
-              {perspective === 'equipo'
+              {vista === 'equipo'
                 ? `Mostrando ${equipoIntegrantes.length ? 1 : 0}–${equipoIntegrantes.length} de ${equipoIntegrantes.length} integrantes registrados`
-                : `Mostrando ${shown.length ? 1 : 0}–${shown.length} de ${perspective === 'sedes' ? countSedes : items.length} ${perspective === 'sedes' ? 'sedes' : 'registros'}`}
+                : `Mostrando ${shown.length ? 1 : 0}–${shown.length} de ${vista === 'sedes' ? countSedes : items.length} ${vista === 'sedes' ? 'sedes' : 'registros'}`}
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <button
                 className="btn secondary"
                 style={{ minHeight: '32px', fontSize: '12px' }}
                 onClick={() => {
-                  if (perspective === 'equipo') {
+                  if (vista === 'equipo') {
                     if (equipoSelectedId) {
                       setEquipoSelectedId(null);
                     } else if (equipoIntegrantes[0]) {
@@ -9036,7 +9033,7 @@ export default function AgendaView({
                 title="Abrir o cerrar panel de detalles del elemento seleccionado"
               >
                 <PanelRightOpen size={14} />
-                <span>{(perspective === 'equipo' ? Boolean(equipoSelectedId) : panelOpen) ? 'Ocultar Detalle' : 'Ver Detalle'}</span>
+                <span>{(vista === 'equipo' ? Boolean(equipoSelectedId) : panelOpen) ? 'Ocultar Detalle' : 'Ver Detalle'}</span>
               </button>
             </div>
           </footer>

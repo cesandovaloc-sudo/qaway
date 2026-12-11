@@ -122,7 +122,7 @@ export interface Item {
   /** Entidad responsable oficial del componente (Sede / unidad / región). */
   entidadResponsable?: string | undefined;
   /** Estado de Nudo Critico o Solicitud de prórroga desde la sede.
-   *  Solo se popula en perspective="territorial"; ignorado en vista central. */
+   *  Solo se popula en vista="territorial"; ignorado en vista central. */
   blockerInfo?: import('../../types').SedeBlockerRequest | undefined;
   /** Tipo de tarea oficial (Reunión, Asistencia técnica, Informe, etc.) e icono Lucide */
   taskType?: string | undefined;

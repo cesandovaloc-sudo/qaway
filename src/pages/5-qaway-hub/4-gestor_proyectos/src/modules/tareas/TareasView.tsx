@@ -1023,13 +1023,10 @@ const CustomSelect = ({
 
 export default function TareasView({
   onActions,
-  onSwitchPerspective,
   activeProject,
-  perspective = 'maestro',
   isActive = true,
 }: {
   onActions?: ((h: any) => void) | undefined;
-  onSwitchPerspective?: ((p: any) => void) | undefined;
   activeProject?: {
     id: string;
     code: string;
@@ -1039,9 +1036,9 @@ export default function TareasView({
     descProyecto?: string | undefined;
     descSedes?: string | undefined;
   } | undefined;
-  perspective?: 'maestro' | 'sedes' | 'equipo';
   isActive?: boolean;
 }) {
+  const vista: 'maestro' | 'sedes' | 'equipo' = 'maestro';
   const projectId = activeProject?.id || '';
   const currentPidRef = useRef(projectId);
   const { perfil: perfilGp, cargando: cargandoPerfilGp } = usePerfilGp();
@@ -1069,7 +1066,7 @@ export default function TareasView({
   }, [projectId, tenantKey]);
 
   const loadProjectItems = (pid: string, tasksOverride?: any[]): Item[] => {
-    const isMaestro = perspective === 'maestro';
+    const isMaestro = vista === 'maestro';
     const storageKey = isMaestro ? `qaway-gantt-items-${pid}-maestro` : `qaway-gantt-items-${pid}`;
 
     try {
@@ -1111,19 +1108,19 @@ export default function TareasView({
 
   const [items, setItems] = useState<Item[]>(() => loadProjectItems(projectId, rawTasks));
 
-  // Sincronización reactiva con Keep-Alive al conmutar de proyecto o perspectiva
-  const currentPerspectiveRef = useRef(perspective);
+  // Sincronización reactiva con Keep-Alive al conmutar de proyecto o vista
+  const currentVistaRef = useRef(vista);
   const currentTenantRef = useRef(tenantKey);
   useEffect(() => {
-    if (currentPidRef.current !== projectId || currentPerspectiveRef.current !== perspective || currentTenantRef.current !== tenantKey) {
+    if (currentPidRef.current !== projectId || currentVistaRef.current !== vista || currentTenantRef.current !== tenantKey) {
       currentPidRef.current = projectId;
-      currentPerspectiveRef.current = perspective;
+      currentVistaRef.current = vista;
       currentTenantRef.current = tenantKey;
       const loaded = loadProjectItems(projectId, rawTasks);
       setItems(loaded);
       setSelectedId(null);
     }
-  }, [projectId, perspective, tenantKey]);
+  }, [projectId, vista, tenantKey]);
 
   // Autocuración y persistencia inmediata de dependencias si provienen de caché anterior sin dependencias
   useEffect(() => {
@@ -1147,7 +1144,7 @@ export default function TareasView({
   useEffect(() => {
     if (!isActive || !projectId) return;
     let isCancelled = false;
-    const isMaestro = perspective === 'maestro';
+    const isMaestro = vista === 'maestro';
     const storageKey = isMaestro ? `qaway-gantt-items-${projectId}-maestro` : `qaway-gantt-items-${projectId}`;
     fetchCronogramaFromSupabase(projectId, { maestroOnly: isMaestro }).then((cloudItems) => {
       if (isCancelled || cloudItems === null) return;
@@ -1182,7 +1179,7 @@ export default function TareasView({
     return () => {
       isCancelled = true;
     };
-  }, [projectId, isActive, perspective]);
+  }, [projectId, isActive, vista]);
 
   // Sincronización reactiva bidireccional con el módulo de tareas operativas (/tareas)
   useEffect(() => {
@@ -1221,7 +1218,7 @@ export default function TareasView({
   useEffect(() => {
     if (!isActive) return;
     if (currentPidRef.current === projectId) {
-      const isMaestro = perspective === 'maestro';
+      const isMaestro = vista === 'maestro';
       const storageKey = isMaestro ? `qaway-gantt-items-${projectId}-maestro` : `qaway-gantt-items-${projectId}`;
       let json = '';
       try {
@@ -1255,7 +1252,7 @@ export default function TareasView({
         setPendingChangesCount(changed);
       }
     }
-  }, [items, projectId, isActive, perspective]);
+  }, [items, projectId, isActive, vista]);
 
   const lastSyncedSnapshotRef = useRef<Map<string, string>>(new Map());
   const [pendingChangesCount, setPendingChangesCount] = useState(0);
@@ -1814,9 +1811,9 @@ export default function TareasView({
   const [isDocked] = useState(false);
   const [viewMode, setViewMode] = useState<
     'dashboard' | 'portada' | 'gantt' | 'lista' | 'kanban' | 'calendario' | 'mapa' | 'arbol' | 'organigrama' | 'directorio' | 'sedes' | 'carga'
-  >(() => (perspective === 'equipo' ? 'directorio' : 'dashboard'));
+  >(() => (vista === 'equipo' ? 'directorio' : 'dashboard'));
 
-  // Estado dedicado para perspectiva equipo (100% Supabase directo, cero datos locales estáticos)
+  // Estado dedicado para vista equipo (100% Supabase directo, cero datos locales estáticos)
   const [equipoIntegrantes, setEquipoIntegrantes] = useState<any[]>([]);
   const [equipoSedes, setEquipoSedes] = useState<any[]>([]);
   const [isEquipoLoading, setIsEquipoLoading] = useState<boolean>(true);
@@ -1922,7 +1919,7 @@ export default function TareasView({
   // Las áreas y asignaciones del equipo NO se cargan de red: se derivan en vivo
   // del cronograma (items × gestores) y del directorio (cargos) — ver useMemo arriba.
   useEffect(() => {
-    if (perspective === 'equipo' && isActive) {
+    if (vista === 'equipo' && isActive) {
       let isMounted = true;
       setIsEquipoLoading(true);
 
@@ -1946,7 +1943,7 @@ export default function TareasView({
         isMounted = false;
       };
     }
-  }, [perspective, isActive]);
+  }, [vista, isActive]);
 
   const equipoMetrics = useMemo(() => {
     const total = equipoIntegrantes.length;
@@ -4083,8 +4080,8 @@ export default function TareasView({
     if (modeMap && id in modeMap) {
       return !modeMap[id];
     }
-    // En perspectiva territorial (Módulo Sedes), las regiones y sedes inician colapsadas para evitar carga masiva de inicio
-    if (perspective === 'sedes') {
+    // En vista territorial (Módulo Sedes), las regiones y sedes inician colapsadas para evitar carga masiva de inicio
+    if (vista === 'sedes') {
       return false;
     }
     return defaultExpanded;
@@ -4248,7 +4245,7 @@ export default function TareasView({
   }, [items, gestorFilter]);
 
   const shownBase = useMemo(() => {
-    const isMaestro = perspective === 'maestro';
+    const isMaestro = vista === 'maestro';
     return items.filter((x) => {
       if (isMaestro && isSedeOnlyItem(x)) {
         return false;
@@ -4620,7 +4617,7 @@ export default function TareasView({
 
   useEffect(() => {
     setRenderedRowCount(120);
-  }, [projectId, perspective, engine.hasFilters]);
+  }, [projectId, vista, engine.hasFilters]);
 
   useEffect(() => {
     const sentinel = prefetchSentinelRef.current;
@@ -6200,18 +6197,18 @@ export default function TareasView({
       <div className="app">
         {/* Header Principal */}
         <ProjectShellHeader
-          perspective={perspective}
+          vista={vista}
           title={
-            perspective === 'equipo'
+            vista === 'equipo'
               ? `Equipo del Proyecto · ${activeProject?.name || 'Proyecto'}`
-              : perspective === 'sedes'
+              : vista === 'sedes'
               ? `Sedes · ${activeProject?.name || 'Gestión del Proyecto'}`
               : `Tareas · ${activeProject?.name || 'Gestión del Proyecto'}`
           }
           description={
-            perspective === 'equipo'
+            vista === 'equipo'
               ? 'Padrón operativo y equipos de trabajo.'
-              : perspective === 'sedes'
+              : vista === 'sedes'
               ? (activeProject?.descSedes || 'Seguimiento de sedes y unidades en tiempo real.')
               : (activeProject?.descProyecto || 'Línea de tiempo oficial y calibración de entregables.')
           }
@@ -6260,7 +6257,7 @@ export default function TareasView({
 
         {/* Tarjetas Métricas Directivas */}
         {showSummaryCards && (
-          perspective === 'equipo' ? (
+          vista === 'equipo' ? (
             <section className="metrics">
               <article
                 className="metric blue"
@@ -6480,7 +6477,7 @@ export default function TareasView({
                   closeMenus();
                 }}
               >
-                Todos <span>({perspective === 'sedes' ? countSedes : items.length})</span>
+                Todos <span>({vista === 'sedes' ? countSedes : items.length})</span>
               </button>
 
               {/* Filtro Universal 2: Estado de avance (Multiselección) + plazos de vencimiento */}
@@ -7198,7 +7195,7 @@ export default function TareasView({
                 onClick={(e) => {
                   e.stopPropagation();
                   setSearch('');
-                  if (perspective === 'equipo') {
+                  if (vista === 'equipo') {
                     setEquipoSedeFilter('todas');
                     setEquipoEstadoOpFilter('todos');
                     setEquipoEstadoCuentaFilter('todos');
@@ -7340,7 +7337,7 @@ export default function TareasView({
                         const rStr = roleLabels[wbsRoleFilter];
 
                         if (wbsDepthFilter === 'todos' && wbsRoleFilter === 'todos') {
-                          return `Todos los niveles (${perspective === 'sedes' ? countSedes : items.length})`;
+                          return `Todos los niveles (${vista === 'sedes' ? countSedes : items.length})`;
                         }
                         if (wbsDepthFilter !== 'todos' && wbsRoleFilter === 'todos') {
                           return dStr;
@@ -7407,7 +7404,7 @@ export default function TareasView({
                             <strong>Todos los niveles</strong>
                           </span>
                         </span>
-                        <span className="wbs-level-badge">{perspective === 'sedes' ? countSedes : items.length}</span>
+                        <span className="wbs-level-badge">{vista === 'sedes' ? countSedes : items.length}</span>
                       </button>
 
                       {/* Niveles dinámicos 1..n existentes en el proyecto (no se renderizan si el conteo es 0) */}
@@ -7479,7 +7476,7 @@ export default function TareasView({
               </div>
 
             {/* Filtro Contextual 2 (Vista de sedes): Sede o gestor de campo */}
-            {perspective === 'sedes' ? (
+            {vista === 'sedes' ? (
               <div className="filter-dropdown-wrap contextual-filter-wrap sede-filter-wrap">
                 <button
                   type="button"
@@ -7918,12 +7915,12 @@ export default function TareasView({
             ) : null}
 
             {/* Separador vertical: Bloque 2 (Tiempo) | Bloque 3 (Capas y Visualización de Cronograma) */}
-            {(viewMode === 'gantt' || viewMode === 'calendario' || perspective === 'equipo') && (
+            {(viewMode === 'gantt' || viewMode === 'calendario' || vista === 'equipo') && (
               <div className="filter-group-divider" aria-hidden="true" />
             )}
 
             {/* Bloque 3: Acordeón Maestro de Capas y Visualización de Barras (Línea Base + %, dependencias y responsables) */}
-            {(viewMode === 'gantt' || viewMode === 'calendario' || perspective === 'equipo') && (
+            {(viewMode === 'gantt' || viewMode === 'calendario' || vista === 'equipo') && (
               <div
                 className={'bar-tools-accordion ' + (
                   (viewMode === 'calendario' ? (calShowBaseline || calShowBarLabels) : (showBaseline || showBarLabels || showCriticalPath || showBarAvatars)) ? 'has-active' : ''
@@ -8388,7 +8385,7 @@ export default function TareasView({
           )}
 
           {/* Presentación Maestro: Gantt, Lista y Carátula comparten 100% el mismo tablero unificado oficial */}
-          {(viewMode === 'gantt' || viewMode === 'lista' || viewMode === 'portada' || (perspective === 'equipo' && !['organigrama', 'sedes', 'carga'].includes(viewMode))) && (
+          {(viewMode === 'gantt' || viewMode === 'lista' || viewMode === 'portada' || (vista === 'equipo' && !['organigrama', 'sedes', 'carga'].includes(viewMode))) && (
             <div style={{ display: 'flex', flexDirection: viewMode === 'portada' ? 'row' : 'column', gap: viewMode === 'portada' ? '16px' : '0px', width: '100%', flex: 1, minHeight: 0, height: '100%', overflow: 'hidden', alignItems: 'stretch', marginTop: '0px' }}>
               {/* En Carátula: izquierda = gráficos + tablero · derecha = columna de tarjetas a alto completo (desde filtros hasta footer) */}
               <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
@@ -9385,7 +9382,7 @@ export default function TareasView({
           )}
 
           {/* Barra de Cálculos al pie Notion / Excel */}
-          {(perspective === 'maestro' || perspective === 'sedes') && Object.keys(colCalculations).length > 0 && (
+          {(vista === 'maestro' || vista === 'sedes') && Object.keys(colCalculations).length > 0 && (
             <div className="te-table-calc-bar" role="status" aria-label="Cálculos de columna activos">
               <div className="te-calc-bar-header">
                 <Sigma size={13} className="te-calc-bar-icon" />
@@ -9413,16 +9410,16 @@ export default function TareasView({
           {/* Footer de Paginación */}
           <footer className="footer">
             <span>
-              {perspective === 'equipo'
+              {vista === 'equipo'
                 ? `Mostrando ${equipoIntegrantes.length ? 1 : 0}–${equipoIntegrantes.length} de ${equipoIntegrantes.length} integrantes registrados`
-                : `Mostrando ${shown.length ? 1 : 0}–${shown.length} de ${perspective === 'sedes' ? countSedes : items.length} ${perspective === 'sedes' ? 'sedes' : 'registros'}`}
+                : `Mostrando ${shown.length ? 1 : 0}–${shown.length} de ${vista === 'sedes' ? countSedes : items.length} ${vista === 'sedes' ? 'sedes' : 'registros'}`}
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <button
                 className="btn secondary"
                 style={{ minHeight: '32px', fontSize: '12px' }}
                 onClick={() => {
-                  if (perspective === 'equipo') {
+                  if (vista === 'equipo') {
                     if (equipoSelectedId) {
                       setEquipoSelectedId(null);
                     } else if (equipoIntegrantes[0]) {
@@ -9440,7 +9437,7 @@ export default function TareasView({
                 title="Abrir o cerrar panel de detalles del elemento seleccionado"
               >
                 <PanelRightOpen size={14} />
-                <span>{(perspective === 'equipo' ? Boolean(equipoSelectedId) : panelOpen) ? 'Ocultar Detalle' : 'Ver Detalle'}</span>
+                <span>{(vista === 'equipo' ? Boolean(equipoSelectedId) : panelOpen) ? 'Ocultar Detalle' : 'Ver Detalle'}</span>
               </button>
               <button
                 className="btn secondary"

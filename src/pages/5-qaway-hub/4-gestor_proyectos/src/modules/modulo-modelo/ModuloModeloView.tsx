@@ -162,11 +162,11 @@ export default function ModuloModeloView({ activeProject, onActions }: ModuloMod
   };
 
   return (
-    <div className="gantt-v2 perspective-maestro">
+    <div className="gantt-v2 vista-maestro">
       <div className="app">
         {/* Header Principal */}
         <ProjectShellHeader
-          perspective="maestro"
+          vista="maestro"
           title={`Módulo Modelo · ${activeProject?.name || 'Gestión del Proyecto'}`}
           description={
             activeProject?.moduleDescriptions?.['moduloModelo'] ||

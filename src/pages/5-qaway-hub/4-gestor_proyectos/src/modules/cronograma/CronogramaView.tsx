@@ -996,13 +996,10 @@ const CustomSelect = ({
 
 export default function CronogramaView({
   onActions,
-  onSwitchPerspective,
   activeProject,
-  perspective = 'maestro',
   isActive = true,
 }: {
   onActions?: ((h: any) => void) | undefined;
-  onSwitchPerspective?: ((p: any) => void) | undefined;
   activeProject?: {
     id: string;
     code: string;
@@ -1013,9 +1010,9 @@ export default function CronogramaView({
     descSedes?: string | undefined;
     moduleDescriptions?: Record<string, string> | undefined;
   } | undefined;
-  perspective?: 'maestro' | 'sedes' | 'equipo';
   isActive?: boolean;
 }) {
+  const vista: 'maestro' | 'sedes' | 'equipo' = 'maestro';
   const projectId = activeProject?.id || '';
   const currentPidRef = useRef(projectId);
   const permisosGp = usePermisosGpModulo();
@@ -1025,9 +1022,9 @@ export default function CronogramaView({
   // Se retiró el parche local `cargandoNube` (docs/11-Soluciones_incidentes_hub/2-Popup_y_alta_tenant.md:16-19):
   // App.tsx ya no monta este canvas hasta que identidad y proyectos terminaron.
 
-  /* FASE 1 — Aislamiento de UI: claves de configuración de columnas/anchos por módulo+perspectiva
+  /* FASE 1 — Aislamiento de UI: claves de configuración de columnas/anchos por módulo+vista
      (qaway-cronograma-{maestro|territorial|equipo}-*) para que la config de un módulo no pise la de otro. */
-  const uiKey = (k: string) => `qaway-cronograma-${perspective}-${k}`;
+  const uiKey = (k: string) => `qaway-cronograma-${vista}-${k}`;
 
   // Estado reactivo de tareas operativas sincronizadas desde /tareas
   const [rawTasks, setRawTasks] = useState<any[]>(() => {
@@ -1051,7 +1048,7 @@ export default function CronogramaView({
   }, [tenantKey]);
 
   const loadProjectItems = (pid: string, tasksOverride?: any[]): Item[] => {
-    const isMaestro = perspective === 'maestro' || perspective === 'equipo';
+    const isMaestro = vista === 'maestro' || vista === 'equipo';
     const storageKey = isMaestro ? `qaway-gantt-items-${pid}-maestro` : `qaway-gantt-items-${pid}`;
 
     try {
@@ -1090,19 +1087,19 @@ export default function CronogramaView({
 
   const [items, setItems] = useState<Item[]>(() => loadProjectItems(projectId, rawTasks));
 
-  // Sincronización reactiva con Keep-Alive al conmutar de proyecto o perspectiva
-  const currentPerspectiveRef = useRef(perspective);
+  // Sincronización reactiva con Keep-Alive al conmutar de proyecto o vista
+  const currentVistaRef = useRef(vista);
   const currentTenantRef = useRef(tenantKey);
   useEffect(() => {
-    if (currentPidRef.current !== projectId || currentPerspectiveRef.current !== perspective || currentTenantRef.current !== tenantKey) {
+    if (currentPidRef.current !== projectId || currentVistaRef.current !== vista || currentTenantRef.current !== tenantKey) {
       currentPidRef.current = projectId;
-      currentPerspectiveRef.current = perspective;
+      currentVistaRef.current = vista;
       currentTenantRef.current = tenantKey;
       const loaded = loadProjectItems(projectId, rawTasks);
       setItems(loaded);
       setSelectedId(null);
     }
-  }, [projectId, perspective, tenantKey]);
+  }, [projectId, vista, tenantKey]);
 
   /* Índices O(1) del EDT: evitan recorridos O(n²) al filtrar miles de ítems de sedes */
   const itemsById = useMemo(() => {
@@ -1150,7 +1147,7 @@ export default function CronogramaView({
   useEffect(() => {
     if (!isActive || !projectId) return;
     let isCancelled = false;
-    const isMaestro = perspective === 'maestro';
+    const isMaestro = vista === 'maestro';
     const storageKey = isMaestro ? `qaway-gantt-items-${projectId}-maestro` : `qaway-gantt-items-${projectId}`;
     setDiagnosticoCarga(null);
     fetchCronogramaFromSupabase(projectId, { maestroOnly: isMaestro }).then((cloudItems) => {
@@ -1196,11 +1193,11 @@ export default function CronogramaView({
     return () => {
       isCancelled = true;
     };
-  }, [projectId, isActive, perspective, lecturaReintento]);
+  }, [projectId, isActive, vista, lecturaReintento]);
 
   // Sincronización reactiva desde Configuración (Keep-Alive sin race condition)
   useEffect(() => {
-    if (perspective !== 'maestro') return;
+    if (vista !== 'maestro') return;
     const onExternalItemsUpdated = (e: Event) => {
       const detail = (e as CustomEvent<{ projectId?: string; items?: Item[] }>).detail;
       if (!detail || detail.projectId !== projectId || !Array.isArray(detail.items)) return;
@@ -1213,23 +1210,23 @@ export default function CronogramaView({
     };
     window.addEventListener('qaway-gantt-items-updated', onExternalItemsUpdated);
     return () => window.removeEventListener('qaway-gantt-items-updated', onExternalItemsUpdated);
-  }, [projectId, perspective, rawTasks]);
+  }, [projectId, vista, rawTasks]);
 
   const [cronoParams, setCronoParams] = useState(() => getParametrosCronograma());
 
   // Reconciliación local de alertas de colchón cuando el usuario corrige ítems en el Gantt (0 consultas BD)
   useEffect(() => {
-    if (perspective !== 'maestro' || !projectId || items.length === 0) return;
+    if (vista !== 'maestro' || !projectId || items.length === 0) return;
     reconciliarAlertasColchonConItems(projectId, items, cronoParams);
-  }, [items, projectId, perspective, cronoParams]);
+  }, [items, projectId, vista, cronoParams]);
 
   const [viewMode, setViewMode] = useState<
     'portada' | 'gantt' | 'lista' | 'kanban' | 'calendario' | 'mapa' | 'arbol' | 'organigrama' | 'directorio' | 'sedes' | 'carga'
-  >(() => (perspective === 'equipo' ? 'organigrama' : (perspective === 'sedes' ? 'portada' : 'gantt')));
+  >(() => (vista === 'equipo' ? 'organigrama' : (vista === 'sedes' ? 'portada' : 'gantt')));
 
   // Deep-link desde Configuración → Ir al ítem en el Gantt
   useEffect(() => {
-    if (perspective !== 'maestro' || !isActive || items.length === 0) return;
+    if (vista !== 'maestro' || !isActive || items.length === 0) return;
     const focusTarget = (targetId: string) => {
       const target = items.find((it) => it.id === targetId);
       if (!target) return;
@@ -1277,7 +1274,7 @@ export default function CronogramaView({
     };
     window.addEventListener('qaway-gantt-focus-item', onFocusEvent);
     return () => window.removeEventListener('qaway-gantt-focus-item', onFocusEvent);
-  }, [perspective, isActive, projectId, items, viewMode]);
+  }, [vista, isActive, projectId, items, viewMode]);
 
   // Sincronización reactiva bidireccional con el módulo de tareas operativas (/tareas)
   useEffect(() => {
@@ -1388,7 +1385,7 @@ export default function CronogramaView({
   useEffect(() => {
     if (!isActive) return;
     if (currentPidRef.current === projectId) {
-      const isMaestro = perspective === 'maestro';
+      const isMaestro = vista === 'maestro';
       const storageKey = isMaestro ? `qaway-gantt-items-${projectId}-maestro` : `qaway-gantt-items-${projectId}`;
       try {
         localStorage.setItem(storageKey, JSON.stringify(items));
@@ -1420,7 +1417,7 @@ export default function CronogramaView({
         setPendingChangesCount(0);
       }
     }
-  }, [items, projectId, isActive, perspective, modoSync]);
+  }, [items, projectId, isActive, vista, modoSync]);
 
   const lastSyncedSnapshotRef = useRef<Map<string, string>>(new Map());
   const lastSyncedPidRef = useRef<string>('');
@@ -1986,12 +1983,12 @@ export default function CronogramaView({
   const [isDocked] = useState(false);
 
   useEffect(() => {
-    if (perspective !== 'sedes' && viewMode === 'portada') {
+    if (vista !== 'sedes' && viewMode === 'portada') {
       setViewMode('gantt');
     }
-  }, [perspective, viewMode]);
+  }, [vista, viewMode]);
 
-  // Estado dedicado para perspectiva equipo (100% Supabase directo, cero datos locales estáticos)
+  // Estado dedicado para vista equipo (100% Supabase directo, cero datos locales estáticos)
   const [equipoIntegrantes, setEquipoIntegrantes] = useState<any[]>([]);
   const [equipoSedes, setEquipoSedes] = useState<any[]>([]);
   const [equipoAreas] = useState<any[]>([]);
@@ -2009,7 +2006,7 @@ export default function CronogramaView({
 
   // Carga reactiva de integrantes y sedes directamente desde Supabase (cero fallbacks locales)
   useEffect(() => {
-    if (perspective === 'equipo' && isActive) {
+    if (vista === 'equipo' && isActive) {
       let isMounted = true;
       setIsEquipoLoading(true);
 
@@ -2033,7 +2030,7 @@ export default function CronogramaView({
         isMounted = false;
       };
     }
-  }, [perspective, isActive]);
+  }, [vista, isActive]);
 
   const equipoMetrics = useMemo(() => {
     const total = equipoIntegrantes.length;
@@ -2078,7 +2075,7 @@ export default function CronogramaView({
     UNIDADES_REMOTAS_POR_TENANT.delete(tenantKey);
     setUnidades((prev) => [formatted, ...prev]);
 
-    if (perspective === 'sedes') {
+    if (vista === 'sedes') {
       const esMatriz = nueva.unitType === 'central' || nueva.unitType === 'matriz';
       const newItem: any = {
         id: nueva.id || `sede-${Date.now()}`,
@@ -4561,8 +4558,8 @@ export default function CronogramaView({
     if (modeMap && id in modeMap) {
       return !modeMap[id];
     }
-    // En perspectiva territorial (Módulo Sedes), las regiones y sedes inician colapsadas para evitar carga masiva de inicio
-    if (perspective === 'sedes') {
+    // En vista territorial (Módulo Sedes), las regiones y sedes inician colapsadas para evitar carga masiva de inicio
+    if (vista === 'sedes') {
       return false;
     }
     return defaultExpanded;
@@ -4726,7 +4723,7 @@ export default function CronogramaView({
   }, [items, gestorFilter]);
 
   const shownBase = useMemo(() => {
-    const isMaestro = perspective === 'maestro';
+    const isMaestro = vista === 'maestro';
     const macroDef = macroFilter !== 'Todos' ? regionGroups.find((g) => g.id === macroFilter) : undefined;
     const targetPhaseDef =
       phaseFilter !== 'Todas'
@@ -5048,7 +5045,7 @@ export default function CronogramaView({
 
   useEffect(() => {
     setRenderedRowCount(120);
-  }, [projectId, perspective, engine.hasFilters]);
+  }, [projectId, vista, engine.hasFilters]);
 
   useEffect(() => {
     const sentinel = prefetchSentinelRef.current;
@@ -5480,7 +5477,7 @@ export default function CronogramaView({
     };
     collectDescendants(activeItem.id);
 
-    if (modoSync === 'manual' && perspective === 'maestro') {
+    if (modoSync === 'manual' && vista === 'maestro') {
       const remaining = items.filter((x) => !idsToDelete.has(x.id));
       commitChange(() => remaining);
       setDeleteConfirmModalOpen(false);
@@ -5531,7 +5528,7 @@ export default function CronogramaView({
       collectDescendants(id);
     });
 
-    if (modoSync === 'manual' && perspective === 'maestro') {
+    if (modoSync === 'manual' && vista === 'maestro') {
       commitChange((prev) => prev.filter((item) => !idsToDelete.has(item.id)));
       setSelectedRowIds(new Set());
       notify(`${idsToDelete.size} registro(s) marcados para eliminar. Pulsa "Guardar" para confirmar.`);
@@ -5557,7 +5554,7 @@ export default function CronogramaView({
     } finally {
       setIsDeletingItem(false);
     }
-  }, [puedeAdministrarEdt, selectedRowIds, isDeletingItem, items, projectId, modoSync, perspective]);
+  }, [puedeAdministrarEdt, selectedRowIds, isDeletingItem, items, projectId, modoSync, vista]);
 
   const renderProgressInner = (val: number, statusTone: string, format: 'bar' | 'ring' | 'number') => {
     if (format === 'ring') {
@@ -7360,22 +7357,22 @@ export default function CronogramaView({
   };
 
   return (
-    <div className={`gantt-v2 perspective-${perspective}`}>
+    <div className={`gantt-v2 vista-${vista}`}>
       <div className="app">
         {/* Header Principal */}
         <ProjectShellHeader
-          perspective={perspective}
+          vista={vista}
           title={
-            perspective === 'equipo'
+            vista === 'equipo'
               ? `Equipo del Proyecto · ${activeProject?.name || 'Proyecto'}`
-              : perspective === 'sedes'
+              : vista === 'sedes'
               ? `Sedes · ${activeProject?.name || 'Gestión del Proyecto'}`
               : `Cronograma · ${activeProject?.name || 'Gestión del Proyecto'}`
           }
           description={
-            perspective === 'equipo'
+            vista === 'equipo'
               ? (activeProject?.moduleDescriptions?.['usuarios'] || 'Padrón operativo y equipos de trabajo.')
-              : perspective === 'sedes'
+              : vista === 'sedes'
               ? (activeProject?.moduleDescriptions?.['sedes'] || activeProject?.descSedes || 'Seguimiento de sedes y unidades en tiempo real.')
               : (activeProject?.moduleDescriptions?.['cronograma'] || activeProject?.descProyecto || 'Línea de tiempo oficial y calibración de entregables.')
           }
@@ -7445,7 +7442,7 @@ export default function CronogramaView({
                 <Upload size={15} />
                 <span>Importar</span>
               </button>
-              {perspective === 'sedes' ? (
+              {vista === 'sedes' ? (
                 <button
                   className="btn primary"
                   onClick={() => setIsSedeNuevaOpen(true)}
@@ -7481,7 +7478,7 @@ export default function CronogramaView({
                         <FileText size={15} />
                         <span>Nuevo paquete de trabajo</span>
                       </button>
-                      {perspective === 'equipo' && (
+                      {vista === 'equipo' && (
                         <button
                           onClick={() => {
                             setNewMenu(false);
@@ -7502,7 +7499,7 @@ export default function CronogramaView({
 
         {/* Tarjetas Métricas Directivas */}
         {showSummaryCards && (
-          perspective === 'equipo' ? (
+          vista === 'equipo' ? (
             <section className="metrics">
               <article
                 className="metric blue"
@@ -7722,7 +7719,7 @@ export default function CronogramaView({
                   closeMenus();
                 }}
               >
-                Todos <span>({perspective === 'sedes' ? countSedes : items.length})</span>
+                Todos <span>({vista === 'sedes' ? countSedes : items.length})</span>
               </button>
 
               {/* Filtro Universal 2: Estado de avance (Multiselección) + plazos de vencimiento */}
@@ -8498,7 +8495,7 @@ export default function CronogramaView({
                 onClick={(e) => {
                   e.stopPropagation();
                   setSearch('');
-                  if (perspective === 'equipo') {
+                  if (vista === 'equipo') {
                     setEquipoSedeFilter('todas');
                     setEquipoEstadoOpFilter('todos');
                     setEquipoEstadoCuentaFilter('todos');
@@ -8692,7 +8689,7 @@ export default function CronogramaView({
                             <strong>Todos los niveles</strong>
                           </span>
                         </span>
-                        <span className="wbs-level-badge">{perspective === 'sedes' ? countSedes : items.length}</span>
+                        <span className="wbs-level-badge">{vista === 'sedes' ? countSedes : items.length}</span>
                       </button>
 
                       {/* Niveles dinámicos 1..n existentes en el proyecto (no se renderizan si el conteo es 0) */}
@@ -8764,7 +8761,7 @@ export default function CronogramaView({
               </div>
 
             {/* Filtro Contextual 2 (Vista de sedes): Sede o gestor de campo */}
-            {perspective === 'sedes' ? (
+            {vista === 'sedes' ? (
               <div className="filter-dropdown-wrap contextual-filter-wrap sede-filter-wrap">
                 <button
                   type="button"
@@ -9162,7 +9159,7 @@ export default function CronogramaView({
                   ))}
                 </div>
               </>
-            ) : viewMode === 'organigrama' && (perspective === 'maestro' || perspective === 'sedes') ? (
+            ) : viewMode === 'organigrama' && (vista === 'maestro' || vista === 'sedes') ? (
               /* En Modo Organigrama EDT: Controles Oficiales de Zoom y Ajuste */
               <>
                 <button
@@ -9276,12 +9273,12 @@ export default function CronogramaView({
             ) : null}
 
             {/* Separador vertical: Bloque 2 (Tiempo) | Bloque 3 (Capas y Visualización de Cronograma) */}
-            {(viewMode === 'gantt' || viewMode === 'calendario' || perspective === 'equipo') && (
+            {(viewMode === 'gantt' || viewMode === 'calendario' || vista === 'equipo') && (
               <div className="filter-group-divider" aria-hidden="true" />
             )}
 
             {/* Bloque 3: Acordeón Maestro de Capas y Visualización de Barras (Línea Base + %, dependencias y responsables) */}
-            {(viewMode === 'gantt' || viewMode === 'calendario' || perspective === 'equipo') && (
+            {(viewMode === 'gantt' || viewMode === 'calendario' || vista === 'equipo') && (
               <div
                 className={'bar-tools-accordion ' + (
                   (viewMode === 'calendario' ? (calShowBaseline || calShowBarLabels) : (showBaseline || showBarLabels || showCriticalPath || showBarAvatars)) ? 'has-active' : ''
@@ -10881,7 +10878,7 @@ export default function CronogramaView({
 
           {/* Presentación Oficial Aprobada: Gantt y Lista comparten 100% el mismo tablero unificado */}
           {(viewMode === 'gantt' || viewMode === 'lista') && (
-            <div className={`gantt-master-view-wrap ${viewMode === 'lista' || perspective === 'equipo' ? 'view-lista-fullwidth' : ''}`}>
+            <div className={`gantt-master-view-wrap ${viewMode === 'lista' || vista === 'equipo' ? 'view-lista-fullwidth' : ''}`}>
               <div className="gantt-table-card">
           {/* Cabecera Fija Inmutable (Desacoplada del scroll horizontal para evitar desalineamiento) */}
           <div className="table-head" ref={tableHeadRef}>
@@ -11768,7 +11765,7 @@ export default function CronogramaView({
           )}
 
           {/* Barra de Cálculos al pie Notion / Excel */}
-          {(perspective === 'maestro' || perspective === 'sedes') && Object.keys(colCalculations).length > 0 && (
+          {(vista === 'maestro' || vista === 'sedes') && Object.keys(colCalculations).length > 0 && (
             <div className="te-table-calc-bar" role="status" aria-label="Cálculos de columna activos">
               <div className="te-calc-bar-header">
                 <Sigma size={13} className="te-calc-bar-icon" />
@@ -11796,18 +11793,18 @@ export default function CronogramaView({
           {/* Footer de Paginación */}
           <footer className="footer">
             <span>
-              {(perspective === 'equipo' && viewMode === 'organigrama')
+              {(vista === 'equipo' && viewMode === 'organigrama')
                 ? `Organigrama Interactivo · Datos de demostración`
-                : (perspective === 'equipo' && ['sedes', 'carga'].includes(viewMode))
+                : (vista === 'equipo' && ['sedes', 'carga'].includes(viewMode))
                 ? `Mostrando ${equipoIntegrantes.length ? 1 : 0}–${equipoIntegrantes.length} de ${equipoIntegrantes.length} integrantes registrados`
-                : `Mostrando ${shown.length ? 1 : 0}–${shown.length} de ${perspective === 'sedes' ? countSedes : items.length} ${perspective === 'sedes' ? 'sedes' : 'registros'}`}
+                : `Mostrando ${shown.length ? 1 : 0}–${shown.length} de ${vista === 'sedes' ? countSedes : items.length} ${vista === 'sedes' ? 'sedes' : 'registros'}`}
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <button
                 className="btn secondary"
                 style={{ minHeight: '32px', fontSize: '12px' }}
                 onClick={() => {
-                  if (perspective === 'equipo' && ['organigrama', 'sedes', 'carga'].includes(viewMode)) {
+                  if (vista === 'equipo' && ['organigrama', 'sedes', 'carga'].includes(viewMode)) {
                     if (equipoSelectedId) {
                       setEquipoSelectedId(null);
                     } else if (equipoIntegrantes[0]) {
@@ -11825,7 +11822,7 @@ export default function CronogramaView({
                 title="Abrir o cerrar panel de detalles del elemento seleccionado"
               >
                 <PanelRightOpen size={14} />
-                <span>{((perspective === 'equipo' && ['organigrama', 'sedes', 'carga'].includes(viewMode)) ? Boolean(equipoSelectedId) : panelOpen) ? 'Ocultar Detalle' : 'Ver Detalle'}</span>
+                <span>{((vista === 'equipo' && ['organigrama', 'sedes', 'carga'].includes(viewMode)) ? Boolean(equipoSelectedId) : panelOpen) ? 'Ocultar Detalle' : 'Ver Detalle'}</span>
               </button>
             </div>
           </footer>

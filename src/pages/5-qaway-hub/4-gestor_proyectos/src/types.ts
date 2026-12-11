@@ -15,7 +15,7 @@ export const CONFIGURABLE_MODULES: ConfigurableModuleInfo[] = [
   { key: 'usuarios', name: 'Equipo', defaultSubtitle: 'Padrón operativo y equipos de trabajo.' },
   { key: 'tareas2', name: 'Tareas', defaultSubtitle: 'Tablero operativo de tareas.' },
   { key: 'reuniones', name: 'Reuniones', defaultSubtitle: 'Coordinación de sesiones de trabajo y agenda.' },
-  { key: 'reuniones2', name: 'Reuniones 2', defaultSubtitle: 'Segunda perspectiva de coordinación y actas.' },
+  { key: 'reuniones2', name: 'Reuniones 2', defaultSubtitle: 'Segunda vista de coordinación y actas.' },
   { key: 'reportes', name: 'Reportes', defaultSubtitle: 'Consolidado de informes del proyecto.' },
   { key: 'reportes2', name: 'Reportes', defaultSubtitle: 'Consolidado de informes y analítica del proyecto.' },
   { key: 'moduloModelo', name: 'Módulo Modelo', defaultSubtitle: 'Plantilla base vacía lista para construir nuevos módulos manteniendo el diseño oficial.' },

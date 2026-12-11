@@ -2,7 +2,7 @@
  * src/modules/sedes/types.ts
  *
  * Modelo de referencia para la vista /sedes.
- * SedesView.tsx es un wrapper de <CronogramaGanttView perspective="territorial" />;
+ * SedesView.tsx es un wrapper de <CronogramaGanttView vista="territorial" />;
  * la fila operativa real es la interfaz `Item` de CronogramaGanttView.tsx.
  *
  * Este archivo expone tipos auxiliares de dominio operativo sin reemplazar

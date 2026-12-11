@@ -223,7 +223,7 @@ function GestorProyectosApp() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  // Etapa 6-D: perspectiva UI derivada síncronamente en el mismo render desde perfilGp (sin doble render).
+  // Etapa 6-D: capacidad de UI derivada síncronamente en el mismo render desde perfilGp (sin doble render).
   const userRole: UserRole = useMemo(() => {
     if (!perfilGp) return manualUserRole;
     const cap = capacidadesDe(perfilGp.rol, perfilGp.permisos, perfilGp.esPlataforma, true);
@@ -473,7 +473,7 @@ function GestorProyectosApp() {
   }, [active]);
 
   useEffect(() => {
-    if (sesionReal) return; // sesión real: no persistir perspectiva simulada
+    if (sesionReal) return; // sesión real: no persistir rol simulado
     try {
       localStorage.setItem(USER_ROLE_STORAGE_KEY, userRole);
     } catch {
@@ -542,14 +542,14 @@ function GestorProyectosApp() {
 
   const handleChangeRole = (next: UserRole) => {
     if (sesionReal) {
-      notifyActive('La perspectiva se deriva de tu sesión en Qaway Hub.');
+      notifyActive('Tu rol se deriva de tu sesión en Qaway Hub.');
       return;
     }
     setUserRole(next);
     notifyActive(
       next === 'coordinador'
-        ? 'Perspectiva: Carlos Sandoval (Coordinador General - Control de Proyectos y Gantt)'
-        : 'Perspectiva: María Salazar (Gestora de campo - Monitoreo Operativo)'
+        ? 'Rol: Carlos Sandoval (Coordinador General - Control de Proyectos y Gantt)'
+        : 'Rol: María Salazar (Gestora de campo - Monitoreo Operativo)'
     );
   };
 

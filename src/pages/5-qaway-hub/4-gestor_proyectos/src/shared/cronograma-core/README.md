@@ -5,7 +5,7 @@ de módulos v2 (`tareas-2`, `reportes-2`, `reuniones-2`, `cronograma-gantt`).
 
 ## Regla de oro
 
-Este módulo NO renderiza nada y NO conoce perspectivas: solo contiene
+Este módulo NO renderiza nada y NO conoce vistas: solo contiene
 modelos puros, catálogos, tipos y utilidades sin dependencia de React.
 
 ## Estado de la desvinculación (commit 424)
