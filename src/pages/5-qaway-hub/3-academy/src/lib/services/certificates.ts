@@ -1,12 +1,13 @@
 import { supabase } from '@/lib/supabase'
 import type { Certificate } from '@/lib/types'
-import { getQuery, invalidateQuery } from './queryCache'
+import { getQuery, invalidateQuery, tenantCacheKey } from './queryCache'
+import { getScopedTenantId } from './tenantScope'
 
 const CERTIFICATES_TTL = 60_000
 
 export function getCertificates(studentId: string): Promise<Certificate[]> {
   return getQuery(
-    `certificates:${studentId}`,
+    tenantCacheKey(`certificates:${studentId}`, getScopedTenantId()),
     async () => {
       const { data, error } = await supabase
         .from('acad_certificates')
@@ -15,6 +16,7 @@ export function getCertificates(studentId: string): Promise<Certificate[]> {
           course:acad_courses (id, title, slug, duration, instructor:instructor_id (full_name))
         `)
         .eq('student_id', studentId)
+        .is('tenant_id', getScopedTenantId())
         .order('issued_at', { ascending: false })
 
       if (error) throw error
@@ -27,7 +29,7 @@ export function getCertificates(studentId: string): Promise<Certificate[]> {
 export async function issueCertificate(studentId: string, courseId: string): Promise<Certificate> {
   const { data, error } = await supabase
     .from('acad_certificates')
-    .insert({ student_id: studentId, course_id: courseId })
+    .insert({ student_id: studentId, course_id: courseId, tenant_id: getScopedTenantId() })
     .select()
     .single()
 

@@ -39,6 +39,31 @@ export function appWorkerRoute(slug) {
   return WORKER_APP_ROUTES[slug] || null
 }
 
+
+// Rutas de apps para alta de tenants (NewTenantModal).
+export const TENANT_APP_ROUTES = {
+  'gestor-proyectos': '/hub/gestor_proyectos',
+  inventario: '/hub/inventario',
+  crm: '/hub/crm',
+  agenda: '/hub/agenda',
+  blog: '/hub/blog-editor',
+}
+
+export function tenantAppRoute(slug) {
+  return TENANT_APP_ROUTES[slug] || '/hub/gestor_proyectos'
+}
+
+// Rutas auxiliares del Hub (no son tabs del panel).
+export const HUB_AUX_ROUTES = {
+  bienvenida: '/hub/bienvenida',
+  invitar: '/hub/invitar',
+  notificaciones: '/hub/notificaciones',
+}
+
+export function hubPath(slug) {
+  return `/hub/${slug}`
+}
+
 export const MODULE_LABELS = {
   Inicio: 'Inicio',
   Empresas: 'Empresas',

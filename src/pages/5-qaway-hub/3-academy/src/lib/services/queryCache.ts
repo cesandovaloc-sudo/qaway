@@ -63,11 +63,11 @@ export function getQuery<T>(key: string, loader: () => Promise<T>, ttlMs: number
  */
 export function invalidateQuery(prefix: string): void {
   for (const key of Array.from(entries.keys())) {
-    if (key.startsWith(prefix)) entries.delete(key)
+    if (key.startsWith(prefix) || key.includes(`:${prefix}`)) entries.delete(key)
   }
 
   for (const key of Array.from(inFlight.keys())) {
-    if (!key.startsWith(prefix)) continue
+    if (!key.startsWith(prefix) && !key.includes(`:${prefix}`)) continue
     epochs.set(key, (epochs.get(key) ?? 0) + 1)
     inFlight.delete(key)
   }

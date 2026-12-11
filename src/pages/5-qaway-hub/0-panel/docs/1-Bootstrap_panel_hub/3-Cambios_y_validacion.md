@@ -82,3 +82,32 @@
 ## Commit
 
 - Pendiente. El cambio es estructural y grande; se hará cuando las fases 2–5 estén cerradas o por decisión del responsable.
+
+
+## Pasada adicional (import paths + mecánicos)
+
+| Archivo | Qué se cambió | Norma |
+|---|---|---|
+| 8 módulos en `src/modules/*` | Import `useDismissOnEscapeOrOutside`: `../../hooks` → `../../../hooks` | §1 rutas relativas correctas |
+| Empresas, Suscripciones | Import `NewTenantModal`: `../../components` → `../../../components` | §1 |
+| 4 módulos | Import Supabase: `../../services/supabaseClient` (corregido desde `../../../`) | §1 services/ |
+| Suscripciones, Soporte, Pagos | Emojis ♟/💡/🎁 eliminados (texto/icono lucide) | §3 sin emojis |
+| Todo el módulo | `text-[9px]` → `text-xs` (25) | §3 tipografía |
+
+### Validación
+- Dev server Vite: todos los 10 módulos responden HTTP 200; `/hub/panel` HTTP 200; sin errores de transform.
+- `npm run typecheck`: verde (exit 0).
+
+
+## Pasada rutas (hardcoded /hub/)
+
+| Archivo | Qué se cambió | Norma |
+|---|---|---|
+| `src/config/routes.js` | Añadidos `HUB_PANEL_BASE`, `hubPath`, `TENANT_APP_ROUTES`/`tenantAppRoute`, `HUB_AUX_ROUTES`; `appWorkerRoute` fallback `/hub` | §2 cero rutas hardcodeadas |
+| `components/NewTenantModal.jsx` | 12 rutas `/hub/` → `tenantAppRoute(...)` | §2 |
+| `HubPanelPage.jsx` | Eliminado duplicado local `WORKER_APP_ROUTES`/`appWorkerRoute`; import desde `config/routes`; navegación interna usa `HUB_PANEL_BASE`/`HUB_AUX_ROUTES`; 14 `path: '/hub/...'` → `hubPath(...)` | §2 |
+
+### Validación
+- Todos los módulos y `HubPanelPage.jsx` responden HTTP 200 en Vite; sin errores de transform.
+- `npm run typecheck`: verde (exit 0).
+- `grep '/hub/'` en vistas del módulo: 0 (solo en `config/routes.js` y `AGENTS.md`).

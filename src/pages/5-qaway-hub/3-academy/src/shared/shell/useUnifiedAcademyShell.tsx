@@ -13,8 +13,8 @@ import {
 } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import type { Profile } from '@/lib/types'
-import { isSuperAdmin } from '../../../../../../config/auth'
 import PlatformAdminTopControls from '@/components/common/PlatformAdminTopControls'
+import { isSuperAdmin as isPlatformUser } from '../../../../../../config/auth'
 import type { AcademyNavItem, AcademyNavSection } from '@/shared/shell/AcademyShell'
 
 interface BuildUnifiedShellParams {
@@ -35,9 +35,9 @@ export function buildUnifiedAcademyShell({
   extraHeaderNode,
   permissions,
 }: BuildUnifiedShellParams) {
-  const isSuper = Boolean(user?.email && isSuperAdmin(user.email))
+  const isSuper = Boolean(user?.email && isPlatformUser(user.email))
   const role = profile?.role || 'student'
-  const isPlatformAdmin = isSuper || role === 'admin'
+  const isPlatformAdmin = isSuper
   const isAdminOrSupport = isPlatformAdmin || role === 'support'
   const isTeacherOrEditor = role === 'teacher' || role === 'editor'
 

@@ -18,7 +18,7 @@ import { logoutUser } from '@/config/auth'
 import { supabase } from '@/config/supabase'
 import { getSesionCompartida } from '@/router/sessionCache'
 import { useAppAccess } from './hooks/useAppAccess'
-import { PANEL_SLUGS, PANEL_TABS } from './src/config/routes'
+import { PANEL_SLUGS, PANEL_TABS, HUB_PANEL_BASE, WORKER_APP_ROUTES, appWorkerRoute, HUB_AUX_ROUTES, buildPanelUrl, hubPath } from './src/config/routes'
 import { getUnreadCount } from '../y-librerías/services/notificationEngine'
 import { onExternalChange } from '../y-librerías/services/storage'
 import {
@@ -75,20 +75,20 @@ class ErrorBoundary extends React.Component {
 
 // Catálogo literal de HubPage
 const ROUTES = [
-  { icon: Bot, title: 'Agentes de IA Responsable (Ley 31814)', description: 'Configuracion, entrenamiento y simulacion en vivo de Agentes IA Consultivos para WhatsApp y Web.', path: '/hub/agentes', access: 'pro', badge: 'Ley 31814 & PAIR', category: 'Inteligencia Artificial', pillar: 'IA', tone: 'bg-indigo-600/10 text-indigo-600', preview: '/assets/hub-previews/preview-agentes.webp', published: true },
-  { icon: Calendar, title: 'Qaway Agenda & Sistema de Citas', description: 'Software de reservas y calendario estilo Calendly.', path: '/hub/agenda', access: 'pro', badge: 'Nuevo SaaS', category: 'Gestion & Productividad', pillar: 'Automatizacion', tone: 'bg-indigo-500/10 text-indigo-500', preview: '/assets/hub-previews/preview-agenda.webp', published: true, app: 'agenda' },
-  { icon: CreditCard, title: 'Qaway Pagos & Checkout Multi-metodo', description: 'Pasarela de pagos multi-metodo: Tarjeta Stripe, Yape, Plin, PagoEfectivo.', path: '/hub/pagos', access: 'pro', badge: 'Modulo Pagos', category: 'Comercio & Finanzas', pillar: 'Marketing', tone: 'bg-emerald-500/10 text-emerald-500', preview: '/assets/hub-previews/preview-pagos.png', published: true },
-  { icon: Package, title: 'Qaway Inventario & ERP Comercial', description: 'Sistema integral de gestion de productos, stock, almacenes, movimientos Kardex.', path: '/hub/inventario', access: 'pro', badge: 'SaaS ERP', category: 'Logistica & Almacenes', pillar: 'Automatizacion', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-inventario.webp', published: true, app: 'inventario' },
-  { icon: Star, title: 'Qaway Academy (LMS Cursos & Certificaciones)', description: 'Plataforma educativa integral: Catalogo de cursos, reproductor de lecciones.', path: '/hub/academy', access: 'pro', badge: 'LMS Real', category: 'Educacion & Cursos', pillar: 'Creacion', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-academy.webp', published: true },
-  { icon: Sparkles, title: 'Qaway Creative Studio · Motor MP4', description: 'Estudio audiovisual con maqueta unificada y flujo Remotion 1080x1920 por escenas + ElevenLabs.', path: '/hub/creative-studio', access: 'pro', badge: 'Motor MP4', category: 'Marketing & Creacion', pillar: 'Creacion', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-creative-studio.webp', published: true },
-  { icon: FileImage, title: 'Optimizador de Imagenes WebP', description: 'Herramienta interactiva para comprimir y convertir imagenes PNG y JPG a WebP.', path: '/hub/optimizador-webp', access: 'free', badge: 'Gratis', category: 'Herramientas', pillar: 'Automatizacion', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-inventario.webp', published: false },
-  { icon: Instagram, title: 'Descargador & Extractor de Instagram', description: 'Extractor y descargador multimedia de publicaciones.', path: '/hub/descargador-ig', access: 'free', badge: 'Borrador', category: 'Herramientas', pillar: 'Marketing', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-creative-studio.webp', published: false },
-  { icon: FolderKanban, title: 'Gestor de Proyectos (Suite)', description: 'Suite de gestión territorial, metodologías P6 y Scrum con monitoreo en tiempo real.', path: '/hub/proyectos', access: 'pro', badge: 'Pro', category: 'Product Management', pillar: 'Automatizacion', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-gestor-proyectos.webp', published: true, app: 'proyectos' },
-  { icon: FolderKanban, title: 'Gestor de Proyectos · Tareas', description: 'Modulo de tareas: kanban, hitos, checklist, consultas y trazabilidad del proyecto.', path: '/hub/tareas', access: 'pro', badge: 'Nuevo', category: 'Product Management', pillar: 'Automatizacion', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-gestor-proyectos.webp', published: true, app: 'tareas' },
-  { icon: PenSquare, title: 'Editor de Blog', description: 'Plataforma editorial para crear, estructurar y publicar articulos.', path: '/hub/blog-editor', access: 'pro', badge: 'Listo', category: 'Herramientas', pillar: 'Creacion', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-blog-editor.webp', published: true, app: 'blog' },
-  { icon: MessageSquare, title: 'Consola CRM Comercial', description: 'Bandeja multiagente de WhatsApp, atribucion en tiempo real.', path: '/hub/crm', access: 'pro', badge: 'Nuevo', category: 'Panel de control', pillar: 'Marketing', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-crm.webp', published: true, app: 'crm' },
-  { icon: Layers, title: 'Qaway RAG Hub & Criterios IA', description: 'Motor de conocimiento empresarial, indexación documental y evaluación de criterios con IA.', path: '/hub/rag', access: 'pro', badge: 'IA', category: 'Inteligencia Artificial', pillar: 'IA', tone: 'bg-indigo-600/10 text-indigo-600', preview: '/assets/hub-previews/preview-rag.webp', published: true },
-  { icon: Activity, title: 'Qaway Clínicas & Gestión Médica', description: 'Plataforma integral para clínicas: pacientes, historias, agenda médica y operación administrativa.', path: '/hub/clinica', access: 'pro', badge: 'SaaS Salud', category: 'Gestion & Productividad', pillar: 'Automatizacion', tone: 'bg-emerald-500/10 text-emerald-500', preview: '/assets/hub-previews/preview-clinica.webp', published: true },
+  { icon: Bot, title: 'Agentes de IA Responsable (Ley 31814)', description: 'Configuracion, entrenamiento y simulacion en vivo de Agentes IA Consultivos para WhatsApp y Web.', path: hubPath('agentes'), access: 'pro', badge: 'Ley 31814 & PAIR', category: 'Inteligencia Artificial', pillar: 'IA', tone: 'bg-indigo-600/10 text-indigo-600', preview: '/assets/hub-previews/preview-agentes.webp', published: true },
+  { icon: Calendar, title: 'Qaway Agenda & Sistema de Citas', description: 'Software de reservas y calendario estilo Calendly.', path: hubPath('agenda'), access: 'pro', badge: 'Nuevo SaaS', category: 'Gestion & Productividad', pillar: 'Automatizacion', tone: 'bg-indigo-500/10 text-indigo-500', preview: '/assets/hub-previews/preview-agenda.webp', published: true, app: 'agenda' },
+  { icon: CreditCard, title: 'Qaway Pagos & Checkout Multi-metodo', description: 'Pasarela de pagos multi-metodo: Tarjeta Stripe, Yape, Plin, PagoEfectivo.', path: hubPath('pagos'), access: 'pro', badge: 'Modulo Pagos', category: 'Comercio & Finanzas', pillar: 'Marketing', tone: 'bg-emerald-500/10 text-emerald-500', preview: '/assets/hub-previews/preview-pagos.png', published: true },
+  { icon: Package, title: 'Qaway Inventario & ERP Comercial', description: 'Sistema integral de gestion de productos, stock, almacenes, movimientos Kardex.', path: hubPath('inventario'), access: 'pro', badge: 'SaaS ERP', category: 'Logistica & Almacenes', pillar: 'Automatizacion', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-inventario.webp', published: true, app: 'inventario' },
+  { icon: Star, title: 'Qaway Academy (LMS Cursos & Certificaciones)', description: 'Plataforma educativa integral: Catalogo de cursos, reproductor de lecciones.', path: hubPath('academy'), access: 'pro', badge: 'LMS Real', category: 'Educacion & Cursos', pillar: 'Creacion', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-academy.webp', published: true },
+  { icon: Sparkles, title: 'Qaway Creative Studio · Motor MP4', description: 'Estudio audiovisual con maqueta unificada y flujo Remotion 1080x1920 por escenas + ElevenLabs.', path: hubPath('creative-studio'), access: 'pro', badge: 'Motor MP4', category: 'Marketing & Creacion', pillar: 'Creacion', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-creative-studio.webp', published: true },
+  { icon: FileImage, title: 'Optimizador de Imagenes WebP', description: 'Herramienta interactiva para comprimir y convertir imagenes PNG y JPG a WebP.', path: hubPath('optimizador-webp'), access: 'free', badge: 'Gratis', category: 'Herramientas', pillar: 'Automatizacion', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-inventario.webp', published: false },
+  { icon: Instagram, title: 'Descargador & Extractor de Instagram', description: 'Extractor y descargador multimedia de publicaciones.', path: hubPath('descargador-ig'), access: 'free', badge: 'Borrador', category: 'Herramientas', pillar: 'Marketing', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-creative-studio.webp', published: false },
+  { icon: FolderKanban, title: 'Gestor de Proyectos (Suite)', description: 'Suite de gestión territorial, metodologías P6 y Scrum con monitoreo en tiempo real.', path: hubPath('proyectos'), access: 'pro', badge: 'Pro', category: 'Product Management', pillar: 'Automatizacion', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-gestor-proyectos.webp', published: true, app: 'proyectos' },
+  { icon: FolderKanban, title: 'Gestor de Proyectos · Tareas', description: 'Modulo de tareas: kanban, hitos, checklist, consultas y trazabilidad del proyecto.', path: hubPath('tareas'), access: 'pro', badge: 'Nuevo', category: 'Product Management', pillar: 'Automatizacion', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-gestor-proyectos.webp', published: true, app: 'tareas' },
+  { icon: PenSquare, title: 'Editor de Blog', description: 'Plataforma editorial para crear, estructurar y publicar articulos.', path: hubPath('blog-editor'), access: 'pro', badge: 'Listo', category: 'Herramientas', pillar: 'Creacion', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-blog-editor.webp', published: true, app: 'blog' },
+  { icon: MessageSquare, title: 'Consola CRM Comercial', description: 'Bandeja multiagente de WhatsApp, atribucion en tiempo real.', path: hubPath('crm'), access: 'pro', badge: 'Nuevo', category: 'Panel de control', pillar: 'Marketing', tone: 'bg-[#ff4b0b]/10 text-[#ff4b0b]', preview: '/assets/hub-previews/preview-crm.webp', published: true, app: 'crm' },
+  { icon: Layers, title: 'Qaway RAG Hub & Criterios IA', description: 'Motor de conocimiento empresarial, indexación documental y evaluación de criterios con IA.', path: hubPath('rag'), access: 'pro', badge: 'IA', category: 'Inteligencia Artificial', pillar: 'IA', tone: 'bg-indigo-600/10 text-indigo-600', preview: '/assets/hub-previews/preview-rag.webp', published: true },
+  { icon: Activity, title: 'Qaway Clínicas & Gestión Médica', description: 'Plataforma integral para clínicas: pacientes, historias, agenda médica y operación administrativa.', path: hubPath('clinica'), access: 'pro', badge: 'SaaS Salud', category: 'Gestion & Productividad', pillar: 'Automatizacion', tone: 'bg-emerald-500/10 text-emerald-500', preview: '/assets/hub-previews/preview-clinica.webp', published: true },
 ]
 
 const PILLARS = [
@@ -945,8 +945,8 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
                 <p className="px-2.5 py-1 text-xs font-bold text-zinc-400 uppercase tracking-wider">Acciones de Plataforma</p>
                 <div className="space-y-1 mt-1">
                   {[
-                    { icon: Building2, title: 'Crear nueva empresa', to: '/hub/bienvenida' },
-                    { icon: UserPlus, title: 'Invitar usuario', to: '/hub/invitar' },
+                    { icon: Building2, title: 'Crear nueva empresa', to: HUB_AUX_ROUTES.bienvenida },
+                    { icon: UserPlus, title: 'Invitar usuario', to: HUB_AUX_ROUTES.invitar },
                     { icon: Tag, title: 'Gestionar planes', tab: 'Planes' },
                     { icon: CreditCard, title: 'Ver suscripciones', tab: 'Suscripciones' },
                     { icon: BarChart3, title: 'Generar reporte', tab: 'Reportes' },
@@ -1938,18 +1938,6 @@ const WORKER_ROLE_LABEL = {
   guest: 'Invitado',
 }
 
-const WORKER_APP_ROUTES = {
-  crm: '/hub/crm',
-  inventario: '/hub/inventario',
-  agenda: '/hub/agenda',
-  blog: '/hub/blog-editor',
-  tareas: '/hub/tareas',
-}
-
-function appWorkerRoute(slug) {
-  return WORKER_APP_ROUTES[slug] || '/hub'
-}
-
 // Inicio del trabajador (editor/viewer/guest): "Mi espacio", sin datos
 // administrativos de la empresa. Solo sus apps asignadas (user_app_roles
 // propias, RLS uar_own_read) y los accesos que su administrador le otorgó.
@@ -2188,7 +2176,7 @@ function HubPanelContent({ canvasOnly = false }) {
   const goTab = (t) => {
     setActiveTab(t)
     const slug = PANEL_SLUGS[t]
-    navigate(slug ? `/hub/panel/${slug}` : '/hub/panel')
+    navigate(slug ? `${HUB_PANEL_BASE}/${slug}` : HUB_PANEL_BASE)
   }
   // Atrás/Adelante del navegador: el tab sigue a la URL (el estado inicial solo corre al montar).
   useEffect(() => {
@@ -2332,7 +2320,7 @@ function HubPanelContent({ canvasOnly = false }) {
   // usuario anterior ni quedarse con una sesión reemplazada.
   useEffect(() => {
     const currentUserId = () => panelAuth?.session?.user?.id
-    const onHubPath = () => window.location.pathname.startsWith('/hub/panel')
+    const onHubPath = () => window.location.pathname.startsWith(HUB_PANEL_BASE)
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         sessionStorage.removeItem('qaway.scopedTenant')
@@ -2425,7 +2413,7 @@ function HubPanelContent({ canvasOnly = false }) {
   useEffect(() => {
     if (!panelAuth) return
     if (activeTab === 'Todas' || activeTab === 'Mi cuenta') return
-    if (!allowedTabIds.has(activeTab)) navigate('/hub/panel')
+    if (!allowedTabIds.has(activeTab)) navigate(HUB_PANEL_BASE)
   }, [panelAuth, activeTab, navigate, allowedTabIds])
 
   const name = identityResolved ? (panelAuth?.fullName || displayName(authUser?.email)) : null
@@ -2828,7 +2816,7 @@ function HubPanelContent({ canvasOnly = false }) {
                           <div className="p-2 border-t border-[var(--hub-border-soft)] bg-[var(--hub-footer)]">
                             <button
                               type="button"
-                              onClick={() => { setIsBrandUsersOpen(false); setActiveTab('Inicio'); navigate('/hub/panel') }}
+                              onClick={() => { setIsBrandUsersOpen(false); setActiveTab('Inicio'); navigate(HUB_PANEL_BASE) }}
                               className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold text-[var(--hub-text-soft)] hover:bg-[var(--hub-hover)] hover:text-white transition-colors"
                             >
                               <HubIcon icon={Home} size={14} className="w-3.5 h-3.5" />
@@ -2972,7 +2960,7 @@ function HubPanelContent({ canvasOnly = false }) {
 
             {/* Notifications Bell: contador real del Centro de Notificaciones */}
             <Link
-              to="/hub/notificaciones"
+              to={HUB_AUX_ROUTES.notificaciones}
               className="relative p-2 text-[var(--hub-text-soft)] hover:text-white hover:bg-[var(--hub-hover)] rounded-full transition-colors cursor-pointer"
               title={notifUnread > 0 ? `Notificaciones sin leer (${notifUnread})` : 'Notificaciones: todo leído'}
             >
@@ -3078,7 +3066,7 @@ function HubPanelContent({ canvasOnly = false }) {
                   tenantId={effectiveTenantId}
                   session={panelAuth.session}
                   isPlatformAdmin={panelAuth.isPlatformAdmin}
-                  onCreateCompany={() => navigate('/hub/bienvenida')}
+                  onCreateCompany={() => navigate(HUB_AUX_ROUTES.bienvenida)}
                   onOpenCompany={(company) => {
                     if (company?.id) {
                       setScopedTenant({ id: company.id, name: company.name })
@@ -3104,7 +3092,7 @@ function HubPanelContent({ canvasOnly = false }) {
                   supabase={supabase}
                   isPlatformAdmin={panelAuth.isPlatformAdmin}
                   tenantName={effectiveTenantName}
-                  onInviteUser={() => navigate('/hub/invitar')}
+                  onInviteUser={() => navigate(HUB_AUX_ROUTES.invitar)}
                   onOpenUser={(user) => user?.id && navigate(`/hub/panel/usuarios?usuario=${user.id}`)}
                 />
               ) : (

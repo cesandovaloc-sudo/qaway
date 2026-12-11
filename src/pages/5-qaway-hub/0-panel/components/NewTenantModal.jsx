@@ -12,11 +12,11 @@ import {
 import { supabase } from "@/config/supabase";
 
 export const HUB_APP_OPTIONS = [
-  { slug: "gestor-proyectos", label: "Gestor de Proyectos", route: "/hub/gestor_proyectos" },
-  { slug: "inventario", label: "Inventario", route: "/hub/inventario" },
-  { slug: "crm", label: "CRM", route: "/hub/crm" },
-  { slug: "agenda", label: "Agenda", route: "/hub/agenda" },
-  { slug: "blog", label: "Blog", route: "/hub/blog-editor" },
+  { slug: "gestor-proyectos", label: "Gestor de Proyectos", route: tenantAppRoute("gestor-proyectos") },
+  { slug: "inventario", label: "Inventario", route: tenantAppRoute("inventario") },
+  { slug: "crm", label: "CRM", route: tenantAppRoute("crm") },
+  { slug: "agenda", label: "Agenda", route: tenantAppRoute("agenda") },
+  { slug: "blog", label: "Blog", route: tenantAppRoute("blog") },
 ];
 
 export function resolvePrimaryAppRoute(appsOrSlugs) {
@@ -26,13 +26,13 @@ export function resolvePrimaryAppRoute(appsOrSlugs) {
     if (!raw) continue;
     const match = HUB_APP_OPTIONS.find((o) => o.slug === raw || o.label.toLowerCase() === raw);
     if (match) return match.route;
-    if (raw.includes("gestor")) return "/hub/gestor_proyectos";
-    if (raw.includes("inventario")) return "/hub/inventario";
-    if (raw.includes("crm")) return "/hub/crm";
-    if (raw.includes("agenda")) return "/hub/agenda";
-    if (raw.includes("blog")) return "/hub/blog-editor";
+    if (raw.includes("gestor")) return tenantAppRoute("gestor-proyectos");
+    if (raw.includes("inventario")) return tenantAppRoute("inventario");
+    if (raw.includes("crm")) return tenantAppRoute("crm");
+    if (raw.includes("agenda")) return tenantAppRoute("agenda");
+    if (raw.includes("blog")) return tenantAppRoute("blog");
   }
-  return "/hub/gestor_proyectos";
+  return tenantAppRoute("gestor-proyectos");
 }
 
 export default function NewTenantModal({
@@ -314,7 +314,7 @@ export default function NewTenantModal({
                   <button
                     type="button"
                     onClick={() => {
-                      const appRoute = ntSuccess.appRoute || "/hub/gestor_proyectos";
+                      const appRoute = ntSuccess.appRoute || tenantAppRoute("gestor-proyectos");
                       const appUrl = `${window.location.origin}/login?redirect=${appRoute}`;
                       const msg = ntSuccess.email
                         ? `Acceso directo a tu App (${ntSuccess.tenantName}):\nLink: ${appUrl}\nUsuario: ${ntSuccess.email}\nContraseña inicial: ${ntSuccess.password} (te pedirá cambiarla al entrar)`

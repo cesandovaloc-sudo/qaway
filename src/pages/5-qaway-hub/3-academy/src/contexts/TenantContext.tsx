@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { clearQueryCache } from '@/lib/services/queryCache'
 import { useAuth } from './AuthContext'
 import type { AcademyTenant } from '@/lib/types'
+import { setScopedTenantId } from '@/lib/services/tenantScope'
 
 interface TenantContextValue {
   tenant: AcademyTenant | null
@@ -18,10 +19,13 @@ function readScopedTenant(): AcademyTenant | null {
 }
 
 export function TenantProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth()
-  const { isPlatformAdmin } = useAuth()
+  const { user, isPlatformAdmin } = useAuth()
   const [tenant, setTenant] = useState<AcademyTenant | null>(isPlatformAdmin ? readScopedTenant() : null)
   const [loading, setLoading] = useState(Boolean(user) && !isPlatformAdmin)
+
+  useEffect(() => {
+    setScopedTenantId(tenant?.id ?? null)
+  }, [tenant?.id])
 
   useEffect(() => {
     if (!user) { setTenant(null); setLoading(false); return }

@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase'
 import type { Category } from '@/lib/types'
+import { getScopedTenantId } from './tenantScope'
 
 let _cachedCategories: Category[] | null = null
 let _categoriesCacheTime = 0
@@ -19,6 +20,9 @@ export async function getCategories({ activeOnly = false } = {}, forceRefresh = 
     .select('*')
     .order('sort_order', { ascending: true })
 
+  const tenantId = getScopedTenantId()
+  query = tenantId ? query.eq('tenant_id', tenantId) : query.is('tenant_id', null)
+
   if (activeOnly) query = query.eq('is_active', true)
 
   const { data, error } = await query
@@ -35,11 +39,13 @@ export async function getCategories({ activeOnly = false } = {}, forceRefresh = 
 }
 
 export async function getCategory(slug: string): Promise<Category | null> {
-  const { data, error } = await supabase
+  let query = supabase
     .from('acad_categories')
     .select('*')
     .eq('slug', slug)
-    .single()
+  const tenantId = getScopedTenantId()
+  query = tenantId ? query.eq('tenant_id', tenantId) : query.is('tenant_id', null)
+  const { data, error } = await query.single()
 
   if (error && error.code !== 'PGRST116') throw error
   return (data as Category) || null

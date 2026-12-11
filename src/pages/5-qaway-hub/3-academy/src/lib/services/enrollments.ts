@@ -1,12 +1,13 @@
 import { supabase } from '@/lib/supabase'
 import type { Enrollment } from '@/lib/types'
-import { getQuery, invalidateQuery } from './queryCache'
+import { getQuery, invalidateQuery, tenantCacheKey } from './queryCache'
+import { getScopedTenantId } from './tenantScope'
 
 const ENROLLMENTS_TTL = 60_000
 
 export function getEnrollments(studentId: string): Promise<Enrollment[]> {
   return getQuery(
-    `enrollments:${studentId}`,
+    tenantCacheKey(`enrollments:${studentId}`, getScopedTenantId()),
     async () => {
       const { data, error } = await supabase
         .from('acad_enrollments')
@@ -21,6 +22,10 @@ export function getEnrollments(studentId: string): Promise<Enrollment[]> {
         .order('enrolled_at', { ascending: false })
 
       if (error) throw error
+      const tenantId = getScopedTenantId()
+      if (tenantId) {
+        return ((data as unknown as Enrollment[]) || []).filter((item) => item.tenant_id === tenantId)
+      }
       return (data as unknown as Enrollment[]) || []
     },
     ENROLLMENTS_TTL,
@@ -43,12 +48,14 @@ export async function enrollStudent(_studentId: string, courseId: string): Promi
 }
 
 export async function getEnrollment(studentId: string, courseId: string): Promise<Enrollment | null> {
-  const { data, error } = await supabase
+  let query = supabase
     .from('acad_enrollments')
     .select('*')
     .eq('student_id', studentId)
     .eq('course_id', courseId)
-    .single()
+  const tenantId = getScopedTenantId()
+  query = tenantId ? query.eq('tenant_id', tenantId) : query.is('tenant_id', null)
+  const { data, error } = await query.single()
 
   if (error && error.code !== 'PGRST116') throw error
   return (data as unknown as Enrollment) || null
