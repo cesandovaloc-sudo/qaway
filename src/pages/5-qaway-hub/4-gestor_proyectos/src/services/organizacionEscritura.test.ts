@@ -26,7 +26,7 @@ import {
   listarUnidadesParaJerarquia,
   aNodosJerarquia,
   fallbackInsercionDesde,
-  TABLA_UNIDADES,
+  TABLA_AREAS,
   type AdaptadorBD,
   type ConsultaSeleccion,
 } from './organizacionJerarquiaLectura';
@@ -55,19 +55,20 @@ import {
 type FilaAlmacen = {
   id: string;
   empresa_id: string | null;
-  sede_padre_id: string | null;
+  parent_id: string | null;
   nombre: string;
   codigo: string;
-  tipo_codigo: string;
-  departamento: string | null;
-  macrodepartamento: string | null;
-  direccion: string | null;
-  estado: string;
   metadata: Record<string, unknown> | null;
   orden: number | null;
-  is_deleted?: boolean;
   created_at: string;
   updated_at?: string;
+  // Campos legacy de gp_sedes (opcionales; el mock los tolera si vienen).
+  tipo_codigo?: string;
+  departamento?: string | null;
+  macrodepartamento?: string | null;
+  direccion?: string | null;
+  estado?: string;
+  is_deleted?: boolean;
 };
 
 function timestamp(ordinal: number): string {
@@ -85,7 +86,7 @@ function crearSemillasCatalogo(): FilaAlmacen[] {
     semillas.push({
       id: `unit-${n}`,
       empresa_id: null,
-      sede_padre_id: null,
+      parent_id: null,
       nombre: `Semilla ${n}`,
       codigo: `SEED-${n}`,
       tipo_codigo: i % 2 === 0 ? 'sede_operativa' : 'oficina',
@@ -140,7 +141,7 @@ class AlmacenFalso implements AdaptadorBD {
   }
 
   async seleccionar(tabla: string, consulta: ConsultaSeleccion): Promise<FilaBDf[]> {
-    if (tabla !== TABLA_UNIDADES) throw new ErrorBD({ message: `Tabla desconocida: ${tabla}` });
+    if (tabla !== TABLA_AREAS && tabla !== 'gp_sedes') throw new ErrorBD({ message: `Tabla desconocida: ${tabla}` });
     // La columna `orden` (migración 0005) puede NO existir todavía: se pide por
     // token EXACTO de la lista de columnas (no por regex de palabra).
     const pideColumnaOrden = consulta.columnas.split(',').some((c) => c.trim() === 'orden');
@@ -168,14 +169,14 @@ class AlmacenFalso implements AdaptadorBD {
   }
 
   async insertar(tabla: string, fila: FilaBDf): Promise<FilaBDf> {
-    if (tabla !== TABLA_UNIDADES) throw new ErrorBD({ message: `Tabla desconocida: ${tabla}` });
+    if (tabla !== TABLA_AREAS && tabla !== 'gp_sedes') throw new ErrorBD({ message: `Tabla desconocida: ${tabla}` });
     this.contadorInsert += 1;
     // Carrera simulada: una fila ajena aparece justo antes del INSERT.
     if (this.insertDelIntruso !== null && this.contadorInsert === this.insertDelIntruso) {
       this.filas.push({
         id: 'intruso-concurrente',
         empresa_id: 'empresa-x', // escritor concurrente de OTRA empresa (no es semilla)
-        sede_padre_id: null,
+        parent_id: null,
         nombre: 'Intruso',
         codigo: this.codeIntruso ?? 'INTRUSO-XXXX',
         tipo_codigo: 'other',
@@ -227,7 +228,7 @@ class AlmacenFalso implements AdaptadorBD {
     parche: FilaBDf,
     filtros: { eq: Array<readonly [string, unknown]> },
   ): Promise<FilaBDf[]> {
-    if (tabla !== TABLA_UNIDADES) throw new ErrorBD({ message: `Tabla desconocida: ${tabla}` });
+    if (tabla !== TABLA_AREAS && tabla !== 'gp_sedes') throw new ErrorBD({ message: `Tabla desconocida: ${tabla}` });
     const afectadas = this.buscar(filtros);
     for (const fila of afectadas) Object.assign(fila, parche);
     return afectadas.map((f) => ({ ...f }));
@@ -237,7 +238,7 @@ class AlmacenFalso implements AdaptadorBD {
     tabla: string,
     filtros: { eq: Array<readonly [string, unknown]> },
   ): Promise<FilaBDf[]> {
-    if (tabla !== TABLA_UNIDADES) throw new ErrorBD({ message: `Tabla desconocida: ${tabla}` });
+    if (tabla !== TABLA_AREAS && tabla !== 'gp_sedes') throw new ErrorBD({ message: `Tabla desconocida: ${tabla}` });
     this.contadorDelete += 1;
     this.deletesRealizados.push(filtros.eq.map((p) => [...p] as const));
     if (this.fallosDeDelete.has(this.contadorDelete)) {
@@ -522,7 +523,7 @@ describe('crearEstructuraDesdePlantilla', () => {
     const almacen = new AlmacenFalso();
     // Colisión GLOBAL: un code existente (semilla/otro tenant) ya usa AAAA.
     almacen.filas.push({
-      id: 'unit-999', empresa_id: 'empresa-z', sede_padre_id: null,
+      id: 'unit-999', empresa_id: 'empresa-z', parent_id: null,
       nombre: 'Titular / Alta Dirección de la Entidad',
       codigo: 'TITULAR-ALTA-DIRECCION-DE-LA-AAAA', tipo_codigo: 'central',
       departamento: null, macrodepartamento: null, direccion: null, estado: 'active',
@@ -599,8 +600,8 @@ describe('Garantía de no-upsert', () => {
 
     // id duplicado (PK) ⇒ 23505: jamás absorbe/sobrescribe una fila existente.
     await expect(
-      almacen.insertar(TABLA_UNIDADES, {
-        id: 'unit-001', empresa_id: 'empresa-a', sede_padre_id: null,
+      almacen.insertar(TABLA_AREAS, {
+        id: 'unit-001', empresa_id: 'empresa-a', parent_id: null,
         nombre: 'Intento de upsert', codigo: 'NUEVO-CODE-AAAA', tipo_codigo: 'other',
         orden: 1, metadata: null,
       }),
@@ -608,8 +609,8 @@ describe('Garantía de no-upsert', () => {
 
     // code duplicado contra uq_code GLOBAL (semilla) ⇒ 23505.
     await expect(
-      almacen.insertar(TABLA_UNIDADES, {
-        id: 'id-fresco', empresa_id: 'empresa-a', sede_padre_id: null,
+      almacen.insertar(TABLA_AREAS, {
+        id: 'id-fresco', empresa_id: 'empresa-a', parent_id: null,
         nombre: 'Duplicado', codigo: 'SEED-001', tipo_codigo: 'other',
         orden: 1, metadata: null,
       }),
@@ -824,7 +825,7 @@ describe('moverUnidad', () => {
       CODIGO_ERROR.CICLO_ORGANIZACIONAL,
     );
     const linea = almacen.filas.find((f) => f.id === idLinea);
-    expect(linea?.sede_padre_id).toBe(idEntidad);
+    expect(linea?.parent_id).toBe(idEntidad);
     expect(linea?.orden).toBe(3);
   });
 
@@ -848,7 +849,7 @@ describe('moverUnidad', () => {
     expect(movido.ordenesRepack).toBe(0);
 
     const ociFila = almacen.filas.find((f) => f.id === porKey.get('oci')?.id);
-    expect(ociFila?.sede_padre_id).toBe(idLinea);
+    expect(ociFila?.parent_id).toBe(idLinea);
     expect(ociFila?.orden).toBe(3);
     expect(ociFila?.id).toBe(porKey.get('oci')?.id);
     expect(ociFila?.codigo).toBe(porKey.get('oci')?.code); // identidad: code intacto
@@ -864,7 +865,7 @@ describe('moverUnidad', () => {
     expect(movidoApoyo.ordenesRepack).toBe(2);
     const entidad = almacen.filas.find((f) => f.id === porKey.get('entidad')?.id);
     expect(entidad?.orden).toBe(2);
-    expect(entidad?.sede_padre_id).toBeNull();
+    expect(entidad?.parent_id).toBeNull();
   });
 });
 
@@ -913,7 +914,7 @@ describe('crearHija y reordenarHermanos', () => {
     expect(segunda.actualizadas).toBe(0);
 
     const ordenes = almacen.filas
-      .filter((f) => f.empresa_id === 'emp-r' && f.sede_padre_id === idEntidad)
+      .filter((f) => f.empresa_id === 'emp-r' && f.parent_id === idEntidad)
       .map((f) => f.orden ?? 0)
       .sort((a, b) => a - b);
     expect(ordenes).toEqual([1, 2, 3, 4, 5]);
@@ -944,7 +945,7 @@ describe('renombrarUnidad', () => {
     expect(fila.nombre).toBe('Área Ejecutiva');
     expect(fila.id).toBe(antes.id);
     expect(fila.codigo).toBe(antes.codigo);
-    expect(fila.sede_padre_id).toBe(antes.sede_padre_id);
+    expect(fila.parent_id).toBe(antes.parent_id);
     expect(fila.orden).toBe(antes.orden);
     expect((fila.metadata?.plantilla as Record<string, unknown>)['nombre_original'])
       .toBe('Órganos de Asesoramiento');
@@ -970,12 +971,12 @@ describe('Lectura jerárquica (degradación explícita, nunca silenciosa)', () =
   it('sin columna orden: ordenDisponible=false en todas las filas y fallback por created_at', async () => {
     const almacen = new AlmacenFalso();
     almacen.columnaOrden = false;
-    await almacen.insertar(TABLA_UNIDADES, {
-      id: 't-1', empresa_id: 'emp-l', sede_padre_id: null, nombre: 'Raíz L',
+    await almacen.insertar(TABLA_AREAS, {
+      id: 't-1', empresa_id: 'emp-l', parent_id: null, nombre: 'Raíz L',
       codigo: 'RAIZ-L-AAAA', tipo_codigo: 'central', orden: null, metadata: null,
     });
-    await almacen.insertar(TABLA_UNIDADES, {
-      id: 't-2', empresa_id: 'emp-l', sede_padre_id: 't-1', nombre: 'Hija L',
+    await almacen.insertar(TABLA_AREAS, {
+      id: 't-2', empresa_id: 'emp-l', parent_id: 't-1', nombre: 'Hija L',
       codigo: 'HIJA-L-AAAA', tipo_codigo: 'oficina', orden: null, metadata: null,
     });
 

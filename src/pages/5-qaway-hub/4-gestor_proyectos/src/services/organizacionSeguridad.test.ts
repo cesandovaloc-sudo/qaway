@@ -23,7 +23,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   ErrorBD,
-  TABLA_UNIDADES,
+  TABLA_AREAS,
   listarUnidadesParaJerarquia,
   type AdaptadorBD,
   type ConsultaSeleccion,
@@ -115,27 +115,27 @@ let filasUnidades: Array<Record<string, unknown>> = [];
 function filasGestorUnidades(): Array<Record<string, unknown>> {
   return [
     {
-      id: 'propia-1', empresa_id: TENANT_A, sede_padre_id: null, nombre: 'Sede Central A',
+      id: 'propia-1', empresa_id: TENANT_A, parent_id: null, nombre: 'Sede Central A',
       codigo: 'SEDE-CENTRAL-A-AA01', tipo_codigo: 'central', departamento: 'LIMA', macrodepartamento: null,
       direccion: null, estado: 'active', is_deleted: false, metadata: { progress: 40 }, orden: 1,
     },
     {
-      id: 'propia-2', empresa_id: TENANT_A, sede_padre_id: 'propia-1', nombre: 'Obra A1',
+      id: 'propia-2', empresa_id: TENANT_A, parent_id: 'propia-1', nombre: 'Obra A1',
       codigo: 'OBRA-A1-AA02', tipo_codigo: 'obra', departamento: 'LIMA', macrodepartamento: null,
       direccion: null, estado: 'active', is_deleted: false, metadata: {}, orden: 1,
     },
     {
-      id: 'unit-001', empresa_id: null, sede_padre_id: null, nombre: 'Sede Amazonas',
+      id: 'unit-001', empresa_id: null, parent_id: null, nombre: 'Sede Amazonas',
       codigo: 'SEDE-AMAZONAS', tipo_codigo: 'sede_operativa', departamento: 'AMAZONAS', macrodepartamento: null,
       direccion: null, estado: 'active', is_deleted: false, metadata: { source: 'catalogo' }, orden: null,
     },
     {
-      id: 'unit-002', empresa_id: null, sede_padre_id: null, nombre: 'Sede Bagua',
+      id: 'unit-002', empresa_id: null, parent_id: null, nombre: 'Sede Bagua',
       codigo: 'SEDE-BAGUA', tipo_codigo: 'sede_operativa', departamento: 'AMAZONAS', macrodepartamento: null,
       direccion: null, estado: 'active', is_deleted: false, metadata: { source: 'catalogo' }, orden: null,
     },
     {
-      id: 'ajena-1', empresa_id: TENANT_B, sede_padre_id: null, nombre: 'Sede Central B',
+      id: 'ajena-1', empresa_id: TENANT_B, parent_id: null, nombre: 'Sede Central B',
       codigo: 'SEDE-CENTRAL-B-BB01', tipo_codigo: 'central', departamento: 'CUSCO', macrodepartamento: null,
       direccion: null, estado: 'active', is_deleted: false, metadata: {}, orden: 1,
     },
@@ -183,7 +183,7 @@ function asegurarClienteFalso(): SupabaseClient {
       };
       return u;
     }
-    if (tabla === 'gp_sedes') {
+    if (tabla === 'gp_sedes' || tabla === 'gp_areas') {
       const st: {
         or?: string;
         eqs: Array<readonly [string, unknown]>;
@@ -329,7 +329,7 @@ class AlmacenFalso implements AdaptadorBD {
         return {
           id: `unit-${n}`,
           empresa_id: null,
-          sede_padre_id: null,
+          parent_id: null,
           nombre: `Semilla ${n}`,
           codigo: `SEED-${n}`,
           tipo_codigo: i % 2 === 0 ? 'sede_operativa' : 'oficina',
@@ -344,7 +344,7 @@ class AlmacenFalso implements AdaptadorBD {
         } as Record<string, unknown>;
       }),
       {
-        id: 'ajena-b', empresa_id: TENANT_B, sede_padre_id: null, nombre: 'Sede B',
+        id: 'ajena-b', empresa_id: TENANT_B, parent_id: null, nombre: 'Sede B',
       codigo: 'SEDE-B-BB01', tipo_codigo: 'central', departamento: null, macrodepartamento: null,
         direccion: null, estado: 'active', is_deleted: false, metadata: {}, orden: 1,
         created_at: '2025-02-01T00:00:00.000Z',
@@ -357,7 +357,7 @@ class AlmacenFalso implements AdaptadorBD {
   }
 
   async seleccionar(tabla: string, consulta: ConsultaSeleccion): Promise<Array<Record<string, unknown>>> {
-    if (tabla !== TABLA_UNIDADES) throw new Error(`tabla no mockeada: ${tabla}`);
+    if (tabla !== TABLA_AREAS && tabla !== 'gp_sedes') throw new Error(`tabla no mockeada: ${tabla}`);
     const pideOrden = consulta.columnas.split(',').some((c) => c.trim() === 'orden');
     if (!this.columnaOrden && pideOrden) {
       throw new ErrorBD({ code: '42703', message: 'column gp_sedes.orden does not exist' });
@@ -379,7 +379,7 @@ class AlmacenFalso implements AdaptadorBD {
   }
 
   async insertar(tabla: string, fila: Record<string, unknown>): Promise<Record<string, unknown>> {
-    if (tabla !== TABLA_UNIDADES) throw new Error(`tabla no mockeada: ${tabla}`);
+    if (tabla !== TABLA_AREAS && tabla !== 'gp_sedes') throw new Error(`tabla no mockeada: ${tabla}`);
     this.contadorInsert += 1;
     if (this.filas.some((f) => f['id'] === fila['id'])) {
       throw new ErrorBD({ code: '23505', message: 'duplicate key value violates unique constraint "gp_sedes_pkey"' });
@@ -410,7 +410,7 @@ class AlmacenFalso implements AdaptadorBD {
     parche: Record<string, unknown>,
     filtros: { eq: Array<readonly [string, unknown]> },
   ): Promise<Array<Record<string, unknown>>> {
-    if (tabla !== TABLA_UNIDADES) throw new Error(`tabla no mockeada: ${tabla}`);
+    if (tabla !== TABLA_AREAS && tabla !== 'gp_sedes') throw new Error(`tabla no mockeada: ${tabla}`);
     const afectadas = this.filas.filter((fila) =>
       filtros.eq.every(([col, valor]) => fila[col] === valor),
     );
@@ -422,7 +422,7 @@ class AlmacenFalso implements AdaptadorBD {
     tabla: string,
     filtros: { eq: Array<readonly [string, unknown]> },
   ): Promise<Array<Record<string, unknown>>> {
-    if (tabla !== TABLA_UNIDADES) throw new Error(`tabla no mockeada: ${tabla}`);
+    if (tabla !== TABLA_AREAS && tabla !== 'gp_sedes') throw new Error(`tabla no mockeada: ${tabla}`);
     const objetivo = this.filas.filter((fila) =>
       filtros.eq.every(([col, valor]) => fila[col] === valor),
     );

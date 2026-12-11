@@ -6,7 +6,7 @@ import { usePerfilGp } from '../../services/gpPermisosService';
 import { construirBorradoresPlantilla, type GestorUnitBorrador, type PlantillaSector } from '../../services/organizacionPlantillas';
 import { crearEstructuraDesdePlantilla } from '../../services/organizacionEscritura';
 import { calcularNumeracion } from '../../services/organizacionJerarquia';
-import { aNodosJerarquia, fallbackInsercionDesde, listarUnidadesParaJerarquia } from '../../services/organizacionJerarquiaLectura';
+import { aNodosJerarquia, fallbackInsercionDesde, listarUnidadesParaJerarquia, listarAreasParaJerarquia } from '../../services/organizacionJerarquiaLectura';
 import SelectEstilizado from './SelectEstilizado';
 import { SedeUbicacionFields, type DatosUbicacionSede } from './SedeUbicacionFields';
 
@@ -575,7 +575,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
           .select('id, unidad_responsable_id, alcance_asignacion_tareas, puede_dar_seguimiento, puede_programar_reuniones, puede_gestionar_participantes, puede_solicitar_informacion, activo, metadata')
           .eq('empresa_id', perfil.tenantId)
           .maybeSingle(),
-        listarUnidadesParaJerarquia({ tenantId: perfil.tenantId }).catch(() => []),
+        listarAreasParaJerarquia({ tenantId: perfil.tenantId }).catch(() => []),
       ]);
       if (!aliveCheck()) return;
       ORG_CACHE.set(tenantId, { sRes, gRes, jerarquia });
@@ -656,10 +656,9 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
     setConfirmandoReinicio(false);
     try {
       const { data: borradas, error: delErr } = await supabase
-        .from('gp_sedes')
+        .from('gp_areas')
         .delete()
         .eq('empresa_id', perfil.tenantId)
-        .eq('es_principal', false)
         .not('metadata->>origen_unit_type', 'is', null)
         .select('id');
       if (delErr) {
@@ -753,8 +752,8 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
       const resultados = await Promise.all(
         cambios.map(([id, val]) =>
           supabase!
-            .from('gp_sedes')
-            .update({ nombre: val.trim() })
+            .from('gp_areas')
+            .update({ nombre: val.trim(), updated_at: new Date().toISOString() })
             .eq('id', id)
             .eq('empresa_id', perfil.tenantId!)
             .select('id'),

@@ -29,6 +29,7 @@ import { supabase } from './supabaseClient';
 import { exigirContextoLectura, ErrorSesion } from './contextoSesion';
 
 export const TABLA_UNIDADES = 'gp_sedes';
+export const TABLA_AREAS = 'gp_areas';
 
 const COLUMNAS_JERARQUIA = 'id,empresa_id,sede_padre_id,nombre,codigo,tipo_codigo,orden,metadata,created_at';
 const COLUMNAS_SIN_ORDEN = 'id,empresa_id,sede_padre_id,nombre,codigo,tipo_codigo,metadata,created_at';
@@ -226,6 +227,70 @@ export async function listarUnidadesParaJerarquia(
     );
   }
   return listarViaAdaptador(obtenerAdaptadorPorDefecto(), ctx.tenantId);
+}
+
+// ---------------------------------------------------------------------------
+// Lectura jerárquica de gp_areas (organigrama de áreas; sedes físicas siguen
+// leyendo gp_sedes vía listarUnidadesParaJerarquia).
+// ---------------------------------------------------------------------------
+
+const COLUMNAS_AREAS_JERARQUIA = 'id,empresa_id,parent_id,nombre,codigo,orden,metadata,created_at';
+const COLUMNAS_AREAS_SIN_ORDEN = 'id,empresa_id,parent_id,nombre,codigo,metadata,created_at';
+
+function mapearAreaJerarquia(fila: FilaBD, ordenDisponible: boolean): UnidadJerarquia {
+  const ordenBruta = fila['orden'];
+  const meta = fila['metadata'] as { origen_unit_type?: unknown } | null | undefined;
+  const origenTipo = typeof meta?.origen_unit_type === 'string' && meta.origen_unit_type.trim() !== ''
+    ? meta.origen_unit_type
+    : 'area';
+  return {
+    id: String(fila['id']),
+    tenantId: fila['empresa_id'] == null ? null : String(fila['empresa_id']),
+    parentUnitId: fila['parent_id'] == null ? null : String(fila['parent_id']),
+    name: String(fila['nombre'] ?? ''),
+    code: String(fila['codigo'] ?? ''),
+    unitType: origenTipo,
+    orden:
+      ordenDisponible && typeof ordenBruta === 'number' && Number.isFinite(ordenBruta) ? ordenBruta : null,
+    createdAt: typeof fila['created_at'] === 'string' ? (fila['created_at'] as string) : null,
+    ordenDisponible,
+  };
+}
+
+async function listarAreasViaAdaptador(db: AdaptadorBD, tenantId?: string | null): Promise<UnidadJerarquia[]> {
+  const filtros: ConsultaSeleccion = {
+    columnas: COLUMNAS_AREAS_JERARQUIA,
+    eq: [],
+  };
+  if (tenantId != null) filtros.eq!.push(['empresa_id', tenantId]);
+
+  let filas: FilaBD[];
+  let ordenDisponible = true;
+  try {
+    filas = await db.seleccionar(TABLA_AREAS, filtros);
+  } catch (error) {
+    if (!esErrorColumnaAusente(error)) throw error;
+    ordenDisponible = false;
+    filas = await db.seleccionar(TABLA_AREAS, { ...filtros, columnas: COLUMNAS_AREAS_SIN_ORDEN });
+  }
+  return filas.map((fila) => mapearAreaJerarquia(fila, ordenDisponible));
+}
+
+export async function listarAreasParaJerarquia(
+  opciones?: { tenantId?: string | null; db?: AdaptadorBD },
+): Promise<UnidadJerarquia[]> {
+  if (opciones?.db) return listarAreasViaAdaptador(opciones.db, opciones.tenantId);
+  const ctx = await exigirContextoLectura();
+  const pedido =
+    typeof opciones?.tenantId === 'string' && opciones.tenantId.trim() !== '' ? opciones.tenantId.trim() : null;
+  if (ctx.esPlataforma) return listarAreasViaAdaptador(obtenerAdaptadorPorDefecto(), pedido);
+  if (pedido !== null && pedido !== ctx.tenantId) {
+    throw new ErrorSesion(
+      'TENANT_AJENO',
+      `El tenantId del parámetro ("${pedido}") no es la empresa autenticada ("${ctx.tenantId ?? 'sin tenant'}").`,
+    );
+  }
+  return listarAreasViaAdaptador(obtenerAdaptadorPorDefecto(), ctx.tenantId);
 }
 
 /** Convierte filas de jerarquía en la entrada pura de calcularNumeracion. */

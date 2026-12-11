@@ -46,11 +46,11 @@ import {
 } from './organizacionPlantillas';
 import {
   fallbackInsercionDesde,
-  listarUnidadesParaJerarquia,
+  listarAreasParaJerarquia,
   aNodosJerarquia,
   esErrorColumnaAusente,
   obtenerAdaptadorPorDefecto,
-  TABLA_UNIDADES,
+  TABLA_AREAS,
   type AdaptadorBD,
   type FilaBD,
 } from './organizacionJerarquiaLectura';
@@ -277,15 +277,10 @@ async function verificarAcceso(opciones: VerificacionAcceso, tenantId: string): 
   return true;
 }
 
-/** Mapea el unitType organizacional al código único de áreas en `gp_tipos_sede_c`. */
-function mapearTipoCodigoSede(_unitType: string): string {
-  return 'area';
-}
-
 /** Probe de la columna `orden`: BLOQUEA la escritura si aún no existe en gp_sedes. */
 async function exigirColumnaOrden(db: AdaptadorBD): Promise<void> {
   try {
-    await db.seleccionar(TABLA_UNIDADES, { columnas: 'orden', limit: 1 });
+    await db.seleccionar(TABLA_AREAS, { columnas: 'orden', limit: 1 });
   } catch (error) {
     if (esErrorColumnaAusente(error)) {
       throw new ErrorOrganizacion(
@@ -303,7 +298,7 @@ async function exigirColumnaOrden(db: AdaptadorBD): Promise<void> {
 /** Pre-vuelo: columnas vigentes + ids/códigos existentes (unicidad GLOBAL). */
 async function prepararEntorno(db: AdaptadorBD): Promise<{ ids: Set<string>; codes: Set<string> }> {
   await exigirColumnaOrden(db);
-  const filas = await db.seleccionar(TABLA_UNIDADES, { columnas: 'id,codigo' });
+  const filas = await db.seleccionar(TABLA_AREAS, { columnas: 'id,codigo' });
   const ids = new Set<string>();
   const codes = new Set<string>();
   for (const fila of filas) {
@@ -529,7 +524,7 @@ async function compensarLote(
 
   for (const fila of insertadas) {
     try {
-      const borradas = await db.eliminar(TABLA_UNIDADES, { eq: [['id', fila.id], ['empresa_id', tenantId]] });
+      const borradas = await db.eliminar(TABLA_AREAS, { eq: [['id', fila.id], ['empresa_id', tenantId]] });
       const primera = borradas[0];
       if (borradas.length !== 1 || primera === undefined || String(primera['id']) !== fila.id) {
         marcarPendiente({
@@ -546,7 +541,7 @@ async function compensarLote(
 
   // Barrido: filas del lote cuya respuesta de INSERT se perdió.
   try {
-    const candidatas = await db.seleccionar(TABLA_UNIDADES, {
+    const candidatas = await db.seleccionar(TABLA_AREAS, {
       columnas: 'id,codigo,nombre,metadata',
       eq: [['empresa_id', tenantId]],
     });
@@ -554,7 +549,7 @@ async function compensarLote(
       const id = String(resto['id']);
       if (loteDeMetadata(resto['metadata']) === loteId && !limpiadas.includes(id) && !enPendientes.has(id)) {
         try {
-          const borradas = await db.eliminar(TABLA_UNIDADES, { eq: [['id', id], ['empresa_id', tenantId]] });
+          const borradas = await db.eliminar(TABLA_AREAS, { eq: [['id', id], ['empresa_id', tenantId]] });
           if (borradas.length === 1) limpiadas.push(id);
           else {
             marcarPendiente({
@@ -629,20 +624,13 @@ export async function crearEstructuraDesdePlantilla(
       const fila: FilaBD = {
         id: paso.id,
         empresa_id: tenantId,
-        sede_padre_id: paso.parentUnitId,
+        parent_id: paso.parentUnitId,
         nombre: paso.borrador.name,
         codigo: paso.code,
-        tipo_codigo: mapearTipoCodigoSede(paso.borrador.unitType),
-        departamento: null,
-        direccion: null,
-        es_principal: false,
-        activo: true,
-        estado: 'activo',
-        is_deleted: false,
         metadata: { plantilla: { ...sello, lote: loteId }, origen_unit_type: paso.borrador.unitType },
         orden: paso.orden,
       };
-      await db.insertar(TABLA_UNIDADES, fila);
+      await db.insertar(TABLA_AREAS, fila);
       insertadas.push({
         id: paso.id,
         key: paso.borrador.key,
@@ -678,7 +666,7 @@ export async function crearEstructuraDesdePlantilla(
   }
 
   // Numeración SOLO de presentación, calculada del árbol real ya insertado.
-  const unidades = await listarUnidadesParaJerarquia({ tenantId, db });
+  const unidades = await listarAreasParaJerarquia({ tenantId, db });
   const numeracion = calcularNumeracion(
     aNodosJerarquia(unidades),
     fallbackInsercionDesde(unidades),
@@ -701,10 +689,10 @@ async function leerUnidadPorIdYTenant(
   unidadId: string,
   tenantId: string | null,
 ): Promise<FilaBD | null> {
-  const filtros: Array<readonly [string, unknown]> = [['id', unidadId], ['is_deleted', false]];
+  const filtros: Array<readonly [string, unknown]> = [['id', unidadId]];
   if (tenantId !== null) filtros.push(['empresa_id', tenantId]);
-  const filas = await db.seleccionar(TABLA_UNIDADES, {
-    columnas: 'id,codigo,nombre,empresa_id,sede_padre_id',
+  const filas = await db.seleccionar(TABLA_AREAS, {
+    columnas: 'id,codigo,nombre,empresa_id,parent_id',
     eq: filtros,
   });
   return filas[0] ?? null;
@@ -743,10 +731,10 @@ async function calcularSiguienteOrden(
   tenantId: string,
   parentUnitId: string | null,
 ): Promise<number> {
-  const filtros: ConsultaLocal = { columnas: 'orden', eq: [['empresa_id', tenantId], ['is_deleted', false]] };
-  if (parentUnitId === null) filtros.isNull = ['sede_padre_id'];
-  else filtros.eq = [...filtros.eq, ['sede_padre_id', parentUnitId]];
-  const filas = await db.seleccionar(TABLA_UNIDADES, filtros);
+  const filtros: ConsultaLocal = { columnas: 'orden', eq: [['empresa_id', tenantId]] };
+  if (parentUnitId === null) filtros.isNull = ['parent_id'];
+  else filtros.eq = [...filtros.eq, ['parent_id', parentUnitId]];
+  const filas = await db.seleccionar(TABLA_AREAS, filtros);
   let maximo = 0;
   for (const fila of filas) {
     const orden = fila['orden'];
@@ -801,20 +789,13 @@ export async function crearUnidad(opciones: OpcionesCrearUnidad): Promise<Unidad
   const fila: FilaBD = {
     id,
     empresa_id: tenantId,
-    sede_padre_id: parentUnitId,
+    parent_id: parentUnitId,
     nombre: nombre,
     codigo: code,
-    tipo_codigo: mapearTipoCodigoSede(unitType),
-    departamento: opciones.region ?? null,
-    direccion: opciones.address ?? null,
-    es_principal: false,
-    activo: true,
-    estado: 'activo',
-    is_deleted: false,
     metadata: { ...(opciones.metadata ?? {}), origen_unit_type: unitType },
     orden,
   };
-  await db.insertar(TABLA_UNIDADES, fila);
+  await db.insertar(TABLA_AREAS, fila);
   return { id, key: null, name: nombre, code, unitType, parentKey: null, parentUnitId, orden };
 }
 
@@ -839,11 +820,11 @@ async function leerHermanos(
   tenantId: string,
   parentUnitId: string | null,
 ): Promise<HermanoActual[]> {
-  const filtros: ConsultaLocal = { columnas: 'id,orden', eq: [['empresa_id', tenantId], ['is_deleted', false]] };
-  if (parentUnitId === null) filtros.isNull = ['sede_padre_id'];
-  else filtros.eq = [...filtros.eq, ['sede_padre_id', parentUnitId]];
+  const filtros: ConsultaLocal = { columnas: 'id,orden', eq: [['empresa_id', tenantId]] };
+  if (parentUnitId === null) filtros.isNull = ['parent_id'];
+  else filtros.eq = [...filtros.eq, ['parent_id', parentUnitId]];
   try {
-    const filas = await db.seleccionar(TABLA_UNIDADES, filtros);
+    const filas = await db.seleccionar(TABLA_AREAS, filtros);
     return filas.map((fila) => ({
       id: String(fila['id']),
       orden: typeof fila['orden'] === 'number' ? (fila['orden'] as number) : null,
@@ -868,7 +849,7 @@ async function actualizarVerificado(
   parche: FilaBD,
   contexto: string,
 ): Promise<FilaBD> {
-  const filas = await db.actualizar(TABLA_UNIDADES, parche, {
+  const filas = await db.actualizar(TABLA_AREAS, parche, {
     eq: [['id', unidadId], ['empresa_id', tenantId]],
   });
   const primera = filas[0];
@@ -922,7 +903,7 @@ export async function reordenarHermanos(opciones: {
     }
   }
 
-  const unidades = await listarUnidadesParaJerarquia({ tenantId, db });
+  const unidades = await listarAreasParaJerarquia({ tenantId, db });
   const numeracion = calcularNumeracion(aNodosJerarquia(unidades), fallbackInsercionDesde(unidades));
   const rutas: Record<string, string> = {};
   for (const id of pedidos) {
@@ -960,7 +941,7 @@ export async function moverUnidad(opciones: {
       { unidadId: opciones.unidadId, tenantId },
     );
   }
-  const padreAnterior = unidad['sede_padre_id'] == null ? null : String(unidad['sede_padre_id']);
+  const padreAnterior = unidad['parent_id'] == null ? null : String(unidad['parent_id']);
   const nuevoPadre = opciones.nuevoPadreId;
   if (nuevoPadre !== null && nuevoPadre === opciones.unidadId) {
     throw new ErrorOrganizacion('CICLO_ORGANIZACIONAL', 'Una unidad no puede ser su propio padre.', { unidadId: opciones.unidadId });
@@ -970,7 +951,7 @@ export async function moverUnidad(opciones: {
   }
 
   // Prevención de ciclos: árbol vigente con el movimiento propuesto aplicado.
-  const unidades = await listarUnidadesParaJerarquia({ tenantId, db });
+  const unidades = await listarAreasParaJerarquia({ tenantId, db });
   const nodosPropuestos: NodoJerarquia[] = unidades.map((u) =>
     u.id === opciones.unidadId
       ? { id: u.id, parentUnitId: nuevoPadre, orden: u.orden }
@@ -1000,7 +981,7 @@ export async function moverUnidad(opciones: {
 
   await actualizarVerificado(
     db, tenantId, opciones.unidadId,
-    { sede_padre_id: nuevoPadre, orden: ordenDestino, updated_at: new Date().toISOString() },
+    { parent_id: nuevoPadre, orden: ordenDestino, updated_at: new Date().toISOString() },
     'mover (jerarquía)',
   );
 
@@ -1033,7 +1014,7 @@ export async function moverUnidad(opciones: {
     );
   }
 
-  const unidadesTras = await listarUnidadesParaJerarquia({ tenantId, db });
+  const unidadesTras = await listarAreasParaJerarquia({ tenantId, db });
   const numeracionTras = calcularNumeracion(aNodosJerarquia(unidadesTras), fallbackInsercionDesde(unidadesTras));
   const rutaTras = numeracionTras.get(opciones.unidadId);
   return {

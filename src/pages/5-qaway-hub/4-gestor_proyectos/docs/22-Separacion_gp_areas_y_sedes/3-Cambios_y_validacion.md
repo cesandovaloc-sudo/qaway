@@ -40,3 +40,15 @@
 
 ### Validacion
 - `npx tsc --noEmit -p 5-qaway-hub/4-gestor_proyectos/tsconfig.json` → EXIT 0
+
+## Fase 2 — OrganizacionTab migra organigrama a `gp_areas` (2026-12-11)
+
+### Cambios
+- `organizacionJerarquiaLectura.ts`: nueva función `listarAreasParaJerarquia` (lee `gp_areas` con `parent_id`); `listarUnidadesParaJerarquia` sigue leyendo `gp_sedes` (sedes físicas). Nueva constante `TABLA_AREAS`.
+- `organizacionEscritura.ts`: `TABLA_UNIDADES` → `TABLA_AREAS`; columna `sede_padre_id` → `parent_id`; eliminados campos de `gp_sedes` no existentes en `gp_areas` (`tipo_codigo`, `departamento`, `direccion`, `es_principal`, `activo`, `estado`, `is_deleted`); filtros `is_deleted` eliminados; llamadas internas a `listarUnidadesParaJerarquia` → `listarAreasParaJerarquia`.
+- `OrganizacionTab.tsx`: `cargarEstado` usa `listarAreasParaJerarquia` para el organigrama; `handleReiniciarEstructura` borra de `gp_areas`; `handleGuardarAliasesLote` actualiza `gp_areas`. Sedes físicas (Paso 2) siguen en `gp_sedes`.
+- Tests actualizados para mockear `gp_areas` (tablas `gp_sedes` siguen mockeadas para sedes físicas).
+
+### Validación
+- `npx tsc --noEmit -p 5-qaway-hub/4-gestor_proyectos/tsconfig.json` → EXIT 0.
+- Tests: `organizacionEscritura.test.ts` 47 passed; `organizacionSeguridad.test.ts` 45 passed; `organizacionJerarquia.test.ts` 16 passed + 1 fallo preexistente (PLANTILLA_SECTOR_PRIVADO length, no relacionado con este cambio).
