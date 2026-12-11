@@ -747,6 +747,8 @@ export default function PermisosTab() {
     setInviteFeedback(null);
     let enviadas = 0;
     let existentes = 0;
+    let otrosTenants = 0;
+    const correosOtroTenant: string[] = [];
     let errores = 0;
     let ultimoError = '';
     const nuevasCreds: Array<{ tipo: 'directo' | 'correo' | 'vinculado'; nombre: string; email: string; telefono: string; password: string; enviado?: boolean }> = [];
@@ -775,6 +777,12 @@ export default function PermisosTab() {
           if (invokeError && !data?.error && !data?.status) {
             errores += 1;
             ultimoError = 'No se pudo enviar la invitación.';
+          } else if (data?.status === 'belongs_to_other_tenant') {
+            otrosTenants += 1;
+            correosOtroTenant.push(item.email);
+            ultimoError = String(
+              data.error || 'Este correo ya está registrado en otra empresa de Qaway Hub. Por seguridad, solicita que use otro correo.',
+            );
           } else if (data?.status === 'existing_account' || data?.status === 'already_member') {
             existentes += 1;
           } else if (data?.error) {
@@ -810,6 +818,12 @@ export default function PermisosTab() {
           if (invokeError && !data?.error && !data?.status) {
             errores += 1;
             ultimoError = 'No se pudo crear la cuenta.';
+          } else if (data?.status === 'belongs_to_other_tenant') {
+            otrosTenants += 1;
+            correosOtroTenant.push(item.email);
+            ultimoError = String(
+              data.error || 'Este correo ya está registrado en otra empresa de Qaway Hub. Por seguridad, solicita que use otro correo.',
+            );
           } else if (data?.status === 'already_exists' || data?.status === 'already_member') {
             existentes += 1;
           } else if (data?.error) {
@@ -864,8 +878,12 @@ export default function PermisosTab() {
           setAviso({ tipo: 'pendiente', texto: okMsg });
           setInviteFeedback({ tipo: 'pendiente', texto: okMsg });
           cargar();
+        } else if (otrosTenants === 1) {
+          const errMsg = `No se puede agregar a "${items[0]?.email ?? ''}": este correo ya está registrado en otra empresa de Qaway Hub. Pídele que use otro correo.`;
+          setAviso({ tipo: 'error', texto: errMsg });
+          setInviteFeedback({ tipo: 'error', texto: errMsg });
         } else if (existentes === 1) {
-          const errMsg = `El correo "${items[0]?.email ?? ''}" ya está registrado en Qaway o ya pertenece a esta empresa.`;
+          const errMsg = `El correo "${items[0]?.email ?? ''}" ya forma parte de esta empresa.`;
           setAviso({ tipo: 'error', texto: errMsg });
           setInviteFeedback({ tipo: 'error', texto: errMsg });
         } else {
@@ -882,10 +900,11 @@ export default function PermisosTab() {
         setInvitarAbierto(false);
         cargar();
       }
-      const loteTipo = errores > 0 && enviadas === 0 ? 'error' : 'ok';
+      const loteTipo = (errores > 0 || otrosTenants > 0) && enviadas === 0 ? 'error' : 'ok';
       const loteMsg = [
         enviadas > 0 ? `${enviadas} ${metodoAlta === 'correo' ? 'invitaciones enviadas' : 'accesos directos creados'}` : '',
-        existentes > 0 ? `${existentes} ya registrados` : '',
+        existentes > 0 ? `${existentes} ya en esta empresa` : '',
+        otrosTenants > 0 ? `${otrosTenants} bloqueados por pertenecer a otra empresa (${correosOtroTenant.join(', ')})` : '',
         errores > 0 ? `${errores} con error${ultimoError ? ` (${ultimoError})` : ''}` : '',
       ].filter(Boolean).join(' · ') || 'Sin cambios.';
       setAviso({ tipo: loteTipo, texto: loteMsg });

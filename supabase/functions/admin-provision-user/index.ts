@@ -187,6 +187,27 @@ serve(async (req: Request) => {
               return json({ status: 'already_member' })
             }
 
+            // Bloquear vinculación si la cuenta pertenece a otra empresa (aislamiento estricto por tenant)
+            const { data: otherMembership } = await admin
+              .from('tenant_memberships')
+              .select('id')
+              .eq('user_id', existingUser.id)
+              .neq('tenant_id', tenant_id)
+              .in('status', ['active', 'invited'])
+              .limit(1)
+              .maybeSingle()
+
+            const belongsToOtherTenant = Boolean(
+              (existingUser.tenant_id && existingUser.tenant_id !== tenant_id) || otherMembership,
+            )
+            if (belongsToOtherTenant) {
+              return json({
+                ok: false,
+                status: 'belongs_to_other_tenant',
+                error: 'Este correo ya está registrado en otra empresa de Qaway Hub. Por seguridad, solicita que use otro correo.',
+              })
+            }
+
             // Invitación pendiente hasta que el usuario acepte desde su cuenta Qaway
             await admin.from('tenant_memberships').upsert(
               {
