@@ -2361,13 +2361,15 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                                   <span style={{ color: '#0f172a', fontWeight: 500 }}>{s.nombre}</span>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmandoPersonalizarSede((prev) => (prev === s.id ? null : s.id))}
-                                    style={{ fontSize: '11.5px', fontWeight: 600, color: '#0369a1', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '999px', padding: '2px 9px', cursor: 'pointer' }}
-                                  >
-                                    {areasPropiasPorSede[s.id] ? `${areasPropiasPorSede[s.id]} áreas propias` : 'Personalizar áreas'}
-                                  </button>
+                                  {!s.es_principal && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmandoPersonalizarSede((prev) => (prev === s.id ? null : s.id))}
+                                      style={{ fontSize: '11.5px', fontWeight: 600, color: '#0369a1', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '999px', padding: '2px 9px', cursor: 'pointer' }}
+                                    >
+                                      {areasPropiasPorSede[s.id] ? `${areasPropiasPorSede[s.id]} áreas propias` : 'Personalizar áreas'}
+                                    </button>
+                                  )}
                                   {tieneHijos && (
                                     <button
                                       type="button"
