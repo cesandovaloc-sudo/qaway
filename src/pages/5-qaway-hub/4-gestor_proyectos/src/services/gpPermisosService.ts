@@ -55,6 +55,27 @@ export const ROLES_GP = ['admin', 'editor', 'operativo', 'visor'] as const;
 export type RolGp = (typeof ROLES_GP)[number];
 
 /**
+ * Llaves mínimas que trae cada rol al asignarse. Son los mínimos para que el
+ * rol haga lo que promete, NO todas las llaves.
+ *   · admin: todo por rol (`CAPACIDADES_TOTALES`), no necesita llaves.
+ *   · editor: edita proyectos y administra la estructura EDT.
+ *   · operativo y visor: ninguna llave delicada.
+ * Así el admin elige un rol y no marca permiso por permiso.
+ */
+export const LLAVES_POR_ROL: Record<RolGp, readonly LlavePermiso[]> = {
+  admin: [],
+  editor: ['gp.editar_proyecto', 'gp.administrar_edt'],
+  operativo: [],
+  visor: [],
+};
+
+/** Llaves mínimas del rol; un rol desconocido no trae ninguna. */
+export function llavesMinimasDe(rol: string | null | undefined): LlavePermiso[] {
+  const clave = String(rol ?? '').trim().toLowerCase() as RolGp;
+  return [...(LLAVES_POR_ROL[clave] ?? [])];
+}
+
+/**
  * Nombre visible de cada rol, en español. La base guarda la clave corta
  * (`admin`, `viewer`…); el usuario nunca ve la clave en inglés.
  */

@@ -56,8 +56,34 @@ permisos de EDT.
 - Aviso visible: «Nace sin llaves. Se asignan después en la lista de usuarios.»
 - El panel de esquema de roles abre en **Visor**, así que no aparece todo marcado.
 
-Un usuario nuevo no trae llaves delicadas: el jsonb `permissions` queda vacío y
-los checkboxes salen desmarcados. El admin sube el rol y marca llaves a mano.
+Un usuario nuevo no trae todas las llaves: el jsonb `permissions` queda vacío y
+los checkboxes salen desmarcados.
+
+## 4.1 El rol trae sus llaves mínimas (12-12-2026)
+
+Decisión del responsable: el admin elige un rol y no marca permiso por permiso
+(no escala con 100 usuarios). Cada rol trae lo mínimo para cumplir lo que
+promete:
+
+| Rol | Llaves que trae al asignarlo |
+|---|---|
+| Administrador | Todas por rol (`CAPACIDADES_TOTALES`). No usa llaves. |
+| Editor | `gp.editar_proyecto` + `gp.administrar_edt` |
+| Operativo | Ninguna (crea y edita sus tareas) |
+| Visor | Ninguna |
+
+- Front: al cambiar el rol en el panel del usuario, `PermisosTab` reemplaza las
+  llaves del borrador por `llavesMinimasDe(rol)`. Las llaves quedan visibles y el
+  admin puede quitar o agregar excepciones antes de guardar.
+- Base: el trigger `trg_uar_gp_permisos_minimos` (migración `20261212120000`)
+  suma las llaves mínimas al insertar la fila de `user_app_roles` de la app
+  `gestor-proyectos`. Cubre las altas de los 100 usuarios sin pasar por la UI.
+- Solo actúa en `INSERT`: si el admin quita una llave después, no vuelve.
+- El esquema de permisos ya refleja la regla: «Editar proyecto» y «Administrar
+  estructura EDT» incluyen al rol Editor.
+
+Los usuarios que ya existían no cambian solos: el trigger solo actúa al crear.
+El admin los ajusta desde el panel, o se ejecuta un relleno aparte si se decide.
 
 ## 5. Verificación
 
@@ -67,8 +93,13 @@ los checkboxes salen desmarcados. El admin sube el rol y marca llaves a mano.
 
 ### SQL pendiente
 
-`supabase/migrations/20261212110000_gp_organizacion_llave_delegacion.sql`. Al
-ejecutarlo debe devolver 3 filas con `verifica_llave = true`.
+1. `supabase/migrations/20261212110000_gp_organizacion_llave_delegacion.sql`. Al
+ejecutarlo debe devolver 3 filas con `verifica_llave = true`. **Estado 12-12-2026:**
+sólo existe `gp_areas_manage_organizacion`; faltan `gp_sedes` y
+`gp_config_gestion_proyectos`.
+2. `supabase/migrations/20261212120000_gp_permisos_minimos_por_rol.sql`. Debe
+devolver una fila con `trg_uar_gp_permisos_minimos` y la función
+`gp_permisos_minimos_por_rol`.
 
 ## 6. Pendiente de verificación manual
 

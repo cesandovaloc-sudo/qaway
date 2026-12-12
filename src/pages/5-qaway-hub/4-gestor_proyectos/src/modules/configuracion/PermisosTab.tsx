@@ -25,6 +25,7 @@ import {
   LLAVES_V1,
   ROLES_GP,
   etiquetaRol,
+  llavesMinimasDe,
   listarUsuariosEmpresa,
   guardarRolGp,
   usePerfilGp,
@@ -74,7 +75,7 @@ const ESQUEMA_PERMISOS: DefinicionPermisoEsquema[] = [
     grupo: 'Proyectos',
     nombre: 'Editar información del proyecto',
     descripcion: 'Modifica nombre, fechas, sedes y parámetros generales del proyecto.',
-    rolesBase: ['admin'],
+    rolesBase: ['admin', 'editor'],
     llaveCurable: 'gp.editar_proyecto',
   },
   {
@@ -97,7 +98,7 @@ const ESQUEMA_PERMISOS: DefinicionPermisoEsquema[] = [
     grupo: 'Estructura EDT',
     nombre: 'Administrar estructura EDT',
     descripcion: 'Crea, reorganiza o elimina componentes, hitos y entregables en el Gantt.',
-    rolesBase: ['admin'],
+    rolesBase: ['admin', 'editor'],
     llaveCurable: 'gp.administrar_edt',
   },
   {
@@ -2205,7 +2206,11 @@ export default function PermisosTab() {
                                     value={borrador.rol}
                                     options={opcionesRol}
                                     onChange={(val) =>
-                                      setBorradores((prev) => ({ ...prev, [u.id]: { ...borrador, rol: val } }))
+                                      // El rol trae sus llaves mínimas: no se marca una por una.
+                                      setBorradores((prev) => ({
+                                        ...prev,
+                                        [u.id]: { rol: val, permisos: llavesMinimasDe(val) },
+                                      }))
                                     }
                                   />
                                 </div>
@@ -2260,6 +2265,11 @@ export default function PermisosTab() {
                                   Limpiar llaves
                                 </button>
                               )}
+                            </div>
+
+                            <div style={{ fontSize: '11.5px', color: '#64748b' }}>
+                              El rol marca sus llaves mínimas al elegirlo. Aquí solo ajustas excepciones.
+                              Con el rol <b>Editor</b> ya quedan marcadas «Editar proyecto» y «Administrar EDT».
                             </div>
 
                             <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflow: 'hidden', background: '#ffffff' }}>
