@@ -1,4 +1,6 @@
--- Migración propuesta 2026-12-12. NO EJECUTADA todavía por el agente.
+-- [EJECUTADO Y VALIDADO 2026-12-12] — el responsable ejecutó el SQL y devolvió
+-- las 3 políticas con verifica_llave = true: gp_areas, gp_sedes y
+-- gp_config_gestion_proyectos. No volver a ejecutar: es idempotente, pero ya está.
 -- Objetivo: permitir que el admin delegue la gestión de organización y sedes en
 -- otro usuario con la llave `gp.administrar_organizacion`, sin darle el rol admin.
 -- Base: gpPermisosService.ts (LLAVES_V1) y el helper public.gp_empresa_has_permission.

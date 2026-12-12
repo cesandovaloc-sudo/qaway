@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-12
 **Módulo:** `4-gestor_proyectos`
 **Carpeta:** `src/pages/5-qaway-hub/4-gestor_proyectos/docs/23-Variaciones_areas_por_sucursal_UGEL/`
-**Estado:** front implementado y `typecheck` OK. SQL pendiente de ejecutar. **No probado en la app.**
+**Estado:** front implementado y `typecheck` OK. Políticas de delegación ejecutadas y validadas. Trigger de llaves mínimas pendiente. **No probado en la app.**
 
 ## 1. Problema
 
@@ -91,15 +91,23 @@ El admin los ajusta desde el panel, o se ejecuta un relleno aparte si se decide.
 - `npm run typecheck` → EXIT 0.
 - Prueba del servicio `gpPermisosService.test.ts`: incluye la capacidad nueva.
 
-### SQL pendiente
+### SQL
 
-1. `supabase/migrations/20261212110000_gp_organizacion_llave_delegacion.sql`. Al
-ejecutarlo debe devolver 3 filas con `verifica_llave = true`. **Estado 12-12-2026:**
-sólo existe `gp_areas_manage_organizacion`; faltan `gp_sedes` y
-`gp_config_gestion_proyectos`.
-2. `supabase/migrations/20261212120000_gp_permisos_minimos_por_rol.sql`. Debe
-devolver una fila con `trg_uar_gp_permisos_minimos` y la función
-`gp_permisos_minimos_por_rol`.
+1. `supabase/migrations/20261212110000_gp_organizacion_llave_delegacion.sql`
+   **[EJECUTADO Y VALIDADO 2026-12-12]** — la verificación devolvió las 3 filas con
+   `verifica_llave = true`:
+
+   ```
+   gp_areas                        gp_areas_manage_organizacion                        ALL  true
+   gp_config_gestion_proyectos     gp_config_gestion_proyectos_manage_organizacion      ALL  true
+   gp_sedes                        gp_sedes_manage_organizacion                        ALL  true
+   ```
+
+   La delegación está viva en la base. No re-ejecutar.
+
+2. `supabase/migrations/20261212120000_gp_permisos_minimos_por_rol.sql`
+   **⬜ pendiente de ejecutar.** Debe devolver una fila con
+   `trg_uar_gp_permisos_minimos` y la función `gp_permisos_minimos_por_rol`.
 
 ## 6. Pendiente de verificación manual
 
