@@ -21,7 +21,6 @@ const VerifyCertificate = lazy(() => import('@/pages/public/VerifyCertificate'))
 // Alumno
 const StudentPanel = lazy(() => import('@/pages/student/Panel'))
 const CourseHub = lazy(() => import('@/pages/student/CourseHub'))
-const Lesson = lazy(() => import('@/pages/student/Lesson'))
 const LessonV2 = lazy(() => import('@/pages/student/LessonV2'))
 const PublicLesson = lazy(() => import('@/pages/public/LessonPreview'))
 const Resources = lazy(() => import('@/pages/student/Resources'))
@@ -108,7 +107,7 @@ function StudentLessonGate({ mode }: { mode: AcademyMode }) {
     if (target) return <Navigate to={target} replace />
   }
 
-  return <Lesson />
+  return <LessonV2 />
 }
 
 /**

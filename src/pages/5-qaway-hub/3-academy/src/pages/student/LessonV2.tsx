@@ -32,7 +32,7 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
-import { getCourseBySlug, getCourseProgress, getLessonNote, saveLessonNote } from '@/lib/services'
+import { getCourseBySlug, getCourseProgress, getLessonNote, resolveUserCourseAccess, saveLessonNote } from '@/lib/services'
 import { getLessonResources, type StudentResource } from '@/lib/services/resources'
 import { useVideoProgressV2 } from '@/hooks/useVideoProgressV2'
 import { ResourceTypeIcon } from '@/shared/icons/ResourceTypeIcon'
@@ -83,6 +83,8 @@ export default function LessonV2() {
   const [flatLessons, setFlatLessons] = useState<FlatLesson[]>([])
   const [currentLessonIndex, setCurrentLessonIndex] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [accessDenied, setAccessDenied] = useState(false)
+  const [accessError, setAccessError] = useState(false)
 
   const [openModuleIdx, setOpenModuleIdx] = useState(0)
   const [showLeftPanel, setShowLeftPanel] = useState(true)
@@ -193,6 +195,17 @@ export default function LessonV2() {
       try {
         const courseData = await getCourseBySlug(slug)
         if (!active || !courseData) return
+
+        const access = await resolveUserCourseAccess(user?.id, courseData)
+        if (!active) return
+        if (!access.hasAccess) {
+          setAccessDenied(access.accessType !== 'unknown')
+          setAccessError(access.accessType === 'unknown')
+          setLoading(false)
+          return
+        }
+        setAccessDenied(false)
+        setAccessError(false)
 
         const modules = [...(courseData.modules || [])].sort(
           (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
@@ -340,6 +353,27 @@ export default function LessonV2() {
         <div className="text-center">
           <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600" />
           <p className="mt-3 text-sm text-surface-500">Cargando clase...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (accessError || accessDenied) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center px-6">
+        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <AlertTriangle className="mx-auto mb-4 h-10 w-10 text-amber-500" aria-hidden="true" />
+          <h1 className="text-xl font-semibold text-slate-900">
+            {accessError ? 'No pudimos comprobar tu acceso' : 'Este curso no está disponible para tu cuenta'}
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            {accessError
+              ? 'Inténtalo de nuevo en unos momentos. No mostraremos el contenido hasta validar tu inscripción.'
+              : 'Inscríbete o completa tu compra para acceder a las lecciones.'}
+          </p>
+          <Link to={slug ? `/academy/app/cursos/${slug}` : '/academy/app/cursos'} className="mt-6 inline-flex rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white">
+            Volver al curso
+          </Link>
         </div>
       </div>
     )
