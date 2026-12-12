@@ -24,8 +24,7 @@ Auditoría de la ruta real de un estudiante desde el login hasta la obtención y
 | `/academy/app/panel` | `student/Panel.tsx` | Resumen de inscripciones, progreso, certificados y recomendaciones |
 | `/academy/app/panel/cursos` | `student/MyCourses.tsx` | Cursos inscritos |
 | `/academy/app/panel/cursos/:slug` | `student/CourseHub.tsx` | Contenido, progreso, recursos y CTA de continuidad |
-| `/academy/app/panel/cursos/:slug/leccion-v2/:lessonId` | `student/LessonV2.tsx` | Reproductor V2, progreso, notas y recursos |
-| `/academy/app/panel/cursos/:slug/leccion/:lessonId` | `StudentLessonGate` + `student/Lesson.tsx` | Reproductor V1 protegido |
+| `/academy/app/panel/cursos/:slug/leccion/:lessonId` | `StudentLessonGate` + `student/LessonV2.tsx` | Única ruta funcional del reproductor V2, con acceso protegido |
 | `/academy/app/panel/explorar` | `student/ExploreCourses.tsx` | Catálogo autenticado y estado de inscripción |
 | `/academy/app/panel/explorar/:slug` | `public/CourseDetail.tsx` | Detalle para convertir/inscribirse |
 | `/academy/app/panel/rutas` | `student/LearningPaths.tsx` | Rutas guardadas, recomendación y avance |
@@ -94,7 +93,7 @@ El layout del estudiante no consume explícitamente `TenantContext`; depende de 
 
 ### C. Consolidación del reproductor V2
 
-Actualmente existen rutas V1 (`Lesson.tsx`) y V2 (`LessonV2.tsx`) con contratos distintos de `lessonId`. El producto final conservará únicamente V2. Antes de eliminar V1 debe verificarse en V2 el contrato definitivo de `lessonId`, resolución de módulo/lección, guardas de acceso, navegación siguiente/anterior, progreso, recursos, notas, transcript, quizzes y finalización.
+V1 (`Lesson.tsx`) queda oculto y sin consumidores ni ruta activa. El archivo se conserva como deuda documentada para eliminación posterior. El producto operativo expone únicamente V2 mediante la ruta protegida de estudiante.
 
 ### D. Certificación
 

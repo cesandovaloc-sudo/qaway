@@ -22,7 +22,6 @@ const VerifyCertificate = lazy(() => import('@/pages/public/VerifyCertificate'))
 const StudentPanel = lazy(() => import('@/pages/student/Panel'))
 const CourseHub = lazy(() => import('@/pages/student/CourseHub'))
 const LessonV2 = lazy(() => import('@/pages/student/LessonV2'))
-const PublicLesson = lazy(() => import('@/pages/public/LessonPreview'))
 const Resources = lazy(() => import('@/pages/student/Resources'))
 const Certificates = lazy(() => import('@/pages/student/Certificates'))
 const Settings = lazy(() => import('@/pages/student/Settings'))
@@ -141,9 +140,8 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
         </Route>
       )}
 
-      {/* Lecciones — mismo layout para público y estudiante */}
+      {/* Lecciones privadas: V2 es la única entrada funcional. */}
       <Route element={<LessonLayout />}>
-        <Route path="cursos/:slug/leccion/:lessonId" element={<PublicLesson />} />
         <Route path="panel/cursos/:slug/leccion/:lessonId" element={<StudentLessonGate mode={mode} />} />
       </Route>
 
@@ -170,7 +168,7 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
         <Route index element={<StudentPanel />} />
         <Route path="cursos" element={<MyCourses />} />
         <Route path="cursos/:slug" element={<CourseHub />} />
-        <Route path="cursos/:slug/leccion-v2/:lessonId" element={<LessonV2 />} />
+        <Route path="cursos/:slug/leccion/:lessonId" element={<LessonV2 />} />
         <Route path="explorar" element={<ExploreCourses />} />
         <Route path="explorar/:slug" element={<CourseDetail />} />
         <Route path="rutas" element={<LearningPaths />} />

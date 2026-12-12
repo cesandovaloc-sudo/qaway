@@ -28,7 +28,7 @@ La ruta ya tiene documentación, correcciones de entrada/tenant y scope de catá
 - [ ] `CourseHub`: contenido, progreso, recursos, favorito y comienzo/continuidad.
 - [ ] `LessonV2`: reproductor, notas, recursos, transcript, quiz y progreso.
 - [ ] Confirmar que `LessonV2` cubre todos los casos antes atendidos por V1.
-- [ ] Documentar la retirada de `Lesson.tsx` y su ruta antes del cierre definitivo.
+- [x] V1 quedó oculto del producto: no hay importación ni ruta activa que consuma `Lesson.tsx`. El archivo se conserva únicamente como deuda documentada para eliminación posterior.
 - [ ] `LearningPaths`: carga, persistencia, avance y navegación.
 - [ ] `Resources`: recursos globales, por curso, descarga y signed URLs.
 - [ ] `Purchases`: historial, estados y scope del usuario/tenant.

@@ -226,7 +226,7 @@ export default function CourseDetail() {
                                 return (
                                   <Link
                                     key={lesson.id || `${moduleIndex}-${lessonIndex}`}
-                                    to={`/academy/app/cursos/${slug}/leccion/${globalLessonIdx}`}
+                                    to={`/academy/app/panel/cursos/${slug}/leccion/${globalLessonIdx}`}
                                     className="flex items-center justify-between rounded-lg bg-surface-50 px-4 py-3 hover:bg-primary-50 transition-colors"
                                   >
                                     {lessonContent}

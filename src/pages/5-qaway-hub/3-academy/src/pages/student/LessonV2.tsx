@@ -493,7 +493,7 @@ export default function LessonV2() {
                           return (
                             <Link
                               key={l.id}
-                              to={`/academy/app/panel/cursos/${slug}/leccion-v2/${l.number}`}
+                               to={`/academy/app/panel/cursos/${slug}/leccion/${l.number}`}
                               className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[13px] transition-colors ${
                                 isActive
                                   ? 'bg-[#eff6ff] font-bold text-[#0066ff]'
@@ -847,7 +847,7 @@ export default function LessonV2() {
             <div className="flex items-center gap-2 shrink-0">
               {prevLesson ? (
                 <Link
-                  to={`/academy/app/panel/cursos/${slug}/leccion-v2/${prevLesson.number}`}
+                  to={`/academy/app/panel/cursos/${slug}/leccion/${prevLesson.number}`}
                   className="btn-secondary text-xs"
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
@@ -861,7 +861,7 @@ export default function LessonV2() {
               )}
               {nextLesson ? (
                 <Link
-                  to={`/academy/app/panel/cursos/${slug}/leccion-v2/${nextLesson.number}`}
+                  to={`/academy/app/panel/cursos/${slug}/leccion/${nextLesson.number}`}
                   className="btn-primary text-xs"
                 >
                   Siguiente
