@@ -592,20 +592,68 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
     }
   };
 
+  const construirAreasVirtuales = () => {
+    const excluidosIds = new Set(
+      unidades
+        .filter((u) => u.unitType === 'central' || /^(auditor[ií]a interna|[oó]rgano de control institucional)$/i.test(u.nombre_estandar.trim()))
+        .map((u) => u.id),
+    );
+    const heredables = unidades.filter((u) => !excluidosIds.has(u.id));
+    const listaBase = heredables.length > 0 ? heredables : unidades;
+    const rootId = 'virtual-root';
+    const resultado: Array<{ id: string; parent_id: string | null; nombre: string; orden: number }> = [
+      { id: rootId, parent_id: null, nombre: nombreRaizSucursal(sector), orden: 1 },
+    ];
+    for (const u of listaBase) {
+      const parentEfectivo = u.parentUnitId && !excluidosIds.has(u.parentUnitId) ? `virtual-${u.parentUnitId}` : rootId;
+      resultado.push({
+        id: `virtual-${u.id}`,
+        parent_id: parentEfectivo,
+        nombre: u.alias || u.nombre_estandar,
+        orden: u.orden ?? 0,
+      });
+    }
+    return resultado;
+  };
+
   const handleGuardarNombresSede = async (sedeId: string) => {
     if (!supabase || !perfil?.tenantId) return;
+    const listaActiva = areasSedeEdit.length > 0 ? areasSedeEdit : construirAreasVirtuales();
     const cambios = Object.entries(aliasSedeEdits).filter(([id, val]) => {
-      const orig = areasSedeEdit.find((a) => a.id === id);
+      const orig = listaActiva.find((a) => a.id === id);
       return orig && val.trim() !== '' && val.trim() !== orig.nombre;
     });
     if (cambios.length === 0) return;
     setGuardandoJerarquiaSede(true);
     try {
+      let mapaIds = new Map<string, string>();
+      if (areasSedeEdit.length === 0) {
+        const conVinculo = Boolean(vinculoSedeArea[sedeId] ?? areaGeneralSucursalesId);
+        await clonarAreasBaseASede({
+          tenantId: perfil.tenantId,
+          sedeId,
+          sector,
+          conVinculoMatriz: conVinculo,
+        });
+        const { data: nuevas } = await supabase
+          .from('gp_areas')
+          .select('id, nombre')
+          .eq('empresa_id', perfil.tenantId)
+          .eq('sede_id', sedeId);
+        const filasNuevas = (nuevas ?? []) as Array<{ id: string; nombre: string }>;
+        for (const [virtualId, _val] of cambios) {
+          const origVirtual = listaActiva.find((a) => a.id === virtualId);
+          const match = origVirtual ? filasNuevas.find((f) => f.nombre === origVirtual.nombre) : undefined;
+          if (match) mapaIds.set(virtualId, String(match.id));
+        }
+      }
       for (const [id, nombre] of cambios) {
+        const realId = mapaIds.get(id) ?? id;
+        if (realId.startsWith('virtual-')) continue;
         await supabase
           .from('gp_areas')
           .update({ nombre: nombre.trim() })
-          .eq('id', id)
+          .eq('id', realId)
           .eq('empresa_id', perfil.tenantId)
           .eq('sede_id', sedeId);
       }
@@ -613,6 +661,8 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
       await cargarAreasPropiasPorSede();
       setFeedback({ type: 'ok', text: 'Nombres de áreas de la sucursal actualizados.' });
       window.dispatchEvent(new CustomEvent('gp:organizacion-actualizada'));
+    } catch (e: any) {
+      setFeedback({ type: 'err', text: e?.message || 'No se pudieron guardar los cambios.' });
     } finally {
       setGuardandoJerarquiaSede(false);
     }
@@ -630,6 +680,16 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
     }
     setGuardandoJerarquiaSede(true);
     try {
+      if (areasSedeEdit.length === 0) {
+        const conVinculo = Boolean(vinculoSedeArea[sedeOrigenId] ?? areaGeneralSucursalesId);
+        await clonarAreasBaseASede({
+          tenantId: perfil.tenantId,
+          sedeId: sedeOrigenId,
+          sector,
+          conVinculoMatriz: conVinculo,
+        });
+        await cargarAreasDeSede(sedeOrigenId);
+      }
       const res = await replicarAreasDeSedeATodas({
         tenantId: perfil.tenantId,
         sedeOrigenId,
@@ -3644,30 +3704,29 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                                 {cargandoAreasSede ? (
                                   <div style={{ fontSize: '12.5px', color: '#64748b', padding: '8px 0' }}>Cargando jerarquía de la sucursal…</div>
-                                ) : areasSedeEdit.length === 0 ? (
-                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '10px 12px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                                ) : areasSedeEdit.length === 0 && !replicarEstructuraSedes ? (
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', padding: '10px 12px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
                                     <span style={{ fontSize: '12.5px', color: '#334155' }}>
-                                      Esta sucursal utiliza actualmente la estructura estándar ({nombreRaizSucursal(sector)} + {unidades.filter((u) => !esAreaSoloMatriz({ origen_unit_type: u.unitType })).length} áreas). Habilita su estructura independiente para editar sus áreas o replicarla a otras sucursales.
+                                      Esta sucursal aún no tiene áreas asignadas.
                                     </span>
-                                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                                      <button
-                                        type="button"
-                                        disabled={personalizandoSede === sede.id}
-                                        onClick={() => void handlePersonalizarAreas(sede)}
-                                        style={{ fontSize: '12px', fontWeight: 600, color: '#ffffff', background: '#2563eb', border: '1px solid #2563eb', borderRadius: '6px', padding: '6px 12px', cursor: 'pointer' }}
-                                      >
-                                        {personalizandoSede === sede.id ? 'Habilitando…' : 'Personalizar estructura'}
-                                      </button>
-                                    </div>
+                                    <button
+                                      type="button"
+                                      disabled={personalizandoSede === sede.id}
+                                      onClick={() => void handlePersonalizarAreas(sede)}
+                                      style={{ fontSize: '12px', fontWeight: 600, color: '#ffffff', background: '#2563eb', border: '1px solid #2563eb', borderRadius: '6px', padding: '6px 12px', cursor: 'pointer' }}
+                                    >
+                                      {personalizandoSede === sede.id ? 'Copiando…' : 'Copiar áreas de la matriz'}
+                                    </button>
                                   </div>
                                 ) : (() => {
-                                  const hijosDe = new Map<string | null, typeof areasSedeEdit>();
-                                  areasSedeEdit.forEach((a) => {
+                                  const listaMostrar = areasSedeEdit.length > 0 ? areasSedeEdit : construirAreasVirtuales();
+                                  const hijosDe = new Map<string | null, typeof listaMostrar>();
+                                  listaMostrar.forEach((a) => {
                                     const arr = hijosDe.get(a.parent_id) ?? [];
                                     arr.push(a);
                                     hijosDe.set(a.parent_id, arr);
                                   });
-                                  const ordenadasPlanas: Array<{ item: (typeof areasSedeEdit)[number]; profundidad: number }> = [];
+                                  const ordenadasPlanas: Array<{ item: (typeof listaMostrar)[number]; profundidad: number }> = [];
                                   const recorrer = (pid: string | null, prof: number) => {
                                     for (const h of hijosDe.get(pid) ?? []) {
                                       ordenadasPlanas.push({ item: h, profundidad: prof });
@@ -3676,7 +3735,7 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                                   };
                                   recorrer(null, 0);
                                   const pendientesNombres = Object.entries(aliasSedeEdits).filter(([id, val]) => {
-                                    const orig = areasSedeEdit.find((a) => a.id === id);
+                                    const orig = listaMostrar.find((a) => a.id === id);
                                     return orig && val.trim() !== '' && val.trim() !== orig.nombre;
                                   }).length;
                                   return (

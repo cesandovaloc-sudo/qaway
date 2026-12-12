@@ -1,4 +1,6 @@
--- Migración propuesta 2026-12-12. NO EJECUTADA por el agente.
+-- [EJECUTADO Y VALIDADO 2026-12-12] — `actualizados = 3`. Verificación posterior:
+--   trigger_minimos = 1 · politicas_delegacion = 3 · editores_sin_llaves = 0
+-- No re-ejecutar: ya no queda ningún editor con permissions vacío.
 -- Objetivo: dar las llaves mínimas del rol Editor a los editores del Gestor que
 -- ya existían antes del trigger trg_uar_gp_permisos_minimos.
 -- Medición 2026-12-12: 3 editores con permissions = {}.
