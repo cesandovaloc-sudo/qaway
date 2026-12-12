@@ -225,6 +225,9 @@ export default function ConfiguracionView({
       case 'cronograma':
         return esAdmin || Boolean(capGp?.administrarEdt);
       case 'organizacion':
+        // Delegado por llave: el admin puede autorizar a alguien a gestionar
+        // áreas y sedes sin darle el rol admin completo.
+        return esAdmin || Boolean(capGp?.administrarOrganizacion);
       case 'permisos':
       case 'general':
       case 'auditoria':
@@ -240,7 +243,7 @@ export default function ConfiguracionView({
       selectTab('perfil');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, esAdmin, capGp?.editarProyecto, capGp?.eliminarProyecto, capGp?.administrarEdt, perfilGp?.esPlataforma]);
+  }, [activeTab, esAdmin, capGp?.editarProyecto, capGp?.eliminarProyecto, capGp?.administrarEdt, capGp?.administrarOrganizacion, perfilGp?.esPlataforma]);
 
   // Keep-alive: Configuración NO se desmonta al cambiar de módulo. useState(tab)
   // no bastaba: si el usuario estaba en otra pestaña, el clic del Topbar no

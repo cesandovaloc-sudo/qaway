@@ -44,6 +44,7 @@ export const LLAVES_V1 = [
   'gp.eliminar_proyecto',
   'gp.administrar_edt',
   'gp.registrar_personas',
+  'gp.administrar_organizacion',
 ] as const;
 
 export type LlavePermiso = (typeof LLAVES_V1)[number];
@@ -52,6 +53,26 @@ export type LlavePermiso = (typeof LLAVES_V1)[number];
 export const ROLES_GP = ['admin', 'editor', 'operativo', 'visor'] as const;
 
 export type RolGp = (typeof ROLES_GP)[number];
+
+/**
+ * Nombre visible de cada rol, en español. La base guarda la clave corta
+ * (`admin`, `viewer`…); el usuario nunca ve la clave en inglés.
+ */
+export const ETIQUETA_ROL: Record<string, string> = {
+  admin: 'Administrador',
+  editor: 'Editor',
+  operativo: 'Operativo',
+  visor: 'Visor',
+  viewer: 'Visor (solo lectura)',
+  guest: 'Invitado (consulta limitada)',
+  member: 'Miembro',
+};
+
+/** Devuelve el nombre visible del rol; si no se conoce, muestra la clave tal cual. */
+export function etiquetaRol(rol: string | null | undefined): string {
+  const clave = String(rol ?? '').trim().toLowerCase();
+  return ETIQUETA_ROL[clave] ?? (clave || 'Sin rol');
+}
 
 const ROLES_SOLO_LECTURA: readonly string[] = ['visor', 'viewer', 'guest'];
 const ROLES_ESCRITURA: readonly string[] = ['admin', 'editor', 'operativo'];
@@ -72,6 +93,8 @@ export interface CapacidadesGp {
   eliminarProyecto: boolean;
   administrarEdt: boolean;
   registrarPersonas: boolean;
+  /** Administra la pestaña Organización y Sedes (áreas, sedes y sus dos checks). */
+  administrarOrganizacion: boolean;
   crearTarea: boolean;
   editarTareaAjena: boolean;
   editarPropio: boolean;
@@ -106,6 +129,7 @@ const CAPACIDADES_VACIAS: CapacidadesGp = {
   eliminarProyecto: false,
   administrarEdt: false,
   registrarPersonas: false,
+  administrarOrganizacion: false,
   crearTarea: false,
   editarTareaAjena: false,
   editarPropio: false,
@@ -118,6 +142,7 @@ const CAPACIDADES_TOTALES: CapacidadesGp = {
   eliminarProyecto: true,
   administrarEdt: true,
   registrarPersonas: true,
+  administrarOrganizacion: true,
   crearTarea: true,
   editarTareaAjena: true,
   editarPropio: true,
@@ -143,6 +168,7 @@ export function capacidadesDe(
     eliminarProyecto: llaves.has('gp.eliminar_proyecto'),
     administrarEdt: llaves.has('gp.administrar_edt'),
     registrarPersonas: llaves.has('gp.registrar_personas'),
+    administrarOrganizacion: llaves.has('gp.administrar_organizacion'),
     crearTarea: true,
     editarTareaAjena: rol === 'editor',
     editarPropio: true,

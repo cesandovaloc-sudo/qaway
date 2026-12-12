@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, Camera, CheckCircle2, Mail, Pencil, Phone, Save, ShieldCheck, Trash2, UserRound, X } from 'lucide-react';
 import { supabase } from '../../services/supabaseClient';
-import { usePerfilGp } from '../../services/gpPermisosService';
+import { etiquetaRol, usePerfilGp } from '../../services/gpPermisosService';
 import { invalidarPerfilVisible, usePerfilVisible } from '../../services/perfilVisibleService';
 import { telefonoParaGuardar } from '../../services/comunicacionesService';
 import { PAISES } from '@/config/paises';
@@ -375,7 +375,7 @@ export default function PerfilTab({ notify }: PerfilTabProps) {
           )}
 
           <Fila icono={<Mail size={15} />} etiqueta="Correo" valor={email || 'Sin correo registrado'} />
-          <Fila icono={<ShieldCheck size={15} />} etiqueta="Rol" valor={visible?.roleLabel || String(rol)} />
+          <Fila icono={<ShieldCheck size={15} />} etiqueta="Rol" valor={visible?.roleLabel || etiquetaRol(rol)} />
           <Fila icono={<AlertCircle size={15} />} etiqueta="Empresa" valor={empresa || 'Sin empresa asignada'} />
 
           {hayCambios && (

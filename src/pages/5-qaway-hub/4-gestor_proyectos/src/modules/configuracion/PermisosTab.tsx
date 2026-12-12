@@ -24,6 +24,7 @@ import { PAISES } from '@/config/paises';
 import {
   LLAVES_V1,
   ROLES_GP,
+  etiquetaRol,
   listarUsuariosEmpresa,
   guardarRolGp,
   usePerfilGp,
@@ -47,11 +48,12 @@ const ETIQUETAS_LLAVE: Record<string, string> = {
   'gp.eliminar_proyecto': 'Eliminar proyecto',
   'gp.administrar_edt': 'Administrar EDT',
   'gp.registrar_personas': 'Registrar / invitar personas',
+  'gp.administrar_organizacion': 'Administrar organización y sedes',
 };
 
 interface DefinicionPermisoEsquema {
   id: string;
-  grupo: 'Proyectos' | 'Estructura EDT' | 'Tareas y Seguimiento' | 'Equipo y Gobernanza';
+  grupo: 'Proyectos' | 'Estructura EDT' | 'Tareas y Seguimiento' | 'Equipo y Gobernanza' | 'Organización';
   nombre: string;
   descripcion: string;
   rolesBase: string[];
@@ -135,6 +137,14 @@ const ESQUEMA_PERMISOS: DefinicionPermisoEsquema[] = [
     llaveCurable: 'gp.registrar_personas',
   },
   {
+    id: 'administrar_organizacion',
+    grupo: 'Organización',
+    nombre: 'Administrar organización y sedes',
+    descripcion: 'Crea y edita las áreas del Paso 1, las áreas propias de cada sede y los datos de las sedes. No incluye eliminar la empresa ni asignar roles.',
+    rolesBase: ['admin'],
+    llaveCurable: 'gp.administrar_organizacion',
+  },
+  {
     id: 'administrar_permisos',
     grupo: 'Equipo y Gobernanza',
     nombre: 'Administrar permisos de la empresa',
@@ -166,7 +176,8 @@ export default function PermisosTab() {
   const [guardandoId, setGuardandoId] = useState<string | null>(null);
   const [llaveEditando, setLlaveEditando] = useState<LlavePermiso | null>(null);
   const [subTabPermisos, setSubTabPermisos] = useState<'registrar' | 'llaves' | 'usuarios'>('registrar');
-  const [rolSeleccionado, setRolSeleccionado] = useState<'admin' | 'editor' | 'operativo' | 'visor'>('admin');
+  // Abre en el rol de menor permiso: nada aparece marcado por defecto.
+  const [rolSeleccionado, setRolSeleccionado] = useState<'admin' | 'editor' | 'operativo' | 'visor'>('visor');
   const [usuarioSeleccionadoId, setUsuarioSeleccionadoId] = useState<string>('');
   const [invitarAbierto, setInvitarAbierto] = useState(false);
   const [metodoAlta, setMetodoAlta] = useState<'correo' | 'directo'>('directo');
@@ -176,16 +187,18 @@ export default function PermisosTab() {
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteTelefono, setInviteTelefono] = useState('');
   const [inviteClave, setInviteClave] = useState('');
-  const [inviteRol, setInviteRol] = useState<'editor' | 'viewer' | 'guest'>('editor');
+  // Un usuario nuevo nace como Visor (solo lectura), sin llaves marcadas.
+  // El admin sube el rol y marca llaves de forma explícita.
+  const [inviteRol, setInviteRol] = useState<'editor' | 'viewer' | 'guest'>('viewer');
   const [inviteUnidadId, setInviteUnidadId] = useState('');
   const [inviteUnidadLote, setInviteUnidadLote] = useState('');
-  const [inviteRolLote, setInviteRolLote] = useState<'editor' | 'viewer' | 'guest'>('editor');
+  const [inviteRolLote, setInviteRolLote] = useState<'editor' | 'viewer' | 'guest'>('viewer');
   const [pegarLoteAbierto, setPegarLoteAbierto] = useState(false);
   const [textoPegadoLote, setTextoPegadoLote] = useState('');
   const [unidadesArea, setUnidadesArea] = useState<SelectOption[]>([]);
   const [sedesSinAreas, setSedesSinAreas] = useState<string[]>([]);
   const [inviteFilas, setInviteFilas] = useState<Array<{ id: string; nombre: string; apellido: string; email: string; telefono: string; clave: string; rol: 'editor' | 'viewer' | 'guest'; unidadId: string }>>([
-    { id: 'fila-1', nombre: '', apellido: '', email: '', telefono: '', clave: '', rol: 'editor', unidadId: '' },
+    { id: 'fila-1', nombre: '', apellido: '', email: '', telefono: '', clave: '', rol: 'viewer', unidadId: '' },
   ]);
   const [credencialesCreadas, setCredencialesCreadas] = useState<Array<{ tipo: 'directo' | 'correo' | 'vinculado'; nombre: string; email: string; telefono: string; password: string; enviado?: boolean }>>([]);
   const [copiadoIdx, setCopiadoIdx] = useState<number | null>(null);
@@ -934,7 +947,7 @@ export default function PermisosTab() {
           setInviteClave('');
           setInviteUnidadId('');
           setInviteUnidadLote('');
-          setInviteFilas([{ id: `fila-${Date.now()}`, nombre: '', apellido: '', email: '', telefono: '', clave: '', rol: 'editor', unidadId: '' }]);
+          setInviteFilas([{ id: `fila-${Date.now()}`, nombre: '', apellido: '', email: '', telefono: '', clave: '', rol: 'viewer', unidadId: '' }]);
           setInvitarAbierto(false);
           const primerEmail = items[0]?.email ?? '';
           const fueVinculado = nuevasCreds.some((c) => c.email === primerEmail && c.tipo === 'vinculado');
@@ -1216,6 +1229,9 @@ export default function PermisosTab() {
                       ]}
                       onChange={(val) => setInviteRol(val as 'editor' | 'viewer' | 'guest')}
                     />
+                    <span style={{ fontSize: '11px', fontWeight: 400, color: '#64748b' }}>
+                      Nace sin llaves. Se asignan después en la lista de usuarios.
+                    </span>
                   </div>
                   {metodoAlta === 'directo' && (
                     <label style={{ flex: '1 1 180px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: '#475569', fontWeight: 600 }}>
@@ -2040,7 +2056,7 @@ export default function PermisosTab() {
                     ? u.nombre
                     : null;
                   const opcionesRol = [
-                    ...ROLES_GP.filter((r) => r !== 'admin').map((r) => ({ value: r, label: r.charAt(0).toUpperCase() + r.slice(1) })),
+                    ...ROLES_GP.filter((r) => r !== 'admin').map((r) => ({ value: r, label: etiquetaRol(r) })),
                     ...(!ROLES_GP.includes(borrador.rol as (typeof ROLES_GP)[number]) && borrador.rol
                       ? [{ value: borrador.rol, label: `${borrador.rol} (actual)` }]
                       : []),
@@ -2124,7 +2140,7 @@ export default function PermisosTab() {
                           {esAdmin ? (
                             <>
                               <ShieldCheck size={13} />
-                              <span>Admin de empresa</span>
+                              <span>Administrador de empresa</span>
                             </>
                           ) : esPersonalizado ? (
                             <>
@@ -2132,7 +2148,7 @@ export default function PermisosTab() {
                               <span>Acceso personalizado ({borrador.permisos.length})</span>
                             </>
                           ) : (
-                            <span>Rol: {borrador.rol.charAt(0).toUpperCase() + borrador.rol.slice(1)}</span>
+                            <span>Rol: {etiquetaRol(borrador.rol)}</span>
                           )}
                         </span>
                       </div>
@@ -2386,7 +2402,7 @@ export default function PermisosTab() {
         }> = [
           {
             key: 'admin',
-            titulo: 'Admin',
+            titulo: 'Administrador',
             resumen: 'Acceso total al sistema',
             descripcion: 'Acceso total al sistema y administración de la empresa.',
             icono: <ShieldCheck size={16} />,
@@ -2414,7 +2430,7 @@ export default function PermisosTab() {
           },
         ];
         const metaActivo = metaRoles.find((r) => r.key === rolSeleccionado) ?? metaRoles[0];
-        const gruposModulos = ['Proyectos', 'Estructura EDT', 'Tareas y Seguimiento', 'Equipo y Gobernanza'] as const;
+        const gruposModulos = ['Proyectos', 'Estructura EDT', 'Tareas y Seguimiento', 'Equipo y Gobernanza', 'Organización'] as const;
 
         return (
           <div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start', flexWrap: 'wrap' }}>
