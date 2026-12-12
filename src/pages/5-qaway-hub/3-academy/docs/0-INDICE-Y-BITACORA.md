@@ -36,3 +36,4 @@
    - `2-Plan_de_accion.md` — plan de ejecución por fases: entrada/tenant, inscripción/pagos, lecciones/progreso, recursos/configuración, certificación y validación negativa multi-tenant.
    - `3-Cambios_y_validacion.md` — **Fase 1 aplicada:** `StudentLayout` espera sesión y tenant antes de montar el área autenticada; `Panel` y `MyCourses` reaccionan al tenant activo. Typechecks y `git diff --check` en verde.
    - `4-Cambios_y_validacion_fase_2.md` — **Fase 2 aplicada:** agregaciones del catálogo con scope global/tenant y eliminación de `student_id` del metadata del carrito comercial.
+   - `5-Checklist_pre_test_operativo.md` — checklist página por página y por dominio funcional para dejar configuración, CTAs, lecciones, progreso, checkout, certificados y aislamiento multi-tenant listos antes del test E2E.
