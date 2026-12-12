@@ -266,7 +266,7 @@ describe('Numeración jerárquica (organizacionJerarquia)', () => {
 // ---------------------------------------------------------------------------
 
 describe('Plantillas organizacionales (organizacionPlantillas)', () => {
-  it('expone público (14) y privado (15) con claves únicas y parentKey resuelto', () => {
+  it('expone público (14) y privado (13) con claves únicas y parentKey resuelto', () => {
     for (const defs of [PLANTILLA_SECTOR_PUBLICO, PLANTILLA_SECTOR_PRIVADO]) {
       const claves = new Set(defs.map((d) => d.key));
       expect(claves.size).toBe(defs.length);
@@ -275,7 +275,10 @@ describe('Plantillas organizacionales (organizacionPlantillas)', () => {
       }
     }
     expect(PLANTILLA_SECTOR_PUBLICO).toHaveLength(14);
-    expect(PLANTILLA_SECTOR_PRIVADO).toHaveLength(15);
+    // 13 y no 15: Grupo/Holding y Directorio se quitaron para que Gerencia General
+    // sea la raíz y esas unidades no se cuelen en el Paso 1 de sedes.
+    // Ver docs/21-Separacion_tipo_codigo_sede_y_area/1-Diagnostico.md.
+    expect(PLANTILLA_SECTOR_PRIVADO).toHaveLength(13);
   });
 
   it('usa solo unit_type del dominio existente (sin valores nuevos)', () => {

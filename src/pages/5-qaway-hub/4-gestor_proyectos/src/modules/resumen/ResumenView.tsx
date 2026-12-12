@@ -1062,6 +1062,8 @@ export default function ResumenView({
   };
 
   const [items, setItems] = useState<Item[]>(() => loadProjectItems(projectId, rawTasks));
+  const [cargandoInicialResumen, setCargandoInicialResumen] = useState<boolean>(() => items.length === 0);
+  const [mostrarTodosComponentes, setMostrarTodosComponentes] = useState<boolean>(false);
 
   // Sincronización reactiva con Keep-Alive al conmutar de proyecto o vista
   const currentVistaRef = useRef(vista);
@@ -1073,6 +1075,7 @@ export default function ResumenView({
       currentTenantRef.current = tenantKey;
       const loaded = loadProjectItems(projectId, rawTasks);
       setItems(loaded);
+      setCargandoInicialResumen(loaded.length === 0);
       setSelectedId(null);
     }
   }, [projectId, vista, tenantKey]);
@@ -1148,6 +1151,8 @@ export default function ResumenView({
         localStorage.setItem(storageKey, JSON.stringify(recomputed));
         window.dispatchEvent(new CustomEvent('qaway-gantt-items-updated'));
       } catch {}
+    }).finally(() => {
+      if (!isCancelled) setCargandoInicialResumen(false);
     });
     return () => {
       isCancelled = true;
@@ -4736,6 +4741,33 @@ export default function ResumenView({
       };
     });
 
+    // 7. Próximo hito real (del proyecto activo según filtros)
+    const hitosPendientes = curveSource
+      .filter((it) => it.kind === 'hito' && it.status !== 'Completado' && it.status !== 'Cumple')
+      .map((it) => ({
+        id: it.id,
+        name: it.name,
+        code: it.code,
+        dateIso: String(it.end || it.start || '').slice(0, 10),
+      }))
+      .sort((a, b) => (a.dateIso || '9999-12-31').localeCompare(b.dateIso || '9999-12-31'));
+    const nextMilestone =
+      hitosPendientes.find((h) => h.dateIso && h.dateIso >= currentTodayIso) ??
+      hitosPendientes[0] ??
+      null;
+
+    // 8. Actividad reciente real derivada de los registros del cronograma
+    const recentActivity = curveSource
+      .filter((it) => it.status === 'Completado' || it.status === 'Cumple' || it.status === 'En proceso' || it.status === 'En curso' || it.status === 'Con retraso')
+      .slice(0, 4)
+      .map((it) => ({
+        id: it.id,
+        status: it.status,
+        code: it.code,
+        name: it.name,
+        dateIso: String(it.end || it.start || '').slice(0, 10),
+      }));
+
     return {
       total,
       componentProgress,
@@ -4745,6 +4777,8 @@ export default function ResumenView({
       regionData,
       ownerWorkload,
       deviationByComp,
+      nextMilestone,
+      recentActivity,
     };
   }, [shown, items, currentTodayIso, cronoParamsLive, sCurveFreqOverride, afDatePreset, rangeFrom, rangeTo]);
 
@@ -9107,6 +9141,11 @@ export default function ResumenView({
 
 
           {/* Resumen Ejecutivo Dinámico de toda la app (2 filas × 3 gráficos) */}
+          {cargandoInicialResumen && items.length === 0 ? (
+            <div className="rep-analytics-canvas" style={{ padding: '32px 16px', textAlign: 'center', color: '#64748b', fontSize: 13 }}>
+              Cargando resumen del proyecto…
+            </div>
+          ) : (
           <div className="rep-analytics-canvas">
             {/* Fila 1 (3 columnas: Avance por componente, Estado de actividades, Próximo hito angosto) */}
             <div className="charts" style={{ gridTemplateColumns: '1.4fr 1.25fr 0.72fr' }}>
@@ -9131,51 +9170,63 @@ export default function ResumenView({
                   </button>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 6, paddingLeft: 16 }}>
-                  {/* [DEUDA VISUAL TEMPORAL: datos demo cuando no hay registros] */}
-                  {(resumenAnalytics.componentProgress.length
-                    ? resumenAnalytics.componentProgress.map((c: any, idx: number) => ({
+                  {resumenAnalytics.componentProgress.length === 0 ? (
+                    <div style={{ fontSize: 13, color: '#64748b', padding: '18px 0' }}>
+                      Aún no hay componentes registrados en este proyecto.
+                    </div>
+                  ) : (
+                    <>
+                      {(mostrarTodosComponentes
+                        ? resumenAnalytics.componentProgress
+                        : resumenAnalytics.componentProgress.slice(0, 5)
+                      ).map((c: any, idx: number) => ({
                         id: c.id || String(idx + 1),
                         name: c.name || `Componente ${idx + 1}`,
                         v: Number(c.v ?? 0),
                         color: ['#2563eb', '#10b981', '#f59e0b', '#2563eb', '#60a5fa'][idx % 5],
-                      }))
-                    : [
-                        { id: '1', name: '1. Planificación de la distribución', v: 78, color: '#2563eb' },
-                        { id: '2', name: '2. Gestión de almacenes', v: 56, color: '#10b981' },
-                        { id: '3', name: '3. Distribución de materiales', v: 49, color: '#f59e0b' },
-                        { id: '4', name: '4. Monitoreo y seguimiento', v: 65, color: '#2563eb' },
-                        { id: '5', name: '5. Cierre y evaluación', v: 28, color: '#60a5fa' },
-                      ]
-                  ).map((comp: any) => (
-                    <div
-                      key={comp.id}
-                      style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'minmax(175px, 0.85fr) 1.4fr 40px',
-                        alignItems: 'center',
-                        gap: 12,
-                      }}
-                    >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 500, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        <Layers size={14} color="#3b82f6" style={{ flexShrink: 0 }} />
-                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{comp.name}</span>
-                      </span>
-                      <div style={{ height: 16, borderRadius: 999, background: '#f1f5f9', overflow: 'hidden' }}>
+                      })).map((comp: any) => (
                         <div
+                          key={comp.id}
                           style={{
-                            width: `${Math.max(0, Math.min(100, comp.v))}%`,
-                            height: '100%',
-                            borderRadius: 999,
-                            background: comp.color,
-                            transition: 'width 0.45s cubic-bezier(0.16, 1, 0.3, 1)',
+                            display: 'grid',
+                            gridTemplateColumns: 'minmax(175px, 0.85fr) 1.4fr 40px',
+                            alignItems: 'center',
+                            gap: 12,
                           }}
-                        />
-                      </div>
-                      <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', textAlign: 'right' }}>
-                        {comp.v}%
-                      </span>
-                    </div>
-                  ))}
+                        >
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 400, color: '#1e293b', lineHeight: 1.35, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <Layers size={14} color="#3b82f6" style={{ flexShrink: 0 }} />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }} title={comp.name}>{comp.name}</span>
+                          </span>
+                          <div style={{ height: 14, borderRadius: 999, background: '#f1f5f9', overflow: 'hidden' }}>
+                            <div
+                              style={{
+                                width: `${Math.max(0, Math.min(100, comp.v))}%`,
+                                height: '100%',
+                                borderRadius: 999,
+                                background: comp.color,
+                                transition: 'width 0.45s cubic-bezier(0.16, 1, 0.3, 1)',
+                              }}
+                            />
+                          </div>
+                          <span style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', textAlign: 'right' }}>
+                            {comp.v}%
+                          </span>
+                        </div>
+                      ))}
+                      {resumenAnalytics.componentProgress.length > 5 && (
+                        <button
+                          type="button"
+                          onClick={() => setMostrarTodosComponentes((v) => !v)}
+                          style={{ alignSelf: 'flex-start', border: 0, background: 'transparent', color: '#2563eb', fontSize: 12.5, fontWeight: 600, cursor: 'pointer', padding: '2px 0' }}
+                        >
+                          {mostrarTodosComponentes
+                            ? 'Ver menos'
+                            : `Ver todos (${resumenAnalytics.componentProgress.length})`}
+                        </button>
+                      )}
+                    </>
+                  )}
                 </div>
               </section>
 
@@ -9191,17 +9242,15 @@ export default function ResumenView({
                   <p>Distribución actual de registros filtrados.</p>
                 </div>
                 {(() => {
-                  /* [DEUDA VISUAL TEMPORAL: datos demo cuando no hay registros] */
-                  const hasReal = resumenAnalytics.total > 0;
-                  const displayTotal = hasReal ? resumenAnalytics.total : 63;
-                  const displaySlices = hasReal
-                    ? resumenAnalytics.statusSlices
-                    : [
-                        { name: 'Completadas', value: 28, pct: 44, color: '#10b981' },
-                        { name: 'En proceso', value: 20, pct: 32, color: '#2563eb' },
-                        { name: 'Pendientes', value: 8, pct: 13, color: '#eab308' },
-                        { name: 'Por iniciar', value: 7, pct: 11, color: '#cbd5e1' },
-                      ];
+                  const displayTotal = resumenAnalytics.total;
+                  const displaySlices = resumenAnalytics.statusSlices;
+                  if (displayTotal === 0) {
+                    return (
+                      <div style={{ fontSize: 13, color: '#64748b', padding: '18px 0 8px 16px' }}>
+                        Sin actividades registradas aún en este proyecto.
+                      </div>
+                    );
+                  }
                   return (
                     <div className="donut-row">
                       <div className="donut">
@@ -9246,7 +9295,7 @@ export default function ResumenView({
                 })()}
               </section>
 
-              {/* 3. Próximo hito [DEUDA VISUAL TEMPORAL: hardcodeado] */}
+              {/* 3. Próximo hito */}
               <section
                 className="panel"
                 style={{
@@ -9267,13 +9316,21 @@ export default function ResumenView({
                   <p>Hito más cercano en el cronograma.</p>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '4px 0 8px' }}>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', lineHeight: 1.25 }}>
-                    Capacitación COGECO
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, color: '#475569' }}>
-                    <CalendarDays size={15} color="#64748b" />
-                    <span>15 nov 2026</span>
-                  </div>
+                  {resumenAnalytics.nextMilestone ? (
+                    <>
+                      <div style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', lineHeight: 1.25 }}>
+                        {resumenAnalytics.nextMilestone.name}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, color: '#475569' }}>
+                        <CalendarDays size={15} color="#64748b" />
+                        <span>{resumenAnalytics.nextMilestone.dateIso || 'Sin fecha asignada'}</span>
+                      </div>
+                    </>
+                  ) : (
+                    <div style={{ fontSize: 13.5, color: '#64748b' }}>
+                      Sin hitos próximos registrados.
+                    </div>
+                  )}
                 </div>
                 <div>
                   <button
@@ -9339,47 +9396,20 @@ export default function ResumenView({
                   </div>
                 </div>
                 <div className="line-chart">
-                  <ResponsiveContainer width="100%" height="100%">
-                    {!resumenAnalytics.sCurve.hasBaselineData ? (
-                      /* [DEUDA VISUAL TEMPORAL: datos demo con sombreado cuando no hay línea base] */
-                      <AreaChart
-                        data={[
-                          { label: 'Sep', real: 28, base: 25 },
-                          { label: 'Oct', real: 39, base: 38 },
-                          { label: 'Nov', real: 52, base: 50 },
-                          { label: 'Dic', real: 62, base: 60 },
-                          { label: 'Ene', real: 69, base: 70 },
-                          { label: 'Feb', real: 75, base: 78 },
-                          { label: 'Mar', real: 81, base: 85 },
-                        ]}
-                        margin={{ top: 14, right: 14, bottom: 8, left: -18 }}
+                  {!resumenAnalytics.sCurve.hasBaselineData ? (
+                    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, color: '#64748b', fontSize: 13, textAlign: 'center', padding: '16px' }}>
+                      <span>Aún no hay Línea Base definida para graficar la Curva S.</span>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => navigate('/hub/gestor_proyectos/cronograma')}
+                        style={{ fontSize: 12.5, padding: '6px 12px' }}
                       >
-                        <defs>
-                          <linearGradient id="resumenSCurveFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#2563eb" stopOpacity={0.22} />
-                            <stop offset="100%" stopColor="#2563eb" stopOpacity={0.02} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid stroke="#e2e8f0" vertical={false} strokeDasharray="3 4" />
-                        <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                        <YAxis domain={[0, 100]} ticks={[0, 20, 40, 60, 80, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                        <Tooltip
-                          formatter={(v: any, name: any) => [`${v}%`, name === 'real' ? 'Real' : 'Base']}
-                          wrapperStyle={{ zIndex: 30, pointerEvents: 'none' }}
-                          contentStyle={{ background: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '12px', boxShadow: '0 4px 14px rgba(15,23,42,0.08)' }}
-                        />
-                        <Area type="monotone" dataKey="base" stroke="#94a3b8" strokeWidth={1.75} strokeDasharray="4 4" fill="transparent" dot={false} />
-                        <Area
-                          type="monotone"
-                          dataKey="real"
-                          stroke="#2563eb"
-                          strokeWidth={2.5}
-                          fill="url(#resumenSCurveFill)"
-                          dot={{ r: 3.5, fill: '#ffffff', stroke: '#2563eb', strokeWidth: 2 }}
-                          activeDot={{ r: 5 }}
-                        />
-                      </AreaChart>
-                    ) : (
+                        Ir al cronograma →
+                      </button>
+                    </div>
+                  ) : (
+                  <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={resumenAnalytics.sCurveData} margin={{ top: 14, right: 8, bottom: 0, left: -18 }}>
                       <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 4" vertical={false} />
                       <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
@@ -9418,11 +9448,11 @@ export default function ResumenView({
                         animationDuration={850}
                       />
                     </LineChart>
-                    )}
                   </ResponsiveContainer>
+                  )}
                 </div>
               </section>
-              {/* 5. Actividad reciente [DEUDA VISUAL TEMPORAL: hardcodeada] */}
+              {/* 5. Actividad reciente */}
               <section className="panel">
                 <div className="panel-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <div>
@@ -9443,21 +9473,20 @@ export default function ResumenView({
                   </button>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', paddingTop: 2, paddingLeft: 16 }}>
-                  {[
-                    { icon: <CheckCircle2 size={15} color="#10b981" />, bg: '#ecfdf5', text: 'Se completó el componente "1.6 Actualización del cuadro de distribución".', time: 'Hace 20 min' },
-                    { icon: <Users size={15} color="#2563eb" />, bg: '#eff6ff', text: 'María Torres fue asignada a la actividad "Capacitación a directores".', time: 'Hace 1 h' },
-                    { icon: <FileText size={15} color="#2563eb" />, bg: '#eff6ff', text: 'Se registró un nuevo entregable en el componente "1.7 Comunicaciones".', time: 'Hace 2 h' },
-                    { icon: <RefreshCw size={15} color="#2563eb" />, bg: '#eff6ff', text: 'Se actualizó la fecha de la actividad "Seguimiento de respuestas de II. EE.".', time: 'Hace 3 h' },
-                  ].map((item, idx) => (
+                  {resumenAnalytics.recentActivity.length === 0 ? (
+                    <div style={{ fontSize: 13, color: '#64748b', padding: '18px 0' }}>
+                      Sin actividad registrada aún en este proyecto.
+                    </div>
+                  ) : resumenAnalytics.recentActivity.map((act, idx) => (
                     <div
-                      key={idx}
+                      key={act.id}
                       style={{
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
                         gap: 14,
                         padding: '10px 4px',
-                        borderBottom: idx < 3 ? '1px solid #f1f5f9' : 'none',
+                        borderBottom: idx < resumenAnalytics.recentActivity.length - 1 ? '1px solid #f1f5f9' : 'none',
                         fontSize: 13,
                         color: '#1e293b',
                       }}
@@ -9468,24 +9497,31 @@ export default function ResumenView({
                             width: 28,
                             height: 28,
                             borderRadius: 8,
-                            background: item.bg,
+                            background: act.status === 'Completado' || act.status === 'Cumple' ? '#ecfdf5' : '#eff6ff',
                             display: 'inline-flex',
                             alignItems: 'center',
                             justifyContent: 'center',
                             flexShrink: 0,
                           }}
                         >
-                          {item.icon}
+                          {act.status === 'Completado' || act.status === 'Cumple'
+                            ? <CheckCircle2 size={15} color="#10b981" />
+                            : <Clock size={15} color="#2563eb" />}
                         </span>
-                        <span style={{ lineHeight: 1.35 }}>{item.text}</span>
+                        <span style={{ lineHeight: 1.35 }}>
+                          {act.code ? `${act.code} · ` : ''}{act.name} ({act.status})
+                        </span>
                       </span>
-                      <span style={{ fontSize: 12, color: '#64748b', fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0 }}>{item.time}</span>
+                      <span style={{ fontSize: 12, color: '#64748b', fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                        {act.dateIso || '—'}
+                      </span>
                     </div>
                   ))}
                 </div>
               </section>
             </div>
           </div>
+          )}
           {/* Footer de Paginación */}
           <footer className="footer">
             <span>
