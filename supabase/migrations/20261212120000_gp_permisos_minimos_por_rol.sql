@@ -1,4 +1,6 @@
--- Migración propuesta 2026-12-12. NO EJECUTADA por el agente.
+-- [EJECUTADO Y VALIDADO 2026-12-12] — el trigger existe y apunta a la función:
+--   trg_uar_gp_permisos_minimos | gp_permisos_minimos_por_rol
+-- No re-ejecutar.
 -- Objetivo: que un usuario nuevo del Gestor de Proyectos nazca con las llaves
 -- mínimas de su rol, sin que el admin marque permiso por permiso (caso 100 usuarios).
 --   · editor    → gp.editar_proyecto + gp.administrar_edt

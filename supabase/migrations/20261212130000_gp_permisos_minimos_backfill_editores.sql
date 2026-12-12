@@ -5,26 +5,19 @@
 -- Solo toca filas de la app 'gestor-proyectos' con role 'editor' y permissions vacío.
 -- No quita llaves a nadie: suma las dos mínimas.
 
-begin;
-
-update public.user_app_roles r
-set permissions = coalesce(r.permissions, '{}'::jsonb)
-                  || jsonb_build_object('gp.editar_proyecto', true, 'gp.administrar_edt', true)
-from public.app_catalog a
-where a.id = r.app_id
-  and a.slug = 'gestor-proyectos'
-  and r.role = 'editor'
-  and coalesce(r.permissions, '{}'::jsonb) = '{}'::jsonb;
-
-commit;
-
--- Control: debe dar 0
-select count(*) as editores_sin_llaves
-from public.user_app_roles r
-join public.app_catalog a on a.id = r.app_id
-where a.slug = 'gestor-proyectos'
-  and r.role = 'editor'
-  and coalesce(r.permissions, '{}'::jsonb) = '{}'::jsonb;
+-- Un solo comando: rellena y devuelve cuántas filas cambió.
+with actualizados as (
+  update public.user_app_roles r
+  set permissions = coalesce(r.permissions, '{}'::jsonb)
+                    || jsonb_build_object('gp.editar_proyecto', true, 'gp.administrar_edt', true)
+  from public.app_catalog a
+  where a.id = r.app_id
+    and a.slug = 'gestor-proyectos'
+    and r.role = 'editor'
+    and coalesce(r.permissions, '{}'::jsonb) = '{}'::jsonb
+  returning 1
+)
+select count(*) as actualizados from actualizados;
 
 -- Rollback: no automático. Para devolver una fila a vacío:
 -- update public.user_app_roles set permissions = '{}'::jsonb where user_id = '<uuid>';
