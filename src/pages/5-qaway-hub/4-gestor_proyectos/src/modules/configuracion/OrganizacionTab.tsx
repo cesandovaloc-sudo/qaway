@@ -2519,17 +2519,36 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                                       {`Área: ${areaAdscritaNombre}`}
                                     </span>
                                   )}
-                                  {!s.es_principal && (
+                                  {!s.es_principal && (areasPropiasPorSede[s.id] ?? 0) > 0 && (
+                                    <span
+                                      style={{
+                                        fontSize: '11.5px',
+                                        fontWeight: 600,
+                                        color: '#0369a1',
+                                        background: '#eff6ff',
+                                        border: '1px solid #bfdbfe',
+                                        borderRadius: '999px',
+                                        padding: '2px 9px',
+                                      }}
+                                    >
+                                      {`${areasPropiasPorSede[s.id]} áreas propias`}
+                                    </span>
+                                  )}
+                                  {!s.es_principal && (areasPropiasPorSede[s.id] ?? 0) === 0 && (
                                     <button
                                       type="button"
-                                      onClick={() => setConfirmandoPersonalizarSede((prev) => (prev === s.id ? null : s.id))}
-                                      style={{ fontSize: '11.5px', fontWeight: 600, color: '#0369a1', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '999px', padding: '2px 9px', cursor: 'pointer' }}
+                                      className="cfg-action-btn"
+                                      onClick={() => {
+                                        setEditandoSedes(true);
+                                        setSedeExternaEditId(s.id);
+                                        setSedeExternaDraft(sedeADatos(s));
+                                        setTabEdicionSede('jerarquia');
+                                        setConfirmandoReplicarTodas(false);
+                                        void cargarAreasDeSede(s.id);
+                                      }}
                                     >
-                                      {areasPropiasPorSede[s.id]
-                                        ? `${areasPropiasPorSede[s.id]} áreas propias`
-                                        : replicarEstructuraSedes
-                                          ? 'Personalizar áreas'
-                                          : 'Copiar áreas de la matriz'}
+                                      <Layers size={13} />
+                                      <span>{replicarEstructuraSedes ? 'Personalizar áreas' : 'Asignar áreas'}</span>
                                     </button>
                                   )}
                                   {tieneHijos && (
@@ -2550,28 +2569,6 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                                   {s.referencia_ubicacion ? ` · Ref: ${s.referencia_ubicacion}` : ''}
                                 </span>
                               </div>
-                              {confirmandoPersonalizarSede === s.id && (
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', padding: '8px 10px', marginLeft: '46px', border: '1px solid #bfdbfe', background: '#eff6ff', borderRadius: '8px', fontSize: '12.5px', color: '#1e3a8a' }}>
-                                  <span>
-                                    Esta sucursal utiliza actualmente la estructura estándar. ¿Deseas habilitar una estructura independiente para editar sus áreas sin afectar a la Sede Principal ni a otras sucursales?
-                                  </span>
-                                  <button
-                                    type="button"
-                                    disabled={personalizandoSede === s.id}
-                                    onClick={() => void handlePersonalizarAreas(s)}
-                                    style={{ fontSize: '12px', fontWeight: 600, color: '#ffffff', background: '#2563eb', border: '1px solid #2563eb', borderRadius: '6px', padding: '3px 10px', cursor: personalizandoSede === s.id ? 'wait' : 'pointer' }}
-                                  >
-                                    {personalizandoSede === s.id ? 'Habilitando…' : 'Personalizar estructura'}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmandoPersonalizarSede(null)}
-                                    style={{ fontSize: '12px', fontWeight: 600, color: '#475569', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '3px 10px', cursor: 'pointer' }}
-                                  >
-                                    Cancelar
-                                  </button>
-                                </div>
-                              )}
                             </div>
                             {tieneHijos && abierto && hijos.map((h, hi) => renderNodoLectura(h, hi, nivel + 1))}
                           </React.Fragment>

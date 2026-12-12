@@ -18,10 +18,10 @@
 
 ### Fase 3 — Cursos, lecciones y progreso
 
-- Auditar `MyCourses`, `CourseHub`, `Lesson`, `LessonV2`, `LessonLayout` y navegación siguiente/anterior.
+- Auditar `MyCourses`, `CourseHub`, `LessonV2`, `LessonLayout` y navegación siguiente/anterior.
 - Verificar acceso a cada lección por matrícula, curso gratuito o suscripción.
 - Confirmar recursos, quizzes, notas, transcript y progreso dentro del tenant y del curso autorizado.
-- Mantener V1 intacto y corregir solo contratos compartidos o V2 donde sea necesario.
+- Consolidar V2 como reproductor único y documentar la eliminación de V1/ruta cuando V2 quede validado.
 
 ### Fase 4 — Rutas, recursos, compras y configuración
 
@@ -50,7 +50,7 @@
 
 - No rediseñar ni crear componentes visuales innecesarios.
 - Reutilizar botones, layouts, estados y estilos existentes.
-- No modificar archivos V1 salvo que una prueba demuestre una regresión crítica; preferir arreglar contratos/capa de servicios.
+- V1 es deuda temporal de transición: no agregar features ni nuevas dependencias; se eliminará al cerrar la validación funcional de V2.
 - No aplicar migraciones SQL sin inspección previa y documentación de la propuesta.
 - No ejecutar `npm run build`.
 - No usar reset, revert, checkout destructivo, clean ni push.

@@ -26,8 +26,9 @@ La ruta ya tiene documentación, correcciones de entrada/tenant y scope de catá
 - [ ] `MyCourses`: cursos, estados, continuidad y enlaces por slug.
 - [ ] `ExploreCourses`: catálogo, búsqueda/filtros, estado de inscripción y detalle.
 - [ ] `CourseHub`: contenido, progreso, recursos, favorito y comienzo/continuidad.
-- [ ] `Lesson`: reproductor V1, acceso, navegación y progreso.
 - [ ] `LessonV2`: reproductor, notas, recursos, transcript, quiz y progreso.
+- [ ] Confirmar que `LessonV2` cubre todos los casos antes atendidos por V1.
+- [ ] Documentar la retirada de `Lesson.tsx` y su ruta antes del cierre definitivo.
 - [ ] `LearningPaths`: carga, persistencia, avance y navegación.
 - [ ] `Resources`: recursos globales, por curso, descarga y signed URLs.
 - [ ] `Purchases`: historial, estados y scope del usuario/tenant.
@@ -81,8 +82,8 @@ Para cada pantalla se debe verificar:
 - [ ] Curso gratuito permite acceso según la regla definida.
 - [ ] Curso privado bloquea acceso directo sin matrícula/pago/suscripción.
 - [ ] Estudiante de Tenant A no puede abrir una lección de Tenant B.
-- [ ] V1 conserva su comportamiento y guardas existentes.
 - [ ] V2 monta el contenedor de video de forma estable.
+- [ ] V2 es el único reproductor probado para el producto final.
 - [ ] Siguiente/anterior resuelve la lección correcta.
 - [ ] `lessonId` y el índice visible no se confunden.
 - [ ] El progreso se actualiza solo mediante la RPC autorizada.
@@ -129,4 +130,4 @@ Para cada pantalla se debe verificar:
 
 ## Criterio de salida
 
-La ruta queda **lista para test funcional** únicamente cuando los puntos críticos de las secciones 3 a 7 están cerrados y existe evidencia de que login, inscripción/checkout, acceso a curso, lección, progreso, finalización, certificado y verificación operan sin mezcla de tenants.
+La ruta queda **lista para test funcional** únicamente cuando los puntos críticos de las secciones 3 a 7 están cerrados y existe evidencia de que login, inscripción/checkout, acceso a curso mediante V2, progreso, finalización, certificado y verificación operan sin mezcla de tenants. El cierre definitivo incluye eliminar la ruta/importación V1, no dejarla como fallback.

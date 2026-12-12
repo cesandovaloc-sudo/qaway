@@ -2,7 +2,7 @@
 
 ## Alcance
 
-Auditoría de la ruta real de un estudiante desde el login hasta la obtención y verificación del certificado. Se revisaron rutas, layouts, botones/enlaces, servicios, consultas Supabase, funciones RPC, estados vacíos y los dos reproductores existentes. No se modifica el diseño aprobado ni se reemplaza V1.
+Auditoría de la ruta real de un estudiante desde el login hasta la obtención y verificación del certificado. Se revisaron rutas, layouts, botones/enlaces, servicios, consultas Supabase, funciones RPC, estados vacíos y los dos reproductores existentes. **Decisión vigente:** V2 será el reproductor final; V1 queda como deuda temporal y se eliminará junto con su ruta cuando V2 termine la validación. No se crearán nuevas dependencias sobre V1.
 
 ## 1. Mapa de rutas y entradas
 
@@ -55,8 +55,8 @@ Auditoría de la ruta real de un estudiante desde el login hasta la obtención y
 10. El estudiante abre el curso desde `MyCourses` o `Panel`.
 11. `CourseHub` carga el curso, progreso y recursos autorizados.
 12. El CTA “Comenzar curso” o “Continuar curso” lleva a una lección.
-13. La lección valida el acceso. Los cursos gratuitos pueden entrar; los privados requieren matrícula, pago o suscripción válidos.
-14. El reproductor registra progreso mediante RPC server-side, con umbral de finalización del 95%.
+13. La lección V2 valida el acceso. Los cursos gratuitos pueden entrar; los privados requieren matrícula, pago o suscripción válidos.
+14. El reproductor V2 registra progreso mediante RPC server-side, con umbral de finalización del 95%.
 15. El estudiante navega entre lecciones, consulta recursos, toma quizzes y guarda notas cuando aplica.
 16. Al completar el curso, la matrícula pasa a `completed` y el certificado queda disponible.
 17. `Certificates` muestra el certificado, código, descarga/compartir y enlace público.
@@ -92,9 +92,9 @@ El layout del estudiante no consume explícitamente `TenantContext`; depende de 
 
 `CourseHub` construye el CTA de comenzar/continuar basándose principalmente en progreso. La autorización real ocurre más abajo. Debe verificarse que un estudiante no inscrito no pueda llegar a una lección privada únicamente mediante navegación directa y que el CTA de cursos pagos lleve al checkout correcto.
 
-### C. Dos reproductores y contratos de navegación
+### C. Consolidación del reproductor V2
 
-Existen rutas V1 (`Lesson.tsx`) y V2 (`LessonV2.tsx`) con contratos distintos de `lessonId`: la navegación visible usa números de lección, mientras la ruta se denomina `lessonId`. Debe verificarse que ambos resuelvan de forma consistente módulo, lección, acceso, siguiente/anterior, progreso y finalización.
+Actualmente existen rutas V1 (`Lesson.tsx`) y V2 (`LessonV2.tsx`) con contratos distintos de `lessonId`. El producto final conservará únicamente V2. Antes de eliminar V1 debe verificarse en V2 el contrato definitivo de `lessonId`, resolución de módulo/lección, guardas de acceso, navegación siguiente/anterior, progreso, recursos, notas, transcript, quizzes y finalización.
 
 ### D. Certificación
 
@@ -124,7 +124,7 @@ Varias pantallas convierten errores de servicios en arrays vacíos mediante `.ca
 - El estudiante solo ve y modifica sus datos y los cursos autorizados.
 - La inscripción no acepta `student_id` confiado desde el cliente.
 - El acceso directo a lecciones privadas queda bloqueado.
-- V1 permanece intacto funcionalmente; V2 no rompe el reproductor estable.
+- V2 queda como único reproductor funcional y la ruta V1 se elimina después de su validación.
 - El progreso se guarda y completa de forma idempotente.
 - La certificación se emite solo al cumplir la condición de finalización y no se duplica.
 - El certificado aparece en el panel y verifica públicamente con datos mínimos.
