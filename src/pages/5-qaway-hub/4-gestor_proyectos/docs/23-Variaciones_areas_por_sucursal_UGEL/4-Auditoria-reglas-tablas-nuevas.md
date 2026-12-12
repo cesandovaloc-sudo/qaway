@@ -73,8 +73,11 @@ Antes de la FK se comprobó que no hubiera áreas huérfanas: la consulta devolv
 
 ## 5. Verificación
 
-El responsable reportó `Success. No rows returned` al ejecutar el SQL. Falta
-confirmar cada cambio con esta consulta. Todo debe salir `1` o `true`:
+**[EJECUTADO Y VALIDADO 2026-12-12]** — el responsable ejecutó la migración
+(`Success. No rows returned`) y devolvió esta consulta con `1`, `1`, `1`, `true`,
+`true`, `true`. Los tres cambios están vivos en la base.
+
+Consulta de verificación (todo debe salir `1` o `true`):
 
 ```sql
 select
@@ -89,8 +92,14 @@ select
   (select obj_description('public.gp_tipos_avance_c'::regclass) is not null) as glosario_avance;
 ```
 
-Y la auditoría completa debe dejar `gp_areas` y `gp_sede_miembros` con
-`triggers_updated_at = 1`, `tiene_glosario = true` y `fk_tenants = true`.
+Resultado obtenido el 2026-12-12:
+
+```
+fk_areas = 1 · trg_areas = 1 · trg_miembros = 1
+glosario_areas = true · glosario_miembros = true · glosario_avance = true
+```
+
+Con esto, las 49 tablas `gp_*` cumplen las reglas de creación auditadas.
 
 ## 6. Regla para las próximas tablas
 
