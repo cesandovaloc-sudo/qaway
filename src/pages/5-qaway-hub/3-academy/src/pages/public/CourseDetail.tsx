@@ -44,7 +44,7 @@ export default function CourseDetail() {
           return
         }
 
-        await addCourseToCart(courseData, user.id)
+         await addCourseToCart(courseData)
         navigate('/carrito/checkout')
       } catch (err) {
         setEnrollError(err instanceof Error ? err.message : 'No pudimos transferir al checkout comercial')

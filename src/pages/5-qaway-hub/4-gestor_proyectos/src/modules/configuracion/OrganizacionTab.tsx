@@ -3291,229 +3291,8 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                     : hijosRaw;
                   const tieneHijos = hijos.length > 0;
                   const abierto = hayFiltroSedeActivo || Boolean(sedesAbiertas[`edit-${sede.id}`]);
-                  if (sedeExternaEditId === sede.id && sedeExternaDraft) {
-                    return (
-                      <React.Fragment key={sede.id}>
-                        <div
-                          style={{
-                            marginLeft: `${nivel * 20}px`,
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: '12px',
-                            padding: '16px',
-                            borderRadius: '10px',
-                            background: '#ffffff',
-                            border: '1px solid #cbd5e1',
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', borderBottom: '1px solid #f1f5f9', paddingBottom: '10px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '13.5px', fontWeight: 600, color: '#0f172a' }}>
-                              <Building size={15} color="#0284c7" />
-                              <span>{sede.tipo_codigo === 'anexo' || nivel > 1 ? `Anexo: ${sede.nombre}` : `Sucursal: ${sede.nombre}`}</span>
-                            </div>
-                            <div style={{ display: 'inline-flex', gap: '4px', background: '#f1f5f9', padding: '3px', borderRadius: '8px' }} role="tablist">
-                              <button
-                                type="button"
-                                role="tab"
-                                aria-selected={tabEdicionSede === 'ubicacion'}
-                                onClick={() => setTabEdicionSede('ubicacion')}
-                                style={{
-                                  padding: '5px 12px',
-                                  borderRadius: '6px',
-                                  border: 'none',
-                                  background: tabEdicionSede === 'ubicacion' ? '#ffffff' : 'transparent',
-                                  color: tabEdicionSede === 'ubicacion' ? '#0f172a' : '#64748b',
-                                  fontSize: '12px',
-                                  fontWeight: 600,
-                                  cursor: 'pointer',
-                                  boxShadow: tabEdicionSede === 'ubicacion' ? '0 1px 2px rgba(15,23,42,0.08)' : 'none',
-                                }}
-                              >
-                                Ubicación
-                              </button>
-                              <button
-                                type="button"
-                                role="tab"
-                                aria-selected={tabEdicionSede === 'jerarquia'}
-                                onClick={() => {
-                                  setTabEdicionSede('jerarquia');
-                                  setConfirmandoReplicarTodas(false);
-                                  void cargarAreasDeSede(sede.id);
-                                }}
-                                style={{
-                                  padding: '5px 12px',
-                                  borderRadius: '6px',
-                                  border: 'none',
-                                  background: tabEdicionSede === 'jerarquia' ? '#ffffff' : 'transparent',
-                                  color: tabEdicionSede === 'jerarquia' ? '#0f172a' : '#64748b',
-                                  fontSize: '12px',
-                                  fontWeight: 600,
-                                  cursor: 'pointer',
-                                  boxShadow: tabEdicionSede === 'jerarquia' ? '0 1px 2px rgba(15,23,42,0.08)' : 'none',
-                                }}
-                              >
-                                Jerarquía de áreas
-                              </button>
-                            </div>
-                          </div>
-
-                          {tabEdicionSede === 'ubicacion' ? (
-                            <form onSubmit={handleActualizarSedeExterna} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                              <SedeUbicacionFields
-                                valor={sedeExternaDraft}
-                                onChange={(patch) => setSedeExternaDraft((prev) => (prev ? { ...prev, ...patch } : prev))}
-                                placeholderNombre={sede.tipo_codigo === 'anexo' || nivel > 1 ? 'Nombre del anexo' : 'Nombre de la sucursal'}
-                              />
-                              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                                <button type="submit" className="btn-save" disabled={saving} style={{ alignSelf: 'flex-start' }}>
-                                  <Check size={15} />
-                                  <span>Aplicar al borrador</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={saving}
-                                  onClick={() => {
-                                    setSedeExternaEditId(null);
-                                    setSedeExternaDraft(null);
-                                  }}
-                                  style={{ padding: '7px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#475569', fontSize: '12.5px', fontWeight: 500, cursor: 'pointer' }}
-                                >
-                                  Ocultar mapa
-                                </button>
-                              </div>
-                            </form>
-                          ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                              {cargandoAreasSede ? (
-                                <div style={{ fontSize: '12.5px', color: '#64748b', padding: '8px 0' }}>Cargando jerarquía de la sucursal…</div>
-                              ) : areasSedeEdit.length === 0 ? (
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '10px 12px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                                  <span style={{ fontSize: '12.5px', color: '#334155' }}>
-                                    Esta sucursal utiliza actualmente la estructura estándar ({nombreRaizSucursal(sector)} + {unidades.filter((u) => !esAreaSoloMatriz({ origen_unit_type: u.unitType })).length} áreas). Habilita su estructura independiente para editar sus áreas o replicarla a otras sucursales.
-                                  </span>
-                                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                                    <button
-                                      type="button"
-                                      disabled={personalizandoSede === sede.id}
-                                      onClick={() => void handlePersonalizarAreas(sede)}
-                                      style={{ fontSize: '12px', fontWeight: 600, color: '#ffffff', background: '#2563eb', border: '1px solid #2563eb', borderRadius: '6px', padding: '6px 12px', cursor: 'pointer' }}
-                                    >
-                                      {personalizandoSede === sede.id ? 'Habilitando…' : 'Personalizar estructura'}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => { setSedeExternaEditId(null); setSedeExternaDraft(null); }}
-                                      style={{ fontSize: '12px', fontWeight: 500, color: '#475569', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '6px 12px', cursor: 'pointer' }}
-                                    >
-                                      Cerrar
-                                    </button>
-                                  </div>
-                                </div>
-                              ) : (() => {
-                                const hijosDe = new Map<string | null, typeof areasSedeEdit>();
-                                areasSedeEdit.forEach((a) => {
-                                  const arr = hijosDe.get(a.parent_id) ?? [];
-                                  arr.push(a);
-                                  hijosDe.set(a.parent_id, arr);
-                                });
-                                const ordenadasPlanas: Array<{ item: (typeof areasSedeEdit)[number]; profundidad: number }> = [];
-                                const recorrer = (pid: string | null, prof: number) => {
-                                  for (const h of hijosDe.get(pid) ?? []) {
-                                    ordenadasPlanas.push({ item: h, profundidad: prof });
-                                    recorrer(h.id, prof + 1);
-                                  }
-                                };
-                                recorrer(null, 0);
-                                const pendientesNombres = Object.entries(aliasSedeEdits).filter(([id, val]) => {
-                                  const orig = areasSedeEdit.find((a) => a.id === id);
-                                  return orig && val.trim() !== '' && val.trim() !== orig.nombre;
-                                }).length;
-                                return (
-                                  <>
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                      {ordenadasPlanas.map(({ item, profundidad }) => (
-                                        <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingLeft: `${profundidad * 18}px` }}>
-                                          {profundidad > 0 && <CornerDownRight size={13} color="#94a3b8" style={{ flexShrink: 0 }} />}
-                                          <input
-                                            type="text"
-                                            value={aliasSedeEdits[item.id] ?? item.nombre}
-                                            onChange={(e) => setAliasSedeEdits((prev) => ({ ...prev, [item.id]: e.target.value }))}
-                                            style={{
-                                              flex: 1,
-                                              padding: '6px 10px',
-                                              borderRadius: '6px',
-                                              border: '1px solid #cbd5e1',
-                                              fontSize: '12.5px',
-                                              color: '#0f172a',
-                                              fontWeight: profundidad === 0 ? 600 : 400,
-                                            }}
-                                          />
-                                        </div>
-                                      ))}
-                                    </div>
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', paddingTop: '6px' }}>
-                                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                                        {pendientesNombres > 0 && (
-                                          <button
-                                            type="button"
-                                            disabled={guardandoJerarquiaSede}
-                                            onClick={() => void handleGuardarNombresSede(sede.id)}
-                                            className="btn-save"
-                                            style={{ fontSize: '12px', padding: '6px 12px' }}
-                                          >
-                                            <Check size={14} />
-                                            <span>{guardandoJerarquiaSede ? 'Guardando…' : `Guardar nombres (${pendientesNombres})`}</span>
-                                          </button>
-                                        )}
-                                        {confirmandoReplicarTodas ? (
-                                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: '8px', background: '#eff6ff', border: '1px solid #bfdbfe' }}>
-                                            <span style={{ fontSize: '12px', color: '#1e3a8a', fontWeight: 500 }}>¿Replicar a todas las sucursales?</span>
-                                            <button
-                                              type="button"
-                                              disabled={guardandoJerarquiaSede}
-                                              onClick={() => void handleReplicarJerarquiaATodas(sede.id)}
-                                              style={{ fontSize: '12px', fontWeight: 600, color: '#ffffff', background: '#2563eb', border: 'none', borderRadius: '6px', padding: '4px 10px', cursor: 'pointer' }}
-                                            >
-                                              {guardandoJerarquiaSede ? 'Replicando…' : 'Confirmar'}
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() => setConfirmandoReplicarTodas(false)}
-                                              style={{ fontSize: '12px', color: '#475569', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px 8px', cursor: 'pointer' }}
-                                            >
-                                              Cancelar
-                                            </button>
-                                          </div>
-                                        ) : (
-                                          <button
-                                            type="button"
-                                            disabled={guardandoJerarquiaSede}
-                                            onClick={() => setConfirmandoReplicarTodas(true)}
-                                            style={{ fontSize: '12px', fontWeight: 600, color: '#0369a1', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '6px', padding: '6px 12px', cursor: 'pointer' }}
-                                          >
-                                            Replicar jerarquía a todas las sucursales
-                                          </button>
-                                        )}
-                                      </div>
-                                      <button
-                                        type="button"
-                                        onClick={() => { setSedeExternaEditId(null); setSedeExternaDraft(null); }}
-                                        style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#475569', fontSize: '12px', fontWeight: 500, cursor: 'pointer' }}
-                                      >
-                                        Cerrar
-                                      </button>
-                                    </div>
-                                  </>
-                                );
-                              })()}
-                            </div>
-                          )}
-                        </div>
-                        {tieneHijos && abierto && hijos.map((h, hi) => renderNodoEdicion(h, hi, nivel + 1))}
-                      </React.Fragment>
-                    );
-                  }
-                  const puedeArrastrar = nivel === 1 && !hayFiltroSedeActivo;
+                  const esEditando = sedeExternaEditId === sede.id && Boolean(sedeExternaDraft);
+                  const puedeArrastrar = nivel === 1 && !hayFiltroSedeActivo && !esEditando;
                   const esDestinoDrop = puedeArrastrar && dragOverSedeId === sede.id && dragSedeId !== sede.id;
                   return (
                     <React.Fragment key={sede.id}>
@@ -3534,19 +3313,17 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                         style={{
                           marginLeft: `${nivel * 20}px`,
                           display: 'flex',
-                          flexDirection: 'row',
-                          flexWrap: 'wrap',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
+                          flexDirection: 'column',
                           gap: '12px',
                           padding: '12px 14px',
                           borderRadius: '10px',
                           background: esDestinoDrop ? '#eff6ff' : '#ffffff',
-                          border: esDestinoDrop ? '1.5px dashed #2563eb' : '1px solid #e2e8f0',
+                          border: esDestinoDrop ? '1.5px dashed #2563eb' : esEditando ? '1px solid #93c5fd' : '1px solid #e2e8f0',
                           opacity: dragSedeId === sede.id ? 0.55 : 1,
                           transition: 'border-color 0.15s ease, background 0.15s ease',
                         }}
                       >
+                        <div style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '1 1 260px', minWidth: 0 }}>
                           {puedeArrastrar && (
                             <span
@@ -3738,14 +3515,19 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                             type="button"
                             className="cfg-action-btn"
                             onClick={() => {
-                              setSedeExternaEditId(sede.id);
-                              setSedeExternaDraft(sedeADatos(sede));
-                              setTabEdicionSede('ubicacion');
-                              setConfirmandoReplicarTodas(false);
+                              if (esEditando) {
+                                setSedeExternaEditId(null);
+                                setSedeExternaDraft(null);
+                              } else {
+                                setSedeExternaEditId(sede.id);
+                                setSedeExternaDraft(sedeADatos(sede));
+                                setTabEdicionSede('ubicacion');
+                                setConfirmandoReplicarTodas(false);
+                              }
                             }}
                           >
-                            <Pencil size={13} />
-                            <span>Editar</span>
+                            {esEditando ? <X size={13} /> : <Pencil size={13} />}
+                            <span>{esEditando ? 'Cerrar' : 'Editar'}</span>
                           </button>
                           {confirmDeleteSedeId === sede.id ? (
                             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 8px', borderRadius: '8px', background: '#fef2f2', border: '1px solid #fecaca' }}>
@@ -3780,6 +3562,201 @@ export const OrganizacionTab: React.FC<{ onSedePrincipalStatusChange?: (falta: b
                             </button>
                           )}
                         </div>
+                        </div>
+                        {esEditando && sedeExternaDraft && (
+                          <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '18px', borderBottom: '1px solid #e2e8f0' }} role="tablist">
+                              <button
+                                type="button"
+                                role="tab"
+                                aria-selected={tabEdicionSede === 'ubicacion'}
+                                onClick={() => setTabEdicionSede('ubicacion')}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '6px',
+                                  padding: '7px 4px',
+                                  border: 'none',
+                                  borderBottom: tabEdicionSede === 'ubicacion' ? '2px solid #2563eb' : '2px solid transparent',
+                                  marginBottom: '-1px',
+                                  background: 'transparent',
+                                  color: tabEdicionSede === 'ubicacion' ? '#1d4ed8' : '#64748b',
+                                  fontSize: '12.5px',
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <MapPin size={14} />
+                                <span>Ubicación</span>
+                              </button>
+                              <button
+                                type="button"
+                                role="tab"
+                                aria-selected={tabEdicionSede === 'jerarquia'}
+                                onClick={() => {
+                                  setTabEdicionSede('jerarquia');
+                                  setConfirmandoReplicarTodas(false);
+                                  void cargarAreasDeSede(sede.id);
+                                }}
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '6px',
+                                  padding: '7px 4px',
+                                  border: 'none',
+                                  borderBottom: tabEdicionSede === 'jerarquia' ? '2px solid #2563eb' : '2px solid transparent',
+                                  marginBottom: '-1px',
+                                  background: 'transparent',
+                                  color: tabEdicionSede === 'jerarquia' ? '#1d4ed8' : '#64748b',
+                                  fontSize: '12.5px',
+                                  fontWeight: 600,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                <Layers size={14} />
+                                <span>Jerarquía de áreas</span>
+                              </button>
+                            </div>
+
+                            {tabEdicionSede === 'ubicacion' ? (
+                              <form onSubmit={handleActualizarSedeExterna} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                                <SedeUbicacionFields
+                                  valor={sedeExternaDraft}
+                                  onChange={(patch) => setSedeExternaDraft((prev) => (prev ? { ...prev, ...patch } : prev))}
+                                  placeholderNombre={sede.tipo_codigo === 'anexo' || nivel > 1 ? 'Nombre del anexo' : 'Nombre de la sucursal'}
+                                />
+                                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                                  <button type="submit" className="btn-save" disabled={saving} style={{ alignSelf: 'flex-start' }}>
+                                    <Check size={15} />
+                                    <span>Aplicar al borrador</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={() => {
+                                      setSedeExternaEditId(null);
+                                      setSedeExternaDraft(null);
+                                    }}
+                                    style={{ padding: '7px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#475569', fontSize: '12.5px', fontWeight: 500, cursor: 'pointer' }}
+                                  >
+                                    Cancelar
+                                  </button>
+                                </div>
+                              </form>
+                            ) : (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                {cargandoAreasSede ? (
+                                  <div style={{ fontSize: '12.5px', color: '#64748b', padding: '8px 0' }}>Cargando jerarquía de la sucursal…</div>
+                                ) : areasSedeEdit.length === 0 ? (
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '10px 12px', borderRadius: '8px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                                    <span style={{ fontSize: '12.5px', color: '#334155' }}>
+                                      Esta sucursal utiliza actualmente la estructura estándar ({nombreRaizSucursal(sector)} + {unidades.filter((u) => !esAreaSoloMatriz({ origen_unit_type: u.unitType })).length} áreas). Habilita su estructura independiente para editar sus áreas o replicarla a otras sucursales.
+                                    </span>
+                                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                      <button
+                                        type="button"
+                                        disabled={personalizandoSede === sede.id}
+                                        onClick={() => void handlePersonalizarAreas(sede)}
+                                        style={{ fontSize: '12px', fontWeight: 600, color: '#ffffff', background: '#2563eb', border: '1px solid #2563eb', borderRadius: '6px', padding: '6px 12px', cursor: 'pointer' }}
+                                      >
+                                        {personalizandoSede === sede.id ? 'Habilitando…' : 'Personalizar estructura'}
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (() => {
+                                  const hijosDe = new Map<string | null, typeof areasSedeEdit>();
+                                  areasSedeEdit.forEach((a) => {
+                                    const arr = hijosDe.get(a.parent_id) ?? [];
+                                    arr.push(a);
+                                    hijosDe.set(a.parent_id, arr);
+                                  });
+                                  const ordenadasPlanas: Array<{ item: (typeof areasSedeEdit)[number]; profundidad: number }> = [];
+                                  const recorrer = (pid: string | null, prof: number) => {
+                                    for (const h of hijosDe.get(pid) ?? []) {
+                                      ordenadasPlanas.push({ item: h, profundidad: prof });
+                                      recorrer(h.id, prof + 1);
+                                    }
+                                  };
+                                  recorrer(null, 0);
+                                  const pendientesNombres = Object.entries(aliasSedeEdits).filter(([id, val]) => {
+                                    const orig = areasSedeEdit.find((a) => a.id === id);
+                                    return orig && val.trim() !== '' && val.trim() !== orig.nombre;
+                                  }).length;
+                                  return (
+                                    <>
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                        {ordenadasPlanas.map(({ item, profundidad }) => (
+                                          <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingLeft: `${profundidad * 18}px` }}>
+                                            {profundidad > 0 && <CornerDownRight size={13} color="#94a3b8" style={{ flexShrink: 0 }} />}
+                                            <input
+                                              type="text"
+                                              value={aliasSedeEdits[item.id] ?? item.nombre}
+                                              onChange={(e) => setAliasSedeEdits((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                                              style={{
+                                                flex: 1,
+                                                padding: '6px 10px',
+                                                borderRadius: '6px',
+                                                border: '1px solid #cbd5e1',
+                                                fontSize: '12.5px',
+                                                color: '#0f172a',
+                                                fontWeight: profundidad === 0 ? 600 : 400,
+                                              }}
+                                            />
+                                          </div>
+                                        ))}
+                                      </div>
+                                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap', paddingTop: '6px' }}>
+                                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                          {pendientesNombres > 0 && (
+                                            <button
+                                              type="button"
+                                              disabled={guardandoJerarquiaSede}
+                                              onClick={() => void handleGuardarNombresSede(sede.id)}
+                                              className="btn-save"
+                                              style={{ fontSize: '12px', padding: '6px 12px' }}
+                                            >
+                                              <Check size={14} />
+                                              <span>{guardandoJerarquiaSede ? 'Guardando…' : `Guardar nombres (${pendientesNombres})`}</span>
+                                            </button>
+                                          )}
+                                          {confirmandoReplicarTodas ? (
+                                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: '8px', background: '#eff6ff', border: '1px solid #bfdbfe' }}>
+                                              <span style={{ fontSize: '12px', color: '#1e3a8a', fontWeight: 500 }}>¿Replicar a todas las sucursales?</span>
+                                              <button
+                                                type="button"
+                                                disabled={guardandoJerarquiaSede}
+                                                onClick={() => void handleReplicarJerarquiaATodas(sede.id)}
+                                                style={{ fontSize: '12px', fontWeight: 600, color: '#ffffff', background: '#2563eb', border: 'none', borderRadius: '6px', padding: '4px 10px', cursor: 'pointer' }}
+                                              >
+                                                {guardandoJerarquiaSede ? 'Replicando…' : 'Confirmar'}
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={() => setConfirmandoReplicarTodas(false)}
+                                                style={{ fontSize: '12px', color: '#475569', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '4px 8px', cursor: 'pointer' }}
+                                              >
+                                                Cancelar
+                                              </button>
+                                            </div>
+                                          ) : (
+                                            <button
+                                              type="button"
+                                              disabled={guardandoJerarquiaSede}
+                                              onClick={() => setConfirmandoReplicarTodas(true)}
+                                              style={{ fontSize: '12px', fontWeight: 600, color: '#0369a1', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '6px', padding: '6px 12px', cursor: 'pointer' }}
+                                            >
+                                              Replicar jerarquía a todas las sucursales
+                                            </button>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </>
+                                  );
+                                })()}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                       {tieneHijos && abierto && hijos.map((h, hi) => renderNodoEdicion(h, hi, nivel + 1))}
                     </React.Fragment>

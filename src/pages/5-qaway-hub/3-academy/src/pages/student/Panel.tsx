@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
+import { useTenant } from '@/contexts/TenantContext'
 import { getEnrollments, getStudentProgressOverview, getCertificates, getCourses } from '@/lib/services'
 import type { Enrollment, CourseProgress, Certificate, Course } from '@/lib/types'
 
@@ -118,6 +119,7 @@ function getGreeting() {
 
 export default function StudentPanel() {
   const { user, profile } = useAuth()
+  const { tenantId } = useTenant()
   const [activeTab, setActiveTab] = useState('en-curso')
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -142,7 +144,7 @@ export default function StudentPanel() {
 
       return { enrollments, progressMap, certificates }
     },
-    [user?.id]
+    [user?.id, tenantId]
   )
 
   const enrollments = dashboard?.enrollments || []
@@ -215,7 +217,7 @@ export default function StudentPanel() {
 
   const { data: publishedCourses } = useData(
     () => getCourses({ status: 'published' }).catch(() => [] as Course[]),
-    []
+    [tenantId]
   )
 
   const categoryDistribution = useMemo(() => {

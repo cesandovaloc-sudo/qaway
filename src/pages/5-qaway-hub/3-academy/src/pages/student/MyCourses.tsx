@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
+import { useTenant } from '@/contexts/TenantContext'
 import { getEnrollments, getCoursesProgressBatch } from '@/lib/services'
 import type { CourseProgress, Enrollment } from '@/lib/types'
 
@@ -24,6 +25,7 @@ type ViewMode = 'grid' | 'list'
 
 export default function MyCourses() {
   const { user } = useAuth()
+  const { tenantId } = useTenant()
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('active')
   const [searchQuery, setSearchQuery] = useState('')
   const [sortBy, setSortBy] = useState<SortOption>('recent')
@@ -50,7 +52,7 @@ export default function MyCourses() {
 
   const { data: enrollments, loading } = useData(
     () => (user?.id ? getEnrollments(user.id) : Promise.resolve<Enrollment[]>([])),
-    [user?.id]
+    [user?.id, tenantId]
   )
 
   const courseIds = useMemo(

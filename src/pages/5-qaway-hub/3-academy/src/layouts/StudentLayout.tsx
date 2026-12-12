@@ -11,6 +11,7 @@ import {
   Settings,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
+import { useTenant } from '@/contexts/TenantContext'
 import { useData } from '@/hooks/useData'
 import { useAcademyPermissions } from '@/hooks/useAcademyPermissions'
 import { getEnrollments, getCoursesProgressBatch } from '@/lib/services'
@@ -21,8 +22,9 @@ import { buildUnifiedAcademyShell } from '@/shared/shell/useUnifiedAcademyShell'
 
 export default function StudentLayout() {
   const { user, loading } = useAuth()
+  const { loading: tenantLoading } = useTenant()
 
-  if (loading) {
+  if (loading || tenantLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary-600 border-t-transparent" />

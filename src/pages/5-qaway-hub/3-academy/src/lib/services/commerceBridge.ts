@@ -45,7 +45,7 @@ export async function resolveCommercialProduct(course: Course): Promise<{ produc
  * La persistencia y la normalización las decide `y-librerías/4-Carrito`;
  * Academy solo aporta la metadata comercial del curso.
  */
-export async function addCourseToCart(course: Course, studentId?: string | null): Promise<CartItem> {
+export async function addCourseToCart(course: Course): Promise<CartItem> {
   const { productId, price } = await resolveCommercialProduct(course)
 
   const cartItem: CartItem = {
@@ -58,7 +58,6 @@ export async function addCourseToCart(course: Course, studentId?: string | null)
     metadata: {
       course_id: course.id,
       course_slug: course.slug,
-      student_id: studentId || null,
     },
   }
 

@@ -64,6 +64,7 @@ export async function getCourses({ category, level, search, status = 'published'
 }
 
 export async function getFeaturedCourses() {
+  const tenantId = getScopedTenantId()
   const { data, error } = await supabase
     .from('acad_courses')
     .select(`
@@ -73,6 +74,7 @@ export async function getFeaturedCourses() {
     `)
     .eq('status', 'published')
     .eq('featured', true)
+    .filter(tenantId ? 'tenant_id' : 'tenant_id', tenantId ? 'eq' : 'is', tenantId ?? 'null')
     .order('created_at', { ascending: false })
     .limit(6)
 
@@ -81,10 +83,12 @@ export async function getFeaturedCourses() {
 }
 
 export async function getPopularCourses(limit = 4) {
+  const tenantId = getScopedTenantId()
   const { data: enrollments, error: enrollError } = await supabase
     .from('acad_enrollments')
     .select('course_id')
     .eq('status', 'active')
+    .filter(tenantId ? 'tenant_id' : 'tenant_id', tenantId ? 'eq' : 'is', tenantId ?? 'null')
     .limit(50)
 
   if (enrollError) throw enrollError
@@ -110,12 +114,14 @@ export async function getPopularCourses(limit = 4) {
     `)
     .in('id', courseIds)
     .eq('status', 'published')
+    .filter(tenantId ? 'tenant_id' : 'tenant_id', tenantId ? 'eq' : 'is', tenantId ?? 'null')
 
   if (error) throw error
   return data as unknown as Course[]
 }
 
 export async function getNewCourses(limit = 4) {
+  const tenantId = getScopedTenantId()
   const { data, error } = await supabase
     .from('acad_courses')
     .select(`
@@ -124,6 +130,7 @@ export async function getNewCourses(limit = 4) {
       instructor:instructor_id (id, full_name)
     `)
     .eq('status', 'published')
+    .filter(tenantId ? 'tenant_id' : 'tenant_id', tenantId ? 'eq' : 'is', tenantId ?? 'null')
     .order('created_at', { ascending: false })
     .limit(limit)
 
@@ -132,10 +139,12 @@ export async function getNewCourses(limit = 4) {
 }
 
 export async function getTopRatedCourses(limit = 3) {
+  const tenantId = getScopedTenantId()
   const { data: progressData, error: progressError } = await supabase
     .from('acad_progress')
     .select('lesson_id')
     .eq('completed', true)
+    .filter(tenantId ? 'tenant_id' : 'tenant_id', tenantId ? 'eq' : 'is', tenantId ?? 'null')
     .limit(limit * 5)
 
   if (progressError) throw progressError
@@ -172,6 +181,7 @@ export async function getTopRatedCourses(limit = 3) {
     `)
     .in('id', courseIds)
     .eq('status', 'published')
+    .filter(tenantId ? 'tenant_id' : 'tenant_id', tenantId ? 'eq' : 'is', tenantId ?? 'null')
 
   if (error) throw error
   return data as unknown as Course[]
@@ -211,9 +221,11 @@ export function getCourseBySlug(slug: string): Promise<Course> {
 }
 
 export async function createCourse(data: Partial<Course>) {
+  const tenantId = getScopedTenantId()
+  if (!tenantId) throw new Error('No hay una empresa activa para crear el curso')
   const { data: course, error } = await supabase
     .from('acad_courses')
-    .insert(data)
+    .insert({ ...data, tenant_id: tenantId })
     .select()
     .single()
 
@@ -223,10 +235,13 @@ export async function createCourse(data: Partial<Course>) {
 }
 
 export async function updateCourse(id: string, data: Partial<Course>) {
+  const tenantId = getScopedTenantId()
+  if (!tenantId) throw new Error('No hay una empresa activa para editar el curso')
   const { data: course, error } = await supabase
     .from('acad_courses')
     .update(data)
     .eq('id', id)
+    .eq('tenant_id', tenantId)
     .select()
     .single()
 

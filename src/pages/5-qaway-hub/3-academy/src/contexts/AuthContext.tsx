@@ -87,12 +87,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const emailToCheck = userEmail || user?.email || ''
       const resolved = await consultaCacheada(`acad_profile:${userId}`, async () => {
-        const [acadRes, centralRes] = await Promise.all([
+        const [acadRes, centralRes, membershipRes] = await Promise.all([
           supabase.from('acad_profiles').select('*').eq('id', userId).maybeSingle(),
           supabase
             .from('users')
             .select('id, email, full_name, avatar_url, phone, role, is_platform_admin')
             .eq('id', userId)
+            .maybeSingle(),
+          supabase
+            .from('tenant_memberships')
+            .select('role, status, is_default')
+            .eq('user_id', userId)
+            .eq('status', 'active')
+            .order('is_default', { ascending: false })
+            .limit(1)
             .maybeSingle(),
         ])
 
@@ -105,6 +113,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           role?: string
           is_platform_admin?: boolean
         } | null
+        const membership = membershipRes.data as { role?: string } | null
+        const membershipRole = membership?.role === 'admin' || membership?.role === 'editor'
+          ? 'teacher'
+          : membership?.role === 'support' ? 'support' : null
 
         const platformAdmin =
           Boolean(centralUser?.is_platform_admin) || isSuperAdmin(emailToCheck)
@@ -117,12 +129,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             full_name: centralUser?.full_name || existing.full_name || emailToCheck,
             avatar_url: centralUser?.avatar_url ?? existing.avatar_url ?? null,
             phone: centralUser?.phone ?? null,
-            role: platformAdmin ? 'admin' : existing.role,
+            role: platformAdmin ? 'admin' : membershipRole || existing.role,
           } satisfies Profile
         }
 
         // Auto-aprovisiona acad_profiles para usuarios ya autenticados en Supabase Central
-        const derivedRole: Profile['role'] = platformAdmin ? 'admin' : 'student'
+        const derivedRole: Profile['role'] = platformAdmin ? 'admin' : membershipRole || 'student'
         const newProfilePayload = {
           id: userId,
           email: centralUser?.email || emailToCheck,

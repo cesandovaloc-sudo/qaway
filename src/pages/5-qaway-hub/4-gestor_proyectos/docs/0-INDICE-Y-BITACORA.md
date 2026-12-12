@@ -63,11 +63,13 @@ doc2/
 | 21.1 | `1-Diagnostico.md` | Causa raíz: áreas y sedes compartían `gp_sedes`; se separan por `tipo_codigo`. | ✅ vigente |
 | 21.2 | `2-Plan_de_accion.md` | Registro de `sucursal`/`area` en `gp_tipos_sede_c`, migración de tipos y ajustes de UI. | ✅ vigente |
 | 21.3 | `3-Cambios_y_validacion.md` | **Selector Sucursal/Anexo en Paso 1**; inserta `anexo` y define `sede_padre_id`. Catálogo `anexo` ejecutado (migración `20261211120000`). | ✅ **ejecutado y validado 11-12-2026** |
-| **23** | **`23-Variaciones_areas_por_sucursal_UGEL/`** | **Soporte futuro de áreas propias por sucursal/UGEL sin alterar la Matriz: columna `sede_id` en `gp_areas`.** | ⬜ **documentado — sin iniciar** |
+| **23** | **`23-Variaciones_areas_por_sucursal_UGEL/`** | **Soporte futuro de áreas propias por sucursal/UGEL sin alterar la Matriz: columna `sede_id` en `gp_areas`.** | ✅ **vigente — áreas por sede implementadas** |
 | 23.1 | `1-Diagnostico.md` | Situación actual (`gp_areas` sin `sede_id`), herencia virtual con `replicar_estructura_sedes` y requerimiento de organigramas por sede. | ✅ vigente |
 | 23.2 | `2-Plan_de_accion.md` | Migración propuesta (borrador sin ejecutar), cambios en `OrganizacionTab.tsx`/`PermisosTab.tsx` y criterios de validación. | ✅ vigente |
 | 23.3 | `supabase/migrations/20261211130000_gp_areas_sede_id.sql` | `gp_areas.sede_id`, índices únicos por ámbito y trigger de `parent_id`. | ✅ **ejecutado y validado 11-12-2026** |
 | 23.4 | `3-Cambios_y_validacion.md` | Clonación de áreas base a una sede, contador y acción **Personalizar áreas**, consumo por sede en Permisos. §6: regla única de herencia (el check es el interruptor) y arreglo de herencia en sedes con anexos. §8: los dos checks pasan a ser independientes y cada sede muestra su estado (hereda, áreas propias o sin áreas). | ✅ typecheck OK; falta probar en la app |
+| 23.5 | `4-Auditoria-reglas-tablas-nuevas.md` | Auditoría de las 49 tablas `gp_*` contra las reglas de creación. Brechas: `gp_areas` (glosario, trigger `updated_at`, FK de `empresa_id`), `gp_sede_miembros` (glosario, trigger) y `gp_tipos_avance_c` (glosario). Causa raíz: el bucle de `20261122000000` corrió antes de crear esas tablas. | ✅ corregido 12-12-2026 |
+| 23.6 | `supabase/migrations/20261212100000_gp_areas_y_sede_miembros_reglas_tablas.sql` | Cierra las tres brechas: FK `empresa_id` a `tenants`, triggers `trg_*_updated_at` y glosarios. | ✅ **ejecutado 12-12-2026** (`Success. No rows returned`); verificación de detalle pendiente |
 
 > Carpetas `11-` a `18-`, `20` y `22` existen en disco y aún no tienen fila en este mapa; se indexan en la próxima revisión (21 ya está indexado).
 

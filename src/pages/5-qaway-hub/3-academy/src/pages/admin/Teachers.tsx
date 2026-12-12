@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useData } from '@/hooks/useData'
+import { useTenant } from '@/contexts/TenantContext'
 
 const ROLE_OPTIONS = [
   { value: 'teacher', label: 'Docente' },
@@ -35,7 +36,8 @@ const ROLE_BADGE: Record<string, string> = {
   student: 'badge-success',
 }
 
-async function loadTeachers(): Promise<TeacherRow[]> {
+async function loadTeachers(tenantId: string | null): Promise<TeacherRow[]> {
+  if (!tenantId) return []
   const { data, error } = await supabase
     .from('acad_profiles')
     .select(`
@@ -44,6 +46,7 @@ async function loadTeachers(): Promise<TeacherRow[]> {
         students:acad_enrollments (id)
       )
     `)
+    .eq('courses.tenant_id', tenantId)
     .in('role', ['teacher', 'editor'])
     .order('created_at', { ascending: false })
 
@@ -67,6 +70,7 @@ async function loadTeachers(): Promise<TeacherRow[]> {
 }
 
 export default function Teachers() {
+  const { tenantId } = useTenant()
   const [search, setSearch] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [form, setForm] = useState({ email: '', password: '', full_name: '' })
@@ -74,7 +78,7 @@ export default function Teachers() {
   const [createError, setCreateError] = useState('')
   const [updating, setUpdating] = useState<string | null>(null)
 
-  const { data: teachers, loading, refetch } = useData(loadTeachers, [])
+  const { data: teachers, loading, refetch } = useData(() => loadTeachers(tenantId), [tenantId])
 
   const filtered = (teachers || []).filter(t =>
     t.full_name?.toLowerCase().includes(search.toLowerCase())
@@ -86,10 +90,13 @@ export default function Teachers() {
 
     setUpdating(userId)
     try {
+      if (!tenantId) throw new Error('No hay una empresa activa')
+      const membershipRole = newRole === 'teacher' ? 'editor' : newRole === 'editor' ? 'editor' : 'viewer'
       const { error } = await supabase
-        .from('acad_profiles')
-        .update({ role: newRole })
-        .eq('id', userId)
+        .from('tenant_memberships')
+        .update({ role: membershipRole })
+        .eq('user_id', userId)
+        .eq('tenant_id', tenantId)
 
       if (error) throw error
       refetch()
@@ -107,12 +114,18 @@ export default function Teachers() {
     setCreating(true)
     setCreateError('')
     try {
-      const { data: _data, error } = await supabase.rpc('admin_create_teacher', {
-        p_email: form.email,
-        p_password: form.password,
-        p_full_name: form.full_name || null,
+      if (!tenantId) throw new Error('No hay una empresa activa')
+      const { data, error } = await supabase.functions.invoke('invite-user', {
+        body: {
+          email: form.email,
+          tenant_id: tenantId,
+          role: 'editor',
+          app_slugs: ['academia'],
+          full_name: form.full_name || null,
+        },
       })
       if (error) throw error
+      if (data?.error) throw new Error(data.error)
       setShowModal(false)
       setForm({ email: '', password: '', full_name: '' })
       refetch()

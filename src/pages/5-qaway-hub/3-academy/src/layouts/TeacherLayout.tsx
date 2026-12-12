@@ -13,6 +13,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { useAcademyPermissions } from '@/hooks/useAcademyPermissions'
+import { useTenant } from '@/contexts/TenantContext'
 import { useData } from '@/hooks/useData'
 import type { Module } from '@/lib/types'
 import { TeacherPreviewProvider, useTeacherPreview } from '@/contexts/TeacherPreviewContext'
@@ -56,6 +57,7 @@ export default function TeacherLayout() {
 function TeacherLayoutContent() {
   const { user, profile, signOut } = useAuth()
   const { permissions } = useAcademyPermissions()
+  const { tenantId } = useTenant()
   const location = useLocation()
   const navigate = useNavigate()
   const { isOpen, toggle, previewLesson, courseData } = useTeacherPreview()
@@ -69,16 +71,17 @@ function TeacherLayoutContent() {
 
   const { data: allCourses } = useData(
     async () => {
-      if (!user?.id) return []
+      if (!user?.id || !tenantId) return []
       const { data, error } = await supabase
         .from('acad_courses')
         .select('id, title, slug, status')
         .eq('instructor_id', user.id)
+        .eq('tenant_id', tenantId)
         .order('title')
       if (error) throw error
       return data || []
     },
-    [user?.id]
+    [user?.id, tenantId]
   )
 
   useEffect(() => {
