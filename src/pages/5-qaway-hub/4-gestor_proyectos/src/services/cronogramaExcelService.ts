@@ -1,5 +1,6 @@
 import plantillaCronogramaUrl from '../../Bases de Datos/Plantilla_Cronograma_Qaway_Lab.xlsx?url';
 import {
+  clearSharedFormulas,
   downloadWorkbook,
   isoToExcelDate,
   loadWorkbookFromFile,
@@ -247,6 +248,11 @@ export async function exportCronogramaToExcel({
     }
     cronoWs.spliceRows(4, 1);
 
+    // 1b. La plantilla trae una fórmula compartida en la columna Duración (G).
+    // Al mover filas, la celda maestra queda desalineada y ExcelJS no puede
+    // escribir el archivo. Se quitan los restos; las fórmulas se ponen por fila.
+    clearSharedFormulas(cronoWs, 13);
+
     // 2. Cabeceras informativas en filas 2 y 3 (tamaño 11 pt)
     cronoWs.getCell('A2').value = `Empresa: ${empresaName}`;
     cronoWs.getCell('C2').value = `Proyecto: ${projectName}`;
@@ -325,24 +331,26 @@ export async function exportCronogramaToExcel({
           item.description || '',
         ]);
       });
-    } else {
-      for (let r = 5; r <= maxDataRow; r++) {
-        dataRows.push([
-          { formula: buildAutoCodeFormula(r) },
-          null,
-          null,
-          null,
-          null,
-          null,
-          { formula: `IF(OR(E${r}="",F${r}=""),"",F${r}-E${r}+1)` },
-          null,
-          null,
-          null,
-          null,
-          null,
-          null,
-        ]);
-      }
+    }
+
+    // Rellenar hasta maxDataRow en los dos casos: las filas libres conservan el
+    // código automático y la duración, igual que la plantilla original.
+    for (let r = 5 + dataRows.length; r <= maxDataRow; r++) {
+      dataRows.push([
+        { formula: buildAutoCodeFormula(r) },
+        null,
+        null,
+        null,
+        null,
+        null,
+        { formula: `IF(OR(E${r}="",F${r}=""),"",F${r}-E${r}+1)` },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+      ]);
     }
 
     // Quitar fill fijo de celdas de datos para que manden las cebras nativas de la Tabla Excel

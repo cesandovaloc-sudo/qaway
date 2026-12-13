@@ -133,6 +133,28 @@ export function fillTemplateSheetRows(
   });
 }
 
+/**
+ * Quita toda fórmula compartida de una hoja: la celda maestra y sus clones.
+ * ExcelJS no puede escribir un .xlsx si un clon quedó sin maestra, algo que pasa
+ * cuando se sobrescriben o desplazan filas de una plantilla (error
+ * "Shared Formula master must exist above and or left of clone for cell ...").
+ * Se llama antes de escribir los valores propios; las fórmulas se vuelven a poner
+ * celda por celda con `formulaColumns`.
+ */
+export function clearSharedFormulas(ws: ExcelJS.Worksheet, maxColumn = 30): void {
+  ws.eachRow({ includeEmpty: false }, (row) => {
+    row.eachCell({ includeEmpty: false }, (cell, colNumber) => {
+      if (colNumber > maxColumn) return;
+      const value = cell.value as unknown;
+      if (!value || typeof value !== 'object') return;
+      const obj = value as { shareType?: string; sharedFormula?: unknown };
+      if (obj.shareType === 'shared' || obj.sharedFormula !== undefined) {
+        cell.value = null;
+      }
+    });
+  });
+}
+
 /** Normaliza encabezados de Excel para emparejarlos sin depender de tildes o mayúsculas. */
 export function normalizeExcelHeader(header: unknown): string {
   return String(header ?? '')
