@@ -25,7 +25,6 @@ const LessonV2 = lazy(() => import('@/pages/student/LessonV2'))
 const Resources = lazy(() => import('@/pages/student/Resources'))
 const Certificates = lazy(() => import('@/pages/student/Certificates'))
 const Settings = lazy(() => import('@/pages/student/Settings'))
-const Purchases = lazy(() => import('@/pages/student/Purchases'))
 const MyCourses = lazy(() => import('@/pages/student/MyCourses'))
 const ExploreCourses = lazy(() => import('@/pages/student/ExploreCourses'))
 const LearningPaths = lazy(() => import('@/pages/student/LearningPaths'))
@@ -170,7 +169,6 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
         <Route path="recursos" element={<Resources />} />
         <Route path="certificados" element={<Certificates />} />
         <Route path="configuracion" element={<Settings />} />
-        <Route path="compras" element={<Purchases />} />
       </Route>
 
       {/* Docente */}

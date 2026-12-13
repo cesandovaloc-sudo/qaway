@@ -24,7 +24,6 @@ export const academyRoutes = {
   studentLesson: (slug: string, lessonId: string | number) => `${ACADEMY_BASE}/panel/cursos/${slug}/leccion/${lessonId}`,
   studentResources: () => `${ACADEMY_BASE}/panel/recursos`,
   studentCertificates: () => `${ACADEMY_BASE}/panel/certificados`,
-  studentPurchases: () => `${ACADEMY_BASE}/panel/compras`,
   studentSettings: () => `${ACADEMY_BASE}/panel/configuracion`,
 
   // Docente

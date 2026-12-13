@@ -9,7 +9,6 @@ import {
   LayoutDashboard,
   LogOut,
   Settings,
-  ShoppingBag,
 } from 'lucide-react'
 
 interface UserMenuProps {
@@ -22,7 +21,6 @@ const menuItems = [
   { to: '/academy/app/panel', label: 'Mi Aprendizaje', icon: LayoutDashboard },
   { to: '/academy/app/panel/certificados', label: 'Certificados', icon: Award },
   { to: '/academy/app/panel/recursos', label: 'Recursos', icon: FolderOpen },
-  { to: '/academy/app/panel/compras', label: 'Mis Compras', icon: ShoppingBag },
   { to: '/academy/app/panel/configuracion', label: 'Configuración', icon: Settings },
 ]
 
