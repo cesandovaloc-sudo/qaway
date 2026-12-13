@@ -39,10 +39,8 @@ const ArticleDetailPage = lazy(() => import('@/pages/7-blog/ArticleDetailPage'))
 import NotFoundPage from '@/pages/NotFoundPage'
 
 // Code-splitting para herramientas administrativas del Hub y páginas secundarias
-const AcademyPage = lazy(() => import('@/pages/4-academy/AcademyPage'))
 const AcademyRealAppPage = lazy(() => import('@/pages/5-qaway-hub/3-academy/AcademyAppPage'))
 const AcademyCoursesV2Page = lazy(() => import('@/pages/14-web-v2/academy/AcademyCoursesV2Page'))
-const WebV2Layout = lazy(() => import('@/pages/14-web-v2/shared/WebV2Layout'))
 // Bootcamp "Cero a Despliegue": app autocontenida (diseño oscuro propio).
 const BootcampLayout = lazy(() => import('@/pages/4-academy/3-bootcamp/BootcampLayout'))
 const BootcampHomePage = lazy(() => import('@/pages/4-academy/3-bootcamp/BootcampHomePage'))
@@ -206,14 +204,14 @@ function LegacyGestorProyectosRedirect() {
   return <Navigate to={`/hub/gestor_proyectos${rest}${location.search}`} replace />
 }
 
-function renderPublicPathRoute(routeKey, pathname, element) {
-  if (isRouteEnabled(routeKey) && isPublicPathAllowed(pathname)) return <RouteSuspense>{element}</RouteSuspense>
+function renderPublicPathRoute(routeKey, pathname, element, fallback = null) {
+  if (isRouteEnabled(routeKey) && isPublicPathAllowed(pathname)) return <RouteSuspense fallback={fallback}>{element}</RouteSuspense>
   return <Navigate to="/" replace />
 }
 
-function PublicPathRoute({ routeKey, children, fallback = '/' }) {
+function PublicPathRoute({ routeKey, children, fallback = '/', suspenseFallback = null }) {
   const location = useLocation()
-  if (isRouteEnabled(routeKey) && isPublicPathAllowed(location.pathname)) return <RouteSuspense>{children}</RouteSuspense>
+  if (isRouteEnabled(routeKey) && isPublicPathAllowed(location.pathname)) return <RouteSuspense fallback={suspenseFallback}>{children}</RouteSuspense>
   return <Navigate to={fallback} replace />
 }
 
@@ -256,6 +254,14 @@ function V2BlogCategoryRedirect() {
   const { category } = useParams()
   const location = useLocation()
   return <Navigate to={`/blog/${category}${location.search}`} replace />
+}
+
+/** Alias heredado de /v2/academy/app/* hacia la ruta canonica /academy/app/*. */
+function V2AcademyAppRedirect() {
+  const location = useLocation()
+  const rest = location.pathname.replace(/^\/v2\/academy\/app\/?/, '')
+  const target = rest ? `/academy/app/${rest}` : '/academy/app'
+  return <Navigate to={`${target}${location.search}`} replace />
 }
 
 function RootIndexRoute() {
@@ -373,22 +379,22 @@ export default function AppRouter() {
         {/* Alias heredado de la web v2 mientras se migraban las vistas. */}
         <Route path="/v2" element={<Navigate to="/" replace />} />
         <Route
-          path="/v2/academy"
+          path="/academy"
           element={<RouteSuspense fallback={<GestorRouteLoading />}><AcademyV2Page /></RouteSuspense>}
         />
         <Route
-          path="/v2/academy/app/cursos"
+          path="/academy/app/cursos"
           element={<RouteSuspense fallback={<GestorRouteLoading />}><AcademyCoursesV2Page /></RouteSuspense>}
         />
-        <Route
-          path="/v2/academy/app/*"
-          element={<RouteSuspense fallback={<GestorRouteLoading />}><WebV2Layout><AcademyRealAppPage /></WebV2Layout></RouteSuspense>}
-        />
+        {/* Alias heredados de la web v2 para Academy, ya con ruta canonica. */}
+        <Route path="/v2/academy" element={<Navigate to="/academy" replace />} />
+        <Route path="/v2/academy/app/cursos" element={<Navigate to="/academy/app/cursos" replace />} />
+        <Route path="/v2/academy/app/*" element={<V2AcademyAppRedirect />} />
         {/* Blog: indice y detalle azules con su propio shell (NavbarV2/FooterV2),
             por eso se montan top-level y NO dentro de <Layout />. */}
         <Route
           path="/blog"
-          element={renderPublicPathRoute('blog', '/blog', <BlogPage />)}
+          element={renderPublicPathRoute('blog', '/blog', <BlogPage />, <GestorRouteLoading />)}
         />
         <Route
           path="/blog/articulo/:id"
@@ -396,7 +402,7 @@ export default function AppRouter() {
         />
         <Route
           path="/blog/:category"
-          element={<PublicPathRoute routeKey="blog" fallback="/blog"><BlogPage /></PublicPathRoute>}
+          element={<PublicPathRoute routeKey="blog" fallback="/blog" suspenseFallback={<GestorRouteLoading />}><BlogPage /></PublicPathRoute>}
         />
         {/* Alias heredados de la web v2. */}
         <Route path="/v2/blog" element={<Navigate to="/blog" replace />} />
@@ -949,7 +955,6 @@ export default function AppRouter() {
             element={<Navigate to="/sistemas-digitales/automatizacion" replace />}
           />
 
-          <Route path="academy" element={renderRoute('academy', <AcademyPage />)} />
           <Route path="cursos" element={<Navigate to="/academy/app/cursos" replace />} />
           <Route path="cursos/:slug" element={<CoursesCanonicalRedirect />} />
           <Route path="admin" element={<Navigate to="/academy/app/admin" replace />} />
@@ -983,8 +988,6 @@ export default function AppRouter() {
           <Route path="landings" element={renderPublicPathRoute('landings', '/landings', <LandingsPage />)} />
 
           <Route path="rutas" element={<RutasPage />} />
-
-          <Route path="*" element={notFoundElement} />
         </Route>
 
         {/* Auth: /login y /registrarse comparten el mismo layout de marca

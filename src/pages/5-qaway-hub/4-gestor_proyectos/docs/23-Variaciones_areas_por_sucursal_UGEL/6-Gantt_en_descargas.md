@@ -38,9 +38,37 @@ Gantt, así que la línea de tiempo debe salir también al descargar:
 - Leyenda de estados con los mismos colores del panel.
 - Arranca en página nueva (`page-break-before: always`) para no partir la tabla.
 
+## Cambio 3 · El Excel abre en la hoja «Gantt»
+
+- `cronogramaExcelService.ts`: la vista del libro se fija **después** de crear la hoja
+  Gantt y apunta a su índice (`activeTab`). Antes abría en «Cronograma».
+- Sin datos (`Plantilla` limpia) no hay hoja Gantt: el archivo abre en «Cronograma»,
+  que es la hoja editable.
+- La hoja «Cronograma» no cambia: el import sigue leyendo esa pestaña.
+
+## Cambio 4 · Diseño de la hoja «Gantt»
+
+Cada celda lleva borde fino (`caja()`), de modo que las filas y las columnas quedan
+divididas como en una tabla real. Además:
+
+- Título en banda oscura (`#0F172A`) con texto blanco y subtítulo en banda clara.
+- Resumen del periodo a la derecha: `19 elementos · sep 2026 a jun 2027`.
+- Encabezados azul `#1557C0` con separadores blancos y fila alta (28 pt).
+- Cebras suaves (`#F8FAFC` en filas pares) y alto de fila 22 pt.
+- Columna del mes actual con fondo azul muy claro (`#EAF2FF`) y borde azul.
+- Barra con borde superior e inferior blanco: se ve continua y no borra la división de filas.
+- Columna «Estado» con el texto del color de su semáforo.
+- Código sangrado según su nivel jerárquico (1, 1.1, 1.1.1).
+- Separador grueso entre la tabla y la línea de tiempo.
+- Leyenda de estados al pie con celdas de color.
+- Preparado para imprimir en horizontal y ajustado a una página de ancho.
+
 ## Validación
 
 - `npx tsc --noEmit -p src/pages/5-qaway-hub/4-gestor_proyectos/tsconfig.json` → EXIT 0.
+- Prueba de pestaña activa con la plantilla real (test temporal, ya eliminado):
+  `activeTab` releído del .xlsx = índice de «Gantt» (3). La hoja «Cronograma» sigue
+  legible para importar.
 - Test focal nuevo `cronogramaExcelGantt.test.ts` → 2/2 en verde:
   - Crea la hoja, pone `oct 2026`, `nov 2026` y `HOY · dic 2026`, pinta la barra del
     rango completo y guarda el avance como 0.4.

@@ -227,7 +227,7 @@ export default function AcademyV2Page() {
                   <span>Explorar cursos</span>
                   <ArrowRight size={17} />
                 </a>
-                <Link to="/v2/academy/app/cursos" className="qw2-btn-secondary">
+                <Link to="/academy/app/cursos" className="qw2-btn-secondary">
                   <Play size={15} />
                   <span>Ir al Campus Virtual</span>
                 </Link>
@@ -401,7 +401,7 @@ export default function AcademyV2Page() {
               }
 
               return (
-                <Link key={course.title} to={course.href || '/v2/academy/app/cursos'} className={slideClass}>
+                <Link key={course.title} to={course.href || '/academy/app/cursos'} className={slideClass}>
                   {cardBody}
                 </Link>
               )
@@ -409,7 +409,7 @@ export default function AcademyV2Page() {
           </div>
 
           <div className="mt-10 text-center">
-            <Link to="/v2/academy/app/cursos" className="qw2-btn-secondary">
+            <Link to="/academy/app/cursos" className="qw2-btn-secondary">
               <span>Ver todos los cursos en el Campus</span>
               <ArrowRight size={16} />
             </Link>
@@ -429,7 +429,7 @@ export default function AcademyV2Page() {
               <p className="mt-3 mb-6 text-[15px] leading-relaxed text-[#52525b]">
                 Programas estructurados para desarrollar habilidades clave paso a paso sin perder tiempo.
               </p>
-              <Link to="/v2/academy/app/cursos" className="qw2-btn-primary">
+              <Link to="/academy/app/cursos" className="qw2-btn-primary">
                 <span>Ver rutas</span>
                 <ArrowRight size={16} />
               </Link>
@@ -490,7 +490,7 @@ export default function AcademyV2Page() {
         </div>
       </section>
 
-      {/* 6. CERTIFICACIÓN VERIFICABLE (alineado a /v2/academy/app/panel/certificados) */}
+      {/* 6. CERTIFICACIÓN VERIFICABLE (alineado a /academy/app/panel/certificados) */}
       <section className="border-y border-slate-200/75 bg-[#f8f9fc] py-16 lg:py-24">
         <div className="mx-auto max-w-[1200px] px-6">
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
@@ -538,7 +538,7 @@ export default function AcademyV2Page() {
                     e.preventDefault()
                     const code = certCode.trim()
                     if (!code) return
-                    navigate(`/v2/academy/app/panel/certificados?codigo=${encodeURIComponent(code)}`)
+                    navigate(`/academy/app/panel/certificados?codigo=${encodeURIComponent(code)}`)
                   }}
                   className="flex flex-col gap-3 sm:flex-row"
                 >
@@ -724,7 +724,7 @@ export default function AcademyV2Page() {
             </p>
           </div>
           <Link
-            to="/v2/academy/app/cursos"
+            to="/academy/app/cursos"
             className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white px-7 py-3 text-[15px] font-bold text-[var(--qw2-primary)] shadow-[0_12px_28px_rgba(0,0,0,0.16)] transition-transform duration-200 hover:-translate-y-0.5"
           >
             <span>Ir al Campus Virtual</span>

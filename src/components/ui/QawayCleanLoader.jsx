@@ -45,7 +45,7 @@ export default function QawayCleanLoader({ fullScreen = true, text = '' }) {
           width: 18px;
           margin-right: 12px;
           border-radius: 50%;
-          background-color: #ffd8cc;
+          background-color: #dbeafe;
           animation: qawayDotPulse 1.5s infinite ease-in-out;
         }
 
@@ -68,20 +68,20 @@ export default function QawayCleanLoader({ fullScreen = true, text = '' }) {
         @keyframes qawayDotPulse {
           0% {
             transform: scale(0.8);
-            background-color: #ffd8cc;
-            box-shadow: 0 0 0 0 rgba(255, 75, 11, 0.4);
+            background-color: #dbeafe;
+            box-shadow: 0 0 0 0 rgba(0, 87, 255, 0.35);
           }
 
           50% {
             transform: scale(1.22);
-            background-color: #ff4b0b;
-            box-shadow: 0 0 0 10px rgba(255, 75, 11, 0);
+            background-color: var(--qw2-primary, #0057ff);
+            box-shadow: 0 0 0 10px rgba(0, 87, 255, 0);
           }
 
           100% {
             transform: scale(0.8);
-            background-color: #ffd8cc;
-            box-shadow: 0 0 0 0 rgba(255, 75, 11, 0.4);
+            background-color: #dbeafe;
+            box-shadow: 0 0 0 0 rgba(0, 87, 255, 0.35);
           }
         }
 

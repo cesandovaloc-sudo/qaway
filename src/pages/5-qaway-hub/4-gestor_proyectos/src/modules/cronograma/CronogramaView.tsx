@@ -43,6 +43,7 @@ import {
   syncAllCronogramaItemsToSupabase,
   deleteCronogramaItemFromSupabase,
   deleteCronogramaItemsVerified,
+  getUltimoErrorSincronizacionCronograma,
   suscribirEstadoEsquema,
   calcularSiguienteCodigoEdtLocal,
   type GanttItemData
@@ -1351,10 +1352,13 @@ export default function CronogramaView({
           ? deleteCronogramaItemsVerified(projectId, removedIds)
           : Promise.resolve({ ok: true, deletedIds: [] as string[], blockedIds: [] as string[], error: undefined }),
       ]);
+      const detalleGuardado = getUltimoErrorSincronizacionCronograma();
       if (upsertOk && delRes.ok) {
         lastSyncedSnapshotRef.current = nextSnap;
         setPendingChangesCount(0);
-        if (manualTrigger) {
+        if (detalleGuardado) {
+          notify(`Cambios guardados con avisos. ${detalleGuardado}`, 'warn');
+        } else if (manualTrigger) {
           notify('Cambios guardados correctamente');
         }
         return true;
@@ -1362,7 +1366,7 @@ export default function CronogramaView({
       notify(
         !delRes.ok
           ? delRes.error || 'No se pudieron eliminar algunos registros.'
-          : 'No se pudieron guardar algunos cambios. Siguen pendientes localmente.',
+          : `No se pudieron guardar algunos cambios. Siguen pendientes localmente.${detalleGuardado ? ` ${detalleGuardado}` : ''}`,
         'warn'
       );
       return false;

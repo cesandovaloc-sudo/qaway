@@ -430,25 +430,13 @@ export async function exportCronogramaToExcel({
       });
     }
 
-    // Abrir el archivo directamente en la hoja "Cronograma"
-    const cronoIndex = wb.worksheets.findIndex((s) => s.name === 'Cronograma');
-    wb.views = [
-      {
-        x: 0,
-        y: 0,
-        width: 10000,
-        height: 20000,
-        firstSheet: 0,
-        activeTab: cronoIndex >= 0 ? cronoIndex : 1,
-        visibility: 'visible',
-      },
-    ];
   }
 
   // Hoja aparte con la línea de tiempo. La hoja Cronograma no se toca: sigue
   // siendo la que se usa para reimportar el archivo.
+  let ganttCreada = false;
   if (includeData && items.length > 0) {
-    agregarHojaGantt(
+    ganttCreada = agregarHojaGantt(
       wb,
       items.map((item) => ({
         codigo: item.code || '',
@@ -461,6 +449,26 @@ export async function exportCronogramaToExcel({
       { titulo: `Gantt · ${projectName}` }
     );
   }
+
+  // Abrir el archivo en la hoja "Gantt" cuando existe (es la vista de lectura);
+  // sin datos, abrir en "Cronograma", que es la hoja editable.
+  const indiceGantt = wb.worksheets.findIndex((s) => s.name === 'Gantt');
+  const indiceCrono = wb.worksheets.findIndex((s) => s.name === 'Cronograma');
+  const activeTab = ganttCreada && indiceGantt >= 0 ? indiceGantt : indiceCrono >= 0 ? indiceCrono : 0;
+  if (ganttCreada && indiceGantt >= 0) {
+    wb.getWorksheet('Gantt')!.state = 'visible';
+  }
+  wb.views = [
+    {
+      x: 0,
+      y: 0,
+      width: 10000,
+      height: 20000,
+      firstSheet: 0,
+      activeTab,
+      visibility: 'visible',
+    },
+  ];
 
   const today = new Date().toISOString().slice(0, 10);
   const safeProject = projectName.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Proyecto';

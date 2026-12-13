@@ -590,11 +590,22 @@ export async function upsertCronogramaItemInSupabase(projectId: string, item: Ga
   }
 }
 
+let ultimoErrorSincronizacion: string | null = null;
+
+/**
+ * Motivo real del último fallo al guardar el cronograma. Sirve para mostrarlo
+ * en pantalla en lugar de un aviso genérico.
+ */
+export function getUltimoErrorSincronizacionCronograma(): string | null {
+  return ultimoErrorSincronizacion;
+}
+
 /**
  * Sincroniza en lote toda la lista de ítems de un proyecto a `public.gp_nodos_edt`.
  */
 export async function syncAllCronogramaItemsToSupabase(projectId: string, items: GanttItemData[]): Promise<boolean> {
   if (!supabase || !items || items.length === 0) return true;
+  const invalidos: string[] = [];
   const validItems = items.filter((it) => {
     const check = validateCronogramaItem({
       id: it.id,
@@ -606,14 +617,22 @@ export async function syncAllCronogramaItemsToSupabase(projectId: string, items:
     });
     if (!check.ok) {
       console.warn('[Supabase gp_nodos_edt] Ítem inválido omitido en lote:', it.id, check.errors);
+      invalidos.push(`${it.code || it.name || it.id}: ${check.errors.join(' ')}`);
       return false;
     }
     return true;
   });
-  if (validItems.length === 0) return false;
+  if (validItems.length === 0) {
+    ultimoErrorSincronizacion = `Hay elementos con datos inválidos. ${invalidos.slice(0, 3).join(' | ')}`;
+    return false;
+  }
   try {
     const proj = await resolveGpProject(projectId);
-    if (!proj?.id) return false;
+    if (!proj?.id) {
+      ultimoErrorSincronizacion =
+        'No se encontró el proyecto en la base de datos. Revisa que tu usuario tenga acceso a este proyecto.';
+      return false;
+    }
     const empresaId = proj.empresaId || (await resolverTenantId(projectId));
     const idMap = await buildLegacyToUuidMap(proj.id);
     // Pre-asignar UUIDs para padres/hijos creados localmente antes de construir filas
@@ -628,11 +647,18 @@ export async function syncAllCronogramaItemsToSupabase(projectId: string, items:
 
     if (error) {
       console.warn('[Supabase gp_nodos_edt] No se pudo sincronizar lote en BD:', error.message);
+      ultimoErrorSincronizacion = `La base de datos rechazó el guardado: ${error.message}`;
       return false;
     }
+    const parcial =
+      invalidos.length > 0
+        ? `${validItems.length} guardados. ${invalidos.length} con datos inválidos: ${invalidos.slice(0, 2).join(' | ')}`
+        : null;
+    ultimoErrorSincronizacion = parcial;
     return true;
   } catch (err) {
     console.warn('[Supabase gp_nodos_edt] Error al sincronizar lote:', err);
+    ultimoErrorSincronizacion = `Error inesperado al guardar: ${err instanceof Error ? err.message : String(err)}`;
     return false;
   }
 }

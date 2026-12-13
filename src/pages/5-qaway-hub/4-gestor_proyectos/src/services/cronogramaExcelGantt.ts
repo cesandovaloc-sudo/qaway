@@ -6,6 +6,9 @@ import type ExcelJS from 'exceljs';
  * Es una hoja aparte: la hoja "Cronograma" queda intacta para poder reimportar
  * el archivo. Aquí solo se dibuja la línea de tiempo con las mismas fechas,
  * avance y estado del panel.
+ *
+ * Diseño: cuadrícula completa con borde por celda, cebras suaves, encabezado
+ * azul, columna del mes actual resaltada y leyenda de estados al pie.
  */
 
 export interface FilaGanttExcel {
@@ -31,9 +34,18 @@ const COLOR_BARRA: Record<string, string> = {
   Pendiente: 'FF94A3B8',
 };
 
+const ESTADOS_LEYENDA = ['Cumple', 'En curso', 'En proceso', 'Con retraso', 'Pendiente'];
+
+const COLOR_TITULO = 'FF0F172A';
+const COLOR_BANDA = 'FFE8F1FD';
 const COLOR_ENCABEZADO = 'FF1557C0';
+const COLOR_ENCABEZADO_MES = 'FF334155';
 const COLOR_ENCABEZADO_HOY = 'FF0F172A';
-const COLOR_BORDE = 'FFE2E8F0';
+const COLOR_HOY_SUAVE = 'FFEAF2FF';
+const COLOR_CEBRA = 'FFF8FAFC';
+const COLOR_BLANCO = 'FFFFFFFF';
+const COLOR_BORDE = 'FFCBD5E1';
+const COLOR_BORDE_SUAVE = 'FFE2E8F0';
 
 function partesFecha(iso: string): { anio: number; mes: number; dia: number } | null {
   const m = String(iso ?? '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -58,6 +70,20 @@ function nombreMes(anio: number, mes: number): string {
 function colorDeEstado(estado: string): string {
   const limpio = String(estado ?? '').trim();
   return COLOR_BARRA[limpio] || COLOR_BARRA.Pendiente;
+}
+
+function relleno(cell: ExcelJS.Cell, argb: string): void {
+  cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb } };
+}
+
+/** Borde fino en los cuatro lados: da la división visible entre filas y columnas. */
+function caja(cell: ExcelJS.Cell, argb = COLOR_BORDE_SUAVE, style: ExcelJS.BorderStyle = 'thin'): void {
+  cell.border = {
+    top: { style, color: { argb } },
+    left: { style, color: { argb } },
+    bottom: { style, color: { argb } },
+    right: { style, color: { argb } },
+  };
 }
 
 /**
@@ -93,86 +119,117 @@ export function agregarHojaGantt(
   const claveHoy = hoy ? claveMes(hoy.anio, hoy.mes) : -1;
 
   const COL_BASE = 6; // Código, Nombre, Inicio, Fin, Avance, Estado
+  const primeraColMes = COL_BASE + 1;
   const ultimaCol = COL_BASE + meses.length;
 
   const ws = wb.addWorksheet('Gantt', {
     views: [{ state: 'frozen', xSplit: COL_BASE, ySplit: 3, showGridLines: false }],
-    properties: { defaultRowHeight: 18 },
+    properties: { defaultRowHeight: 20 },
+    pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
   });
 
-  // Fila 1: título
+  // Fila 1: título sobre banda oscura
   const titulo = opciones.titulo?.trim() || 'Gantt del cronograma';
+  ws.mergeCells(1, 1, 1, Math.max(ultimaCol, COL_BASE + 1));
   ws.getCell(1, 1).value = titulo;
-  ws.mergeCells(1, 1, 1, Math.max(COL_BASE, 10));
+  for (let col = 1; col <= Math.max(ultimaCol, COL_BASE + 1); col++) {
+    const cell = ws.getCell(1, col);
+    relleno(cell, COLOR_TITULO);
+    cell.border = {};
+  }
   const tituloCell = ws.getCell(1, 1);
-  tituloCell.font = { size: 14, bold: true, color: { argb: 'FF0F172A' } };
-  tituloCell.alignment = { vertical: 'middle' };
-  ws.getRow(1).height = 24;
+  tituloCell.font = { size: 15, bold: true, color: { argb: COLOR_BLANCO } };
+  tituloCell.alignment = { vertical: 'middle', horizontal: 'left' };
+  ws.getRow(1).height = 30;
 
-  // Fila 2: nombre del bloque
+  // Fila 2: subtítulo y resumen del periodo
+  ws.mergeCells(2, 1, 2, Math.max(4, Math.min(COL_BASE, ultimaCol)));
   ws.getCell(2, 1).value = 'Línea de tiempo por elemento · avance y estado reales del cronograma';
-  ws.mergeCells(2, 1, 2, Math.max(COL_BASE, 10));
-  ws.getCell(2, 1).font = { size: 11, color: { argb: 'FF475569' } };
+  for (let col = 1; col <= Math.max(ultimaCol, COL_BASE + 1); col++) {
+    const cell = ws.getCell(2, col);
+    relleno(cell, COLOR_BANDA);
+    cell.border = {};
+  }
+  ws.getCell(2, 1).font = { size: 10.5, color: { argb: 'FF334155' } };
+  ws.getCell(2, 1).alignment = { vertical: 'middle' };
+  if (ultimaCol > COL_BASE) {
+    ws.mergeCells(2, COL_BASE + 1, 2, ultimaCol);
+    const resumen = ws.getCell(2, COL_BASE + 1);
+    resumen.value = `${validas.length} elementos · ${nombreMes(meses[0].anio, meses[0].mes)} a ${nombreMes(meses[meses.length - 1].anio, meses[meses.length - 1].mes)}`;
+    resumen.font = { size: 10, italic: true, color: { argb: 'FF475569' } };
+    resumen.alignment = { vertical: 'middle', horizontal: 'right' };
+  }
+  ws.getRow(2).height = 20;
 
   // Fila 3: encabezados
   const encabezados = ['Código', 'Nombre del elemento', 'Inicio', 'Fin', 'Avance', 'Estado'];
   encabezados.forEach((texto, idx) => {
-    ws.getCell(3, idx + 1).value = texto;
+    const cell = ws.getCell(3, idx + 1);
+    cell.value = texto;
+    relleno(cell, COLOR_ENCABEZADO);
+    caja(cell, COLOR_BLANCO);
+    cell.font = { size: 10.5, bold: true, color: { argb: COLOR_BLANCO } };
+    cell.alignment = {
+      horizontal: idx === 1 ? 'left' : 'center',
+      vertical: 'middle',
+    };
   });
   meses.forEach((m, idx) => {
     const cell = ws.getCell(3, COL_BASE + idx + 1);
     const esHoy = claveMes(m.anio, m.mes) === claveHoy;
     cell.value = esHoy ? `HOY · ${nombreMes(m.anio, m.mes)}` : nombreMes(m.anio, m.mes);
-    cell.fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: esHoy ? COLOR_ENCABEZADO_HOY : COLOR_ENCABEZADO },
-    };
-    cell.font = { size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
-    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+    relleno(cell, esHoy ? COLOR_ENCABEZADO_HOY : COLOR_ENCABEZADO_MES);
+    caja(cell, COLOR_BLANCO);
+    cell.font = { size: 9.5, bold: true, color: { argb: COLOR_BLANCO } };
+    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
   });
-  encabezados.forEach((_, idx) => {
-    const cell = ws.getCell(3, idx + 1);
-    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR_ENCABEZADO } };
-    cell.font = { size: 10.5, bold: true, color: { argb: 'FFFFFFFF' } };
-    cell.alignment = { horizontal: idx >= 2 ? 'center' : 'left', vertical: 'middle' };
-  });
-  ws.getRow(3).height = 22;
+  ws.getRow(3).height = 28;
 
-  // Anchos: las columnas de mes quedan angostas y fijas
-  ws.getColumn(1).width = 12;
-  ws.getColumn(2).width = 42;
+  // Anchos: columnas de mes angostas y uniformes
+  ws.getColumn(1).width = 11;
+  ws.getColumn(2).width = 44;
   ws.getColumn(3).width = 11;
   ws.getColumn(4).width = 11;
   ws.getColumn(5).width = 9;
   ws.getColumn(6).width = 14;
   for (let idx = 0; idx < meses.length; idx++) {
-    ws.getColumn(COL_BASE + idx + 1).width = 5;
+    ws.getColumn(COL_BASE + idx + 1).width = 6;
   }
 
   // Filas de datos
   validas.forEach((fila, idx) => {
     const r = 4 + idx;
     const row = ws.getRow(r);
-    row.height = 18;
+    row.height = 22;
+    const fondoBase = idx % 2 === 1 ? COLOR_CEBRA : COLOR_BLANCO;
+    const nivel = Math.max(0, String(fila.codigo || '').split('.').length - 1);
 
+    // Tabla de datos
     row.getCell(1).value = fila.codigo || '—';
     row.getCell(2).value = fila.nombre || '—';
-    row.getCell(3).value = fila.ini ? new Date(fila.ini.anio, fila.ini.mes, fila.ini.dia, 12) : null;
-    row.getCell(4).value = fila.fin ? new Date(fila.fin.anio, fila.fin.mes, fila.fin.dia, 12) : null;
+    row.getCell(3).value = new Date(fila.ini.anio, fila.ini.mes, fila.ini.dia, 12);
+    row.getCell(4).value = new Date(fila.fin.anio, fila.fin.mes, fila.fin.dia, 12);
     row.getCell(5).value = Math.max(0, Math.min(100, Number(fila.avance) || 0)) / 100;
     row.getCell(6).value = fila.estado || 'Pendiente';
 
     for (let col = 1; col <= COL_BASE; col++) {
       const cell = row.getCell(col);
-      cell.font = { size: 10.5, color: { argb: col === 1 ? 'FF475569' : 'FF1E293B' }, bold: col === 1 };
-      cell.alignment = {
-        horizontal: col === 2 ? 'left' : col >= 3 ? 'center' : 'left',
-        vertical: 'middle',
-        wrapText: false,
+      relleno(cell, fondoBase);
+      caja(cell, COLOR_BORDE_SUAVE);
+      cell.font = {
+        size: 10.5,
+        bold: col === 1,
+        color: { argb: col === 1 ? 'FF475569' : 'FF1E293B' },
       };
-      cell.border = { bottom: { style: 'hair', color: { argb: COLOR_BORDE } } };
+      cell.alignment = {
+        horizontal: col === 2 || col === 1 ? 'left' : 'center',
+        vertical: 'middle',
+        indent: col === 1 ? nivel : 0,
+      };
     }
+    // Estado como etiqueta de color suave
+    const estadoCell = row.getCell(6);
+    estadoCell.font = { size: 10, bold: true, color: { argb: colorDeEstado(fila.estado) } };
     row.getCell(3).numFmt = 'dd/mm/yyyy';
     row.getCell(4).numFmt = 'dd/mm/yyyy';
     row.getCell(5).numFmt = '0%';
@@ -184,11 +241,52 @@ export function agregarHojaGantt(
     for (let m = 0; m < meses.length; m++) {
       const clave = claveMes(meses[m].anio, meses[m].mes);
       const cell = row.getCell(COL_BASE + m + 1);
-      cell.border = { left: { style: 'hair', color: { argb: COLOR_BORDE } } };
-      if (clave < iniClave || clave > finClave) continue;
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: color } };
+      const esHoy = clave === claveHoy;
+      const enBarra = clave >= iniClave && clave <= finClave;
+      if (enBarra) {
+        relleno(cell, color);
+        // Borde del mismo color a los lados y blanco arriba/abajo: la barra se
+        // ve continua y la fila sigue separada.
+        cell.border = {
+          top: { style: 'thin', color: { argb: COLOR_BLANCO } },
+          bottom: { style: 'thin', color: { argb: COLOR_BLANCO } },
+          left: { style: 'thin', color: { argb: color } },
+          right: { style: 'thin', color: { argb: color } },
+        };
+      } else {
+        relleno(cell, esHoy ? COLOR_HOY_SUAVE : fondoBase);
+        caja(cell, esHoy ? 'FFBFDBFE' : COLOR_BORDE_SUAVE);
+      }
     }
   });
+
+  // Leyenda de estados al pie
+  const filaLeyenda = 4 + validas.length + 1;
+  const anchoLeyenda = Math.max(1, Math.floor(meses.length / ESTADOS_LEYENDA.length));
+  ws.getCell(filaLeyenda, 1).value = 'Referencia';
+  ws.getCell(filaLeyenda, 1).font = { size: 9.5, bold: true, color: { argb: 'FF475569' } };
+  ws.getCell(filaLeyenda, 1).alignment = { horizontal: 'left', vertical: 'middle' };
+  let col = 3;
+  ESTADOS_LEYENDA.forEach((estado) => {
+    if (col > ultimaCol) return;
+    const fin = Math.min(ultimaCol, col + anchoLeyenda - 1);
+    if (fin > col) ws.mergeCells(filaLeyenda, col, filaLeyenda, fin);
+    const cell = ws.getCell(filaLeyenda, col);
+    cell.value = estado;
+    relleno(cell, colorDeEstado(estado));
+    caja(cell, COLOR_BLANCO);
+    cell.font = { size: 9, bold: true, color: { argb: COLOR_BLANCO } };
+    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+    col = fin + 1;
+  });
+  ws.getRow(filaLeyenda).height = 18;
+
+  // Separador grueso entre la tabla y la línea de tiempo
+  for (let r = 3; r <= 3 + validas.length; r++) {
+    const cell = ws.getCell(r, COL_BASE);
+    const previo = cell.border || {};
+    cell.border = { ...previo, right: { style: 'medium', color: { argb: COLOR_BORDE } } };
+  }
 
   return true;
 }

@@ -12,7 +12,7 @@ import "./CapturadorPreviewsPage.css";
 const API_BASE = "/__local/capturador";
 const ORIGIN = typeof window !== "undefined" ? window.location.origin : "http://localhost:4100";
 
-const ROUTES = ["/hub/agentes", "/academy/app/panel", "/hub/crm", "/hub/inventario", "/v2/academy"];
+const ROUTES = ["/hub/agentes", "/academy/app/panel", "/hub/crm", "/hub/inventario", "/academy"];
 
 const PRESETS = [
   { id: "hub", label: "Portada App Hub", dimensions: "1440 × 900", width: 1440, height: 900, icon: Monitor, tag: "Estándar Hub" },

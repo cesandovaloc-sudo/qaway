@@ -52,7 +52,7 @@ export default function CookieBanner() {
                 Utilizamos cookies propias y de terceros para optimizar la navegación, medir el rendimiento y personalizar tu experiencia en Qaway Lab. Puedes aceptar todas las cookies, rechazar las opcionales o conocer más en nuestra{' '}
                 <a
                   href="#privacidad"
-                  className="font-semibold text-[#18181b] underline underline-offset-3 hover:text-[#fe6612] transition-colors"
+                  className="font-semibold text-[#18181b] underline underline-offset-3 hover:text-[var(--qw2-primary,#0057ff)] transition-colors"
                 >
                   Política de cookies
                 </a>.

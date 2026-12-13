@@ -26,22 +26,26 @@ function normalizeCategory(raw) {
     .replace(/[^a-z0-9]+/g, '-')
 }
 
+const BLOG_CACHE_KEY = 'qaway_blog_articles_cache'
+
+function readCachedArticles() {
+  try {
+    const raw = localStorage.getItem(BLOG_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : null
+  } catch {
+    return null
+  }
+}
+
 export default function BlogPage() {
   const { category } = useParams()
   const [activeCategory, setActiveCategory] = useState(category || 'todas')
   const [searchQuery, setSearchQuery] = useState('')
-  const [articlesList, setArticlesList] = useState(() => {
-    try {
-      const cached = localStorage.getItem('qaway_blog_articles_cache')
-      if (cached) {
-        const parsed = JSON.parse(cached)
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed
-      }
-    } catch {
-      /* ignore cache error */
-    }
-    return fallbackArticles.filter((a) => a.public !== false)
-  })
+  const [initialCache] = useState(() => readCachedArticles())
+  const [articlesList, setArticlesList] = useState(() => initialCache ?? [])
+  const [isLoading, setIsLoading] = useState(() => !initialCache)
 
   useEffect(() => {
     setActiveCategory(category || 'todas')
@@ -69,7 +73,9 @@ export default function BlogPage() {
           }
         }
 
-        if (active && !error && data && data.length > 0) {
+        if (!active) return
+
+        if (!error && data && data.length > 0) {
           const mapped = data.map((item) => ({
             id: item.slug || item.id,
             category: normalizeCategory(item.category),
@@ -91,22 +97,32 @@ export default function BlogPage() {
               item.cover_image ||
               'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&q=80&w=800',
           }))
-          setArticlesList(mapped)
+          const hasChanged =
+            !initialCache || JSON.stringify(mapped) !== JSON.stringify(initialCache)
+          if (hasChanged) {
+            setArticlesList(mapped)
+          }
           try {
-            localStorage.setItem('qaway_blog_articles_cache', JSON.stringify(mapped))
+            localStorage.setItem(BLOG_CACHE_KEY, JSON.stringify(mapped))
           } catch {
             /* ignore storage quota */
           }
+        } else if (!initialCache) {
+          setArticlesList(fallbackArticles.filter((a) => a.public !== false))
         }
       } catch {
-        /* mantiene fallback local */
+        if (active && !initialCache) {
+          setArticlesList(fallbackArticles.filter((a) => a.public !== false))
+        }
+      } finally {
+        if (active) setIsLoading(false)
       }
     }
     loadPosts()
     return () => {
       active = false
     }
-  }, [])
+  }, [initialCache])
 
   const filtered = articlesList.filter((item) => {
     const matchCategory = activeCategory === 'todas' || item.category === activeCategory
@@ -169,11 +185,38 @@ export default function BlogPage() {
               ))}
             </div>
             <span className="text-xs font-medium text-[var(--qw2-text-muted)]">
-              {filtered.length} {filtered.length === 1 ? 'artículo' : 'artículos'}
+              {isLoading ? 'Cargando artículos...' : `${filtered.length} ${filtered.length === 1 ? 'artículo' : 'artículos'}`}
             </span>
           </div>
 
-          {filtered.length === 0 ? (
+          {isLoading ? (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Cargando artículos">
+              {[0, 1, 2, 3, 4, 5].map((idx) => (
+                <div
+                  key={idx}
+                  className="flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--qw2-border-light)] bg-white shadow-[0_12px_36px_rgba(0,0,0,0.04)]"
+                >
+                  <div className="border-b border-slate-200/75 bg-gradient-to-b from-[var(--qw2-surface-canvas)] to-[var(--qw2-surface-ice)] p-4 pb-0">
+                    <div className="aspect-[16/10] w-full animate-pulse rounded-t-[8px] bg-slate-200/80" />
+                  </div>
+                  <div className="flex flex-1 flex-col justify-between p-[24px] sm:p-[26px]">
+                    <div className="space-y-3">
+                      <div className="flex gap-2">
+                        <div className="h-5 w-20 animate-pulse rounded-full bg-slate-200/80" />
+                        <div className="h-5 w-24 animate-pulse rounded-full bg-slate-100" />
+                      </div>
+                      <div className="h-6 w-4/5 animate-pulse rounded bg-slate-200/80" />
+                      <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
+                      <div className="h-4 w-2/3 animate-pulse rounded bg-slate-100" />
+                    </div>
+                    <div className="pt-5">
+                      <div className="h-4 w-28 animate-pulse rounded bg-slate-200/70" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filtered.length === 0 ? (
             <div className="rounded-2xl border border-[var(--qw2-border-light)] bg-white p-12 text-center">
               <p className="text-base font-bold text-[var(--qw2-text-primary)]">No encontramos artículos con ese filtro.</p>
               <button

@@ -73,11 +73,11 @@ export default function AppAccessLockedView({
       style={{ fontFamily: "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}
     >
       <section className="w-full max-w-[460px] rounded-2xl border border-black/10 bg-white p-8 sm:p-10 text-center shadow-[0_24px_60px_rgba(15,23,42,0.08)]">
-        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#fe6612]/25 bg-[#fe6612]/10 text-[#fe6612]">
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--qw2-primary,#0057ff)]/25 bg-[var(--qw2-primary,#0057ff)]/10 text-[var(--qw2-primary,#0057ff)]">
           <Lock size={28} strokeWidth={1.9} aria-hidden="true" />
         </div>
 
-        <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[#fe6612]">
+        <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-[var(--qw2-primary,#0057ff)]">
           Acceso restringido
         </p>
 
@@ -103,7 +103,7 @@ export default function AppAccessLockedView({
             href={whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#fe6612] px-5 py-3 text-[14.5px] font-bold text-white shadow-[0_12px_28px_rgba(254,102,18,0.22)] transition-colors hover:bg-[#e05508]"
+            className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--qw2-primary,#0057ff)] px-5 py-3 text-[14.5px] font-bold text-white shadow-[0_12px_28px_rgba(0,87,255,0.22)] transition-colors hover:bg-[var(--qw2-primary-hover,#0046d5)]"
           >
             <MessageCircle size={18} strokeWidth={2} aria-hidden="true" />
             Solicitar permiso por WhatsApp

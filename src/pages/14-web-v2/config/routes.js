@@ -10,7 +10,7 @@ export const V2_ROUTES = {
   hubGp: '/hub',
   // Migrada a ruta canonica el 2026-12-10.
   proyectos: '/proyectos',
-  academy: '/v2/academy',
+  academy: '/academy',
   // Migrada a ruta canonica el 2026-12-10.
   blog: '/blog',
   // Migrada a ruta canonica el 2026-12-10.
@@ -30,7 +30,7 @@ export const V2_NAV_LINKS = [
     path: V2_ROUTES.academy,
     items: [
       { label: 'Acceder', path: '/login?redirect=/academy/app/panel', newTab: true },
-      { label: 'Cursos', path: '/v2/academy/app/cursos', newTab: true },
+      { label: 'Cursos', path: '/academy/app/cursos', newTab: true },
     ],
   },
   { key: 'blog', label: 'Blog', path: V2_ROUTES.blog, items: [] },

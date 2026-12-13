@@ -471,8 +471,8 @@ export default function AcademyCoursesV2Page() {
                   {filteredCourses.map((course) => {
                     const catName = course.category || 'Curso'
                     const targetUrl = course.slug
-                      ? `/v2/academy/app/cursos/${course.slug}`
-                      : '/v2/academy/app/cursos'
+                      ? `/academy/app/cursos/${course.slug}`
+                      : '/academy/app/cursos'
 
                     return (
                       <Link
