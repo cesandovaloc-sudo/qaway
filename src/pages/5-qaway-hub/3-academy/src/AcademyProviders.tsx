@@ -21,6 +21,7 @@ interface ErrorBoundaryProps {
 
 interface ErrorBoundaryState {
   hasError: boolean
+  error: Error | null
 }
 
 // Red de seguridad global: si cualquier error de render ocurre, mostramos una
@@ -28,11 +29,11 @@ interface ErrorBoundaryState {
 class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   constructor(props: ErrorBoundaryProps) {
     super(props)
-    this.state = { hasError: false }
+    this.state = { hasError: false, error: null }
   }
 
-  static getDerivedStateFromError(): ErrorBoundaryState {
-    return { hasError: true }
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { hasError: true, error }
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
@@ -50,6 +51,11 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
           <p className="mb-6 max-w-md text-sm text-surface-500">
             Ocurrió un error inesperado. Recarga la página para continuar.
           </p>
+          {import.meta.env.DEV && this.state.error && (
+            <pre className="mb-6 max-w-3xl overflow-auto rounded-lg bg-red-50 p-4 text-left text-xs text-red-700">
+              {this.state.error.stack || this.state.error.message}
+            </pre>
+          )}
           <button
             type="button"
             onClick={() => window.location.reload()}

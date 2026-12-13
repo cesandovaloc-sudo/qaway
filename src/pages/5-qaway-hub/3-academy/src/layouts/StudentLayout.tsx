@@ -42,7 +42,7 @@ export default function StudentLayout() {
 }
 
 function StudentLayoutContent() {
-  const { user, profile, signOut } = useAuth()
+  const { user, profile, signOut, isPlatformAdmin } = useAuth()
   const { permissions } = useAcademyPermissions()
   const location = useLocation()
   const { courseSidebar } = useCourseSidebar()
