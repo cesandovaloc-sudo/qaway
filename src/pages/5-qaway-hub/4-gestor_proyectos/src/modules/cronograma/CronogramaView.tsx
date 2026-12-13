@@ -5197,6 +5197,72 @@ export default function CronogramaView({
       })
       .join('');
 
+    // ---- Gantt del PDF: barras reales por elemento, con la misma linea de tiempo del panel ----
+    const DIA_MS = 86400000;
+    const isoValida = /^\d{4}-\d{2}-\d{2}$/;
+    const aUtc = (iso: string) =>
+      Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+    const ganttFilas = rowsToPrint
+      .map((x) => ({ item: x, ini: String(x.start || '').slice(0, 10), fin: String(x.end || '').slice(0, 10) }))
+      .filter((r) => isoValida.test(r.ini) && isoValida.test(r.fin));
+
+    const ganttHtml = (() => {
+      if (ganttFilas.length === 0) return '';
+      const inicios = ganttFilas.map((r) => aUtc(r.ini));
+      const fines = ganttFilas.map((r) => aUtc(r.fin) + DIA_MS);
+      const minT = Math.min(...inicios);
+      const maxT = Math.max(...fines);
+      const span = Math.max(DIA_MS, maxT - minT);
+      const pct = (t: number) => ((t - minT) / span) * 100;
+
+      const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+      const meses: { etiqueta: string; dias: number }[] = [];
+      const primerDia = new Date(minT);
+      let anio = primerDia.getUTCFullYear();
+      let mes = primerDia.getUTCMonth();
+      const ultimoDia = new Date(maxT - 1);
+      const anioFin = ultimoDia.getUTCFullYear();
+      const mesFin = ultimoDia.getUTCMonth();
+      while (anio < anioFin || (anio === anioFin && mes <= mesFin)) {
+        meses.push({
+          etiqueta: `${MESES[mes]} ${anio}`,
+          dias: new Date(Date.UTC(anio, mes + 1, 0)).getUTCDate(),
+        });
+        mes += 1;
+        if (mes > 11) {
+          mes = 0;
+          anio += 1;
+        }
+      }
+
+      const colorBarra = (st: Status): string => {
+        if (st === 'Completado' || st === 'Cumple') return '#22c55e';
+        if (st === 'Con retraso') return '#ef4444';
+        if (st === 'En proceso') return '#f59e0b';
+        if (st === 'En curso') return '#3b82f6';
+        return '#94a3b8';
+      };
+
+      const hoyT = isoValida.test(currentTodayIso) ? aUtc(currentTodayIso) : null;
+      const hoyPct = hoyT !== null && hoyT >= minT && hoyT <= maxT ? pct(hoyT) : null;
+
+      const filasGantt = ganttFilas
+        .map(({ item, ini, fin }) => {
+          const izq = pct(aUtc(ini));
+          const ancho = Math.max(0.6, pct(aUtc(fin) + DIA_MS) - izq);
+          const avance = Math.max(0, Math.min(100, Number(item.progress) || 0));
+          const celdasMes = meses.map((m) => `<span class="g-mes" style="flex:${m.dias}"></span>`).join('');
+          return `<div class="g-row"><div class="g-name" title="${esc(item.name)}"><b>${esc(item.code || '—')}</b> ${esc(item.name)}</div><div class="g-lane">${celdasMes}<span class="g-bar" style="left:${izq.toFixed(2)}%;width:${ancho.toFixed(2)}%;background:${colorBarra(item.status)}"><span class="g-avance" style="width:${avance}%"></span></span></div></div>`;
+        })
+        .join('');
+
+      const escala = meses
+        .map((m) => `<span class="g-mes" style="flex:${m.dias}">${m.etiqueta}</span>`)
+        .join('');
+
+      return `<div class="gantt-block"><h2 class="g-title">Gantt · línea de tiempo</h2><div class="g-row g-head"><div class="g-name">Elemento</div><div class="g-lane">${escala}</div></div><div class="g-body">${hoyPct !== null ? `<span class="g-today" style="left:calc(260px + (100% - 260px) * ${(hoyPct / 100).toFixed(4)})"></span>` : ''}${filasGantt}</div><div class="g-legend"><span><i style="background:#22c55e"></i>Completado</span><span><i style="background:#3b82f6"></i>En curso</span><span><i style="background:#f59e0b"></i>En proceso</span><span><i style="background:#ef4444"></i>Con retraso</span><span><i style="background:#94a3b8"></i>Pendiente</span></div></div>`;
+    })();
+
     const html = `<!doctype html>
 <html lang="es">
 <head>
@@ -5219,6 +5285,24 @@ export default function CronogramaView({
     table { width: 100%; border-collapse: collapse; table-layout: auto; }
     th { background: #ffffff; color: #0f172a; text-align: left; padding: 6px 7px; font-size: 10px; font-weight: 700; border: 1px solid #cbd5e1; border-bottom: 2px solid #0f172a; white-space: nowrap; }
     td { padding: 5px 7px; border: 1px solid #e2e8f0; vertical-align: top; line-height: 1.3; }
+    .gantt-block { page-break-before: always; }
+    .g-title { font-size: 13px; font-weight: 700; margin: 0 0 8px; color: #0f172a; }
+    .g-row { display: flex; align-items: center; height: 18px; }
+    .g-name { width: 260px; flex: none; font-size: 9.5px; color: #334155; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-right: 8px; }
+    .g-lane { flex: 1; position: relative; display: flex; height: 16px; background: #fff; }
+    .g-mes { border-left: 1px solid #eef2f7; height: 100%; box-sizing: border-box; min-width: 0; }
+    .g-head { background: #f8fafc; height: 20px; }
+    .g-head .g-name { font-weight: 700; font-size: 9.5px; color: #0f172a; }
+    .g-head .g-mes { font-size: 9px; color: #475569; border-left: 1px solid #cbd5e1; padding-left: 3px; line-height: 20px; white-space: nowrap; overflow: hidden; }
+    .g-body { position: relative; }
+    .g-bar { position: absolute; top: 3px; height: 10px; border-radius: 3px; overflow: hidden; }
+    .g-avance { display: block; height: 100%; background: rgba(255,255,255,.45); }
+    .g-today { position: absolute; top: 0; bottom: 0; width: 2px; background: #0066ff; z-index: 2; }
+    .g-legend { display: flex; gap: 14px; margin-top: 8px; font-size: 9.5px; color: #475569; }
+    .g-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+    @media print {
+      .g-row { page-break-inside: avoid; }
+    }
     @media print {
       body { padding: 0; }
       .toolbar { display: none !important; }
@@ -5267,6 +5351,7 @@ export default function CronogramaView({
     </thead>
     <tbody>${rowsHtml}</tbody>
   </table>
+  ${ganttHtml}
 </body>
 </html>`;
 

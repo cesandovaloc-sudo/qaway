@@ -9,6 +9,7 @@ import {
   parseExcelPercent,
   readSheetTable,
 } from '../../../y-librerías/2-Excel/excelEngine';
+import { agregarHojaGantt } from './cronogramaExcelGantt';
 import type { ExcelHeaderSpec } from '../../../y-librerías/2-Excel/ExcelImportModal';
 import type { EdtNodeType } from '../shared/cronograma-core/edtPmbokModel';
 import type { Item, Kind, Status } from '../shared/cronograma-core/types';
@@ -442,6 +443,23 @@ export async function exportCronogramaToExcel({
         visibility: 'visible',
       },
     ];
+  }
+
+  // Hoja aparte con la línea de tiempo. La hoja Cronograma no se toca: sigue
+  // siendo la que se usa para reimportar el archivo.
+  if (includeData && items.length > 0) {
+    agregarHojaGantt(
+      wb,
+      items.map((item) => ({
+        codigo: item.code || '',
+        nombre: item.name || '',
+        inicio: item.start || '',
+        fin: item.end || '',
+        avance: Number(item.progress) || 0,
+        estado: mapStatusToExcelLabel(item.status),
+      })),
+      { titulo: `Gantt · ${projectName}` }
+    );
   }
 
   const today = new Date().toISOString().slice(0, 10);
