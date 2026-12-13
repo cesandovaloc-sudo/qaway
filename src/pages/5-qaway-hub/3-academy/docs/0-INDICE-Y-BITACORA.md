@@ -147,3 +147,13 @@ secciones 6 y 7. Permanecen sin prueba de navegador con dos empresas:
 
 Estos puntos permanecen abiertos y no se declaran completados por typecheck ni
 por la sola presencia de rutas. V1 se conserva hasta validar funcionalmente V2.
+
+## Cierre multi-tenant — 2026-12-13
+
+La implementación y la evidencia detallada de estudiantes, docentes y cursos
+están en `6-Modo_multi_tenant_empresa/6-Cambios_y_validacion_tenant_estudiantes_docentes.md`.
+El RPC de asignación manual está `[EJECUTADO Y VALIDADO]` el 2026-12-13 en
+Supabase Central con resultado `Success. No rows returned`.
+La evidencia funcional y los límites de la sesión autenticada están detallados
+en el documento de cambios y validación tenant; no se declaran cerradas las
+pruebas Tenant A/B ni la ruta estudiante E2E sin datos de prueba observables.

@@ -38,33 +38,34 @@ const ROLE_BADGE: Record<string, string> = {
 
 async function loadTeachers(tenantId: string | null): Promise<TeacherRow[]> {
   if (!tenantId) return []
-  const { data, error } = await supabase
-    .from('acad_profiles')
-    .select(`
-      id, full_name, role, created_at,
-      courses:acad_courses!instructor_id (id, title, status,
-        students:acad_enrollments (id)
-      )
-    `)
-    .eq('courses.tenant_id', tenantId)
-    .in('role', ['teacher', 'editor'])
+  const { data: memberships, error } = await supabase
+    .from('tenant_memberships')
+    .select('user_id, role, created_at, user:users(id, full_name)')
+    .eq('tenant_id', tenantId)
+    .eq('status', 'active')
+    .in('role', ['admin', 'editor', 'viewer'])
     .order('created_at', { ascending: false })
 
   if (error) throw error
-  return (data || []).map(t => {
-        const totalCourses = t.courses?.length || 0
-        const activeCourses = t.courses?.filter(c => c.status === 'published')?.length || 0
+  const teacherIds = (memberships || []).map((m) => m.user_id)
+  const { data: courses, error: coursesError } = await supabase.from('acad_courses').select('id, instructor_id, status, enrollments:acad_enrollments(id)').eq('tenant_id', tenantId).in('instructor_id', teacherIds)
+  if (coursesError) throw coursesError
+  return (memberships || []).map((membership) => {
+        const profile = Array.isArray(membership.user) ? membership.user[0] : membership.user
+        const assigned = (courses || []).filter((course) => course.instructor_id === membership.user_id)
+        const totalCourses = assigned.length
+        const activeCourses = assigned.filter(c => c.status === 'published').length
         const totalStudents = [...new Set(
-          (t.courses || []).flatMap(c => c.students?.map(s => s.id) || [])
+          assigned.flatMap(c => c.enrollments?.map(s => s.id) || [])
         )].length
         return {
-          id: t.id,
-          full_name: t.full_name,
-          role: t.role,
+          id: membership.user_id,
+          full_name: profile?.full_name || null,
+          role: membership.role === 'admin' ? 'admin' : 'teacher',
           totalCourses,
           activeCourses,
           totalStudents,
-          created_at: t.created_at,
+          created_at: membership.created_at,
         }
     })
 }
@@ -125,6 +126,9 @@ export default function Teachers() {
         },
       })
       if (error) throw error
+      if (data?.status === 'belongs_to_other_tenant') {
+        throw new Error('Este correo ya pertenece a otra empresa y no puede ser invitado a este tenant.')
+      }
       if (data?.error) throw new Error(data.error)
       setShowModal(false)
       setForm({ email: '', password: '', full_name: '' })

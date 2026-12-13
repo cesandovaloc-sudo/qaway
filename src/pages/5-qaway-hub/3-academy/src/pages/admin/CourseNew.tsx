@@ -1,6 +1,7 @@
 import { useState, useEffect, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
+import { useTenant } from '@/contexts/TenantContext'
 import { createCourse, getCategories } from '@/lib/services'
 import type { Category } from '@/lib/types'
 
@@ -14,6 +15,7 @@ export default function CourseNew() {
   const navigate = useNavigate()
   const location = useLocation()
   const { user } = useAuth()
+  const { tenantId } = useTenant()
   const fromTeacher = location.pathname.startsWith('/academy/app/docente')
   const returnPath = fromTeacher ? '/academy/app/docente/cursos' : '/academy/app/admin/cursos'
 
@@ -74,6 +76,7 @@ export default function CourseNew() {
         price: price !== null && !isNaN(price) ? price : null,
         is_free: isFree,
         status: STATUS_MAP[form.status] || 'draft',
+        tenant_id: tenantId,
       })
       navigate(returnPath)
     } catch (err) {

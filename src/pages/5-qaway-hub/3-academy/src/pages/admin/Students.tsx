@@ -1,6 +1,8 @@
 import { useState, type ChangeEvent } from 'react'
 import { useData } from '@/hooks/useData'
 import { supabase } from '@/lib/supabase'
+import { useTenant } from '@/contexts/TenantContext'
+import { adminEnrollStudent } from '@/lib/services/enrollments'
 
 const ROLE_OPTIONS = [
   { value: 'student', label: 'Alumno', color: 'badge-success' },
@@ -13,21 +15,30 @@ const ROLE_OPTIONS = [
 const ROLE_LABEL = Object.fromEntries(ROLE_OPTIONS.map(r => [r.value, r.label]))
 const ROLE_COLOR = Object.fromEntries(ROLE_OPTIONS.map(r => [r.value, r.color]))
 
-async function loadUsers() {
-  const { data, error } = await supabase
-    .from('acad_profiles')
-    .select('id, full_name, role, created_at')
-    .order('created_at', { ascending: false })
+async function loadUsers(tenantId: string | null) {
+  if (!tenantId) return []
+  let membershipQuery = supabase.from('tenant_memberships').select('user_id, role, created_at').eq('status', 'active')
+  membershipQuery = membershipQuery.eq('tenant_id', tenantId)
+  const { data: memberships, error: membershipError } = await membershipQuery
+  if (membershipError) throw membershipError
+  const ids = (memberships || []).map((row) => row.user_id)
+  if (!ids.length) return []
+  const { data, error } = await supabase.from('acad_profiles').select('id, full_name, role, created_at').in('id', ids)
 
   if (error) throw error
-  return data || []
+  return (data || []).map((profile) => {
+    const membership = memberships?.find((row) => row.user_id === profile.id)
+    return { ...profile, role: membership?.role || profile.role, created_at: membership?.created_at || profile.created_at }
+  })
 }
 
 export default function Students() {
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('all')
   const [updating, setUpdating] = useState<string | null>(null)
-  const { data: users, loading, error, refetch } = useData(loadUsers, [])
+  const [assigning, setAssigning] = useState<string | null>(null)
+  const { tenantId } = useTenant()
+  const { data: users, loading, error, refetch } = useData(() => loadUsers(tenantId), [tenantId])
 
   const filtered = (users || []).filter(s => {
     const matchName = s.full_name?.toLowerCase().includes(search.toLowerCase())
@@ -41,10 +52,8 @@ export default function Students() {
 
     setUpdating(userId)
     try {
-      const { error } = await supabase
-        .from('acad_profiles')
-        .update({ role: newRole })
-        .eq('id', userId)
+      if (!tenantId) throw new Error('Selecciona una empresa activa para cambiar roles')
+      const { error } = await supabase.from('tenant_memberships').update({ role: newRole === 'admin' ? 'admin' : newRole === 'student' ? 'viewer' : 'editor' }).eq('user_id', userId).eq('tenant_id', tenantId)
 
       if (error) throw error
       refetch()
@@ -53,6 +62,15 @@ export default function Students() {
     } finally {
       setUpdating(null)
     }
+  }
+
+  async function handleAssign(studentId: string, studentName: string | null) {
+    const courseId = window.prompt(`ID del curso para asignar a ${studentName || 'este alumno'}:`)?.trim()
+    if (!courseId) return
+    setAssigning(studentId)
+    try { await adminEnrollStudent(studentId, courseId); alert('Curso asignado correctamente') }
+    catch (err) { alert('No se pudo asignar el curso: ' + (err instanceof Error ? err.message : String(err))) }
+    finally { setAssigning(null) }
   }
 
   if (loading) {
@@ -109,6 +127,7 @@ export default function Students() {
                 <th className="text-center px-6 py-4 font-medium">Rol actual</th>
                 <th className="text-center px-6 py-4 font-medium">Cambiar rol</th>
                 <th className="text-left px-6 py-4 font-medium">Registro</th>
+                <th className="text-center px-6 py-4 font-medium">Curso</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-surface-100">
@@ -152,6 +171,11 @@ export default function Students() {
                   </td>
                   <td className="px-6 py-4 text-surface-500 text-sm">
                     {s.created_at ? new Date(s.created_at).toLocaleDateString('es-PE') : '—'}
+                  </td>
+                  <td className="px-6 py-4 text-center">
+                    <button className="btn-ghost text-xs" disabled={assigning === s.id} onClick={() => handleAssign(s.id, s.full_name)}>
+                      {assigning === s.id ? 'asignando...' : 'Asignar curso'}
+                    </button>
                   </td>
                 </tr>
               ))}

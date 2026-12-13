@@ -2,15 +2,18 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useData } from '@/hooks/useData'
 import { supabase } from '@/lib/supabase'
+import { useTenant } from '@/contexts/TenantContext'
 
-async function loadAllCourses() {
-  const { data, error } = await supabase
+async function loadAllCourses(tenantId: string | null) {
+  let query = supabase
     .from('acad_courses')
     .select(`
       id, title, slug, category, level, status, price, is_free,
       instructor:instructor_id (id, full_name)
     `)
     .order('created_at', { ascending: false })
+  query = tenantId ? query.eq('tenant_id', tenantId) : query.is('tenant_id', null)
+  const { data, error } = await query
 
   if (error) throw error
   return data || []
@@ -31,9 +34,10 @@ const STATUS_COLORS: Record<string, string> = {
 }
 
 export default function AdminCourses() {
+  const { tenantId } = useTenant()
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
-  const { data: courses, loading, error } = useData(loadAllCourses, [])
+  const { data: courses, loading, error } = useData(() => loadAllCourses(tenantId), [tenantId])
 
   const filtered = (courses || []).filter(c => {
     const matchSearch = !search || c.title.toLowerCase().includes(search.toLowerCase())

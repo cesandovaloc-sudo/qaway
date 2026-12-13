@@ -47,6 +47,15 @@ export async function enrollStudent(_studentId: string, courseId: string): Promi
   return data as unknown as Enrollment
 }
 
+export async function adminEnrollStudent(studentId: string, courseId: string): Promise<Enrollment> {
+  const { data, error } = await supabase
+    .rpc('acad_admin_enroll_student', { p_student_id: studentId, p_course_id: courseId })
+    .single()
+  if (error) throw error
+  invalidateQuery('enrollments:')
+  return data as unknown as Enrollment
+}
+
 export async function getEnrollment(studentId: string, courseId: string): Promise<Enrollment | null> {
   let query = supabase
     .from('acad_enrollments')
