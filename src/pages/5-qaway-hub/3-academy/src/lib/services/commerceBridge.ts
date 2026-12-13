@@ -1,4 +1,5 @@
 import type { Course } from '@/lib/types'
+import { supabase } from '@/lib/supabase'
 import { addToCart as addCartItem } from '../../../../y-librerías/4-Carrito/addToCart'
 import type { CartItem } from '../../../../y-librerías/4-Carrito/cart.types'
 

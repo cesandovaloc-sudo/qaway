@@ -50,14 +50,6 @@ export function AppSwitcherDropdown({ isOpen, onClose, allowedAppSlugs = null })
       badge: "v2"
     },
     {
-      slug: "gestor-proyectos",
-      name: "Gestor de Proyectos",
-      desc: "Suite P6, Scrum y Monitoreo Territorial",
-      path: "/hub/proyectos",
-      icon: FolderKanban,
-      badge: "Pro"
-    },
-    {
       slug: "crm",
       name: "CRM Comercial & Leads",
       desc: "Gestión de oportunidades y pipeline",

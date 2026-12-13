@@ -60,7 +60,7 @@ export default function PlatformAdminTopControls() {
           .from('tenant_app_subscriptions')
           .select('tenant:tenants!inner(id, name, client_code)')
           .eq('app_id', app.id)
-          .in('status', ['active', 'trialing'])
+           .eq('status', 'active')
           .or(`name.ilike.%${term.replace(/[%_,]/g, '')}%,client_code.ilike.%${term.replace(/[%_,]/g, '')}%`, { foreignTable: 'tenants' })
           .limit(20)
         if (error) throw error

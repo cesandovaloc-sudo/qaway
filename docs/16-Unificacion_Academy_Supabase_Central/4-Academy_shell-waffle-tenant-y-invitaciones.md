@@ -96,3 +96,20 @@ El alta de tenant y asignación inicial de aplicaciones existe en módulos centr
 6. Recorrer cada módulo del sidebar.
 7. Ejecutar alta/invitación de tenant desde Hub y repetir el acceso en Academy.
 8. Auditar consultas por módulo y RLS antes de declarar aislamiento completo.
+
+## 7. Saneamiento y revisión ejecutados
+
+- Inventario de Academy ejecutado con `qaway-app-bootstrap`; la aplicación es dual y tiene entrada web propia.
+- `npm run typecheck` ✅
+- `git diff --check` ✅
+- Revisión de consultas y migraciones Academy ejecutada con las reglas de `supabase-postgres-best-practices`.
+- Se corrigió el filtro del selector para usar únicamente `status = 'active'`, que es el estado permitido por el esquema actual de `tenant_app_subscriptions`.
+- Se eliminó la entrada duplicada de Gestor de Proyectos del waffle; se conserva el destino canónico `/gestor_proyectos`.
+- Se corrigió el adaptador de carrito para mantener el cliente Supabase disponible para la verificación de acceso por suscripción, sin reintroducir pagos ni checkout en Academy.
+- La revisión global de `npm run lint` sigue bloqueada por dos errores preexistentes fuera de Academy:
+  - `src/pages/11-Proyectos/.../main.tsx`: elementos JSX adyacentes.
+  - `src/shared/profiles/service.ts`: declaración duplicada de `UserPreferences`.
+
+### Hallazgo SQL pendiente de revisión operativa
+
+La migración `20261211150000_academy_multitenant_schema_helpers.sql` registra `academia` y funciones multi-tenant, pero su encabezado aún dice “BORRADOR — no ejecutar directamente”. Aunque el pie indica ejecución validada, debe regularizarse el estado documental/migratorio antes de aplicar nuevos cambios remotos. No se ejecutó SQL remoto desde esta iteración.
