@@ -3,7 +3,6 @@ import {
   Award,
   BookOpen,
   ClipboardCheck,
-  CreditCard,
   FolderOpen,
   Home,
   Layers,
@@ -118,7 +117,6 @@ export function buildUnifiedAcademyShell({
           { to: '/academy/app/admin/docentes', label: 'Docentes', icon: UserRoundCog },
           { to: '/academy/app/admin/categorias', label: 'Categorías', icon: Tags },
           { to: '/academy/app/admin/permisos', label: 'Permisos', icon: ShieldCheck },
-          { to: '/academy/app/admin/pagos', label: 'Pagos', icon: CreditCard },
         ]
       : []),
   ]

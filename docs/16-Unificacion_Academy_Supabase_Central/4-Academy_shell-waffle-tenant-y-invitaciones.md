@@ -19,6 +19,12 @@ La implementación actual debe entenderse así:
 
 ## 2. Cambios ejecutados
 
+### Pagos fuera de Academy
+
+Por decisión de producto, Academy no administra pagos ni checkout. Los pagos de cursos se delegan al carrito central/web comercial conforme a la adenda vigente de carrito compartido. Se retiraron del árbol visible y de las rutas de Academy el módulo administrativo de pagos y el checkout interno.
+
+El flujo de curso de pago usa únicamente `addCourseToCart()` y navega a `/carrito`. No se escribe `localStorage` manualmente ni se usa una clave propia. El servicio histórico `lib/services/payments.ts` y sus pantallas quedan dormidos, sin conexión al shell ni al flujo de compra de Academy.
+
 ### Perfil
 
 Se eliminó `Panel Admin` de `UserMenu.tsx`. La administración ya no se inicia desde el perfil. El acceso se realiza desde los módulos visibles del sidebar, dentro del mismo shell.

@@ -15,7 +15,6 @@ export const academyRoutes = {
   login: (redirect?: string) => `/login?redirect=${encodeURIComponent(redirect || `${ACADEMY_BASE}/panel`)}`,
   register: () => `/registrarse?redirect=${encodeURIComponent(`${ACADEMY_BASE}/panel`)}`,
   recover: () => `/login?redirect=${encodeURIComponent(`${ACADEMY_BASE}/panel`)}`,
-  checkout: (slug: string) => `${ACADEMY_BASE}/checkout?curso=${slug}`,
   verifyCertificate: (code: string) => `${ACADEMY_BASE}/verificar/${encodeURIComponent(code)}`,
 
   // Alumno / Panel
@@ -44,6 +43,5 @@ export const academyRoutes = {
   adminCourseNew: () => `${ACADEMY_BASE}/admin/cursos/nuevo`,
   adminCourseEdit: (slug: string) => `${ACADEMY_BASE}/admin/cursos/${slug}/editar`,
   adminPermissions: () => `${ACADEMY_BASE}/admin/permisos`,
-  adminPayments: () => `${ACADEMY_BASE}/admin/pagos`,
   adminCategories: () => `${ACADEMY_BASE}/admin/categorias`,
 }

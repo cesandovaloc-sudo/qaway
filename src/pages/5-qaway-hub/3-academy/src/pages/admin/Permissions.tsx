@@ -4,7 +4,7 @@ import { getRolePermissions, updatePermission } from '@/lib/services/permissions
 import { useState } from 'react'
 
 const ROLE_CONFIG = [
-  { role: 'admin',     name: 'Administrador', color: 'badge-danger', desc: 'Acceso total a todas las funcionalidades. Gestiona usuarios, cursos, roles y pagos.' },
+  { role: 'admin',     name: 'Administrador', color: 'badge-danger', desc: 'Acceso total a usuarios, cursos y permisos de Academy.' },
   { role: 'teacher',   name: 'Docente',       color: 'badge-warning', desc: 'Gestión de cursos asignados y revisión de tareas de sus alumnos.' },
   { role: 'editor',    name: 'Editor',        color: 'bg-surface-100 text-surface-600', desc: 'Creación y edición de contenido sin capacidad de publicar.' },
   { role: 'support',   name: 'Soporte',       color: 'bg-surface-100 text-surface-600', desc: 'Gestión de usuarios y consultas básicas de la plataforma.' },

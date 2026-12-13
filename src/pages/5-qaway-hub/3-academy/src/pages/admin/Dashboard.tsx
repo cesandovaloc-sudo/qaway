@@ -16,7 +16,6 @@ async function loadStats() {
     supabase.from('acad_profiles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
     supabase.from('acad_profiles').select('id', { count: 'exact', head: true }).eq('role', 'teacher'),
     supabase.from('acad_courses').select('id', { count: 'exact', head: true }).eq('status', 'published'),
-    supabase.from('acad_payments').select('amount').eq('status', 'completed'),
   ])
 
   if (studentsResult.error) throw studentsResult.error

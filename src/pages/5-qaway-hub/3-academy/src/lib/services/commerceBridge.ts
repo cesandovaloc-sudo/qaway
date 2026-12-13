@@ -1,5 +1,4 @@
 import type { Course } from '@/lib/types'
-import { supabase } from '@/lib/supabase'
 import { addToCart as addCartItem } from '../../../../y-librerías/4-Carrito/addToCart'
 import type { CartItem } from '../../../../y-librerías/4-Carrito/cart.types'
 
@@ -10,28 +9,9 @@ export type { CartItem } from '../../../../y-librerías/4-Carrito/cart.types'
  * Resuelve el ID del producto comercial correspondiente al curso en el
  * Supabase Central usando el cliente unificado (JWT del usuario + RLS).
  */
-export async function resolveCommercialProduct(course: Course): Promise<{ productId: string; price: number }> {
-  try {
-    const { data, error } = await supabase
-      .from('products')
-      .select('id, price')
-      .eq('course_id', course.id)
-      .maybeSingle()
-
-    if (error) throw error
-
-    if (data?.id) {
-      return {
-        productId: data.id,
-        price: Number(data.price ?? course.price ?? 0),
-      }
-    }
-  } catch (err) {
-    console.warn('[commerceBridge] Error resolviendo producto comercial:', err)
-  }
-
-  // Fallback seguro: si el curso aún no tiene producto comercial, se usa el
-  // propio curso como referencia y su precio publicado.
+export function resolveCommercialProduct(course: Course): { productId: string; price: number } {
+  // Academy no consulta ni administra pagos: el curso es el producto canónico
+  // que viaja al carrito central. La web comercial resuelve el checkout.
   return {
     productId: course.id,
     price: Number(course.price || 0),
@@ -46,7 +26,7 @@ export async function resolveCommercialProduct(course: Course): Promise<{ produc
  * Academy solo aporta la metadata comercial del curso.
  */
 export async function addCourseToCart(course: Course): Promise<CartItem> {
-  const { productId, price } = await resolveCommercialProduct(course)
+  const { productId, price } = resolveCommercialProduct(course)
 
   const cartItem: CartItem = {
     product_id: productId,

@@ -29,7 +29,6 @@ const Purchases = lazy(() => import('@/pages/student/Purchases'))
 const MyCourses = lazy(() => import('@/pages/student/MyCourses'))
 const ExploreCourses = lazy(() => import('@/pages/student/ExploreCourses'))
 const LearningPaths = lazy(() => import('@/pages/student/LearningPaths'))
-const Checkout = lazy(() => import('@/pages/Checkout'))
 
 // Docente
 const TeacherDashboard = lazy(() => import('@/pages/teacher/Dashboard'))
@@ -47,7 +46,6 @@ const AdminCourses = lazy(() => import('@/pages/admin/Courses'))
 const CourseNew = lazy(() => import('@/pages/admin/CourseNew'))
 const CourseEdit = lazy(() => import('@/pages/admin/CourseEdit'))
 const Permissions = lazy(() => import('@/pages/admin/Permissions'))
-const AdminPayments = lazy(() => import('@/pages/admin/Payments'))
 const AdminCategories = lazy(() => import('@/pages/admin/Categories'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
@@ -160,9 +158,6 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
         </Route>
       )}
 
-      {/* Checkout (sin layout) */}
-      <Route path="checkout" element={withSuspense(<Checkout />)} />
-
       {/* Alumno */}
       <Route path="panel" element={<StudentLayout />}>
         <Route index element={<StudentPanel />} />
@@ -197,7 +192,6 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
         <Route path="cursos" element={<AdminCourses />} />
         <Route path="cursos/nuevo" element={<CourseNew />} />
         <Route path="cursos/:slug/editar" element={<CourseEdit />} />
-        <Route path="pagos" element={<AdminPayments />} />
         <Route path="permisos" element={<Permissions />} />
         <Route path="categorias" element={<AdminCategories />} />
       </Route>
