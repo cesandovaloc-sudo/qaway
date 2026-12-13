@@ -25,6 +25,8 @@ No se dejan archivos sueltos en la raíz de `docs/`.
 | 3 | `src/pages/5-qaway-hub/1-crm/docs/3-Saneamiento_estructural_estandar/` | Saneamiento estructural del CRM vs. estándar | **DOCUMENTADO 2026-12-02** — NO cumple; plan por fases |
 | 4 | `docs/15-Estandarizacion_tabla_clientes_hub/` | `public.customers` como tabla maestra + hardening `anon` en Inventario | **[EJECUTADO Y VALIDADO] 2026-12-04** — `anon_privileges: []` |
 | 5 | `docs/17-Rediseno_Web_V2/` | Rediseño Web v2: tokens azules encapsulados (`.qw-v2`) y migración de la web pública naranja → azul | **EN CURSO 2026-12-10** — v2 aislada y validada; migración por página en ejecución |
+| 6 | `docs/19-Qaway_Visual_Docs/` | MVP local de instructivos visuales (Playwright + Jinja2 + python-docx + FFmpeg) | **[VALIDADO] 2026-12-13** — 5 pasos reales, HTML/PDF/DOCX/MP4 e incremental comprobados |
+| 7 | `src/pages/5-qaway-hub/16-Creador de Isntructivos/docs/1-Integracion_React_motor/` | Panel React de Qaway Visual Docs conectado al motor local (`/hub/visual-docs`) | **[VALIDADO] 2026-12-13** — 7 vistas, ejecución real, DOCX/MP4/capturas reales e incremental comprobado |
 
 ## Documentación de páginas web
 

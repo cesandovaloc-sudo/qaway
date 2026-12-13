@@ -114,6 +114,9 @@ const BibliotecaPage = lazy(() => import('@/pages/5-qaway-hub/y-herramientas-pub
 // Capturador de Previews: app local scoped (todo su CSS bajo `.cap-v1`).
 // El router solo importa su punto de entrada; no conoce sus internos.
 const CapturadorPreviewsPage = lazy(() => import('@/pages/5-qaway-hub/y-herramientas-publicas/3.1-app_capturador/index.jsx'))
+// Qaway Visual Docs: panel de control del motor local de instructivos visuales.
+// Su CSS vive 100% bajo `.qvd-app`; el router solo conoce su punto de entrada.
+const VisualDocsAppPage = lazy(() => import('@/pages/5-qaway-hub/16-Creador de Isntructivos/src/VisualDocsAppPage.jsx'))
 const InvitarPage = lazy(() => import('@/pages/5-qaway-hub/y-Alta_y_acceso/invitar/InvitarPage.jsx'))
 const HubOnboardingPage = lazy(() => import('@/pages/5-qaway-hub/y-Alta_y_acceso/onboarding/HubOnboardingPage.jsx'))
 // Perfil de empresa con la carátula de UpdatePasswordPage: se carga solo al abrirlo.
@@ -734,6 +737,15 @@ export default function AppRouter() {
         <Route
           path="hub/capturador-previews"
           element={renderRoute('hub', <CapturadorPreviewsPage />)}
+        />
+        {/* Qaway Visual Docs: standalone FUERA del Layout, con navegación propia. */}
+        <Route
+          path="/hub/visual-docs/*"
+          element={renderRoute('hub', <VisualDocsAppPage />)}
+        />
+        <Route
+          path="hub/visual-docs/*"
+          element={renderRoute('hub', <VisualDocsAppPage />)}
         />
         {/* Mascota interactiva (React 19 + Framer Motion + SVG) */}
         <Route

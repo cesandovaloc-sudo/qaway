@@ -61,6 +61,16 @@ export default defineConfig({
     port: process.env.PORT ? Number(process.env.PORT) : 4100,
     host: true,
     strictPort: true,
+    // Qaway Visual Docs: puente SOLO de desarrollo hacia el motor local
+    // (scripts/visual-docs/server.py, 127.0.0.1:4321). No existe en `build`:
+    // sin motor encendido la interfaz reporta "motor no conectado".
+    proxy: {
+      '/__local/visual-docs': {
+        target: 'http://127.0.0.1:4321',
+        changeOrigin: false,
+        rewrite: (path) => path.replace(/^\/__local\/visual-docs/, ''),
+      },
+    },
     watch: {
       usePolling: true,
       interval: 1000,

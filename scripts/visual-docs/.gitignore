@@ -1,0 +1,3 @@
+# La interfaz local es una herramienta de documentacion, no runtime.
+__pycache__/
+*.pyc

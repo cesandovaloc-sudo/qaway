@@ -47,7 +47,7 @@ export function AppSwitcherDropdown({ isOpen, onClose, allowedAppSlugs = null })
       desc: "Seguimiento territorial, cronograma Gantt y sedes",
       path: "/gestor_proyectos",
       icon: FolderKanban,
-      badge: "v2"
+      badge: "Pro"
     },
     {
       slug: "crm",

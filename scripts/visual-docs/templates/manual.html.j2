@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{{ procedure.name }} — {{ procedure.app }}</title>
+<style>
+  :root { --ink:#14140f; --muted:#6a6a62; --line:#dcdcd4; --accent:#fe6612; --bg:#fbfaf6; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family: "Segoe UI", system-ui, -apple-system, sans-serif; line-height:1.55; }
+  .sheet { max-width: 860px; margin: 0 auto; padding: 48px 40px 72px; }
+  .cover { border-bottom: 3px solid var(--ink); padding-bottom: 28px; margin-bottom: 36px; }
+  .kicker { font: 700 11px/1.4 ui-monospace, monospace; letter-spacing:.18em; text-transform: uppercase; color: var(--accent); }
+  h1 { font-size: 36px; line-height:1.1; margin: 12px 0 10px; letter-spacing:-.02em; }
+  .objective { font-size: 15.5px; color: var(--muted); max-width: 620px; margin: 0; }
+  .meta { margin-top: 18px; font: 500 12px/1.6 ui-monospace, monospace; color: var(--muted); }
+  .step { margin: 0 0 40px; page-break-inside: avoid; }
+  .step-head { display:flex; gap: 14px; align-items: baseline; margin-bottom: 10px; }
+  .num { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: #fff; font: 700 14px/34px ui-monospace, monospace; text-align:center; }
+  h2 { font-size: 22px; margin: 0; letter-spacing:-.01em; }
+  .desc { margin: 0 0 14px 48px; color: #3c3c36; font-size: 14.5px; }
+  figure { margin: 0 0 0 48px; }
+  img { width: 100%; border: 1px solid var(--line); border-radius: 10px; display:block; }
+  figcaption { font: 500 11px/1.5 ui-monospace, monospace; color: var(--muted); margin-top: 6px; }
+  footer { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 14px; font: 500 11px/1.6 ui-monospace, monospace; color: var(--muted); }
+  @media print { .sheet { padding: 0; max-width: none; } body { background: #fff; } }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <header class="cover">
+    <p class="kicker">{{ procedure.app }} · {{ procedure.module }}</p>
+    <h1>{{ procedure.name }}</h1>
+    <p class="objective">{{ procedure.objective }}</p>
+    <p class="meta">{{ steps|length }} pasos · generado {{ generated_at }}</p>
+  </header>
+
+  {% for step in steps %}
+  <section class="step">
+    <div class="step-head">
+      <span class="num">{{ step.id }}</span>
+      <h2>{{ step.title }}</h2>
+    </div>
+    <p class="desc">{{ step.description }}</p>
+    <figure>
+      <img src="{{ step.capture }}" alt="Paso {{ step.id }}: {{ step.title }}" />
+      <figcaption>Paso {{ step.id }} — {{ step.action }}{% if step.selector %} · {{ step.selector }}{% endif %}</figcaption>
+    </figure>
+  </section>
+  {% endfor %}
+
+  <footer>Qaway Visual Docs · documento generado a partir de la ejecución real del flujo.</footer>
+</main>
+</body>
+</html>

@@ -1,8 +1,23 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import {
+  Award,
+  Calendar,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Download,
+  Eye,
+  GraduationCap,
+  Search,
+  Users,
+  X,
+} from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
+import { useTenant } from '@/contexts/TenantContext'
 import { supabase } from '@/lib/supabase'
+import AcademySelect from '@/components/common/AcademySelect'
 
 interface TeacherCourse {
   id: string
@@ -32,8 +47,7 @@ interface StudentQuizStats {
   completedQuizzes: number
 }
 
-interface StudentEntry {
-  student: StudentProfile
+interface StudentCourseEntry {
   courseId: string
   courseTitle: string
   courseSlug: string
@@ -44,41 +58,79 @@ interface StudentEntry {
   quiz: StudentQuizStats
 }
 
-interface ProgressMapEntry {
-  completed: number
-  total: number
-  secondsWatched: number
+interface GroupedStudentRow {
+  student: StudentProfile
+  courses: StudentCourseEntry[]
+  avgPercentage: number
   lastActivity: string | null
-}
-
-interface QuizMapEntry {
-  total: number
-  bestScore: number
-  totalScore: number
-  completed: number
+  statusKind: 'completed' | 'active' | 'inactive'
 }
 
 interface StudentData {
   courses: TeacherCourse[]
-  studentsData: StudentEntry[]
+  students: GroupedStudentRow[]
+  certificatesCount: number
+  inProgressEnrollments: number
 }
 
-async function loadStudentsData(teacherId: string | undefined): Promise<StudentData> {
-  if (!teacherId) return { courses: [], studentsData: [] }
+type StatusTab = 'all' | 'active' | 'completed' | 'inactive'
 
-  // 1. Get teacher's courses
-  const { data: courses, error: coursesError } = await supabase
+const PAGE_SIZE = 10
+
+function timeAgo(dateStr: string | null | undefined) {
+  if (!dateStr) return 'Sin registro'
+  const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000)
+  if (seconds < 60) return 'Hoy'
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return `Hace ${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return hours === 1 ? 'Hace 1 hora' : `Hace ${hours} horas`
+  const days = Math.floor(hours / 24)
+  if (days < 30) return days === 1 ? 'Hace 1 día' : `Hace ${days} días`
+  return new Date(dateStr).toLocaleDateString('es-PE', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+}
+
+function getInitials(name: string | null | undefined) {
+  if (!name) return '?'
+  const parts = name.trim().split(/\s+/)
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase()
+  return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase()
+}
+
+async function loadStudentsData(
+  userId: string | undefined,
+  tenantId: string | null,
+  isAdminScope: boolean
+): Promise<StudentData> {
+  if (!userId) {
+    return { courses: [], students: [], certificatesCount: 0, inProgressEnrollments: 0 }
+  }
+
+  let coursesQuery = supabase
     .from('acad_courses')
     .select('id, title, slug, status')
-    .eq('instructor_id', teacherId)
     .order('title')
 
+  coursesQuery = tenantId
+    ? coursesQuery.eq('tenant_id', tenantId)
+    : coursesQuery.is('tenant_id', null)
+
+  if (!isAdminScope) {
+    coursesQuery = coursesQuery.eq('instructor_id', userId)
+  }
+
+  const { data: courses, error: coursesError } = await coursesQuery
   if (coursesError) throw coursesError
-  if (!courses?.length) return { courses: [], studentsData: [] }
+  if (!courses?.length) {
+    return { courses: [], students: [], certificatesCount: 0, inProgressEnrollments: 0 }
+  }
 
-  const courseIds = courses.map(c => c.id)
+  const courseIds = courses.map((c) => c.id)
 
-  // 2. Get enrollments with student profiles
   type EnrollmentRow = {
     id: string
     status: string
@@ -87,343 +139,309 @@ async function loadStudentsData(teacherId: string | undefined): Promise<StudentD
     course_id: string
     student: StudentProfile
   }
-  const { data: enrollments, error: enrollError } = await supabase
-    .from('acad_enrollments')
-    .select(`
-      id, status, enrolled_at, completed_at, course_id,
-      student:student_id (id, full_name, avatar_url)
-    `)
-    .in('course_id', courseIds)
-    .order('enrolled_at', { ascending: false })
+  type LessonRow = { id: string; module: { course_id: string } | null }
 
-  if (enrollError) throw enrollError
-  const enrollmentRows = (enrollments || []) as unknown as EnrollmentRow[]
-  if (!enrollmentRows.length) return { courses, studentsData: [] }
+  const [enrollRes, lessonsRes, certsRes] = await Promise.all([
+    supabase
+      .from('acad_enrollments')
+      .select(`
+        id, status, enrolled_at, completed_at, course_id,
+        student:student_id (id, full_name, avatar_url)
+      `)
+      .in('course_id', courseIds)
+      .order('enrolled_at', { ascending: false }),
+    supabase
+      .from('acad_lessons')
+      .select('id, module:module_id!inner(course_id)')
+      .in('module.course_id', courseIds)
+      .eq('status', 'published'),
+    supabase
+      .from('acad_certificates')
+      .select('id', { count: 'exact', head: true })
+      .in('course_id', courseIds),
+  ])
 
-  // 3. Get all published lessons for these courses (to know total per course)
-  type LessonRow = { id: string; duration: string | null; module: { course_id: string } | null }
-  const { data: lessons, error: lessonsError } = await supabase
-    .from('acad_lessons')
-    .select('id, duration, module:module_id!inner(course_id)')
-    .in('module.course_id', courseIds)
-    .eq('status', 'published')
+  if (enrollRes.error) throw enrollRes.error
+  if (lessonsRes.error) throw lessonsRes.error
 
-  if (lessonsError) throw lessonsError
-
-  const lessonRows = (lessons || []) as unknown as LessonRow[]
-
-  const lessonIds = lessonRows.map(l => l.id)
-
-  // Map lesson → course
-  const lessonCourseMap: Record<string, string> = {}
-  for (const lesson of lessonRows) {
-    if (lesson.module) lessonCourseMap[lesson.id] = lesson.module.course_id
+  const enrollmentRows = (enrollRes.data || []) as unknown as EnrollmentRow[]
+  if (!enrollmentRows.length) {
+    return {
+      courses,
+      students: [],
+      certificatesCount: certsRes.count || 0,
+      inProgressEnrollments: 0,
+    }
   }
 
-  // Count total published lessons per course
+  const lessonRows = (lessonsRes.data || []) as unknown as LessonRow[]
+  const lessonIds = lessonRows.map((l) => l.id)
+  const lessonCourseMap: Record<string, string> = {}
   const totalLessonsByCourse: Record<string, number> = {}
+
   for (const lesson of lessonRows) {
     const cId = lesson.module?.course_id
     if (!cId) continue
+    lessonCourseMap[lesson.id] = cId
     totalLessonsByCourse[cId] = (totalLessonsByCourse[cId] || 0) + 1
   }
 
-  // 4. Get all progress records for these students in these lessons
-  const studentIds = [...new Set(enrollmentRows.map(e => e.student.id))]
+  let progressRecords: {
+    lesson_id: string
+    student_id: string
+    completed: boolean
+    seconds_watched: number
+    updated_at: string
+  }[] = []
+  let quizzes: { id: string; lesson_id: string }[] = []
 
-  let progressRecords: { lesson_id: string; student_id: string; completed: boolean; seconds_watched: number; updated_at: string }[] = []
   if (lessonIds.length > 0) {
-    const { data, error: progressError } = await supabase
-      .from('acad_progress')
-      .select('*')
-      .in('lesson_id', lessonIds)
-    if (progressError) throw progressError
-    progressRecords = (data || []) as typeof progressRecords
+    const [progRes, quizRes] = await Promise.all([
+      supabase
+        .from('acad_progress')
+        .select('lesson_id, student_id, completed, seconds_watched, updated_at')
+        .in('lesson_id', lessonIds),
+      supabase.from('acad_quizzes').select('id, lesson_id').in('lesson_id', lessonIds),
+    ])
+    if (progRes.error) throw progRes.error
+    if (quizRes.error) throw quizRes.error
+    progressRecords = (progRes.data || []) as typeof progressRecords
+    quizzes = (quizRes.data || []) as typeof quizzes
   }
 
-  // Build progress map: studentId_courseId → { completed, total, secondsWatched, lastActivity }
-  const progressMap: Record<string, ProgressMapEntry> = {}
-  for (const p of progressRecords || []) {
-    const courseId = lessonCourseMap[p.lesson_id]
-    if (!courseId) continue
-    const key = `${p.student_id}_${courseId}`
+  const progressMap: Record<
+    string,
+    { completed: number; total: number; secondsWatched: number; lastActivity: string | null }
+  > = {}
+  for (const p of progressRecords) {
+    const cId = lessonCourseMap[p.lesson_id]
+    if (!cId) continue
+    const key = `${p.student_id}_${cId}`
     if (!progressMap[key]) {
-      progressMap[key] = { completed: 0, total: 0, secondsWatched: 0, lastActivity: null }
+      progressMap[key] = {
+        completed: 0,
+        total: totalLessonsByCourse[cId] || 0,
+        secondsWatched: 0,
+        lastActivity: null,
+      }
     }
-    progressMap[key].total = totalLessonsByCourse[courseId] || 0
-    if (p.completed) progressMap[key].completed++
+    if (p.completed) progressMap[key].completed += 1
     progressMap[key].secondsWatched += p.seconds_watched || 0
     if (p.updated_at && (!progressMap[key].lastActivity || p.updated_at > progressMap[key].lastActivity)) {
       progressMap[key].lastActivity = p.updated_at
     }
   }
 
-  // 5. Get quiz attempts for quiz scores
-  let quizzes: { id: string; lesson_id: string; passing_score: number }[] = []
-  if (lessonIds.length > 0) {
-    const { data, error: quizzesError } = await supabase
-      .from('acad_quizzes')
-      .select('id, lesson_id, passing_score')
-      .in('lesson_id', lessonIds)
-    if (quizzesError) throw quizzesError
-    quizzes = (data || []) as typeof quizzes
-  }
-
-  const quizIds = (quizzes || []).map(q => q.id)
   const quizLessonMap: Record<string, string> = {}
-  for (const q of quizzes || []) {
+  const quizIds = quizzes.map((q) => {
     quizLessonMap[q.id] = q.lesson_id
-  }
-  const quizPassingMap: Record<string, number> = {}
-  for (const q of quizzes || []) {
-    quizPassingMap[q.id] = q.passing_score
-  }
+    return q.id
+  })
 
   let attempts: { quiz_id: string; student_id: string; score: number; completed: boolean }[] = []
   if (quizIds.length > 0) {
-    const { data: a, error: aError } = await supabase
+    const { data: attData } = await supabase
       .from('acad_quiz_attempts')
-      .select('*')
+      .select('quiz_id, student_id, score, completed')
       .in('quiz_id', quizIds)
-    if (!aError) attempts = (a || []) as typeof attempts
+    attempts = (attData || []) as typeof attempts
   }
 
-  // Build quiz stats: studentId_courseId → { avgScore, bestScore, completed, total }
-  const quizMap: Record<string, QuizMapEntry> = {}
+  const quizMap: Record<
+    string,
+    { total: number; bestScore: number; totalScore: number; completed: number }
+  > = {}
   for (const att of attempts) {
-    const lessonId = quizLessonMap[att.quiz_id]
-    if (!lessonId) continue
-    const courseId = lessonCourseMap[lessonId]
-    if (!courseId) continue
-    const key = `${att.student_id}_${courseId}`
+    const lId = quizLessonMap[att.quiz_id]
+    const cId = lId ? lessonCourseMap[lId] : undefined
+    if (!cId) continue
+    const key = `${att.student_id}_${cId}`
     if (!quizMap[key]) {
       quizMap[key] = { total: 0, bestScore: 0, totalScore: 0, completed: 0 }
     }
-    quizMap[key].total++
+    quizMap[key].total += 1
     if (att.score > quizMap[key].bestScore) quizMap[key].bestScore = att.score
     quizMap[key].totalScore += att.score
-    if (att.completed) quizMap[key].completed++
+    if (att.completed) quizMap[key].completed += 1
   }
 
-  // 6. Build student data array
-  const seen = new Set<string>()
-  const studentsData: StudentEntry[] = []
+  const courseMap = new Map(courses.map((c) => [c.id, c]))
+  const byStudent = new Map<string, GroupedStudentRow>()
+  const seenEnroll = new Set<string>()
+  let inProgressEnrollments = 0
 
-  for (const enrollment of enrollmentRows) {
-    const student = enrollment.student
-    if (!student?.id) continue
+  for (const e of enrollmentRows) {
+    const studentObj = Array.isArray(e.student) ? e.student[0] : e.student
+    if (!studentObj?.id) continue
+    const dedupKey = `${studentObj.id}_${e.course_id}`
+    if (seenEnroll.has(dedupKey)) continue
+    seenEnroll.add(dedupKey)
 
-    const key = `${student.id}_${enrollment.course_id}`
-    if (seen.has(key)) continue
-    seen.add(key)
+    const course = courseMap.get(e.course_id)
+    if (!course) continue
 
-    const progKey = `${student.id}_${enrollment.course_id}`
-    const progress = progressMap[progKey] || { completed: 0, total: 0, secondsWatched: 0, lastActivity: null }
-    const quizStats = quizMap[progKey] || { bestScore: 0, totalScore: 0, completed: 0, total: 0 }
-    const course = courses.find(c => c.id === enrollment.course_id)
+    const prog = progressMap[dedupKey] || {
+      completed: 0,
+      total: totalLessonsByCourse[e.course_id] || 0,
+      secondsWatched: 0,
+      lastActivity: null,
+    }
+    const pct =
+      e.status === 'completed'
+        ? 100
+        : prog.total > 0
+          ? Math.round((prog.completed / prog.total) * 100)
+          : 0
 
-    studentsData.push({
-      student,
-      courseId: enrollment.course_id,
-      courseTitle: course?.title || 'Curso',
-      courseSlug: course?.slug || '',
-      status: enrollment.status,
-      enrolledAt: enrollment.enrolled_at,
-      completedAt: enrollment.completed_at,
-      progress: {
-        completed: progress.completed,
-        total: progress.total,
-        percentage: progress.total > 0 ? Math.round((progress.completed / progress.total) * 100) : 0,
-        secondsWatched: progress.secondsWatched,
-        lastActivity: progress.lastActivity,
-      },
+    if (e.status !== 'completed') inProgressEnrollments += 1
+
+    const q = quizMap[dedupKey]
+    const entry: StudentCourseEntry = {
+      courseId: course.id,
+      courseTitle: course.title,
+      courseSlug: course.slug,
+      status: e.status,
+      enrolledAt: e.enrolled_at,
+      completedAt: e.completed_at,
+      progress: { ...prog, percentage: pct },
       quiz: {
-        bestScore: quizStats.bestScore,
-        avgScore: quizStats.total > 0 ? Math.round(quizStats.totalScore / quizStats.total) : null,
-        totalQuizzes: quizStats.total,
-        completedQuizzes: quizStats.completed,
+        bestScore: q?.bestScore || 0,
+        avgScore: q && q.total > 0 ? Math.round(q.totalScore / q.total) : null,
+        totalQuizzes: q?.total || 0,
+        completedQuizzes: q?.completed || 0,
       },
+    }
+
+    const existing = byStudent.get(studentObj.id)
+    if (existing) {
+      existing.courses.push(entry)
+    } else {
+      byStudent.set(studentObj.id, {
+        student: studentObj,
+        courses: [entry],
+        avgPercentage: pct,
+        lastActivity: prog.lastActivity || e.enrolled_at,
+        statusKind: 'inactive',
+      })
+    }
+  }
+
+  const grouped: GroupedStudentRow[] = []
+  for (const row of byStudent.values()) {
+    const sumPct = row.courses.reduce((acc, c) => acc + c.progress.percentage, 0)
+    const avgPercentage = Math.round(sumPct / row.courses.length)
+    let latest: string | null = null
+    let hasProgress = false
+    let allCompleted = true
+
+    for (const c of row.courses) {
+      if (c.progress.percentage > 0) hasProgress = true
+      if (c.status !== 'completed' && c.progress.percentage < 100) allCompleted = false
+      const candidate = c.progress.lastActivity || c.enrolledAt
+      if (candidate && (!latest || candidate > latest)) latest = candidate
+    }
+
+    grouped.push({
+      ...row,
+      avgPercentage,
+      lastActivity: latest,
+      statusKind: allCompleted ? 'completed' : hasProgress ? 'active' : 'inactive',
     })
   }
 
-  return { courses, studentsData }
+  return {
+    courses,
+    students: grouped,
+    certificatesCount: certsRes.count || 0,
+    inProgressEnrollments,
+  }
 }
 
-function formatDate(dateStr: string | null | undefined): string {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  return d.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' })
-}
-
-function timeAgo(dateStr: string | null | undefined): string {
-  if (!dateStr) return ''
-  const seconds = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000)
-  if (seconds < 60) return 'Ahora'
-  const mins = Math.floor(seconds / 60)
-  if (mins < 60) return `Hace ${mins}min`
-  const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return `Hace ${hrs}h`
-  const days = Math.floor(hrs / 24)
-  if (days < 30) return `Hace ${days}d`
-  return formatDate(dateStr)
-}
-
-function ProgressBar({ percentage, size = 'md' }: { percentage: number; size?: 'sm' | 'md' | 'lg' }) {
-  const pct = Math.min(Math.max(percentage || 0, 0), 100)
-  const heights: Record<string, string> = { sm: 'h-1.5', md: 'h-2', lg: 'h-3' }
-  const colors = pct >= 80 ? 'bg-emerald-500'
-    : pct >= 40 ? 'bg-amber-500'
-    : 'bg-primary-500'
-
-  return (
-    <div className={`${heights[size] || heights.md} w-full overflow-hidden rounded-full bg-surface-100`}>
-      <div
-        className={`${heights[size] || heights.md} ${colors} rounded-full transition-all duration-700 ease-out`}
-        style={{ width: `${pct}%` }}
-      />
-    </div>
-  )
-}
-
-function formatDuration(seconds: number | undefined): string {
-  if (!seconds) return '0 min'
-  const mins = Math.round(seconds / 60)
-  if (mins < 60) return `${mins} min`
-  const hrs = Math.floor(mins / 60)
-  const remainMins = mins % 60
-  return `${hrs}h ${remainMins}min`
-}
-
-/* ─── Expanded Detail Row ─── */
-function StudentDetail({ studentData }: { studentData: StudentEntry }) {
-  const { progress, quiz, enrolledAt, completedAt, courseSlug } = studentData
-
-  return (
-    <div className="border-t border-surface-100 bg-surface-50/70 px-6 py-5">
-      <div className="grid gap-5 sm:grid-cols-3">
-        {/* Lessons progress */}
-        <div className="card bg-white p-4 border border-surface-100">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-surface-500 mb-3">
-            Lecciones
-          </h4>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-surface-600">Completadas</span>
-              <span className="font-semibold text-surface-900">{progress.completed}/{progress.total}</span>
-            </div>
-            <ProgressBar percentage={progress.percentage} size="sm" />
-            <div className="flex items-center justify-between text-xs text-surface-400 mt-1">
-              <span>{progress.percentage}% completado</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Quiz results */}
-        <div className="card bg-white p-4 border border-surface-100">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-surface-500 mb-3">
-            Quizzes
-          </h4>
-          <div className="space-y-2">
-            {quiz.totalQuizzes > 0 ? (
-              <>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-surface-600">Mejor score</span>
-                  <span className="font-semibold text-surface-900">{quiz.bestScore}%</span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-surface-600">Promedio</span>
-                  <span className="font-semibold text-surface-900">{quiz.avgScore ?? '—'}%</span>
-                </div>
-                <div className="flex items-center justify-between text-xs text-surface-400">
-                  <span>Quizzes respondidos</span>
-                  <span>{quiz.completedQuizzes}/{quiz.totalQuizzes}</span>
-                </div>
-              </>
-            ) : (
-              <p className="text-xs text-surface-400 py-2">Sin quizzes disponibles</p>
-            )}
-          </div>
-        </div>
-
-        {/* Activity & enrollment */}
-        <div className="card bg-white p-4 border border-surface-100">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-surface-500 mb-3">
-            Actividad
-          </h4>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-surface-600">Última actividad</span>
-              <span className="font-medium text-surface-900">{timeAgo(progress.lastActivity)}</span>
-            </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-surface-600">Tiempo visto</span>
-              <span className="font-medium text-surface-900">{formatDuration(progress.secondsWatched)}</span>
-            </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-surface-600">Inscrito</span>
-              <span className="font-medium text-surface-900">{formatDate(enrolledAt)}</span>
-            </div>
-            {completedAt && (
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-surface-600">Completado</span>
-                <span className="font-medium text-emerald-600">{formatDate(completedAt)}</span>
-              </div>
-            )}
-          </div>
-          {courseSlug && (
-            <Link
-              to={`/docente/cursos/${courseSlug}`}
-              className="mt-3 inline-flex text-xs font-medium text-primary-600 hover:text-primary-700 transition-colors"
-            >
-              Ir al curso →
-            </Link>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/* ─── Main Page ─── */
 export default function TeacherStudents() {
-  const { user } = useAuth()
-  const { data, loading } = useData(
-    () => loadStudentsData(user?.id),
-    [user?.id]
-  )
-
+  const { user, profile, isPlatformAdmin } = useAuth()
+  const { tenantId } = useTenant()
+  const [statusTab, setStatusTab] = useState<StatusTab>('all')
   const [selectedCourse, setSelectedCourse] = useState('all')
-  const [expandedStudent, setExpandedStudent] = useState<string | null>(null)
-  const [sortBy, setSortBy] = useState('name') // name | progress | activity
+  const [searchQuery, setSearchQuery] = useState('')
+  const [page, setPage] = useState(1)
+  const [detailStudent, setDetailStudent] = useState<GroupedStudentRow | null>(null)
+
+  const isAdminScope =
+    isPlatformAdmin || profile?.role === 'admin' || profile?.role === 'support'
+
+  const { data, loading, error } = useData(
+    () => loadStudentsData(user?.id, tenantId, isAdminScope),
+    [user?.id, tenantId, isAdminScope]
+  )
 
   const courses = data?.courses || []
-  const studentsData = data?.studentsData || []
+  const students = data?.students || []
 
-  const uniqueStudents = new Set(studentsData.map(s => s.student.id))
+  const courseOptions = useMemo(
+    () => [
+      { value: 'all', label: 'Todos los cursos' },
+      ...courses.map((c) => ({ value: c.id, label: c.title })),
+    ],
+    [courses]
+  )
 
-  const filteredStudents = selectedCourse === 'all'
-    ? studentsData
-    : studentsData.filter(s => s.courseId === selectedCourse)
-
-  // Sort
-  const sortedStudents = [...filteredStudents].sort((a, b) => {
-    if (sortBy === 'name') return a.student.full_name?.localeCompare(b.student.full_name || '') || 0
-    if (sortBy === 'progress') return (b.progress.percentage || 0) - (a.progress.percentage || 0)
-    if (sortBy === 'activity') {
-      const aTime = a.progress.lastActivity || a.enrolledAt || ''
-      const bTime = b.progress.lastActivity || b.enrolledAt || ''
-      return bTime.localeCompare(aTime)
+  const counts = useMemo(() => {
+    let active = 0
+    let completed = 0
+    let inactive = 0
+    for (const s of students) {
+      if (s.statusKind === 'active') active += 1
+      else if (s.statusKind === 'completed') completed += 1
+      else inactive += 1
     }
-    return 0
-  })
+    return { total: students.length, active, completed, inactive }
+  }, [students])
 
-  // Stats
-  const totalEnrollments = studentsData.length
-  const activeStudents = studentsData.filter(s => s.status === 'active').length
-  const completedStudents = studentsData.filter(s => s.status === 'completed').length
-  const avgProgress = studentsData.length > 0
-    ? Math.round(studentsData.reduce((s, d) => s + (d.progress.percentage || 0), 0) / studentsData.length)
-    : 0
+  const filtered = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim()
+    return students.filter((row) => {
+      if (statusTab !== 'all' && row.statusKind !== statusTab) return false
+      if (
+        selectedCourse !== 'all' &&
+        !row.courses.some((c) => c.courseId === selectedCourse)
+      ) {
+        return false
+      }
+      if (!q) return true
+      return (
+        (row.student.full_name || '').toLowerCase().includes(q) ||
+        row.courses.some((c) => c.courseTitle.toLowerCase().includes(q))
+      )
+    })
+  }, [students, statusTab, selectedCourse, searchQuery])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+  const paginated = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE)
+
+  function handleExportCsv() {
+    if (!filtered.length) return
+    const headers = ['Alumno', 'Cursos inscritos', 'Avance (%)', 'Última actividad', 'Estado']
+    const rows = filtered.map((r) => [
+      `"${(r.student.full_name || 'Sin nombre').replace(/"/g, '""')}"`,
+      `"${r.courses.map((c) => c.courseTitle).join('; ').replace(/"/g, '""')}"`,
+      `${r.avgPercentage}%`,
+      `"${timeAgo(r.lastActivity)}"`,
+      r.statusKind === 'completed'
+        ? 'Completó'
+        : r.statusKind === 'active'
+          ? 'Activo'
+          : 'Sin actividad',
+    ])
+    const csv = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `alumnos-cursos-${new Date().toISOString().slice(0, 10)}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
 
   if (loading) {
     return (
@@ -433,265 +451,404 @@ export default function TeacherStudents() {
     )
   }
 
+  if (error) {
+    return (
+      <div className="card p-12 text-center text-surface-500">
+        Error al cargar los alumnos de tus cursos
+      </div>
+    )
+  }
+
+  const activePct = counts.total ? Math.round((counts.active / counts.total) * 100) : 0
+  const inactivePct = counts.total ? Math.round((counts.inactive / counts.total) * 100) : 0
+
+  const kpiCards = [
+    {
+      label: 'Alumnos totales',
+      value: counts.total,
+      pctLabel: null,
+      Icon: Users,
+      cls: 'bg-primary-50 text-primary-600',
+    },
+    {
+      label: 'Activos',
+      value: counts.active,
+      pctLabel: `${activePct}%`,
+      Icon: GraduationCap,
+      cls: 'bg-sky-50 text-sky-600',
+    },
+    {
+      label: 'Sin actividad',
+      value: counts.inactive,
+      pctLabel: `${inactivePct}%`,
+      Icon: Clock,
+      cls: 'bg-amber-50 text-amber-600',
+    },
+    {
+      label: 'Cursos en progreso',
+      value: data?.inProgressEnrollments ?? 0,
+      pctLabel: null,
+      Icon: CheckCircle2,
+      cls: 'bg-emerald-50 text-emerald-600',
+    },
+    {
+      label: 'Certificaciones otorgadas',
+      value: data?.certificatesCount ?? 0,
+      pctLabel: null,
+      Icon: Award,
+      cls: 'bg-amber-50 text-amber-600',
+    },
+  ]
+
   return (
-    <div>
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="section-title">Mis Alumnos</h1>
-        <p className="section-subtitle mt-1">
-          {uniqueStudents.size} alumno{uniqueStudents.size !== 1 ? 's' : ''} en {courses.length} curso{courses.length !== 1 ? 's' : ''}
-        </p>
-      </div>
-
-      {/* Stats */}
-      <div className="mb-8 grid gap-4 sm:grid-cols-4">
-        <div className="card p-5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-surface-100 text-xl"></span>
-            <div>
-              <p className="text-2xl font-bold text-surface-900">{uniqueStudents.size}</p>
-              <p className="text-sm text-surface-500">Alumnos únicos</p>
-            </div>
+    <div className="space-y-6">
+      {/* Encabezado + Exportar */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+            <Users className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-surface-900">
+              Alumnos de mis cursos
+            </h1>
+            <p className="text-sm text-surface-500">
+              Gestiona, da seguimiento y revisa el avance de tus estudiantes.
+            </p>
           </div>
         </div>
-        <div className="card p-5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-surface-100 text-xl"></span>
-            <div>
-              <p className="text-2xl font-bold text-surface-900">{courses.length}</p>
-              <p className="text-sm text-surface-500">Cursos activos</p>
-            </div>
-          </div>
-        </div>
-        <div className="card p-5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-surface-100 text-xl"></span>
-            <div>
-              <p className="text-2xl font-bold text-surface-900">{totalEnrollments}</p>
-              <p className="text-sm text-surface-500">Inscripciones totales</p>
-            </div>
-          </div>
-        </div>
-        <div className="card p-5">
-          <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-surface-100 text-xl"></span>
-            <div>
-              <p className="text-2xl font-bold text-surface-900">{avgProgress}%</p>
-              <p className="text-sm text-surface-500">Progreso promedio</p>
-            </div>
-          </div>
-        </div>
+
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          disabled={filtered.length === 0}
+          className="btn-secondary text-sm self-start sm:self-auto cursor-pointer disabled:opacity-50"
+        >
+          <Download className="h-4 w-4" />
+          Exportar
+        </button>
       </div>
 
-      {/* Course filter */}
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        {[
-          { id: 'all', label: 'Todos', count: uniqueStudents.size },
-          ...courses.map(c => ({
-            id: c.id,
-            label: c.title,
-            count: studentsData.filter(s => s.courseId === c.id).length,
-          })),
-        ].map(f => (
-          <button
-            key={f.id}
-            onClick={() => { setSelectedCourse(f.id); setExpandedStudent(null) }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-              selectedCourse === f.id
-                ? 'bg-primary-50 text-primary-700 ring-1 ring-primary-200'
-                : 'text-surface-500 hover:text-surface-700 hover:bg-surface-100'
-            }`}
-          >
-            <span className="truncate max-w-[160px]">{f.label}</span>
-            <span className={`text-xs px-1.5 py-0.5 rounded-full ${
-              selectedCourse === f.id ? 'bg-primary-100 text-primary-600' : 'bg-surface-100 text-surface-400'
-            }`}>
-              {f.count}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {/* Sort & summary */}
-      <div className="mb-4 flex items-center justify-between">
-        <p className="text-sm text-surface-500">
-          {activeStudents > 0 && (
-            <span className="text-emerald-600 font-medium">{activeStudents} activo{activeStudents !== 1 ? 's' : ''}</span>
-          )}
-          {activeStudents > 0 && completedStudents > 0 && <span className="text-surface-300 mx-1">·</span>}
-          {completedStudents > 0 && (
-            <span className="text-primary-600 font-medium">{completedStudents} completado{completedStudents !== 1 ? 's' : ''}</span>
-          )}
-          {sortedStudents.length > 0 && (
-            <span className="text-surface-300 mx-1">·</span>
-          )}
-          <span className="text-surface-400">{sortedStudents.length} alumno{sortedStudents.length !== 1 ? 's' : ''}</span>
-        </p>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-surface-400">Ordenar:</span>
-          {[
-            { id: 'name', label: 'Nombre' },
-            { id: 'progress', label: 'Progreso' },
-            { id: 'activity', label: 'Actividad' },
-          ].map(s => (
-            <button
-              key={s.id}
-              onClick={() => setSortBy(s.id)}
-              className={`text-xs font-medium px-2 py-1 rounded transition-colors ${
-                sortBy === s.id
-                  ? 'bg-primary-100 text-primary-700'
-                  : 'text-surface-400 hover:text-surface-700'
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Students table */}
-      {sortedStudents.length > 0 ? (
-        <div className="card overflow-hidden">
-          <div className="divide-y divide-surface-100">
-            {sortedStudents.map((entry) => {
-              const isExpanded = expandedStudent === `${entry.student.id}_${entry.courseId}`
-              const name = entry.student.full_name || '—'
-              const initial = name.charAt(0).toUpperCase()
-
-              return (
-                <div key={`${entry.student.id}_${entry.courseId}`}>
-                  {/* Row */}
-                  <div
-                    className={`flex items-center gap-4 px-6 py-4 transition-colors cursor-pointer hover:bg-surface-50 ${
-                      isExpanded ? 'bg-primary-50/30' : ''
-                    }`}
-                    onClick={() => setExpandedStudent(
-                      isExpanded ? null : `${entry.student.id}_${entry.courseId}`
-                    )}
-                  >
-                    {/* Avatar */}
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-100 text-sm font-semibold text-primary-700">
-                      {initial}
-                    </div>
-
-                    {/* Name + course */}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-surface-900 truncate">
-                          {name}
-                        </span>
-                        {entry.status === 'completed' && (
-                          <span className="shrink-0 badge-success text-xs font-medium">
-                            Completado
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-xs text-surface-400 truncate mt-0.5">
-                        {entry.courseTitle} · inscrito {formatDate(entry.enrolledAt)}
-                      </p>
-                    </div>
-
-                    {/* Progress */}
-                    <div className="w-32 shrink-0">
-                      <div className="flex items-center justify-between text-xs mb-1">
-                        <span className="text-surface-500">Progreso</span>
-                        <span className={`font-semibold ${
-                          entry.progress.percentage >= 80 ? 'text-emerald-600'
-                          : entry.progress.percentage >= 40 ? 'text-amber-600'
-                          : 'text-surface-600'
-                        }`}>
-                          {entry.progress.percentage}%
-                        </span>
-                      </div>
-                      <ProgressBar percentage={entry.progress.percentage} size="sm" />
-                    </div>
-
-                    {/* Quiz score */}
-                    <div className="w-20 shrink-0 text-center hidden sm:block">
-                      <p className="text-xs text-surface-400 mb-0.5">Quiz</p>
-                      <p className="text-sm font-semibold text-surface-900">
-                        {entry.quiz.bestScore > 0 ? `${entry.quiz.bestScore}%` : '—'}
-                      </p>
-                    </div>
-
-                    {/* Last activity */}
-                    <div className="w-24 shrink-0 text-right hidden md:block">
-                      <p className="text-xs text-surface-400 mb-0.5">Actividad</p>
-                      <p className="text-xs font-medium text-surface-600">
-                        {timeAgo(entry.progress.lastActivity)}
-                      </p>
-                    </div>
-
-                    {/* Expand chevron */}
-                    <div className={`shrink-0 text-surface-300 transition-transform duration-200 ${
-                      isExpanded ? 'rotate-180' : ''
-                    }`}>
-                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </div>
-                  </div>
-
-                  {/* Expanded detail */}
-                  {isExpanded && <StudentDetail studentData={entry} />}
+      {/* 5 KPIs */}
+      <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+        {kpiCards.map((k) => {
+          const Icon = k.Icon
+          return (
+            <div key={k.label} className="card p-4 flex items-center gap-3">
+              <div
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${k.cls}`}
+              >
+                <Icon className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-1">
+                  <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
+                    {k.value}
+                  </span>
+                  {k.pctLabel && (
+                    <span className="text-xs font-bold text-surface-500 tabular-nums">
+                      {k.pctLabel}
+                    </span>
+                  )}
                 </div>
-              )
-            })}
+                <p className="text-xs font-medium text-surface-500 truncate">{k.label}</p>
+              </div>
+            </div>
+          )
+        })}
+      </section>
+
+      {/* Filtros + Buscador + Selector curso */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-2" role="tablist">
+          {(
+            [
+              { id: 'all', label: 'Todos', count: counts.total },
+              { id: 'active', label: 'En progreso', count: counts.active },
+              { id: 'completed', label: 'Completaron', count: counts.completed },
+              { id: 'inactive', label: 'Sin actividad', count: counts.inactive },
+            ] as const
+          ).map((tab) => {
+            const active = statusTab === tab.id
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setStatusTab(tab.id)
+                  setPage(1)
+                }}
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-primary-600 text-white shadow-xs'
+                    : 'border border-surface-200 bg-white text-surface-600 hover:bg-surface-100 hover:text-surface-900'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className="tabular-nums">({tab.count})</span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+          <div className="relative w-full sm:w-60">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-surface-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value)
+                setPage(1)
+              }}
+              placeholder="Buscar alumno..."
+              className="h-10 w-full rounded-lg border border-surface-300 bg-white pl-10 pr-3 text-[13px] text-surface-900 placeholder:text-surface-400 focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/15"
+            />
           </div>
+
+          <div className="w-52 shrink-0">
+            <AcademySelect
+              ariaLabel="Filtrar por curso"
+              value={selectedCourse}
+              options={courseOptions}
+              onChange={(v) => {
+                setSelectedCourse(v)
+                setPage(1)
+              }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Tabla de alumnos */}
+      {paginated.length > 0 ? (
+        <div className="card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[760px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-surface-200 bg-surface-50 text-xs font-bold uppercase tracking-wider text-surface-500">
+                  <th className="py-3 pl-4 pr-3">Alumno</th>
+                  <th className="py-3 px-3">Curso(s) inscritos</th>
+                  <th className="py-3 px-3">Avance</th>
+                  <th className="py-3 px-3">Última actividad</th>
+                  <th className="py-3 px-3">Estado</th>
+                  <th className="py-3 pl-3 pr-4 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-surface-100">
+                {paginated.map((row) => {
+                  const statusBadge =
+                    row.statusKind === 'completed'
+                      ? 'bg-sky-50 text-sky-700'
+                      : row.statusKind === 'active'
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-amber-50 text-amber-700'
+                  const statusLabel =
+                    row.statusKind === 'completed'
+                      ? 'Completó'
+                      : row.statusKind === 'active'
+                        ? 'Activo'
+                        : 'Sin actividad'
+
+                  return (
+                    <tr
+                      key={row.student.id}
+                      className="bg-white transition-colors hover:bg-surface-50/70"
+                    >
+                      <td className="py-3.5 pl-4 pr-3">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-50 text-sm font-bold text-primary-700">
+                            {row.student.avatar_url ? (
+                              <img
+                                src={row.student.avatar_url}
+                                alt={row.student.full_name || 'Alumno'}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <span>{getInitials(row.student.full_name)}</span>
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-surface-900 truncate">
+                              {row.student.full_name || 'Sin nombre'}
+                            </p>
+                            <p className="text-xs text-surface-400 truncate">
+                              {row.courses[0]?.courseTitle}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 px-3 text-sm font-medium text-surface-700">
+                        {row.courses.length} curso{row.courses.length !== 1 ? 's' : ''}
+                      </td>
+
+                      <td className="py-3.5 px-3">
+                        <div className="flex items-center gap-2.5 max-w-[180px]">
+                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-100">
+                            <div
+                              className="h-full rounded-full bg-primary-600 transition-all duration-300"
+                              style={{ width: `${row.avgPercentage}%` }}
+                            />
+                          </div>
+                          <span className="text-xs font-bold text-surface-700 tabular-nums w-9 text-right">
+                            {row.avgPercentage}%
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 px-3">
+                        <span className="inline-flex items-center gap-1.5 text-xs text-surface-500">
+                          <Calendar className="h-3.5 w-3.5 text-surface-400" />
+                          {timeAgo(row.lastActivity)}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-3">
+                        <span
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusBadge}`}
+                        >
+                          {statusLabel}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 pl-3 pr-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setDetailStudent(row)}
+                          aria-label={`Ver detalle de ${row.student.full_name || 'alumno'}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700 cursor-pointer"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-100 px-4 py-3 text-xs text-surface-500">
+              <span>
+                Mostrando {(safePage - 1) * PAGE_SIZE + 1}–
+                {Math.min(safePage * PAGE_SIZE, filtered.length)} de {filtered.length} alumnos
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={safePage === 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 text-surface-600 hover:bg-surface-50 disabled:opacity-40 cursor-pointer"
+                  aria-label="Página anterior"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <span className="px-2 font-semibold text-surface-700 tabular-nums">
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage === totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 text-surface-600 hover:bg-surface-50 disabled:opacity-40 cursor-pointer"
+                  aria-label="Página siguiente"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
-        <div className="card p-12 text-center">
-          <span className="text-5xl block mb-4"></span>
-          <h3 className="text-lg font-semibold text-surface-900 mb-2">
-            {selectedCourse === 'all' ? 'No hay alumnos inscritos' : 'No hay alumnos en este curso'}
-          </h3>
-          <p className="text-sm text-surface-500 mb-4">
-            {selectedCourse === 'all'
-              ? 'Los alumnos aparecerán aquí cuando se inscriban en tus cursos.'
-              : 'Prueba seleccionando otro curso.'}
-          </p>
-          <Link to="/academy/app/docente" className="btn-primary text-sm inline-flex items-center gap-2">
-            ← Volver al panel
-          </Link>
+        <div className="card p-12 text-center text-sm text-surface-500">
+          {students.length === 0
+            ? 'Aún no hay alumnos inscritos en tus cursos.'
+            : 'No hay alumnos que coincidan con el filtro aplicado.'}
         </div>
       )}
 
-      {/* Quick course links */}
-      {courses.length > 0 && (
-        <div className="mt-10">
-          <h2 className="text-lg font-semibold text-surface-900 mb-4">Tus cursos</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {courses.map(course => {
-              const count = studentsData.filter(s => s.courseId === course.id).length
-              const courseAvgPct = studentsData
-                .filter(s => s.courseId === course.id)
-                .reduce((s, d) => s + (d.progress.percentage || 0), 0)
-              const avg = count > 0 ? Math.round(courseAvgPct / count) : 0
-
-              return (
-                <Link
-                  key={course.id}
-                  to={`/docente/cursos/${course.slug}`}
-                  className="card p-4 hover:shadow-md transition-all group"
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="font-semibold text-surface-900 group-hover:text-primary-700 transition-colors truncate">
-                      {course.title}
-                    </h3>
-                    <span className="shrink-0 text-surface-400 group-hover:text-primary-600 transition-colors ml-2">→</span>
-                  </div>
-                  <div className="flex items-center gap-4 text-xs text-surface-500">
-                    <span>{count} alumno{count !== 1 ? 's' : ''}</span>
-                    {count > 0 && <span>{avg}% promedio</span>}
-                  </div>
-                  {count > 0 && (
-                    <div className="mt-2">
-                      <ProgressBar percentage={avg} size="sm" />
-                    </div>
+      {/* Modal de detalle del alumno por curso */}
+      {detailStudent && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-900/50 p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-2xl rounded-2xl border border-surface-200 bg-white shadow-xl overflow-hidden">
+            <div className="flex items-center justify-between border-b border-surface-100 px-6 py-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-primary-50 text-sm font-bold text-primary-700">
+                  {detailStudent.student.avatar_url ? (
+                    <img
+                      src={detailStudent.student.avatar_url}
+                      alt={detailStudent.student.full_name || 'Alumno'}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span>{getInitials(detailStudent.student.full_name)}</span>
                   )}
-                </Link>
-              )
-            })}
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-surface-900">
+                    {detailStudent.student.full_name || 'Sin nombre'}
+                  </h2>
+                  <p className="text-xs text-surface-500">
+                    {detailStudent.courses.length} curso
+                    {detailStudent.courses.length !== 1 ? 's' : ''} inscrito
+                    {detailStudent.courses.length !== 1 ? 's' : ''} · Promedio{' '}
+                    {detailStudent.avgPercentage}%
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailStudent(null)}
+                aria-label="Cerrar detalle"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-surface-500 hover:bg-surface-100 hover:text-surface-900 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="max-h-[65vh] overflow-y-auto divide-y divide-surface-100 px-6 py-4">
+              {detailStudent.courses.map((c) => (
+                <div key={c.courseId} className="py-3.5 first:pt-0 last:pb-0 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-surface-900">{c.courseTitle}</p>
+                    <span className="text-xs font-bold text-primary-600 tabular-nums">
+                      {c.progress.percentage}%
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-100">
+                    <div
+                      className="h-full rounded-full bg-primary-600"
+                      style={{ width: `${c.progress.percentage}%` }}
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4 text-xs text-surface-500">
+                    <span>
+                      Lecciones: {c.progress.completed}/{c.progress.total}
+                    </span>
+                    <span>
+                      Tiempo visto:{' '}
+                      {c.progress.secondsWatched >= 3600
+                        ? `${Math.round(c.progress.secondsWatched / 3600)} h`
+                        : `${Math.round(c.progress.secondsWatched / 60)} min`}
+                    </span>
+                    {c.quiz.avgScore !== null && (
+                      <span>
+                        Quiz promedio: {c.quiz.avgScore}% (mejor {c.quiz.bestScore}%)
+                      </span>
+                    )}
+                    <span>Última actividad: {timeAgo(c.progress.lastActivity || c.enrolledAt)}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}

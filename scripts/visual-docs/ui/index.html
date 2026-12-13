@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Qaway Visual Docs</title>
+  <link rel="stylesheet" href="/ui/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <div>
+        <strong>Qaway Visual Docs</strong>
+        <span>Generador local de instructivos visuales</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span id="server-state" class="pill">cargando…</span>
+      <a class="link" href="/output/biblioteca/manual.html" target="_blank" rel="noreferrer">Abrir manual HTML</a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel library">
+      <h2>A. Biblioteca</h2>
+      <p class="hint">Aplicación, módulos y procedimientos disponibles.</p>
+      <div id="library-list" class="library-list"></div>
+    </aside>
+
+    <section class="panel editor">
+      <h2>B. Editor del procedimiento</h2>
+      <div class="field">
+        <label for="proc-name">Nombre del procedimiento</label>
+        <input id="proc-name" type="text" />
+      </div>
+      <div class="field">
+        <label for="proc-objective">Objetivo</label>
+        <textarea id="proc-objective" rows="2"></textarea>
+      </div>
+      <div id="steps" class="steps"></div>
+      <div class="row">
+        <button id="save" class="btn secondary">Guardar cambios</button>
+        <span id="save-state" class="hint"></span>
+      </div>
+    </section>
+
+    <section class="panel preview">
+      <h2>C. Vista previa y exportación</h2>
+      <div class="run-state">
+        <div><span class="label">Última ejecución</span><span id="last-run">—</span></div>
+        <div><span class="label">Pasos modificados</span><span id="changed">—</span></div>
+      </div>
+      <div id="preview-steps" class="preview-steps"></div>
+      <div class="actions">
+        <button id="run" class="btn primary">Ejecutar y generar</button>
+        <button id="force" class="btn secondary">Recapturar todo</button>
+      </div>
+      <div class="actions exports">
+        <a id="dl-html" class="btn ghost" target="_blank" rel="noreferrer">HTML</a>
+        <a id="dl-pdf" class="btn ghost" target="_blank" rel="noreferrer">PDF</a>
+        <a id="dl-docx" class="btn ghost" href="#">DOCX</a>
+        <a id="dl-mp4" class="btn ghost" target="_blank" rel="noreferrer">MP4</a>
+      </div>
+      <pre id="log" class="log"></pre>
+    </section>
+  </main>
+
+  <script src="/ui/app.js"></script>
+</body>
+</html>

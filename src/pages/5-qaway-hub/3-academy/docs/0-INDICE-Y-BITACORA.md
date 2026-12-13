@@ -40,6 +40,10 @@
    - `4-Cambios_y_validacion_fase_2.md` — **Fase 2 aplicada:** agregaciones del catálogo con scope global/tenant y eliminación de `student_id` del metadata del carrito comercial.
    - `5-Checklist_pre_test_operativo.md` — checklist página por página y por dominio funcional para dejar configuración, CTAs, lecciones, progreso, checkout, certificados y aislamiento multi-tenant listos antes del test E2E.
     - **Decisión de producto:** el reproductor final será V2 (`LessonV2.tsx`). V1 (`Lesson.tsx`) queda como deuda temporal y será eliminado junto con su ruta cuando V2 termine la validación; no se crearán nuevas dependencias sobre V1.
+9. `8-Rediseno_paneles_docencia_y_gestion/` — **Fases 1–4 (`Docencia`) y Fase 6 (`Resumen` Admin) aplicadas y validadas en typecheck; Fase 5 (`Tareas y entregas`) y Fase 7 (`Gestión de Cursos` Admin) pendientes de `"aplica"`.** Rediseño progresivo usando como base los módulos aprobados de `APRENDIZAJE` y las referencias de `0-IMÁGENES DISEÑO/`.
+   - `1-Diagnostico.md` — inventario vertical completo + mapeo de las 8 imágenes de `0-IMÁGENES DISEÑO/` contra código y tablas reales.
+   - `2-Plan_de_accion.md` — plan por fases (Fases 1–5 en `teacher/`, Fases 6–7 en `admin/`) con reglas CSS, `useTenant()` y criterios de validación.
+   - `3-Cambios_y_validacion.md` — cierre de Fases 1–4 (`teacher/`) y Fase 6 (`admin/Dashboard.tsx`) con `typecheck` y `git diff --check` en verde.
 
 ## Bitácora — 2026-12-13: shell unificado de plataforma y corrección de runtime
 

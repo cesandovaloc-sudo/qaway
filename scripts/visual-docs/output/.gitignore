@@ -1,0 +1,4 @@
+# Artefactos generados localmente por Qaway Visual Docs.
+# Se regeneran con: python scripts/visual-docs/build.py --procedure <id>
+*
+!.gitignore

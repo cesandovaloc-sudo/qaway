@@ -1,0 +1,75 @@
+{
+  "id": "biblioteca",
+  "app": "Qaway Hub",
+  "module": "Biblioteca",
+  "name": "Buscar un ítem y abrir su ficha técnica",
+  "objective": "Mostrar cómo localizar un ítem de la Biblioteca de Qaway Hub por su ID, filtrar por tipo y abrir la ficha técnica completa.",
+  "base_url": "http://127.0.0.1:4100",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "video": true,
+  "steps": [
+    {
+      "id": "01",
+      "title": "Abre la Biblioteca",
+      "description": "Entra a Qaway Hub y abre el módulo Biblioteca. Verás el índice vivo de skills, aplicaciones y repositorios con su buscador principal.",
+      "action": "goto",
+      "url": "/hub/biblioteca",
+      "selector": "",
+      "value": "",
+      "wait_for": "input[placeholder^=\"Buscar por ID\"]",
+      "highlight": "input[placeholder^=\"Buscar por ID\"]",
+      "wait_ms": 1200
+    },
+    {
+      "id": "02",
+      "title": "Busca un ítem por su ID",
+      "description": "Escribe el ID BIB-002 en el buscador. La lista se filtra al instante y muestra solo los ítems que coinciden con el ID, el comando o las etiquetas.",
+      "action": "fill",
+      "url": "",
+      "selector": "input[placeholder^=\"Buscar por ID\"]",
+      "value": "BIB-002",
+      "wait_for": "",
+      "highlight": "input[placeholder^=\"Buscar por ID\"]",
+      "wait_ms": 900
+    },
+    {
+      "id": "03",
+      "title": "Limpia la búsqueda y revisa el catálogo",
+      "description": "Pulsa la X del buscador para borrar el término. La lista vuelve a mostrar todos los ítems del catálogo.",
+      "action": "click",
+      "url": "",
+      "selector": "button[title=\"Limpiar búsqueda\"]",
+      "value": "",
+      "wait_for": "",
+      "highlight": "button[title=\"Limpiar búsqueda\"]",
+      "wait_ms": 500
+    },
+    {
+      "id": "04",
+      "title": "Filtra por tipo Skills",
+      "description": "Pulsa el filtro Skills para ver solo las skills catalogadas. El contador de resultados se actualiza en el encabezado de la lista.",
+      "action": "click",
+      "url": "",
+      "selector": "button:text-is(\"Skills\")",
+      "value": "",
+      "wait_for": "",
+      "highlight": "button:text-is(\"Skills\")",
+      "wait_ms": 700
+    },
+    {
+      "id": "05",
+      "title": "Abre la ficha técnica",
+      "description": "Pulsa Ver ficha en la primera tarjeta. Se abre la ficha completa con el comando de instalación, la categoría y los enlaces oficiales del ítem.",
+      "action": "click",
+      "url": "",
+      "selector": "button:has-text(\"Ver ficha\")",
+      "value": "",
+      "wait_for": "",
+      "highlight": "button:has-text(\"Ver ficha\")",
+      "wait_ms": 1200
+    }
+  ]
+}

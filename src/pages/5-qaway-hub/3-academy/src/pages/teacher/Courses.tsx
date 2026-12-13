@@ -1,299 +1,578 @@
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BookOpen, Search } from 'lucide-react'
-import { useState, useEffect, useCallback } from 'react'
+import {
+  Archive,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  Eye,
+  FileEdit,
+  FolderOpen,
+  LayoutGrid,
+  List,
+  Pencil,
+  Plus,
+  Search,
+  Settings,
+  Users,
+} from 'lucide-react'
+import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
+import { useTenant } from '@/contexts/TenantContext'
 import { supabase } from '@/lib/supabase'
+import AcademySelect from '@/components/common/AcademySelect'
 
 interface TeacherCourseRow {
   id: string
   title: string
   slug: string
   status: string
-  description: string | null
   short_description: string | null
   category: string | null
   level: string | null
+  duration: string | null
   image_url: string | null
   created_at: string
   students: number
+  lessonsCount: number
+  publishedLessonsCount: number
+  completenessPct: number
 }
 
-interface StatusInfo {
-  badge: string
-  label: string
-}
+type StatusFilter = 'all' | 'published' | 'review' | 'draft' | 'archived'
+type ViewMode = 'grid' | 'list'
 
 const SORT_OPTIONS = [
-  { id: 'alpha', label: 'A-Z', icon: '🔤' },
-  { id: 'alphaDesc', label: 'Z-A', icon: '🔤' },
-  { id: 'newest', label: 'Más recientes', icon: '' },
-  { id: 'oldest', label: 'Más antiguos', icon: '' },
-  { id: 'students', label: 'Más alumnos', icon: '' },
+  { value: 'newest', label: 'Más recientes' },
+  { value: 'oldest', label: 'Más antiguos' },
+  { value: 'alpha', label: 'A-Z' },
+  { value: 'alphaDesc', label: 'Z-A' },
+  { value: 'students', label: 'Más alumnos' },
 ]
 
-export default function TeacherCourses() {
-  const { user } = useAuth()
-  const [courses, setCourses] = useState<TeacherCourseRow[]>([])
-  const [loading, setLoading] = useState(true)
-  const [filter, setFilter] = useState('all')
-  const [searchQuery, setSearchQuery] = useState('')
-  const [sortBy, setSortBy] = useState('alpha')
+const STATUS_META: Record<
+  string,
+  { label: string; pillCls: string; Icon: typeof CheckCircle2 }
+> = {
+  published: {
+    label: 'Publicado',
+    pillCls: 'bg-emerald-50/95 border-emerald-200 text-emerald-700',
+    Icon: CheckCircle2,
+  },
+  review: {
+    label: 'En revisión',
+    pillCls: 'bg-sky-50/95 border-sky-200 text-sky-700',
+    Icon: FileEdit,
+  },
+  draft: {
+    label: 'Borrador',
+    pillCls: 'bg-white/95 border-surface-200 text-surface-700',
+    Icon: Clock,
+  },
+  archived: {
+    label: 'Archivado',
+    pillCls: 'bg-red-50/95 border-red-200 text-red-700',
+    Icon: Archive,
+  },
+}
 
-  const loadCourses = useCallback(async () => {
-    setLoading(true)
-    try {
-      const { data, error } = await supabase
-        .from('acad_courses')
-        .select('id, title, slug, status, description, short_description, category, level, image_url, created_at')
-        .eq('instructor_id', user?.id)
-        .order('created_at', { ascending: false })
+async function loadTeacherCourses(
+  userId: string | undefined,
+  tenantId: string | null,
+  isAdminScope: boolean
+): Promise<TeacherCourseRow[]> {
+  if (!userId) return []
 
-      if (error) throw error
+  let query = supabase
+    .from('acad_courses')
+    .select(
+      'id, title, slug, status, short_description, category, level, duration, image_url, created_at'
+    )
+    .order('created_at', { ascending: false })
 
-      // Get enrollment counts per course
-      const courseIds = (data || []).map(c => c.id)
-      const enrollmentCounts: Record<string, number> = {}
-      if (courseIds.length > 0) {
-        const { data: enrollments } = await supabase
-          .from('acad_enrollments')
-          .select('course_id')
-          .in('course_id', courseIds)
-
-        for (const e of enrollments || []) {
-          enrollmentCounts[e.course_id] = (enrollmentCounts[e.course_id] || 0) + 1
-        }
-      }
-
-      setCourses((data || []).map(c => ({
-        ...c,
-        students: enrollmentCounts[c.id] || 0,
-      })))
-    } catch (err) {
-      console.error('Error loading courses:', err)
-    } finally {
-      setLoading(false)
-    }
-  }, [user?.id])
-
-  useEffect(() => {
-    if (!user?.id) return
-    loadCourses()
-  }, [user?.id, loadCourses])
-
-  const statusColors: Record<string, StatusInfo> = {
-    published: { badge: 'badge-success', label: 'Publicado' },
-    draft: { badge: 'badge-warning', label: 'Borrador' },
-    archived: { badge: 'badge', label: 'Archivado' },
+  query = tenantId ? query.eq('tenant_id', tenantId) : query.is('tenant_id', null)
+  if (!isAdminScope) {
+    query = query.eq('instructor_id', userId)
   }
 
-  // Filter by status
-  const statusFiltered = filter === 'all'
-    ? courses
-    : courses.filter(c => c.status === filter)
+  const { data: coursesData, error } = await query
+  if (error) throw error
 
-  // Filter by search
-  const q = searchQuery.toLowerCase().trim()
-  const searched = !q
-    ? statusFiltered
-    : statusFiltered.filter(c =>
+  const courses = coursesData || []
+  const courseIds = courses.map((c) => c.id)
+  if (courseIds.length === 0) return []
+
+  const [enrollmentsRes, modulesRes] = await Promise.all([
+    supabase.from('acad_enrollments').select('course_id').in('course_id', courseIds),
+    supabase.from('acad_modules').select('id, course_id').in('course_id', courseIds),
+  ])
+
+  if (enrollmentsRes.error) throw enrollmentsRes.error
+  if (modulesRes.error) throw modulesRes.error
+
+  const enrollmentCounts: Record<string, number> = {}
+  for (const e of enrollmentsRes.data || []) {
+    enrollmentCounts[e.course_id] = (enrollmentCounts[e.course_id] || 0) + 1
+  }
+
+  const moduleToCourse = new Map<string, string>()
+  const moduleIds: string[] = []
+  for (const m of modulesRes.data || []) {
+    moduleToCourse.set(m.id, m.course_id)
+    moduleIds.push(m.id)
+  }
+
+  const lessonCounts: Record<string, { total: number; published: number }> = {}
+  if (moduleIds.length > 0) {
+    const { data: lessonsData, error: lessonsErr } = await supabase
+      .from('acad_lessons')
+      .select('id, module_id, status')
+      .in('module_id', moduleIds)
+    if (lessonsErr) throw lessonsErr
+
+    for (const l of lessonsData || []) {
+      const cId = moduleToCourse.get(l.module_id)
+      if (!cId) continue
+      if (!lessonCounts[cId]) lessonCounts[cId] = { total: 0, published: 0 }
+      lessonCounts[cId].total += 1
+      if (l.status === 'published') lessonCounts[cId].published += 1
+    }
+  }
+
+  return courses.map((c) => {
+    const lc = lessonCounts[c.id] || { total: 0, published: 0 }
+    const completenessPct = lc.total > 0 ? Math.round((lc.published / lc.total) * 100) : 0
+    return {
+      ...c,
+      students: enrollmentCounts[c.id] || 0,
+      lessonsCount: lc.total,
+      publishedLessonsCount: lc.published,
+      completenessPct,
+    }
+  })
+}
+
+export default function TeacherCourses() {
+  const { user, profile, isPlatformAdmin } = useAuth()
+  const { tenantId } = useTenant()
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [sortBy, setSortBy] = useState('newest')
+  const [viewMode, setViewMode] = useState<ViewMode>('grid')
+
+  const isAdminScope =
+    isPlatformAdmin || profile?.role === 'admin' || profile?.role === 'support'
+
+  const { data: coursesData, loading, error } = useData(
+    () => loadTeacherCourses(user?.id, tenantId, isAdminScope),
+    [user?.id, tenantId, isAdminScope]
+  )
+
+  const courses = coursesData || []
+
+  const counts = useMemo(() => {
+    let published = 0
+    let review = 0
+    let draft = 0
+    let archived = 0
+    for (const c of courses) {
+      if (c.status === 'published') published += 1
+      else if (c.status === 'review') review += 1
+      else if (c.status === 'draft') draft += 1
+      else if (c.status === 'archived') archived += 1
+    }
+    return { total: courses.length, published, review, draft, archived }
+  }, [courses])
+
+  const filtered = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim()
+    const list = courses.filter((c) => {
+      const matchStatus = statusFilter === 'all' || c.status === statusFilter
+      if (!matchStatus) return false
+      if (!q) return true
+      return (
         c.title.toLowerCase().includes(q) ||
         c.category?.toLowerCase().includes(q) ||
         c.short_description?.toLowerCase().includes(q)
       )
+    })
 
-  // Sort
-  const sortedCourses = [...searched].sort((a, b) => {
-    switch (sortBy) {
-      case 'alpha': return a.title.localeCompare(b.title)
-      case 'alphaDesc': return b.title.localeCompare(a.title)
-      case 'newest': return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      case 'oldest': return new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-      case 'students': return (b.students || 0) - (a.students || 0)
-      default: return 0
-    }
-  })
+    return [...list].sort((a, b) => {
+      switch (sortBy) {
+        case 'alpha':
+          return a.title.localeCompare(b.title)
+        case 'alphaDesc':
+          return b.title.localeCompare(a.title)
+        case 'oldest':
+          return new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        case 'students':
+          return b.students - a.students
+        case 'newest':
+        default:
+          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      }
+    })
+  }, [courses, statusFilter, searchQuery, sortBy])
 
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600" />
+        <div className="text-center">
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600" />
+          <p className="mt-3 text-sm text-surface-500">Cargando cursos docentes...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="card p-12 text-center text-surface-500">
+        Error al cargar los cursos docentes
       </div>
     )
   }
 
   return (
-    <div>
-      {/* Header */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="section-title">Mis Cursos</h1>
-          <p className="section-subtitle mt-1">
-            {courses.length} curso{courses.length !== 1 ? 's' : ''} en total
+    <div className="space-y-6">
+      {/* Banner superior homologado con Mis Cursos (MyCourses.tsx) */}
+      <section className="relative overflow-hidden rounded-[10px] border border-primary-200/80 bg-[#dbeafe] p-6">
+        <img
+          src="/assets/pages/4-academy/banner-mis-cursos.jpg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 h-full w-full sm:w-2/3 object-cover object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#dbeafe] via-[#eff6ff]/90 to-transparent"
+        />
+
+        <div className="relative z-10 max-w-2xl">
+          <span className="text-xs font-bold tracking-wider text-primary-600 uppercase">
+            QAWAY ACADEMY
+          </span>
+          <h1 className="section-title mt-1">Mis Cursos Docentes</h1>
+          <p className="section-subtitle mt-1.5 text-surface-700">
+            Gestiona, edita y realiza seguimiento de tus cursos.
           </p>
-        </div>
-        <Link to="/academy/app/docente/cursos/nuevo" className="btn-primary text-sm shrink-0">
-          + Nuevo Curso
-        </Link>
-      </div>
-
-      {/* Filters row */}
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        {[
-          { id: 'all', label: 'Todos', count: courses.length },
-          { id: 'published', label: 'Publicados', count: courses.filter(c => c.status === 'published').length },
-          { id: 'draft', label: 'Borradores', count: courses.filter(c => c.status === 'draft').length },
-          { id: 'archived', label: 'Archivados', count: courses.filter(c => c.status === 'archived').length },
-        ].map(f => (
-          <button
-            key={f.id}
-            onClick={() => setFilter(f.id)}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-              filter === f.id
-                ? 'bg-primary-50 text-primary-700 ring-1 ring-primary-200'
-                : 'text-surface-500 hover:text-surface-700 hover:bg-surface-100'
-            }`}
-          >
-            {f.label}
-            <span className={`text-xs px-1.5 py-0.5 rounded-full ${
-              filter === f.id ? 'bg-primary-100 text-primary-600' : 'bg-surface-100 text-surface-400'
-            }`}>
-              {f.count}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      {/* Search + Sort */}
-      <div className="mb-6 flex flex-col sm:flex-row sm:items-center gap-3">
-        {/* Search */}
-        <div className="relative flex-1 max-w-sm">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            placeholder="Buscar cursos por nombre, categoría..."
-            className="input-field pl-9 pr-8 h-10 text-sm w-full"
-          />
-          <svg className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-surface-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          {searchQuery && (
-            <button onClick={() => setSearchQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 text-surface-300 hover:text-surface-500 cursor-pointer">
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          )}
-        </div>
-
-        {/* Sort */}
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs text-surface-400 shrink-0">Orden:</span>
-          <div className="flex flex-wrap gap-1">
-            {SORT_OPTIONS.map(opt => (
-              <button
-                key={opt.id}
-                onClick={() => setSortBy(opt.id)}
-                className={`text-xs font-medium px-2.5 py-1.5 rounded-lg transition-colors ${
-                  sortBy === opt.id
-                    ? 'bg-primary-100 text-primary-700'
-                    : 'text-surface-400 hover:text-surface-700 hover:bg-surface-100'
-                }`}
-              >
-                {opt.icon} {opt.label}
-              </button>
-            ))}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Link to="/academy/app/docente/cursos/nuevo" className="btn-primary">
+              <Plus className="h-4 w-4" />
+              Nuevo curso
+            </Link>
+            <Link to="/academy/app/docente/contenido" className="btn-secondary">
+              <FolderOpen className="h-4 w-4" />
+              Panel de contenido
+            </Link>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Results count */}
-      {sortedCourses.length > 0 && (
-        <p className="text-xs text-surface-400 mb-4">
-          {sortedCourses.length} de {statusFiltered.length} curso{sortedCourses.length !== 1 ? 's' : ''}
-          {searchQuery && ` para "${searchQuery}"`}
-        </p>
-      )}
-
-      {/* Courses Grid */}
-      {sortedCourses.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {sortedCourses.map((course) => {
-            const statusInfo = statusColors[course.status] || statusColors.draft
+      {/* Barra de filtros, buscador, orden y toggle Grid/Lista */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-2" role="tablist">
+          {(
+            [
+              { id: 'all', label: 'Todos', count: counts.total },
+              { id: 'published', label: 'Publicado', count: counts.published },
+              { id: 'review', label: 'En revisión', count: counts.review },
+              { id: 'draft', label: 'Borrador', count: counts.draft },
+              { id: 'archived', label: 'Archivado', count: counts.archived },
+            ] as const
+          ).map((tab) => {
+            const isActive = statusFilter === tab.id
             return (
-              <Link
-                key={course.id}
-                to={`/docente/cursos/${course.slug}`}
-                className="card p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg group flex flex-col"
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setStatusFilter(tab.id)}
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-primary-600 text-white shadow-xs'
+                    : 'border border-surface-200 bg-white text-surface-600 hover:bg-surface-100 hover:text-surface-900'
+                }`}
               >
-                {/* Image / placeholder */}
-                <div className="mb-4 rounded-lg bg-gradient-to-br from-primary-500 to-primary-700 aspect-video flex items-center justify-center overflow-hidden">
-                  {course.image_url ? (
-                    <img src={course.image_url} alt={course.title} className="w-full h-full object-cover" />
-                  ) : (
-                    <BookOpen className="h-8 w-8 text-white/90" />
-                  )}
-                </div>
-
-                {/* Content */}
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className={`badge text-xs ${statusInfo.badge}`}>{statusInfo.label}</span>
-                    {course.category && (
-                      <span className="text-xs font-medium text-surface-400 uppercase tracking-wider">{course.category}</span>
-                    )}
-                  </div>
-
-                  <h3 className="font-semibold text-surface-900 transition-colors duration-300 group-hover:text-primary-700 mb-1">
-                    {course.title}
-                    <span className="inline-block ml-0.5 opacity-0 -translate-x-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-0">→</span>
-                  </h3>
-
-                  {course.short_description && (
-                    <p className="text-xs text-surface-500 leading-relaxed line-clamp-2 mb-3">
-                      {course.short_description}
-                    </p>
-                  )}
-                </div>
-
-                {/* Footer stats */}
-                <div className="flex items-center gap-4 pt-3 border-t border-surface-100 mt-3">
-                  <span className="text-xs text-surface-400">{course.students} alumno{course.students !== 1 ? 's' : ''}</span>
-                  {course.level && (
-                    <span className="text-xs text-surface-400">{course.level}</span>
-                  )}
-                  {course.created_at && (
-                    <span className="text-xs text-surface-300 ml-auto" title={new Date(course.created_at).toLocaleDateString('es-PE')}>
-                      {new Date(course.created_at).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' })}
-                    </span>
-                  )}
-                </div>
-              </Link>
+                <span>{tab.label}</span>
+                <span className="tabular-nums">({tab.count})</span>
+              </button>
             )
           })}
         </div>
+
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
+          <div className="relative w-full sm:w-60">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-surface-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Buscar en mis cursos..."
+              className="h-10 w-full rounded-lg border border-surface-300 bg-white pl-10 pr-3 text-[13px] text-surface-900 placeholder:text-surface-400 focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/15"
+            />
+          </div>
+
+          <div className="w-40 shrink-0">
+            <AcademySelect
+              ariaLabel="Ordenar cursos"
+              value={sortBy}
+              options={SORT_OPTIONS}
+              onChange={setSortBy}
+            />
+          </div>
+
+          <div className="inline-flex h-10 shrink-0 items-center rounded-lg border border-surface-200 bg-white p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors cursor-pointer ${
+                viewMode === 'grid'
+                  ? 'bg-primary-600 text-white'
+                  : 'text-surface-500 hover:bg-surface-100 hover:text-surface-900'
+              }`}
+              title="Vista en cuadrícula"
+              aria-label="Vista en cuadrícula"
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors cursor-pointer ${
+                viewMode === 'list'
+                  ? 'bg-primary-600 text-white'
+                  : 'text-surface-500 hover:bg-surface-100 hover:text-surface-900'
+              }`}
+              title="Vista en lista"
+              aria-label="Vista en lista"
+            >
+              <List className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Listado de cursos */}
+      {filtered.length > 0 ? (
+        viewMode === 'grid' ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((course) => {
+              const meta = STATUS_META[course.status] || STATUS_META.draft
+              const StatusIcon = meta.Icon
+              const manageUrl = `/academy/app/docente/cursos/${course.slug}`
+
+              return (
+                <div key={course.id} className="card-hover flex flex-col overflow-hidden group">
+                  <Link
+                    to={manageUrl}
+                    className="relative aspect-video w-full overflow-hidden bg-surface-100 block"
+                  >
+                    {course.image_url ? (
+                      <img
+                        src={course.image_url}
+                        alt={course.title}
+                        className="h-full w-full object-cover transition-transform duration-[600ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.025]"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center bg-primary-50 text-primary-500">
+                        <BookOpen className="h-10 w-10" />
+                      </div>
+                    )}
+
+                    <span
+                      className={`absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-semibold shadow-sm backdrop-blur-sm ${meta.pillCls}`}
+                    >
+                      <StatusIcon className="h-3.5 w-3.5" />
+                      {meta.label}
+                    </span>
+
+                    <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/95 px-3 py-1.5 text-[12px] font-semibold text-primary-700 shadow-sm backdrop-blur-sm">
+                      <Settings className="h-3.5 w-3.5" />
+                      Gestionar
+                    </span>
+                  </Link>
+
+                  <div className="flex flex-1 flex-col p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <Link
+                        to={manageUrl}
+                        className="card-title line-clamp-2 hover:text-primary-600 transition-colors"
+                      >
+                        {course.title}
+                      </Link>
+                    </div>
+
+                    <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-surface-500">
+                      <span className="inline-flex items-center gap-1">
+                        <BookOpen className="h-3.5 w-3.5 text-surface-400" />
+                        {course.lessonsCount} lección{course.lessonsCount !== 1 ? 'es' : ''}
+                      </span>
+                      {course.duration && (
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5 text-surface-400" />
+                          {course.duration}
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="h-3.5 w-3.5 text-surface-400" />
+                        {course.students} alumno{course.students !== 1 ? 's' : ''}
+                      </span>
+                    </div>
+
+                    <div className="mt-4 flex items-center gap-3">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-200">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            course.completenessPct === 100 ? 'bg-emerald-500' : 'bg-primary-600'
+                          }`}
+                          style={{ width: `${course.completenessPct}%` }}
+                        />
+                      </div>
+                      <span className="text-xs font-semibold text-surface-600 tabular-nums">
+                        {course.completenessPct}%
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-surface-100 pt-2.5 text-xs">
+                      <Link
+                        to={`/academy/app/admin/cursos/${course.slug}/editar`}
+                        className="inline-flex items-center gap-1 font-medium text-surface-600 hover:text-primary-600 transition-colors"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Editar ficha
+                      </Link>
+                      <Link
+                        to={`/academy/cursos/${course.slug}`}
+                        className="inline-flex items-center gap-1 font-medium text-surface-600 hover:text-primary-600 transition-colors"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        Vista previa
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {filtered.map((course) => {
+              const meta = STATUS_META[course.status] || STATUS_META.draft
+              const StatusIcon = meta.Icon
+              const manageUrl = `/academy/app/docente/cursos/${course.slug}`
+
+              return (
+                <div
+                  key={course.id}
+                  className="card-hover flex flex-col gap-4 p-4 sm:flex-row sm:items-center"
+                >
+                  <Link
+                    to={manageUrl}
+                    className="h-24 w-full shrink-0 overflow-hidden rounded-lg bg-surface-100 sm:w-40"
+                  >
+                    {course.image_url ? (
+                      <img
+                        src={course.image_url}
+                        alt={course.title}
+                        className="h-full w-full object-cover"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center bg-primary-50 text-primary-500">
+                        <BookOpen className="h-8 w-8" />
+                      </div>
+                    )}
+                  </Link>
+
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        to={manageUrl}
+                        className="text-base font-bold text-surface-900 hover:text-primary-600 transition-colors"
+                      >
+                        {course.title}
+                      </Link>
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${meta.pillCls}`}
+                      >
+                        <StatusIcon className="h-3 w-3" />
+                        {meta.label}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-4 text-xs text-surface-500">
+                      <span className="inline-flex items-center gap-1">
+                        <BookOpen className="h-3.5 w-3.5 text-surface-400" />
+                        {course.lessonsCount} lecciones ({course.completenessPct}% publicadas)
+                      </span>
+                      {course.duration && (
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5 text-surface-400" />
+                          {course.duration}
+                        </span>
+                      )}
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="h-3.5 w-3.5 text-surface-400" />
+                        {course.students} alumno{course.students !== 1 ? 's' : ''}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Link to={manageUrl} className="btn-primary text-xs px-3 py-2">
+                      <Settings className="h-3.5 w-3.5" />
+                      Gestionar
+                    </Link>
+                    <Link
+                      to={`/academy/app/admin/cursos/${course.slug}/editar`}
+                      className="btn-secondary text-xs px-3 py-2"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Editar
+                    </Link>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )
       ) : (
         <div className="card p-12 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-            {searchQuery ? <Search className="h-6 w-6" /> : <BookOpen className="h-6 w-6" />}
-          </div>
-          <h3 className="text-lg font-semibold text-surface-900 mb-2">
-            {searchQuery
-              ? 'No se encontraron cursos'
-              : filter === 'all'
-                ? 'No tienes cursos asignados'
-                : 'No hay cursos en este estado'}
+          <span className="inline-flex h-14 w-14 items-center justify-center rounded-xl bg-primary-50 text-primary-600 mb-3">
+            <BookOpen className="h-7 w-7" />
+          </span>
+          <h3 className="text-base font-bold text-surface-900">
+            {courses.length === 0
+              ? 'Aún no tienes cursos creados'
+              : 'No hay cursos que coincidan con el filtro'}
           </h3>
-          <p className="text-sm text-surface-500 mb-4">
-            {searchQuery
-              ? 'Prueba con otros términos de búsqueda.'
-              : filter === 'all'
-                ? 'Los cursos que te asigne un administrador aparecerán aquí.'
-                : 'Prueba con otro filtro.'}
+          <p className="mt-1 text-sm text-surface-500">
+            {courses.length === 0
+              ? 'Crea tu primer curso para comenzar a estructurar módulos y lecciones.'
+              : 'Prueba cambiando el estado seleccionado o limpiando el buscador.'}
           </p>
-          <Link to="/academy/app/docente" className="btn-primary text-sm inline-flex items-center gap-2">
-            ← Volver al panel
-          </Link>
+          <div className="mt-5">
+            {courses.length === 0 ? (
+              <Link to="/academy/app/docente/cursos/nuevo" className="btn-primary text-sm">
+                <Plus className="h-4 w-4" />
+                Crear primer curso
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('all')
+                  setSearchQuery('')
+                }}
+                className="btn-secondary text-sm cursor-pointer"
+              >
+                Limpiar filtros
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>
