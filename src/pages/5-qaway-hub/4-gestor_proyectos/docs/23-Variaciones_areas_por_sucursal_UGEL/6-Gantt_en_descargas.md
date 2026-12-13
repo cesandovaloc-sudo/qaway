@@ -63,13 +63,42 @@ divididas como en una tabla real. Además:
 - Leyenda de estados al pie con celdas de color.
 - Preparado para imprimir en horizontal y ajustado a una página de ancho.
 
+## Cambio 5 · Línea de tiempo limpia y columnas de mes anchas
+
+Corrige el «Cambio 4»: la cuadrícula por celda se mantiene **solo** en la tabla
+(Código…Estado). La línea de tiempo (columnas de mes) no lleva bordes.
+
+- `cronogramaExcelGantt.ts`: las celdas de mes sin barra ya no llaman a `caja()`
+  (`cell.border = {}`). La barra conserva solo el filete blanco arriba y abajo para
+  que dos barras seguidas no se junten.
+- Ancho de las columnas de mes: **12** (antes 6), desde la columna G hasta el
+  último mes del proyecto. El Gantt salía comprimido y perdía la lectura de barras.
+- Leyenda al pie rehecha con la referencia de Microsoft Project: una muestra de
+  color pequeña (■) y su etiqueta en texto gris, en dos filas bajo la tabla.
+  Antes eran bloques de color unidos que parecían una franja.
+
+## Cambio 6 · Orden y nombre del PDF
+
+- `CronogramaView.tsx` → `exportPdfCronograma`: el bloque Gantt pasa a ser la
+  **primera hoja**; la tabla de 13 columnas va después, en hoja nueva
+  (`page-break-after: always` en el bloque Gantt, sin hueco si no hay Gantt).
+- El Gantt de la primera hoja lleva título con el nombre del proyecto y subtítulo
+  con `N elementos · <mes inicial> a <mes final>`.
+- Nomenclatura única: se agregó `nombreBaseArchivoCronograma(projectName, fechaIso)`
+  en `cronogramaExcelService.ts`. Excel descarga
+  `Cronograma_<Proyecto>_<aaaa-mm-dd>.xlsx`; el PDF usa el mismo nombre base como
+  título del documento, así que al guardar queda `Cronograma_<Proyecto>_<aaaa-mm-dd>.pdf`.
+- La plantilla limpia conserva su nombre: `Plantilla_Cronograma_Qaway_Lab_<fecha>.xlsx`.
+
 ## Validación
 
 - `npx tsc --noEmit -p src/pages/5-qaway-hub/4-gestor_proyectos/tsconfig.json` → EXIT 0.
 - Prueba de pestaña activa con la plantilla real (test temporal, ya eliminado):
   `activeTab` releído del .xlsx = índice de «Gantt» (3). La hoja «Cronograma» sigue
   legible para importar.
-- Test focal nuevo `cronogramaExcelGantt.test.ts` → 2/2 en verde:
+- Revalidación con el diseño del Cambio 5 y 6: `typecheck` EXIT 0 y
+  `cronogramaExcelGantt.test.ts` 2/2 en verde.
+- Test focal `cronogramaExcelGantt.test.ts` → 2/2 en verde:
   - Crea la hoja, pone `oct 2026`, `nov 2026` y `HOY · dic 2026`, pinta la barra del
     rango completo y guarda el avance como 0.4.
   - No crea la hoja cuando ninguna fila tiene fechas.
@@ -79,4 +108,5 @@ divididas como en una tabla real. Además:
 ## Pendiente
 
 - Prueba visual: exportar con datos y abrir el .xlsx y el PDF generados.
+- Confirmar en pantalla el ancho 12 de los meses y la leyenda nueva.
 - La hoja «Gantt» no se reimporta (el import lee «Cronograma»); es solo lectura para el usuario.

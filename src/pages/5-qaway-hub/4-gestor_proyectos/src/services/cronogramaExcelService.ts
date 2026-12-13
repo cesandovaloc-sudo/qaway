@@ -101,6 +101,21 @@ export const CRONOGRAMA_EXCEL_HEADERS: ExcelHeaderSpec[] = [
   },
 ];
 
+/**
+ * Nomenclatura única de los archivos del cronograma (Excel y PDF comparten el
+ * mismo nombre base: Cronograma_<Proyecto>_<fecha>).
+ */
+export function nombreBaseArchivoCronograma(
+  projectName: string | undefined,
+  fechaIso: string = new Date().toISOString().slice(0, 10)
+): string {
+  const safeProject =
+    String(projectName ?? '')
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'Proyecto';
+  return `Cronograma_${safeProject}_${fechaIso}`;
+}
+
 export function cronogramaItemToPreviewCells(item: Item): Record<string, string | number> {
   return {
     code: item.code,
@@ -471,10 +486,9 @@ export async function exportCronogramaToExcel({
   ];
 
   const today = new Date().toISOString().slice(0, 10);
-  const safeProject = projectName.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Proyecto';
   const filename =
     includeData && items.length > 0
-      ? `Cronograma_${safeProject}_${today}.xlsx`
+      ? `${nombreBaseArchivoCronograma(projectName, today)}.xlsx`
       : `Plantilla_Cronograma_Qaway_Lab_${today}.xlsx`;
 
   await downloadWorkbook(wb, filename);

@@ -7,8 +7,10 @@ import type ExcelJS from 'exceljs';
  * el archivo. Aquí solo se dibuja la línea de tiempo con las mismas fechas,
  * avance y estado del panel.
  *
- * Diseño: cuadrícula completa con borde por celda, cebras suaves, encabezado
- * azul, columna del mes actual resaltada y leyenda de estados al pie.
+ * Diseño: columnas de mes anchas (12) para que las barras se lean, cebras
+ * suaves, encabezado azul, columna del mes actual resaltada y leyenda de
+ * estados al pie. La línea de tiempo NO lleva bordes de celda: así las barras
+ * se ven continuas, como en Microsoft Project.
  */
 
 export interface FilaGanttExcel {
@@ -185,7 +187,8 @@ export function agregarHojaGantt(
   });
   ws.getRow(3).height = 28;
 
-  // Anchos: columnas de mes angostas y uniformes
+  // Anchos: columnas de mes de 12, desde la G hasta el último mes del
+  // proyecto. Antes eran de 6 y el Gantt quedaba comprimido.
   ws.getColumn(1).width = 11;
   ws.getColumn(2).width = 44;
   ws.getColumn(3).width = 11;
@@ -193,7 +196,7 @@ export function agregarHojaGantt(
   ws.getColumn(5).width = 9;
   ws.getColumn(6).width = 14;
   for (let idx = 0; idx < meses.length; idx++) {
-    ws.getColumn(COL_BASE + idx + 1).width = 6;
+    ws.getColumn(COL_BASE + idx + 1).width = 12;
   }
 
   // Filas de datos
@@ -245,41 +248,44 @@ export function agregarHojaGantt(
       const enBarra = clave >= iniClave && clave <= finClave;
       if (enBarra) {
         relleno(cell, color);
-        // Borde del mismo color a los lados y blanco arriba/abajo: la barra se
-        // ve continua y la fila sigue separada.
+        // Solo un filete blanco arriba y abajo: separa una barra de la otra sin
+        // dibujar cuadrícula dentro de la línea de tiempo.
         cell.border = {
           top: { style: 'thin', color: { argb: COLOR_BLANCO } },
           bottom: { style: 'thin', color: { argb: COLOR_BLANCO } },
-          left: { style: 'thin', color: { argb: color } },
-          right: { style: 'thin', color: { argb: color } },
         };
       } else {
         relleno(cell, esHoy ? COLOR_HOY_SUAVE : fondoBase);
-        caja(cell, esHoy ? 'FFBFDBFE' : COLOR_BORDE_SUAVE);
+        // Sin bordes: la cuadrícula rompía la lectura de las barras.
+        cell.border = {};
       }
     }
   });
 
-  // Leyenda de estados al pie
+  // Leyenda al pie con la referencia de Microsoft Project: una muestra de
+  // color pequeña y su etiqueta. Antes eran bloques de color grandes unidos,
+  // que se veían como una franja.
   const filaLeyenda = 4 + validas.length + 1;
-  const anchoLeyenda = Math.max(1, Math.floor(meses.length / ESTADOS_LEYENDA.length));
   ws.getCell(filaLeyenda, 1).value = 'Referencia';
   ws.getCell(filaLeyenda, 1).font = { size: 9.5, bold: true, color: { argb: 'FF475569' } };
   ws.getCell(filaLeyenda, 1).alignment = { horizontal: 'left', vertical: 'middle' };
-  let col = 3;
-  ESTADOS_LEYENDA.forEach((estado) => {
-    if (col > ultimaCol) return;
-    const fin = Math.min(ultimaCol, col + anchoLeyenda - 1);
-    if (fin > col) ws.mergeCells(filaLeyenda, col, filaLeyenda, fin);
-    const cell = ws.getCell(filaLeyenda, col);
-    cell.value = estado;
-    relleno(cell, colorDeEstado(estado));
-    caja(cell, COLOR_BLANCO);
-    cell.font = { size: 9, bold: true, color: { argb: COLOR_BLANCO } };
-    cell.alignment = { horizontal: 'center', vertical: 'middle' };
-    col = fin + 1;
+  ESTADOS_LEYENDA.forEach((estado, idx) => {
+    const fila = filaLeyenda + 1 + Math.floor(idx / 3);
+    const colMuestra = 1 + (idx % 3) * 2;
+    const muestra = ws.getCell(fila, colMuestra);
+    muestra.value = '■';
+    muestra.font = { size: 13, color: { argb: colorDeEstado(estado) } };
+    muestra.alignment = { horizontal: 'right', vertical: 'middle' };
+    muestra.border = {};
+    const etiqueta = ws.getCell(fila, colMuestra + 1);
+    etiqueta.value = estado;
+    etiqueta.font = { size: 9.5, color: { argb: 'FF475569' } };
+    etiqueta.alignment = { horizontal: 'left', vertical: 'middle' };
+    etiqueta.border = {};
   });
   ws.getRow(filaLeyenda).height = 18;
+  ws.getRow(filaLeyenda + 1).height = 20;
+  ws.getRow(filaLeyenda + 2).height = 20;
 
   // Separador grueso entre la tabla y la línea de tiempo
   for (let r = 3; r <= 3 + validas.length; r++) {

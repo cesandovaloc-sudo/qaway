@@ -54,6 +54,7 @@ import {
   cronogramaItemToPreviewCells,
   exportCronogramaToExcel,
   importCronogramaFromExcel,
+  nombreBaseArchivoCronograma,
 } from '../../services/cronogramaExcelService';
 import { ExcelImportModal } from '../../../../y-librerías/2-Excel/ExcelImportModal';
 import {
@@ -5264,14 +5265,18 @@ export default function CronogramaView({
         .map((m) => `<span class="g-mes" style="flex:${m.dias}">${m.etiqueta}</span>`)
         .join('');
 
-      return `<div class="gantt-block"><h2 class="g-title">Gantt · línea de tiempo</h2><div class="g-row g-head"><div class="g-name">Elemento</div><div class="g-lane">${escala}</div></div><div class="g-body">${hoyPct !== null ? `<span class="g-today" style="left:calc(260px + (100% - 260px) * ${(hoyPct / 100).toFixed(4)})"></span>` : ''}${filasGantt}</div><div class="g-legend"><span><i style="background:#22c55e"></i>Completado</span><span><i style="background:#3b82f6"></i>En curso</span><span><i style="background:#f59e0b"></i>En proceso</span><span><i style="background:#ef4444"></i>Con retraso</span><span><i style="background:#94a3b8"></i>Pendiente</span></div></div>`;
+      return `<div class="gantt-block"><h2 class="g-title">Gantt · ${esc(activeProject?.name || 'Cronograma')}</h2><div class="g-sub">Línea de tiempo por elemento · avance y estado reales · ${ganttFilas.length} elementos · ${meses[0].etiqueta} a ${meses[meses.length - 1].etiqueta}</div><div class="g-row g-head"><div class="g-name">Elemento</div><div class="g-lane">${escala}</div></div><div class="g-body">${hoyPct !== null ? `<span class="g-today" style="left:calc(260px + (100% - 260px) * ${(hoyPct / 100).toFixed(4)})"></span>` : ''}${filasGantt}</div><div class="g-legend"><span><i style="background:#22c55e"></i>Cumple</span><span><i style="background:#3b82f6"></i>En curso</span><span><i style="background:#f59e0b"></i>En proceso</span><span><i style="background:#ef4444"></i>Con retraso</span><span><i style="background:#94a3b8"></i>Pendiente</span></div></div>`;
     })();
+
+    // Misma nomenclatura que el Excel: Cronograma_<Proyecto>_<fecha>, sin
+    // extensión para que el navegador agregue .pdf al guardar.
+    const nombrePdf = nombreBaseArchivoCronograma(activeProject?.name, currentTodayIso);
 
     const html = `<!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <title>Cronograma — ${esc(activeProject?.name || 'Proyecto')}</title>
+  <title>${esc(nombrePdf)}</title>
   <style>
     @page { size: A4 landscape; margin: 10mm; }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -5289,8 +5294,9 @@ export default function CronogramaView({
     table { width: 100%; border-collapse: collapse; table-layout: auto; }
     th { background: #ffffff; color: #0f172a; text-align: left; padding: 6px 7px; font-size: 10px; font-weight: 700; border: 1px solid #cbd5e1; border-bottom: 2px solid #0f172a; white-space: nowrap; }
     td { padding: 5px 7px; border: 1px solid #e2e8f0; vertical-align: top; line-height: 1.3; }
-    .gantt-block { page-break-before: always; }
-    .g-title { font-size: 13px; font-weight: 700; margin: 0 0 8px; color: #0f172a; }
+    .gantt-block { page-break-after: always; }
+    .g-title { font-size: 15px; font-weight: 700; margin: 0 0 2px; color: #0f172a; }
+    .g-sub { font-size: 10px; color: #475569; margin: 0 0 10px; }
     .g-row { display: flex; align-items: center; height: 18px; }
     .g-name { width: 260px; flex: none; font-size: 9.5px; color: #334155; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-right: 8px; }
     .g-lane { flex: 1; position: relative; display: flex; height: 16px; background: #fff; }
@@ -5335,6 +5341,7 @@ export default function CronogramaView({
     <div class="kpi">Completados: <b>${totalDone}</b></div>
     <div class="kpi">Con retraso: <b>${totalLate}</b></div>
   </div>
+  ${ganttHtml}
   <table>
     <thead>
       <tr>
@@ -5355,7 +5362,6 @@ export default function CronogramaView({
     </thead>
     <tbody>${rowsHtml}</tbody>
   </table>
-  ${ganttHtml}
 </body>
 </html>`;
 
