@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, LayoutGrid } from 'lucide-react'
+import { ChevronDown, LayoutGrid, Search, X } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { consultaCacheada } from '../../../../../../router/sessionCache'
 import { AppSwitcherDropdown } from '../../../../1-crm/src/shared/components/AppSwitcherDropdown'
@@ -30,29 +30,55 @@ export default function PlatformAdminTopControls() {
   const [isWaffleOpen, setIsWaffleOpen] = useState(false)
   const [isTenantOpen, setIsTenantOpen] = useState(false)
   const [tenantOptions, setTenantOptions] = useState<TenantOption[] | null>(null)
+  const [tenantSearch, setTenantSearch] = useState('')
+  const [tenantLoading, setTenantLoading] = useState(false)
   const [scopedTenant, setScopedTenant] = useState<ScopedTenant | null>(() => readScopedTenant())
   const tenantWrapRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
+    if (!isTenantOpen) return
+    const term = tenantSearch.trim()
+    if (term.length < 2) {
+      setTenantOptions([])
+      return
+    }
     let alive = true
-    consultaCacheada('acad:platform_tenants', async () => {
-      const { data, error } = await supabase
-        .from('tenants')
-        .select('id, name, client_code')
-        .order('name')
-      if (error) return [] as TenantOption[]
-      return (data || []) as TenantOption[]
-    })
-      .then((list) => {
-        if (alive) setTenantOptions(list)
-      })
-      .catch(() => {
+    const timer = window.setTimeout(async () => {
+      setTenantLoading(true)
+      try {
+        const { data: app, error: appError } = await supabase
+          .from('app_catalog')
+          .select('id')
+          // El slug registrado en el catálogo central es "academia".
+          .eq('slug', 'academia')
+          .maybeSingle()
+        if (appError || !app?.id) throw appError || new Error('Academy no está registrada en app_catalog')
+
+        // La autorización se resuelve primero en tenant_app_subscriptions; nunca
+        // se descarga el catálogo completo de tenants al abrir el header.
+        const { data, error } = await supabase
+          .from('tenant_app_subscriptions')
+          .select('tenant:tenants!inner(id, name, client_code)')
+          .eq('app_id', app.id)
+          .in('status', ['active', 'trialing'])
+          .or(`name.ilike.%${term.replace(/[%_,]/g, '')}%,client_code.ilike.%${term.replace(/[%_,]/g, '')}%`, { foreignTable: 'tenants' })
+          .limit(20)
+        if (error) throw error
+        const tenants = (data || [])
+          .map((row) => Array.isArray(row.tenant) ? row.tenant[0] : row.tenant)
+          .filter(Boolean) as TenantOption[]
+        if (alive) setTenantOptions(tenants)
+      } catch {
         if (alive) setTenantOptions([])
-      })
+      } finally {
+        if (alive) setTenantLoading(false)
+      }
+    }, 300)
     return () => {
       alive = false
+      window.clearTimeout(timer)
     }
-  }, [])
+  }, [isTenantOpen, tenantSearch])
 
   useEffect(() => {
     if (!isTenantOpen) return
@@ -130,10 +156,11 @@ export default function PlatformAdminTopControls() {
       <div ref={tenantWrapRef} className="relative">
         <button
           type="button"
-          onClick={() => {
-            setIsTenantOpen((prev) => !prev)
-            setIsWaffleOpen(false)
-          }}
+           onClick={() => {
+             setIsTenantOpen((prev) => !prev)
+             setIsWaffleOpen(false)
+             if (!isTenantOpen) setTenantSearch('')
+           }}
           className="flex h-9 items-center gap-2 rounded-full border border-surface-200 bg-white px-3 text-sm font-bold text-surface-800 transition-colors hover:border-surface-300 hover:bg-surface-100 focus:outline-none focus:ring-2 focus:ring-primary-600/20 cursor-pointer"
           title="Seleccionar marca (ver como)"
           aria-expanded={isTenantOpen}
@@ -158,19 +185,38 @@ export default function PlatformAdminTopControls() {
               </p>
             </div>
 
+            <div className="border-b border-surface-100 p-3">
+              <div className="flex items-center gap-2 rounded-lg border border-surface-200 bg-white px-3 py-2 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-600/10">
+                <Search className="h-4 w-4 shrink-0 text-surface-400" />
+                <input
+                  value={tenantSearch}
+                  onChange={(event) => setTenantSearch(event.target.value)}
+                  placeholder="Buscar empresa…"
+                  aria-label="Buscar tenant autorizado para Academy"
+                  autoFocus
+                  className="min-w-0 flex-1 bg-transparent text-sm text-surface-900 outline-none placeholder:text-surface-400"
+                />
+                {tenantSearch && <button type="button" aria-label="Limpiar búsqueda" onClick={() => setTenantSearch('')}><X className="h-4 w-4 text-surface-400" /></button>}
+              </div>
+            </div>
+
             <div className="max-h-64 overflow-y-auto p-2">
-              {tenantOptions === null ? (
+              {tenantLoading ? (
                 <div className="space-y-2 p-2">
                   {[0, 1, 2].map((i) => (
                     <div key={i} className="h-8 animate-pulse rounded-lg bg-surface-100" />
                   ))}
                 </div>
-              ) : tenantOptions.length === 0 ? (
+              ) : tenantSearch.trim().length < 2 ? (
                 <p className="px-3 py-4 text-center text-sm text-surface-400">
-                  Sin marcas registradas.
+                  Escribe al menos 2 caracteres para buscar.
+                </p>
+              ) : tenantOptions?.length === 0 ? (
+                <p className="px-3 py-4 text-center text-sm text-surface-400">
+                  No hay tenants autorizados para Academy.
                 </p>
               ) : (
-                tenantOptions.map((t) => {
+                tenantOptions?.map((t) => {
                   const selected = scopedTenant?.id === t.id
                   return (
                     <button

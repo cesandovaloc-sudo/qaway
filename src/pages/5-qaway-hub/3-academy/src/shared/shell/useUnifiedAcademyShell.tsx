@@ -9,6 +9,11 @@ import {
   Layers,
   LayoutDashboard,
   LayoutGrid,
+  ListChecks,
+  Users,
+  UserRoundCog,
+  Tags,
+  ShieldCheck,
   Settings,
 } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
@@ -81,7 +86,7 @@ export function buildUnifiedAcademyShell({
       ? [
           {
             to: isAdminOrSupport ? '/academy/app/admin' : '/academy/app/docente',
-            label: isAdminOrSupport ? 'Resumen Admin' : 'Panel Docente',
+            label: isAdminOrSupport ? 'Resumen' : 'Panel Docente',
             icon: LayoutDashboard,
           },
         ]
@@ -108,14 +113,32 @@ export function buildUnifiedAcademyShell({
         ]
       : []),
     ...(isAdminOrSupport
-      ? [{ to: '/academy/app/admin/pagos', label: 'Pagos', icon: CreditCard }]
+      ? [
+          { to: '/academy/app/admin/alumnos', label: 'Estudiantes', icon: Users },
+          { to: '/academy/app/admin/docentes', label: 'Docentes', icon: UserRoundCog },
+          { to: '/academy/app/admin/categorias', label: 'Categorías', icon: Tags },
+          { to: '/academy/app/admin/permisos', label: 'Permisos', icon: ShieldCheck },
+          { to: '/academy/app/admin/pagos', label: 'Pagos', icon: CreditCard },
+        ]
+      : []),
+  ]
+
+  const teacherItems: AcademyNavItem[] = [
+    ...(isTeacherOrEditor || isAdminOrSupport
+      ? [
+          { to: '/academy/app/docente', label: 'Panel Docente', icon: LayoutDashboard },
+          { to: '/academy/app/docente/cursos', label: 'Cursos Docentes', icon: BookOpen },
+          { to: '/academy/app/docente/contenido', label: 'Contenido', icon: FolderOpen },
+          { to: '/academy/app/docente/alumnos', label: 'Alumnos', icon: Users },
+          { to: '/academy/app/docente/tareas', label: 'Tareas y Alumnos', icon: ListChecks },
+        ]
       : []),
   ]
 
   const navSections: AcademyNavSection[] =
     managementItems.length === 0
       ? [{ id: 'aprendizaje', title: 'MÓDULOS', items: learningItems }]
-      : [
+        : [
           {
             id: 'aprendizaje',
             title: 'APRENDIZAJE',
@@ -125,7 +148,7 @@ export function buildUnifiedAcademyShell({
           {
             id: 'gestion',
             title: 'GESTIÓN',
-            items: managementItems,
+            items: [...teacherItems, ...managementItems.filter((item) => !teacherItems.some((teacherItem) => teacherItem.to === item.to))],
             collapsible: true,
           },
         ]

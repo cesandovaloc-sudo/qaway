@@ -9,7 +9,6 @@ import {
   LayoutDashboard,
   LogOut,
   Settings,
-  ShieldCheck,
   ShoppingBag,
 } from 'lucide-react'
 
@@ -76,9 +75,8 @@ export default function UserMenu({ user, profile, signOut }: UserMenuProps) {
   const displayName = formatDisplayName(rawName)
   const initials = getInitials(displayName)
   const avatarUrl = avatarError ? null : rawAvatarUrl
-  const isTeacher = profile?.role === 'teacher'
-  const isAdmin = profile?.role === 'admin'
-  const roleLabel = isAdmin ? 'Admin plataforma' : isTeacher ? 'Docente' : 'Estudiante'
+  const isTeacher = profile?.role === 'teacher' || profile?.role === 'editor'
+  const roleLabel = isTeacher ? 'Docente' : 'Estudiante'
 
   return (
     <div className="relative" ref={menuRef}>
@@ -168,19 +166,8 @@ export default function UserMenu({ user, profile, signOut }: UserMenuProps) {
             )
           })}
 
-          {(isTeacher || isAdmin) && (
+          {isTeacher && (
             <div className="border-t border-surface-100 mt-1 pt-1">
-              {isAdmin && (
-                <Link
-                  to="/academy/app/admin"
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-primary-600 transition-colors hover:bg-primary-50"
-                  role="menuitem"
-                >
-                  <ShieldCheck className="h-4 w-4 shrink-0" />
-                  Panel Admin
-                </Link>
-              )}
               {isTeacher && (
                 <Link
                   to="/academy/app/docente"
