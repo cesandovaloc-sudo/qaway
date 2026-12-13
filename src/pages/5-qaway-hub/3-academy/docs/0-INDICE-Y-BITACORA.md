@@ -37,4 +37,60 @@
    - `3-Cambios_y_validacion.md` — **Fase 1 aplicada:** `StudentLayout` espera sesión y tenant antes de montar el área autenticada; `Panel` y `MyCourses` reaccionan al tenant activo. Typechecks y `git diff --check` en verde.
    - `4-Cambios_y_validacion_fase_2.md` — **Fase 2 aplicada:** agregaciones del catálogo con scope global/tenant y eliminación de `student_id` del metadata del carrito comercial.
    - `5-Checklist_pre_test_operativo.md` — checklist página por página y por dominio funcional para dejar configuración, CTAs, lecciones, progreso, checkout, certificados y aislamiento multi-tenant listos antes del test E2E.
-   - **Decisión de producto:** el reproductor final será V2 (`LessonV2.tsx`). V1 (`Lesson.tsx`) queda como deuda temporal y será eliminado junto con su ruta cuando V2 termine la validación; no se crearán nuevas dependencias sobre V1.
+    - **Decisión de producto:** el reproductor final será V2 (`LessonV2.tsx`). V1 (`Lesson.tsx`) queda como deuda temporal y será eliminado junto con su ruta cuando V2 termine la validación; no se crearán nuevas dependencias sobre V1.
+
+## Bitácora — 2026-12-13: shell unificado de plataforma y corrección de runtime
+
+### Objetivo
+
+Unificar Academy bajo un único shell visible para administradores de plataforma y
+montar correctamente los controles globales —waffle de aplicaciones y selector
+de tenant— sin duplicar la lógica de autenticación ni exponer módulos de pagos
+propios de Academy.
+
+### Cambios realizados
+
+- `AdminLayout`, `TeacherLayout` y `StudentLayout` reciben el estado canónico
+  `isPlatformAdmin` desde `AuthContext`.
+- `buildUnifiedAcademyShell` acepta el override centralizado y lo utiliza para
+  mostrar el rol `Admin plataforma`, la sección de administración y
+  `PlatformAdminTopControls`.
+- Se eliminó el cálculo aislado del administrador basado únicamente en el email
+  dentro del shell, evitando que la UI difiera del estado real de sesión.
+- Se eliminó la ruta rota de compras (`/academy/app/panel/compras`), su entrada
+  del menú de perfil y su helper de rutas. Academy no consulta ni muestra pagos;
+  las compras se delegan al carrito comercial compartido.
+- Se mejoró `AcademyProviders` para conservar y mostrar el error y el stack en
+  modo desarrollo. Esto permitió identificar el fallo real reportado por UI.
+- Se corrigió el error de runtime `ReferenceError: isPlatformAdmin is not
+  defined`: el valor se estaba leyendo en `StudentLayout`, pero se utilizaba
+  dentro de `StudentLayoutContent`, que tiene su propio ámbito de hooks.
+
+### Commits relacionados
+
+- `2be81808` — unificación inicial del shell y controles de tenant.
+- `d5e6bfbe` — delegación de pagos al carrito compartido.
+- `38d3ca36` — bootstrap y alineación de esquema.
+- `a8fb8017` — propagación de controles unificados para administradores.
+- `fe28aa1d` — eliminación de la ruta rota de compras.
+- `3bd61cb0` — corrección final del estado administrativo en el shell estudiante
+  y diagnóstico visible del error en desarrollo.
+
+### Validación
+
+- `npm run typecheck` ✅
+- `git diff --check` ✅
+- La ruta sin sesión redirige correctamente a `/login?redirect=/academy/app/panel`.
+- Se preservó el cambio ajeno existente en
+  `4-gestor_proyectos/src/modules/cronograma/CronogramaView.tsx`; no fue
+  revertido ni incluido en los commits de Academy.
+- Los artefactos generados accidentalmente en `dist/` fueron limpiados sin
+  modificar código fuente ajeno.
+
+### Estado y pendiente operativo
+
+El error de referencia quedó corregido. La verificación visual de waffle,
+selector de tenant, etiqueta `Admin plataforma`, navegación docente/admin y
+aislamiento entre tenants requiere una sesión autenticada de administrador de
+plataforma en el navegador. No se declara esa validación E2E como completada
+hasta ejecutarla con dicha sesión.
