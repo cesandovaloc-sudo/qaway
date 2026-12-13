@@ -29,6 +29,7 @@ interface BuildUnifiedShellParams {
   extraHeaderNode?: ReactNode
   // Capa real de permisos (acad_role_permissions). Si no se pasa, se infiere por rol.
   permissions?: Record<string, boolean> | null
+  isPlatformAdmin?: boolean
 }
 
 export function buildUnifiedAcademyShell({
@@ -38,10 +39,11 @@ export function buildUnifiedAcademyShell({
   renderTeacherCoursesTree,
   extraHeaderNode,
   permissions,
+  isPlatformAdmin: platformAdminOverride,
 }: BuildUnifiedShellParams) {
   const isSuper = Boolean(user?.email && isPlatformUser(user.email))
   const role = profile?.role || 'student'
-  const isPlatformAdmin = isSuper
+  const isPlatformAdmin = platformAdminOverride ?? isSuper
   const isAdminOrSupport = isPlatformAdmin || role === 'support'
   const isTeacherOrEditor = role === 'teacher' || role === 'editor'
 

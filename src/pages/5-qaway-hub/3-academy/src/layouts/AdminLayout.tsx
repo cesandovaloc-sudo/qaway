@@ -1,6 +1,5 @@
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
-import { isSuperAdmin } from '../../../../../config/auth'
 import { useAcademyPermissions } from '@/hooks/useAcademyPermissions'
 import AcademyShell from '@/shared/shell/AcademyShell'
 import { buildUnifiedAcademyShell } from '@/shared/shell/useUnifiedAcademyShell'
@@ -8,7 +7,7 @@ import { buildUnifiedAcademyShell } from '@/shared/shell/useUnifiedAcademyShell'
 const ALLOWED_ROLES = ['admin', 'support']
 
 export default function AdminLayout() {
-  const { user, profile, loading, signOut } = useAuth()
+  const { user, profile, loading, signOut, isPlatformAdmin } = useAuth()
   const { permissions } = useAcademyPermissions()
 
   if (loading) {
@@ -21,9 +20,7 @@ export default function AdminLayout() {
 
   if (!user) return <Navigate to="/login?redirect=/academy/app/admin" replace />
 
-  const isSuper = Boolean(user.email && isSuperAdmin(user.email))
-
-  if (!isSuper) {
+  if (!isPlatformAdmin) {
     if (!profile) {
       return (
         <div className="flex min-h-screen items-center justify-center">
@@ -44,6 +41,7 @@ export default function AdminLayout() {
     user,
     profile: effectiveProfile,
     permissions,
+    isPlatformAdmin,
   })
 
   return (

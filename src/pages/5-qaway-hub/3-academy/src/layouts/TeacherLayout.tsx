@@ -25,7 +25,7 @@ import { buildUnifiedAcademyShell } from '@/shared/shell/useUnifiedAcademyShell'
 const ALLOWED_ROLES = ['teacher', 'editor', 'admin', 'support']
 
 export default function TeacherLayout() {
-  const { user, profile, loading } = useAuth()
+  const { user, profile, loading, isPlatformAdmin } = useAuth()
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -238,6 +238,7 @@ function TeacherLayoutContent() {
     renderTeacherCoursesTree: renderCoursesTree,
     extraHeaderNode: previewToggleButton,
     permissions,
+    isPlatformAdmin,
   })
 
   const rightPreviewDrawer =

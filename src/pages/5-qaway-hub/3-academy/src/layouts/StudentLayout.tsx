@@ -21,7 +21,7 @@ import AcademyShell from '@/shared/shell/AcademyShell'
 import { buildUnifiedAcademyShell } from '@/shared/shell/useUnifiedAcademyShell'
 
 export default function StudentLayout() {
-  const { user, loading } = useAuth()
+  const { user, loading, isPlatformAdmin } = useAuth()
   const { loading: tenantLoading } = useTenant()
 
   if (loading || tenantLoading) {
@@ -191,6 +191,7 @@ function StudentLayoutContent() {
     profile,
     renderStudentCoursesTree: renderCoursesTree,
     permissions,
+    isPlatformAdmin,
   })
 
   const ringRadius = 22
