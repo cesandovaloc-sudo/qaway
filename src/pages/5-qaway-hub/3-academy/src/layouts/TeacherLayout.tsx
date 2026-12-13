@@ -55,7 +55,7 @@ export default function TeacherLayout() {
 }
 
 function TeacherLayoutContent() {
-  const { user, profile, signOut } = useAuth()
+  const { user, profile, signOut, isPlatformAdmin } = useAuth()
   const { permissions } = useAcademyPermissions()
   const { tenantId } = useTenant()
   const location = useLocation()

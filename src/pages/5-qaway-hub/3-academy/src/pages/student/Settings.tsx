@@ -22,10 +22,13 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Smartphone,
+  Tags,
   Trash2,
   Upload,
   User as UserIcon,
   UserCircle2,
+  UserRoundCog,
+  Users,
   X,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
@@ -37,6 +40,8 @@ import UpdatePasswordCard from '../../../../../../components/auth/UpdatePassword
 import { lazy, Suspense } from 'react'
 import { isSuperAdmin } from '../../../../../../config/auth'
 const AdminStudents = lazy(() => import('../admin/Students'))
+const AdminTeachers = lazy(() => import('../admin/Teachers'))
+const AdminCategories = lazy(() => import('../admin/Categories'))
 const AdminPermissions = lazy(() => import('../admin/Permissions'))
 
 type SettingsSection =
@@ -45,7 +50,10 @@ type SettingsSection =
   | 'preferencias'
   | 'seguridad'
   | 'integraciones'
-  | 'administracion'
+  | 'admin-estudiantes'
+  | 'admin-docentes'
+  | 'admin-categorias'
+  | 'admin-permisos'
 
 interface PaisOption {
   nombre: string
@@ -552,7 +560,7 @@ export default function Settings() {
             aria-label="Secciones de configuración"
             className="flex gap-1 overflow-x-auto rounded-xl border border-surface-200 bg-white p-2 shadow-xs lg:flex-col lg:overflow-visible"
           >
-            {[...SUBNAV_ITEMS, ...(isAdminOrSupport ? [{ id: 'administracion' as SettingsSection, label: 'Administración', icon: ShieldCheck }] : [])].map((item) => {
+            {SUBNAV_ITEMS.map((item) => {
               const Icon = item.icon
               const isActive = activeSection === item.id
               return (
@@ -573,6 +581,43 @@ export default function Settings() {
                 </button>
               )
             })}
+            {isAdminOrSupport && (
+              <>
+                <div className="hidden lg:block my-2 border-t border-surface-100 pt-2.5 px-3">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-surface-400">
+                    Administración
+                  </span>
+                </div>
+                {(
+                  [
+                    { id: 'admin-estudiantes', label: 'Estudiantes', icon: Users },
+                    { id: 'admin-docentes', label: 'Docentes', icon: UserRoundCog },
+                    { id: 'admin-categorias', label: 'Categorías', icon: Tags },
+                    { id: 'admin-permisos', label: 'Permisos', icon: ShieldCheck },
+                  ] as const
+                ).map((item) => {
+                  const Icon = item.icon
+                  const isActive = activeSection === item.id
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelectSection(item.id)}
+                      className={`flex shrink-0 items-center gap-3 rounded-lg px-3.5 py-2.5 text-left text-[15px] transition-colors whitespace-nowrap ${
+                        isActive
+                          ? 'bg-primary-50 font-semibold text-primary-700'
+                          : 'font-medium text-surface-600 hover:bg-surface-50 hover:text-surface-900'
+                      }`}
+                    >
+                      <Icon
+                        className={`h-4 w-4 shrink-0 ${isActive ? 'text-primary-600' : 'text-surface-400'}`}
+                      />
+                      <span>{item.label}</span>
+                    </button>
+                  )
+                })}
+              </>
+            )}
           </nav>
         </aside>
 
@@ -1218,36 +1263,35 @@ export default function Settings() {
             </section>
           )}
 
-          {activeSection === 'administracion' && isAdminOrSupport && (
-            <div className="space-y-6 pb-2">
-              <section className="rounded-xl border border-surface-200 bg-white p-6 shadow-xs">
-                <div className="mb-5 flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-                    <ShieldCheck className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h2 className="text-base font-bold text-surface-900">Usuarios y roles</h2>
-                    <p className="text-[15px] text-surface-500">Gestión de cuentas y permisos de Academy.</p>
-                  </div>
-                </div>
-                <Suspense fallback={<div className="py-8 text-center text-sm text-surface-400">Cargando...</div>}>
-                  <AdminStudents />
-                </Suspense>
-              </section>
-              <section className="rounded-xl border border-surface-200 bg-white p-6 shadow-xs">
-                <div className="mb-5 flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-                    <ShieldCheck className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h2 className="text-base font-bold text-surface-900">Roles y permisos</h2>
-                    <p className="text-[15px] text-surface-500">Matriz de capacidades por rol.</p>
-                  </div>
-                </div>
-                <Suspense fallback={<div className="py-8 text-center text-sm text-surface-400">Cargando...</div>}>
-                  <AdminPermissions />
-                </Suspense>
-              </section>
+          {activeSection === 'admin-estudiantes' && isAdminOrSupport && (
+            <div className="pb-2">
+              <Suspense fallback={<div className="py-8 text-center text-sm text-surface-400">Cargando...</div>}>
+                <AdminStudents />
+              </Suspense>
+            </div>
+          )}
+
+          {activeSection === 'admin-docentes' && isAdminOrSupport && (
+            <div className="pb-2">
+              <Suspense fallback={<div className="py-8 text-center text-sm text-surface-400">Cargando...</div>}>
+                <AdminTeachers />
+              </Suspense>
+            </div>
+          )}
+
+          {activeSection === 'admin-categorias' && isAdminOrSupport && (
+            <div className="pb-2">
+              <Suspense fallback={<div className="py-8 text-center text-sm text-surface-400">Cargando...</div>}>
+                <AdminCategories />
+              </Suspense>
+            </div>
+          )}
+
+          {activeSection === 'admin-permisos' && isAdminOrSupport && (
+            <div className="pb-2">
+              <Suspense fallback={<div className="py-8 text-center text-sm text-surface-400">Cargando...</div>}>
+                <AdminPermissions />
+              </Suspense>
             </div>
           )}
         </div>

@@ -2832,6 +2832,15 @@ export default function CronogramaView({
     });
   };
   const [importOpen, setImportOpen] = useState(false);
+  const [noProjectModalOpen, setNoProjectModalOpen] = useState(false);
+
+  const solicitarImportarExcel = () => {
+    if (!projectId) {
+      setNoProjectModalOpen(true);
+      return;
+    }
+    setImportOpen(true);
+  };
   const [attachment, setAttachment] = useState('');
   const [toast, setToast] = useState<{ text: string; tone: 'ok' | 'warn' } | null>(null);
   const [edit, setEdit] = useState<{ id: string; field: EditField } | null>(null);
@@ -7532,7 +7541,7 @@ export default function CronogramaView({
               </div>
               <button
                 className="btn secondary"
-                onClick={() => setImportOpen(true)}
+                onClick={solicitarImportarExcel}
               >
                 <Upload size={15} />
                 <span>Importar</span>
@@ -7548,7 +7557,16 @@ export default function CronogramaView({
                 </button>
               ) : puedeAdministrarEdt ? (
                 <div className="menu-wrap">
-                  <button className="btn primary" onClick={() => setNewMenu((v) => !v)}>
+                  <button
+                    className="btn primary"
+                    onClick={() => {
+                      if (!projectId) {
+                        setNoProjectModalOpen(true);
+                        return;
+                      }
+                      setNewMenu((v) => !v);
+                    }}
+                  >
                     <Plus size={16} />
                     <span>Agregar Componente</span>
                     <ChevronDown size={14} />
@@ -11127,7 +11145,7 @@ export default function CronogramaView({
                   <button
                     type="button"
                     className="btn secondary"
-                    onClick={() => setImportOpen(true)}
+                    onClick={solicitarImportarExcel}
                     style={{ height: '38px', padding: '0 16px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
                   >
                     <Upload size={14} />
@@ -12519,8 +12537,89 @@ export default function CronogramaView({
           </div>
         )}
 
+        {/* Aviso amigable estilo Trello cuando aún no hay un proyecto activo */}
+        {noProjectModalOpen && (
+          <div
+            className="custom-col-modal-backdrop"
+            onClick={() => setNoProjectModalOpen(false)}
+          >
+            <div
+              className="custom-col-modal-card"
+              onClick={(e) => e.stopPropagation()}
+              style={{ maxWidth: 440, padding: '24px', borderRadius: '14px' }}
+            >
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div
+                    style={{
+                      width: 42,
+                      height: 42,
+                      borderRadius: '10px',
+                      background: '#eff6ff',
+                      border: '1px solid #dbeafe',
+                      color: '#2563eb',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <FolderKanban size={20} />
+                  </div>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#0f172a' }}>
+                      Primero crea tu proyecto
+                    </h3>
+                    <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: '#64748b' }}>
+                      Necesitas un tablero activo para guardar actividades.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNoProjectModalOpen(false)}
+                  aria-label="Cerrar"
+                  style={{ border: 'none', background: 'transparent', color: '#64748b', cursor: 'pointer', padding: '4px' }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <div
+                style={{
+                  marginTop: '16px',
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                  fontSize: '13px',
+                  color: '#334155',
+                }}
+              >
+                <div><strong>1.</strong> Ve a <strong>PROYECTO ACTIVO</strong> en el menú izquierdo.</div>
+                <div><strong>2.</strong> Crea tu primer proyecto (nombre y código).</div>
+                <div><strong>3.</strong> Vuelve aquí para importar tu Excel o agregar componentes.</div>
+              </div>
+
+              <div style={{ marginTop: '18px', display: 'flex', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => setNoProjectModalOpen(false)}
+                  style={{ padding: '8px 18px', borderRadius: '8px' }}
+                >
+                  Entendido
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Modal unificado de Importación Excel con Guía de Cabeceras y Vista Previa */}
-        {importOpen && (
+        {importOpen && projectId && (
           <ExcelImportModal<Item>
             open={importOpen}
             onClose={() => setImportOpen(false)}
@@ -12547,6 +12646,11 @@ export default function CronogramaView({
             }}
             getRowCells={cronogramaItemToPreviewCells}
             onConfirmImport={async (rows, file) => {
+              if (!projectId) {
+                setImportOpen(false);
+                setNoProjectModalOpen(true);
+                return;
+              }
               commitChange((prev) => [...prev, ...rows]);
               setAttachment(file.name);
               notify(`Se importaron ${rows.length} registro(s) al cronograma desde "${file.name}".`);

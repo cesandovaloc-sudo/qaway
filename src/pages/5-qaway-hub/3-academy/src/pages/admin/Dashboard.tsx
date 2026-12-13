@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import {
   BookOpen,
-  DollarSign,
   GraduationCap,
   Plus,
   ShieldCheck,
@@ -12,7 +11,7 @@ import { supabase } from '@/lib/supabase'
 import { getRecentActivity } from '@/lib/services/activity'
 
 async function loadStats() {
-  const [studentsResult, teachersResult, coursesResult, revenueResult] = await Promise.all([
+  const [studentsResult, teachersResult, coursesResult] = await Promise.all([
     supabase.from('acad_profiles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
     supabase.from('acad_profiles').select('id', { count: 'exact', head: true }).eq('role', 'teacher'),
     supabase.from('acad_courses').select('id', { count: 'exact', head: true }).eq('status', 'published'),
@@ -21,15 +20,10 @@ async function loadStats() {
   if (studentsResult.error) throw studentsResult.error
   if (teachersResult.error) throw teachersResult.error
   if (coursesResult.error) throw coursesResult.error
-  if (revenueResult.error) throw revenueResult.error
-
-  const totalRevenue = (revenueResult.data || []).reduce((sum, p) => sum + parseFloat(p.amount || 0), 0)
-
   return {
     students: studentsResult.count || 0,
     teachers: teachersResult.count || 0,
     courses: coursesResult.count || 0,
-    revenue: totalRevenue.toFixed(2),
   }
 }
 
@@ -37,7 +31,6 @@ const statConfig = [
   { key: 'students', label: 'Alumnos', Icon: Users, color: 'bg-primary-50 text-primary-600' },
   { key: 'teachers', label: 'Docentes', Icon: GraduationCap, color: 'bg-primary-50 text-primary-600' },
   { key: 'courses', label: 'Cursos', Icon: BookOpen, color: 'bg-primary-50 text-primary-600' },
-  { key: 'revenue', label: 'Ingresos', Icon: DollarSign, color: 'bg-emerald-50 text-emerald-600' },
 ]
 
 function formatCurrency(amount: string | number) {
@@ -76,9 +69,7 @@ export default function AdminDashboard() {
           let value = '—'
           if (statsLoading) value = '...'
           else if (!statsError && stats) {
-            value = stat.key === 'revenue'
-              ? formatCurrency(stats.revenue)
-              : String((stats as Record<string, number | string>)[stat.key])
+            value = String((stats as Record<string, number | string>)[stat.key])
           }
           const StatIcon = stat.Icon
           return (

@@ -31,6 +31,8 @@
    - `1-Diagnostico.md` — verificación real de `20261206111000_unify_academy_acad_schema.sql` (`acad_courses` y `acad_enrollments` ya tienen `tenant_id`, falta en `acad_payments`/`acad_certificates`, falta filtro `tenant_id IS NULL` en catálogo `anon`, y `3-academy/src/` tiene 0 referencias a `tenant_id`), más brechas de Zod (R-11) y limpieza de datos temporales.
     - `2-Plan_de_accion.md` — plan en 3 fases (Fase 1 SQL/RLS multi-tenant + sync `user_app_roles` → Fase 2 `TenantContext` + conexión de `PlatformAdminTopControls` y servicios con `queryCache` → Fase 3 validaciones Zod R-11 + limpieza de datos de prueba).
      - `3-Cambios_y_validacion.md` — **Fase 1 aplicada y validada:** columnas tenant, helpers seguros, RLS global/empresa, derivación tenant en pagos/matrículas, `TenantContext`, evento de cambio, catálogo público aislado, schemas Zod y limpieza de datos temporales. Typecheck raíz y Academy en verde.
+     - `4-Barrido_rutas_y_brechas.md` — barrido de rutas públicas, estudiante, docente y administración.
+     - `5-Arquitectura_global_vs_academy_verificada.md` — **verificación 2026-12-13:** cruce exacto entre tablas globales del Hub (`tenants`, `tenant_memberships`, `user_app_roles`, `tenant_app_subscriptions`, `invite-user`) y tablas `acad_*`, más brechas reales en `Teachers.tsx`, `Students.tsx`, `Courses.tsx` y asignación manual de alumnos.
 8. `7-Ruta_estudiante_end_to_end/` — **Auditoría iniciada de la ruta completa del estudiante**, desde login/catálogo hasta progreso, finalización, certificado y verificación pública.
    - `1-Diagnostico.md` — mapa documentado de rutas, layouts, botones/CTAs, servicios, RPCs, recursos, progreso y certificados; registra las deudas que deben probarse y cerrarse.
    - `2-Plan_de_accion.md` — plan de ejecución por fases: entrada/tenant, inscripción/pagos, lecciones/progreso, recursos/configuración, certificación y validación negativa multi-tenant.
@@ -94,3 +96,54 @@ selector de tenant, etiqueta `Admin plataforma`, navegación docente/admin y
 aislamiento entre tenants requiere una sesión autenticada de administrador de
 plataforma en el navegador. No se declara esa validación E2E como completada
 hasta ejecutarla con dicha sesión.
+
+## Bitácora — 2026-12-13: validación autenticada y saneamiento de typecheck
+
+### Evidencia de navegador
+
+Con una sesión autenticada real compartida con las demás aplicaciones del Hub se
+probó `http://localhost:4100/academy/app/panel`. La captura de accesibilidad
+confirmó visualmente:
+
+- `ACADEMY · Admin plataforma` en el shell lateral.
+- Botón `Apps` (Waffle) en el header.
+- Botón `Qaway Lab (Global)` en el header.
+- Perfil `Carlos Sandoval — Admin plataforma`.
+- Secciones de aprendizaje, docente y administración visibles.
+
+También se navegó a `/academy/app/docente` y `/academy/app/admin`; ambas URLs
+mostraron el mismo shell administrativo y consola sin errores. La navegación a
+`/academy/app/panel/configuracion` no produjo error de consola, pero la captura
+quedó sin árbol accesible visible; no se acredita como validación funcional
+completa.
+
+### Correcciones aplicadas
+
+- `AuthContext` conserva el estado administrativo resuelto desde `users`.
+- `UserMenu` usa el mismo `isPlatformAdmin` canónico y muestra `Admin plataforma`.
+- `TeacherLayoutContent` recibe `isPlatformAdmin` dentro de su propio ámbito.
+- `admin/Dashboard` dejó de desestructurar un cuarto resultado inexistente y de
+  mostrar ingresos basados en una consulta retirada.
+- Se retiró el archivo huérfano `pages/student/Purchases.tsx`; las compras son
+  responsabilidad del carrito central.
+
+### Validaciones técnicas
+
+- `npm run typecheck` ✅
+- `npx tsc --noEmit -p src/pages/5-qaway-hub/3-academy/tsconfig.json` ✅
+- `git diff --check` ✅
+- No se ejecutó `npm run build`.
+
+### Estado E2E y multi-tenant
+
+La evidencia confirma el shell, pero no acredita aún el cierre funcional de las
+secciones 6 y 7. Permanecen sin prueba de navegador con dos empresas:
+
+- cambio Tenant A → Tenant B y aislamiento negativo;
+- progreso real de `LessonV2` y flush al pausar, ocultar y desmontar;
+- finalización idempotente, certificados y verificación pública cruzada;
+- creación y permisos de docentes con `acad_role_permissions`;
+- inscripción y retorno completo del carrito `qaway-cart-v1`.
+
+Estos puntos permanecen abiertos y no se declaran completados por typecheck ni
+por la sola presencia de rutas. V1 se conserva hasta validar funcionalmente V2.

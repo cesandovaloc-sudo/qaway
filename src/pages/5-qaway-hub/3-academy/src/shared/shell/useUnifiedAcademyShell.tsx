@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import {
   Award,
   BookOpen,
-  ClipboardCheck,
   FolderOpen,
   Home,
   Layers,
@@ -10,9 +9,6 @@ import {
   LayoutGrid,
   ListChecks,
   Users,
-  UserRoundCog,
-  Tags,
-  ShieldCheck,
   Settings,
 } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
@@ -82,73 +78,63 @@ export function buildUnifiedAcademyShell({
     { to: '/academy/app/panel/recursos', label: 'Recursos', icon: FolderOpen },
   ]
 
-  const managementItems: AcademyNavItem[] = [
-    ...(isAdminOrSupport || can('view_reports')
+  const teacherItems: AcademyNavItem[] =
+    isTeacherOrEditor || isAdminOrSupport
       ? [
-          {
-            to: isAdminOrSupport ? '/academy/app/admin' : '/academy/app/docente',
-            label: isAdminOrSupport ? 'Resumen' : 'Panel Docente',
-            icon: LayoutDashboard,
-          },
-        ]
-      : []),
-    ...(can('create_courses') || can('edit_courses')
-      ? [
-          {
-            to: isAdminOrSupport ? '/academy/app/admin/cursos' : '/academy/app/docente/cursos',
-            label: 'Gestión de Cursos',
-            icon: BookOpen,
-            ...(!isAdminOrSupport && renderTeacherCoursesTree
-              ? { renderExtra: renderTeacherCoursesTree }
-              : {}),
-          },
-        ]
-      : []),
-    ...(isTeacherOrEditor || isAdminOrSupport
-      ? [
-          {
-            to: '/academy/app/docente/tareas',
-            label: 'Tareas y Alumnos',
-            icon: ClipboardCheck,
-          },
-        ]
-      : []),
-    ...(isAdminOrSupport
-      ? [
-          { to: '/academy/app/admin/alumnos', label: 'Estudiantes', icon: Users },
-          { to: '/academy/app/admin/docentes', label: 'Docentes', icon: UserRoundCog },
-          { to: '/academy/app/admin/categorias', label: 'Categorías', icon: Tags },
-          { to: '/academy/app/admin/permisos', label: 'Permisos', icon: ShieldCheck },
-        ]
-      : []),
-  ]
-
-  const teacherItems: AcademyNavItem[] = [
-    ...(isTeacherOrEditor || isAdminOrSupport
-      ? [
-          { to: '/academy/app/docente', label: 'Panel Docente', icon: LayoutDashboard },
-          { to: '/academy/app/docente/cursos', label: 'Cursos Docentes', icon: BookOpen },
-          { to: '/academy/app/docente/contenido', label: 'Contenido', icon: FolderOpen },
+          ...(isAdminOrSupport || can('view_reports')
+            ? [{ to: '/academy/app/docente', label: 'Panel Docente', icon: LayoutDashboard }]
+            : []),
+          ...(isAdminOrSupport || can('create_courses') || can('edit_courses')
+            ? [
+                {
+                  to: '/academy/app/docente/cursos',
+                  label: 'Cursos Docentes',
+                  icon: BookOpen,
+                  ...(renderTeacherCoursesTree ? { renderExtra: renderTeacherCoursesTree } : {}),
+                },
+                { to: '/academy/app/docente/contenido', label: 'Contenido', icon: FolderOpen },
+              ]
+            : []),
           { to: '/academy/app/docente/alumnos', label: 'Alumnos', icon: Users },
           { to: '/academy/app/docente/tareas', label: 'Tareas y Alumnos', icon: ListChecks },
         ]
-      : []),
-  ]
+      : []
+
+  const adminItems: AcademyNavItem[] = isAdminOrSupport
+    ? [
+        { to: '/academy/app/admin', label: 'Resumen', icon: LayoutDashboard },
+        { to: '/academy/app/admin/cursos', label: 'Gestión de Cursos', icon: BookOpen },
+      ]
+    : []
 
   const navSections: AcademyNavSection[] =
-    managementItems.length === 0
+    teacherItems.length === 0 && adminItems.length === 0
       ? [{ id: 'aprendizaje', title: 'MÓDULOS', items: learningItems }]
-        : [
+      : [
+          ...(adminItems.length > 0
+            ? [
+                {
+                  id: 'administracion',
+                  title: 'ADMINISTRACIÓN',
+                  items: adminItems,
+                  collapsible: true,
+                },
+              ]
+            : []),
+          ...(teacherItems.length > 0
+            ? [
+                {
+                  id: 'docencia',
+                  title: 'DOCENCIA',
+                  items: teacherItems,
+                  collapsible: true,
+                },
+              ]
+            : []),
           {
             id: 'aprendizaje',
             title: 'APRENDIZAJE',
             items: learningItems,
-            collapsible: true,
-          },
-          {
-            id: 'gestion',
-            title: 'GESTIÓN',
-            items: [...teacherItems, ...managementItems.filter((item) => !teacherItems.some((teacherItem) => teacherItem.to === item.to))],
             collapsible: true,
           },
         ]

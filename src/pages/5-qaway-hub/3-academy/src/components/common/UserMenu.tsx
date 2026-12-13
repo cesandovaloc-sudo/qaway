@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useState, useRef, useEffect } from 'react'
+import { useAuth } from '@/contexts/AuthContext'
 import type { User } from '@supabase/supabase-js'
 import {
   Award,
@@ -41,6 +42,7 @@ function getInitials(name: string) {
 }
 
 export default function UserMenu({ user, profile, signOut }: UserMenuProps) {
+  const { isPlatformAdmin } = useAuth()
   const [open, setOpen] = useState(false)
   const [avatarError, setAvatarError] = useState(false)
   const menuRef = useRef<HTMLDivElement | null>(null)
@@ -74,7 +76,7 @@ export default function UserMenu({ user, profile, signOut }: UserMenuProps) {
   const initials = getInitials(displayName)
   const avatarUrl = avatarError ? null : rawAvatarUrl
   const isTeacher = profile?.role === 'teacher' || profile?.role === 'editor'
-  const roleLabel = isTeacher ? 'Docente' : 'Estudiante'
+  const roleLabel = isPlatformAdmin ? 'Admin plataforma' : isTeacher ? 'Docente' : 'Estudiante'
 
   return (
     <div className="relative" ref={menuRef}>

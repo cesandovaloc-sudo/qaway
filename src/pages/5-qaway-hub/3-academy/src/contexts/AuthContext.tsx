@@ -30,8 +30,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [centralPlatformAdmin, setCentralPlatformAdmin] = useState(false)
   const [loading, setLoading] = useState(true)
-  const isPlatformAdmin = Boolean(user?.user_metadata?.is_platform_admin) || Boolean(user?.email && isSuperAdmin(user.email))
+  const isPlatformAdmin =
+    centralPlatformAdmin ||
+    Boolean(user?.user_metadata?.is_platform_admin) ||
+    Boolean(user?.email && isSuperAdmin(user.email))
 
   useEffect(() => {
     let active = true
@@ -47,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setSession(null)
           setUser(null)
           setProfile(null)
+          setCentralPlatformAdmin(false)
           setLoading(false)
         }
       })
@@ -56,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(null)
         setUser(null)
         setProfile(null)
+        setCentralPlatformAdmin(false)
         setLoading(false)
       })
 
@@ -72,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         fetchProfile(nextSession.user.id, nextSession.user.email)
       } else {
         setProfile(null)
+        setCentralPlatformAdmin(false)
         setLoading(false)
       }
     })
@@ -120,6 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         const platformAdmin =
           Boolean(centralUser?.is_platform_admin) || isSuperAdmin(emailToCheck)
+        setCentralPlatformAdmin(platformAdmin)
 
         if (acadRes.data) {
           const existing = acadRes.data as Profile
@@ -158,6 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       const emailToCheck = userEmail || user?.email || ''
       if (isSuperAdmin(emailToCheck)) {
+        setCentralPlatformAdmin(true)
         setProfile({
           id: userId,
           email: emailToCheck,
@@ -166,6 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           created_at: new Date().toISOString(),
         })
       } else {
+        setCentralPlatformAdmin(false)
         setProfile(null)
       }
     } finally {
@@ -232,6 +242,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
     setSession(null)
     setProfile(null)
+    setCentralPlatformAdmin(false)
   }
 
   return (
