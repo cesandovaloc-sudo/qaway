@@ -1,0 +1,35 @@
+/* Estilos del modal de importación Excel. Todo vive bajo .xli-v1:
+   no toca otras apps ni la web pública. */
+
+.xli-v1 {
+  /* Fuerza la barra clara aunque el sistema o la página estén en modo oscuro.
+     Sin esto, Windows pinta las barras en negro dentro del modal. */
+  color-scheme: light;
+}
+
+.xli-v1 .xli-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.xli-v1 .xli-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.xli-v1 .xli-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.xli-v1 .xli-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+.xli-v1 .xli-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.xli-v1 .xli-scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}

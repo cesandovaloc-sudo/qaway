@@ -13,6 +13,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import './ExcelImportModal.css';
 
 export interface ExcelHeaderSpec {
   key: string;
@@ -150,6 +151,7 @@ export function ExcelImportModal<T>({
       <div
         role="dialog"
         aria-modal="true"
+        className="xli-v1"
         aria-label={headersModalOpen ? 'Cabeceras de archivo Excel' : title}
         style={{
           width: '100%',
@@ -254,7 +256,7 @@ export function ExcelImportModal<T>({
         {/* Cuerpo */}
         {headersModalOpen ? (
           <>
-            <div style={{ padding: '22px 26px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div className="xli-scroll" style={{ padding: '22px 26px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 14 }}>
               {columns.map((col) => (
                 <div
                   key={col.key}
@@ -319,7 +321,7 @@ export function ExcelImportModal<T>({
             </div>
           </>
         ) : (
-          <div style={{ padding: '24px 26px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div className="xli-scroll" style={{ padding: '24px 26px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 18 }}>
             {/* Barra superior: enlace de descarga */}
             <div
               style={{
@@ -585,6 +587,7 @@ export function ExcelImportModal<T>({
                 </div>
 
                 <div
+                  className="xli-scroll"
                   style={{
                     border: '1px solid #e2e8f0',
                     borderRadius: 10,
