@@ -38,13 +38,10 @@ export default function PlatformAdminTopControls() {
   useEffect(() => {
     if (!isTenantOpen) return
     const term = tenantSearch.trim()
-    if (term.length < 2) {
-      setTenantOptions([])
-      return
-    }
     let alive = true
+    setTenantLoading(true)
+    const delay = term.length >= 2 ? 250 : 0
     const timer = window.setTimeout(async () => {
-      setTenantLoading(true)
       try {
         const { data: app, error: appError } = await supabase
           .from('hub_app_catalog_c')
@@ -54,15 +51,24 @@ export default function PlatformAdminTopControls() {
           .maybeSingle()
         if (appError || !app?.id) throw appError || new Error('Academy no está registrada en app_catalog')
 
-        // La autorización se resuelve primero en tenant_app_subscriptions; nunca
-        // se descarga el catálogo completo de tenants al abrir el header.
-        const { data, error } = await supabase
+        // La autorización se resuelve primero en hub_tenant_app_subscriptions;
+        // al abrir sin término se muestra solo un mínimo inicial (limit 10).
+        let query = supabase
           .from('hub_tenant_app_subscriptions')
           .select('tenant:tenants!inner(id, name, client_code)')
           .eq('app_id', app.id)
-           .eq('status', 'active')
-          .or(`name.ilike.%${term.replace(/[%_,]/g, '')}%,client_code.ilike.%${term.replace(/[%_,]/g, '')}%`, { foreignTable: 'tenants' })
-          .limit(20)
+          .eq('status', 'active')
+
+        if (term.length >= 2) {
+          const clean = term.replace(/[%_,]/g, '')
+          query = query
+            .or(`name.ilike.%${clean}%,client_code.ilike.%${clean}%`, { foreignTable: 'tenants' })
+            .limit(20)
+        } else {
+          query = query.limit(10)
+        }
+
+        const { data, error } = await query
         if (error) throw error
         const tenants = (data || [])
           .map((row) => Array.isArray(row.tenant) ? row.tenant[0] : row.tenant)
@@ -73,7 +79,7 @@ export default function PlatformAdminTopControls() {
       } finally {
         if (alive) setTenantLoading(false)
       }
-    }, 300)
+    }, delay)
     return () => {
       alive = false
       window.clearTimeout(timer)
@@ -207,10 +213,6 @@ export default function PlatformAdminTopControls() {
                     <div key={i} className="h-8 animate-pulse rounded-lg bg-surface-100" />
                   ))}
                 </div>
-              ) : tenantSearch.trim().length < 2 ? (
-                <p className="px-3 py-4 text-center text-sm text-surface-400">
-                  Escribe al menos 2 caracteres para buscar.
-                </p>
               ) : tenantOptions?.length === 0 ? (
                 <p className="px-3 py-4 text-center text-sm text-surface-400">
                   No hay tenants autorizados para Academy.

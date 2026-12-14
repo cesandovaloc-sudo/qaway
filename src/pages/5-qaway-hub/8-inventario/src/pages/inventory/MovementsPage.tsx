@@ -1,11 +1,5 @@
-import MovimientosPanelLiteral from '@/modules/movements/views/MovementsPanelLiteral.jsx'
-import MovimientosPanelOriginal from '@/modules/movements/views/MovementsPanel.jsx'
+import MovementsPanelLiteral from '@/modules/movements/views/MovementsPanelLiteral.jsx'
 
 export default function MovementsPage() {
-  return (
-    <div className="w-full">
-      <MovimientosPanelLiteral />
-      <MovimientosPanelOriginal />
-    </div>
-  )
+  return <MovementsPanelLiteral />
 }

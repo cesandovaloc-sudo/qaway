@@ -1,9 +1,9 @@
-﻿import React, { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+﻿import React, { useState, useMemo, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { ArrowLeft, Syringe, AlertTriangle, Pill, Stethoscope, Link2, Copy, Check, Plus, HeartPulse, type LucideIcon } from 'lucide-react'
 import { useClinica, formatDate, todayKey } from '../../../clinica/context/ClinicaContext'
 import { buildModuleUrl } from '../../../config/routes'
-import WorkspaceShell from '../../../shared/shell/WorkspaceShell'
+import WorkspaceShell, { FooterButton } from '../../../shared/shell/WorkspaceShell'
 
 type ModalKind = 'consultation' | 'vaccine' | 'allergy' | 'prescription' | null
 
@@ -200,10 +200,10 @@ export default function PacienteDetalleView() {
     )
   }
 
-  const pConsultations = consultations.filter(c => c.patient_id === id)
-  const pVaccines = vaccinations.filter(v => v.patient_id === id)
-  const pAllergies = allergies.filter(a => a.patient_id === id)
-  const pPrescriptions = prescriptions.filter(p => p.patient_id === id)
+  const pConsultations = useMemo(() => consultations.filter(c => c.patient_id === id), [consultations, id])
+  const pVaccines = useMemo(() => vaccinations.filter(v => v.patient_id === id), [vaccinations, id])
+  const pAllergies = useMemo(() => allergies.filter(a => a.patient_id === id), [allergies, id])
+  const pPrescriptions = useMemo(() => prescriptions.filter(p => p.patient_id === id), [prescriptions, id])
 
   const handleShare = async () => {
     const { url, error } = await createShareLink(id as string)
@@ -267,17 +267,16 @@ export default function PacienteDetalleView() {
         </div>
       }
       footerAction={
-        <button
-          type="button"
+        <FooterButton
+          variant="accent"
           onClick={() => setModal(tab === 'consultas' ? 'consultation' : tab === 'vacunas' ? 'vaccine' : tab === 'alergias' ? 'allergy' : 'prescription')}
-          className="qw-btn bg-accent hover:bg-accent-hover text-white rounded-xl px-4 py-1.5 inline-flex items-center gap-1.5 transition-colors"
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-4 h-4" />
           {tab === 'consultas' && 'Nueva consulta'}
           {tab === 'vacunas' && 'Registrar vacuna'}
           {tab === 'alergias' && 'Registrar alergia'}
           {tab === 'recetas' && 'Nueva receta'}
-        </button>
+        </FooterButton>
       }
     >
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">

@@ -1,22 +1,38 @@
-/* ═══════════════════════════════════════════════════════════════════════════
- * QawayLab Inventario — Design System & Workspace Shell (CSS Scoped)
+/* --------------------------------------------------------------------------
+ * QawayLab Inventario — Workspace Shell (scoped)
+ * Modo visual B: alineado al estilo de referencia GP (Gestor de Proyectos).
  * Prefijo raíz único: .qaway-inventario-root
- * Escala tipográfica alineada al estándar oficial (13-Gestor_Proyectos).
- * ═══════════════════════════════════════════════════════════════════════════ */
+ * -------------------------------------------------------------------------- */
 
 .qaway-inventario-root {
-  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --inv-brand: #ff4b0b;
-  --inv-brand-hover: #e03f06;
-  --inv-ink: #0f172a;
-  --inv-muted: #64748b;
-  --inv-border: #e5ebf4;
-  --inv-surface: #ffffff;
-  --inv-bg: #f8fafc;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Tokens base (referencia GP) */
+  --bg-canvas: #f4f7fb;
+  --bg-surface: #ffffff;
+  --bg-surface-subtle: #f8fafc;
+  --text-main: #0f172a;
+  --text-body: #334155;
+  --text-muted: #64748b;
+  --border-light: #e2e8f0;
+  --border-card: #e9eef5;
+
+  /* Compat con nombres usados en la app */
+  --inv-brand: #0066ff;
+  --inv-brand-hover: #0052cc;
+  --inv-ink: var(--text-main);
+  --inv-muted: var(--text-muted);
+  --inv-border: #dfe8f4;
+  --inv-surface: var(--bg-surface);
+  --inv-bg: var(--bg-canvas);
+
+  --shadow-card: 0 2px 4px -1px rgba(15, 23, 42, 0.04), 2px 6px 16px -2px rgba(15, 23, 42, 0.07);
+  --shadow-card-hover: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 3px 10px 22px -3px rgba(15, 23, 42, 0.10);
+  --radius-card: 10px;
 
   font-family: var(--font-sans);
   color-scheme: light;
-  color: var(--inv-ink);
+  color: var(--text-body);
   min-height: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -24,37 +40,20 @@
 
 .qaway-inventario-root *,
 .qaway-inventario-root *::before,
-.qaway-inventario-root *::after {
-  box-sizing: border-box;
-}
+.qaway-inventario-root *::after { box-sizing: border-box; }
 
 .qaway-inventario-root :focus-visible {
   outline: 2px solid var(--inv-brand);
   outline-offset: 2px;
 }
 
-.qaway-inventario-root ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.qaway-inventario-root ::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.qaway-inventario-root ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 3px;
-}
-
-.qaway-inventario-root ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
+.qaway-inventario-root ::-webkit-scrollbar { width: 6px; height: 6px; }
+.qaway-inventario-root ::-webkit-scrollbar-track { background: transparent; }
+.qaway-inventario-root ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+.qaway-inventario-root ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
 @media (prefers-reduced-motion: reduce) {
-  .qaway-inventario-root *,
-  .qaway-inventario-root *::before,
-  .qaway-inventario-root *::after {
+  .qaway-inventario-root *, .qaway-inventario-root *::before, .qaway-inventario-root *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -62,36 +61,35 @@
   }
 }
 
-/* ── Contenedor único de módulo (WorkspaceShell) — sangrías idénticas al 100% ── */
+/* Contenedor único de módulo (WorkspaceShell) */
 .qaway-inventario-root .inv-workspace {
   width: 100%;
   max-width: 1800px;
   margin: 0 auto;
-  padding: 20px 24px;
+  padding: 16px 24px 20px;
 }
-
 .qaway-inventario-root .inv-workspace.is-fullscreen {
   max-width: none;
   padding: 16px 20px;
 }
 
+/* Cápsula */
 .qaway-inventario-root .inv-capsule {
-  background: var(--hub-surface, var(--inv-surface));
-  border: 1px solid var(--hub-border, var(--inv-border));
-  border-radius: 14px;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
-
 .qaway-inventario-root .inv-capsule-body {
   padding: 20px;
   flex: 1 1 auto;
   min-width: 0;
 }
 
-/* ── Escala tipográfica universal (mínimos oficiales GP) ── */
+/* Header de módulo (estilo GP) */
 .qaway-inventario-root .inv-header {
   display: flex;
   align-items: center;
@@ -100,106 +98,100 @@
   flex-wrap: wrap;
   margin-bottom: 16px;
 }
-
 .qaway-inventario-root .inv-heading {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
 }
-
 .qaway-inventario-root .inv-heading-icon {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
-  background: var(--hub-chip, #f4f4f5);
-  border: 1px solid var(--hub-border, #e4e4e7);
-  color: var(--hub-text, #18181b);
+  background: #0066ff;
+  border: 1px solid #0066ff;
+  color: #ffffff;
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 102, 255, 0.2);
 }
-
 .qaway-inventario-root .inv-header h1 {
   margin: 0;
   font-size: 24px;
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.25;
   letter-spacing: -0.02em;
-  color: var(--hub-text, var(--inv-ink));
+  color: var(--text-main);
 }
-
 .qaway-inventario-root .inv-header p {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   font-size: 13.5px;
   font-weight: 400;
   line-height: 1.4;
-  color: var(--hub-dim, var(--inv-muted));
+  color: var(--text-muted);
 }
-
 .qaway-inventario-root .inv-head-actions {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
+/* Tipografía de tarjetas */
 .qaway-inventario-root .inv-card-title,
 .qaway-inventario-root .inv-capsule h2 {
   font-size: 14.5px;
   font-weight: 700;
   line-height: 1.3;
-  color: var(--hub-text, var(--inv-ink));
+  color: var(--text-main);
 }
-
 .qaway-inventario-root .inv-card-subtitle {
   font-size: 12px;
   font-weight: 400;
   line-height: 1.4;
-  color: var(--hub-dim, var(--inv-muted));
+  color: var(--text-muted);
 }
 
-/* ── Botones y ViewSwitcher ── */
+/* Botones (GP) */
 .qaway-inventario-root .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  height: 36px;
-  padding: 0 13px;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
   border-radius: 8px;
-  border: 1px solid var(--hub-border, var(--inv-border));
-  background: var(--hub-surface, #ffffff);
-  color: var(--hub-text, var(--inv-ink));
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e293b;
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: all 0.15s ease;
 }
-
-.qaway-inventario-root .btn:hover:not(:disabled) {
-  background: var(--hub-hover, #f1f5f9);
-}
-
-.qaway-inventario-root .btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
+.qaway-inventario-root .btn:hover:not(:disabled) { background: #f8fafc; border-color: #b0bccd; }
+.qaway-inventario-root .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .qaway-inventario-root .btn.primary {
-  background: var(--inv-brand);
-  border-color: var(--inv-brand);
+  background: #0066ff;
+  border-color: #0066ff;
   color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 102, 255, 0.25);
 }
-
 .qaway-inventario-root .btn.primary:hover:not(:disabled) {
-  background: var(--inv-brand-hover);
-  border-color: var(--inv-brand-hover);
+  background: #0052cc;
+  border-color: #0052cc;
+}
+.qaway-inventario-root .btn.secondary {
+  background: #fff;
+  border-color: #cbd5e1;
+  color: #1e293b;
 }
 
+/* View switcher */
 .qaway-inventario-root .inv-view-switcher {
   margin-left: auto;
   display: inline-flex;
@@ -207,53 +199,45 @@
   gap: 4px;
   padding: 3px;
   border-radius: 9px;
-  background: var(--hub-chip, #f1f5f9);
-  border: 1px solid var(--hub-border, var(--inv-border));
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
 }
-
 .qaway-inventario-root .inv-view-tab {
   height: 30px;
   padding: 0 11px;
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: var(--hub-text-soft, #475569);
+  color: #475569;
   font-family: var(--font-sans);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.15s ease, color 0.15s ease;
 }
-
 .qaway-inventario-root .inv-view-tab.is-active {
-  background: var(--hub-surface, #ffffff);
-  color: var(--hub-text, var(--inv-ink));
+  background: #ffffff;
+  color: #0f172a;
   font-weight: 700;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
-/* ── Tablas estándar ── */
+/* Tabla */
 .qaway-inventario-root .inv-table th {
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--hub-dim, var(--inv-muted));
+  color: var(--text-muted);
 }
-
 .qaway-inventario-root .inv-table td {
   font-size: 12.5px;
   font-weight: 400;
-  color: var(--hub-text, var(--inv-ink));
+  color: var(--text-body);
 }
+.qaway-inventario-root .inv-badge { font-size: 11.5px; font-weight: 700; }
 
-.qaway-inventario-root .inv-badge {
-  font-size: 11.5px;
-  font-weight: 700;
-}
-
-/* ── Toolbar de guardado / Undo-Redo ── */
+/* Toolbar */
 .qaway-inventario-root .inv-sync-toolbar {
   display: flex;
   align-items: center;
@@ -262,11 +246,11 @@
   padding: 10px 14px;
   margin-bottom: 14px;
   border-radius: 10px;
-  border: 1px solid var(--hub-border, var(--inv-border));
-  background: var(--hub-surface-strong, #f8fafc);
+  border: 1px solid var(--border-light);
+  background: #f8fafc;
 }
 
-/* ── Footer acoplado dentro de la cápsula del contenido ── */
+/* Footer acoplado a cápsula */
 .qaway-inventario-root .inv-capsule > footer.footer {
   display: flex;
   align-items: center;
@@ -274,27 +258,16 @@
   gap: 12px;
   flex-wrap: wrap;
   padding: 12px 20px;
-  border-top: 1px solid var(--hub-border, var(--inv-border));
-  background: var(--hub-footer, #f8fafc);
+  border-top: 1px solid var(--border-light);
+  background: #f8fafc;
   font-size: 12.5px;
-  color: var(--hub-dim, var(--inv-muted));
+  color: var(--text-muted);
 }
 
-.qaway-inventario-root .inv-footer-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-right: 52px; /* resguardo visual frente al botón flotante del asistente */
-}
-
-@media (max-width: 768px) {
-  .qaway-inventario-root .inv-workspace {
-    padding: 14px 12px;
-  }
-  .qaway-inventario-root .inv-capsule-body {
-    padding: 14px;
-  }
-  .qaway-inventario-root .inv-footer-actions {
-    padding-right: 0;
-  }
+/* Estados vacíos */
+.qaway-inventario-root .inv-empty {
+  padding: 28px 20px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13.5px;
 }

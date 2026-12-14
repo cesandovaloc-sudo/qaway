@@ -1,3 +1,5 @@
+import WorkspaceShell from '@/shared/shell/WorkspaceShell'
+import ModuleHeader from '@/shared/shell/ModuleHeader'
 import { useState } from 'react'
 import { Plus, Tag, Loader2, Search } from 'lucide-react'
 import { usePriceLists } from '@/hooks/usePriceLists'
@@ -49,36 +51,23 @@ export default function PriceListsPage() {
   )
 
   return (
-    <div className="pxp-root">
-      <div className="pxp-layout">
-        <main className="pxp-main">
-          <div className="pxp-content">
-            {/* Header oficial pxp */}
-            <div className="pxp-heading">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <div className="pxp-heading-icon">
-                  <Tag size={20} strokeWidth={1.8} />
-                </div>
-                <div>
-                  <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.8px', margin: '0 0 2px', color: '#111b2d' }}>
-                    Listas de precios
-                  </h1>
-                  <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: '13px' }}>
-                    {lists.length} lista{lists.length !== 1 ? 's' : ''} configurada{lists.length !== 1 ? 's' : ''} para tus tarifas comerciales.
-                  </p>
-                </div>
-              </div>
-
-              <div className="pxp-heading-actions">
-                <button
+    <WorkspaceShell capsule={false}>
+      <ModuleHeader
+        title="Listas de precios"
+        description="{lists.length} lista{lists.length !== 1 ? 's' : ''} configurada{lists.length !== 1 ? 's' : ''} para tus tarifas comerciales."
+        icon={<Tag size={20} strokeWidth={1.8} />}
+        actions={
+          <>
+            <button
                   onClick={handleCreate}
-                  className="pxp-btn primary"
+                  className="btn primary"
                   title="Crear nueva lista de precios"
                 >
                   <Plus size={15} /> Nueva lista
                 </button>
-              </div>
-            </div>
+          </>
+        }
+      />
 
             {/* Toolbar oficial */}
             <div className="pxp-toolbar">
@@ -103,7 +92,7 @@ export default function PriceListsPage() {
             {/* Loading */}
             {loading ? (
               <div className="flex items-center justify-center py-20">
-                <Loader2 size={28} className="text-[#ff4b0b] animate-spin" />
+                <Loader2 size={28} className="text-[#0066ff] animate-spin" />
               </div>
             ) : filteredLists.length === 0 ? (
               <div className="bg-white rounded-2xl border border-[#e4e4e7] p-12 text-center shadow-xs">
@@ -153,9 +142,7 @@ export default function PriceListsPage() {
                 saving={saving}
               />
             )}
-          </div>
-        </main>
-      </div>
-    </div>
+          
+    </WorkspaceShell>
   )
 }

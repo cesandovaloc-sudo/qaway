@@ -1,3 +1,5 @@
+import WorkspaceShell from '@/shared/shell/WorkspaceShell'
+import ModuleHeader from '@/shared/shell/ModuleHeader'
 import { useState, useEffect } from 'react'
 import { useDismissOnEscapeOrOutside } from '@/hooks/useDismissOnEscapeOrOutside'
 import { Search, Plus, Loader2, AlertCircle, Truck, X } from 'lucide-react'
@@ -6,9 +8,9 @@ import { supplierService, type SupplierRecord } from '@/services/supplierService
 type Supplier = SupplierRecord
 
 const inputCls =
-  'w-full px-3.5 py-2.5 bg-white border border-[#e2e8f0] rounded-xl text-[#0f172a] text-sm focus:outline-none focus:border-[#ff4b0b]'
+  'w-full px-3.5 py-2.5 bg-white border border-[#e2e8f0] rounded-xl text-[#0f172a] text-sm focus:outline-none focus:border-[#0066ff]'
 const selectCls =
-  'px-3.5 py-2.5 bg-white border border-[#e2e8f0] rounded-xl text-[#0f172a] text-sm focus:outline-none focus:border-[#ff4b0b]'
+  'px-3.5 py-2.5 bg-white border border-[#e2e8f0] rounded-xl text-[#0f172a] text-sm focus:outline-none focus:border-[#0066ff]'
 
 // Los proveedores son clientes con tipo 'proveedor' en la tabla customers
 export default function SuppliersPage() {
@@ -109,36 +111,23 @@ export default function SuppliersPage() {
   }
 
   return (
-    <div className="pxp-root">
-      <div className="pxp-layout">
-        <main className="pxp-main">
-          <div className="pxp-content">
-            {/* Header oficial pxp */}
-            <div className="pxp-heading">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <div className="pxp-heading-icon">
-                  <Truck size={20} strokeWidth={1.8} />
-                </div>
-                <div>
-                  <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.8px', margin: '0 0 2px', color: '#111b2d' }}>
-                    Proveedores
-                  </h1>
-                  <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: '13px' }}>
-                    Directorio comercial de proveedores, contactos y compras logísticas.
-                  </p>
-                </div>
-              </div>
-
-              <div className="pxp-heading-actions">
-                <button
+    <WorkspaceShell capsule={false}>
+      <ModuleHeader
+        title="Proveedores"
+        description="Directorio comercial de proveedores, contactos y compras logísticas."
+        icon={<Truck size={20} strokeWidth={1.8} />}
+        actions={
+          <>
+            <button
                   onClick={() => { resetForm(); setShowModal(true) }}
-                  className="pxp-btn primary"
+                  className="btn primary"
                   title="Registrar un nuevo proveedor"
                 >
                   <Plus size={15} /> Nuevo Proveedor
                 </button>
-              </div>
-            </div>
+          </>
+        }
+      />
 
             {/* Toolbar oficial pxp */}
             <div className="pxp-toolbar">
@@ -164,7 +153,7 @@ export default function SuppliersPage() {
             {/* Content & Table (TABLA 100% INTACTA) */}
             {loading ? (
               <div className="flex items-center justify-center py-20">
-                <Loader2 size={28} className="animate-spin text-[#ff4b0b]" />
+                <Loader2 size={28} className="animate-spin text-[#0066ff]" />
               </div>
             ) : filtered.length === 0 ? (
               <div className="bg-white rounded-2xl border border-[#e4e4e7] p-12 text-center shadow-xs">
@@ -359,9 +348,7 @@ export default function SuppliersPage() {
                 </div>
               </div>
             )}
-          </div>
-        </main>
-      </div>
-    </div>
+          
+    </WorkspaceShell>
   )
 }

@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useDismissOnEscapeOrOutside } from '@/hooks/useDismissOnEscapeOrOutside'
+import WorkspaceShell from '@/shared/shell/WorkspaceShell'
+import ModuleHeader from '@/shared/shell/ModuleHeader'
 import { useNavigate, Link } from 'react-router-dom'
 import {
   Search,
@@ -151,34 +153,17 @@ export default function NewSalePage() {
     'w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
 
   return (
-    <div className="pxp-root">
-      <div className="pxp-layout">
-        <main className="pxp-main">
-          <div className="pxp-content">
-            {/* Header oficial pxp */}
-            <div className="pxp-heading">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <Link
-                  to="/ventas"
-                  className="pxp-btn"
-                  style={{ width: 38, height: 38, padding: 0, justifyContent: 'center' }}
-                  title="Volver a ventas"
-                >
-                  <ArrowLeft size={16} />
-                </Link>
-                <div className="pxp-heading-icon">
-                  <Banknote size={20} strokeWidth={1.8} />
-                </div>
-                <div>
-                  <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.8px', margin: '0 0 2px', color: '#111b2d' }}>
-                    Punto de Venta (POS)
-                  </h1>
-                  <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: '13px' }}>
-                    Emisión rápida de comprobantes de mostrador al contado o a crédito.
-                  </p>
-                </div>
-              </div>
-            </div>
+    <WorkspaceShell capsule={false} footer={<footer className="footer"><span>Punto de venta</span><span /></footer>}>
+      <ModuleHeader
+        title="Punto de Venta (POS)"
+        description="Emisión rápida de comprobantes de mostrador al contado o a crédito."
+        icon={<Banknote size={20} />}
+        actions={
+          <Link to="../ventas" className="btn" title="Volver a ventas">
+            <ArrowLeft size={15} /> Ventas
+          </Link>
+        }
+      />
 
       {error && (
         <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg">
@@ -460,10 +445,7 @@ export default function NewSalePage() {
           </div>
         </div>
       </div>
-          </div>
-        </main>
-      </div>
-    </div>
+    </WorkspaceShell>
   )
 }
 

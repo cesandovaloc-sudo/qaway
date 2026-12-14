@@ -1,38 +1,121 @@
-﻿import { useState, type ReactNode } from 'react'
+﻿import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Plus, Users, Syringe, BellRing, Search, PawPrint, User as UserIcon, type LucideIcon } from 'lucide-react'
-import { useClinica, formatDate } from '../../../clinica/context/ClinicaContext'
+import {
+  Plus, Users, Syringe, BellRing, Calendar, Receipt, Settings,
+  Stethoscope, ArrowRight, ChevronRight, type LucideIcon,
+} from 'lucide-react'
+import { useClinica, formatDate, todayKey } from '../../../clinica/context/ClinicaContext'
 import type { Patient } from '../../../clinica/types'
 import { VERTICAL_PROFILES, resolveVerticalFromClinicType } from '../../../config/verticals'
 import { buildModuleUrl, buildPatientDetailUrl } from '../../../config/routes'
-import WorkspaceShell from '../../../shared/shell/WorkspaceShell'
+import WorkspaceShell, { FooterButton } from '../../../shared/shell/WorkspaceShell'
 import NewPatientModal from '../../../shared/patients/NewPatientModal'
 
+interface QuickTile {
+  slug: 'pacientes' | 'vacunas' | 'recordatorios' | 'citas' | 'cobros' | 'configuracion'
+  title: string
+  subtitle: string
+  icon: LucideIcon
+}
+
 export default function ResumenDashboardView() {
-  const { clinic, patients, vaccinations, upcomingVaccines, reminders, patientName } = useClinica()
+  const {
+    clinic,
+    patients,
+    consultations,
+    upcomingVaccines,
+    reminders,
+    patientName,
+  } = useClinica()
   const [showNew, setShowNew] = useState(false)
-  const [query, setQuery] = useState('')
   const navigate = useNavigate()
   const vertical = resolveVerticalFromClinicType(clinic?.clinic_type)
   const profile = VERTICAL_PROFILES[vertical]
+  const today = todayKey()
 
-  const filtered = patients.filter((p) => {
-    const q = query.toLowerCase()
-    return p.first_name.toLowerCase().includes(q) || (p.last_name || '').toLowerCase().includes(q) || (p.species || '').toLowerCase().includes(q)
-  })
+  const todayConsultations = useMemo(
+    () => consultations.filter((c) => (c.created_at || '').slice(0, 10) === today),
+    [consultations, today],
+  )
 
-  const alerts = [
-    ...upcomingVaccines.map((v) => ({ type: 'vacuna' as const, id: v.id, text: `${v.vaccine_name} · vence ${formatDate(v.next_due_date)}`, patient: v.patient_id })),
-    ...reminders.map((r) => ({ type: r.rtype, id: r.id, text: r.title, patient: r.patient_id })),
+  const recentConsultations = useMemo(
+    () =>
+      [...consultations]
+        .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))
+        .slice(0, 5),
+    [consultations],
+  )
+
+  const patientById = useMemo(() => {
+    const map = new Map<string, Patient>()
+    for (const p of patients) map.set(p.id, p)
+    return map
+  }, [patients])
+
+  const alerts = useMemo(
+    () => [
+      ...upcomingVaccines.map((v) => ({
+        type: 'vacuna' as const,
+        id: v.id,
+        text: `${v.vaccine_name} · vence ${formatDate(v.next_due_date)}`,
+        patient: v.patient_id,
+      })),
+      ...reminders.map((r) => ({
+        type: r.rtype,
+        id: r.id,
+        text: r.title,
+        patient: r.patient_id,
+      })),
+    ],
+    [upcomingVaccines, reminders],
+  )
+
+  const quickTiles: QuickTile[] = [
+    {
+      slug: 'pacientes',
+      title: `${profile.patientPlural} y ${profile.contactSectionTitle}`,
+      subtitle: 'Expedientes y fichas SOAP',
+      icon: Users,
+    },
+    {
+      slug: 'citas',
+      title: 'Agenda de Citas',
+      subtitle: 'Programación y reservas',
+      icon: Calendar,
+    },
+    {
+      slug: 'vacunas',
+      title: 'Vacunas y Prevención',
+      subtitle: 'Esquemas y refuerzos',
+      icon: Syringe,
+    },
+    {
+      slug: 'cobros',
+      title: 'Cobros y Caja',
+      subtitle: 'Consultas e insumos',
+      icon: Receipt,
+    },
+    {
+      slug: 'recordatorios',
+      title: 'Recordatorios',
+      subtitle: 'Alertas email y WhatsApp',
+      icon: BellRing,
+    },
+    {
+      slug: 'configuracion',
+      title: 'Configuración',
+      subtitle: 'Clínica y preferencias',
+      icon: Settings,
+    },
   ]
 
   return (
     <WorkspaceShell
       moduleSlug="resumen"
       title={`Resumen · ${profile.label}`}
-      subtitle={`Indicadores clínicos, alertas próximas y ${profile.patientPlural.toLowerCase()}.`}
+      subtitle={`Indicadores clínicos, accesos rápidos y ${profile.patientPlural.toLowerCase()}.`}
       totalCount={patients.length}
-      visibleCount={filtered.length}
+      visibleCount={patients.length}
       headerAction={
         <button
           type="button"
@@ -43,94 +126,169 @@ export default function ResumenDashboardView() {
         </button>
       }
       footerAction={
-        <Link
-          to={buildModuleUrl('pacientes')}
-          className="qw-btn inline-flex items-center gap-1.5 rounded-xl border border-line bg-ink px-3.5 py-1.5 text-slate-900 hover:bg-ink-3 transition-colors"
-        >
+        <FooterButton to={buildModuleUrl('pacientes')}>
           Ver {profile.patientPlural}
-        </Link>
+        </FooterButton>
       }
     >
-      {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <Stat icon={Users} label={profile.patientPlural} value={patients.length} />
-        <Stat icon={Syringe} label="Vacunas registradas" value={vaccinations.length} />
-        <Stat icon={BellRing} label="Alertas pendientes" value={alerts.length} accent />
+      {/* 4 KPIs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <Stat icon={Stethoscope} label="Consultas hoy" value={todayConsultations.length} />
+        <Stat icon={Users} label={`${profile.patientPlural} activos`} value={patients.length} />
+        <Stat icon={Syringe} label="Vacunas por aplicar" value={upcomingVaccines.length} />
+        <Stat icon={BellRing} label="Alertas pendientes" value={alerts.length} accent={alerts.length > 0} />
       </div>
 
-      {/* Alertas */}
-      {alerts.length > 0 && (
-        <section className="mb-6">
-          <h2 className="qw-card-h2 uppercase tracking-wider text-accent mb-3 flex items-center gap-2">
-            <BellRing className="w-4 h-4" /> Alertas y recordatorios
-          </h2>
-          <div className="grid md:grid-cols-2 gap-2">
-            {alerts.slice(0, 6).map((a, i) => (
-              <div key={i} className="bg-accent-soft border border-accent-line rounded-xl px-4 py-3 flex items-center gap-3 text-sm">
-                <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
-                <span className="text-slate-700">{a.text}</span>
-                {a.patient && (
+      {/* Grid principal: Gestión clínica + Últimas atenciones | Agenda + Recordatorios */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          {/* Botones grandes centrales (Gestión clínica) */}
+          <section>
+            <h2 className="qw-card-h2 text-slate-900 mb-3">Gestión clínica</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {quickTiles.map((tile) => {
+                const Icon = tile.icon
+                return (
                   <button
+                    key={tile.slug}
                     type="button"
-                    onClick={() => navigate(buildPatientDetailUrl(a.patient))}
-                    className="ml-auto text-xs text-accent hover:underline font-bold"
+                    onClick={() => navigate(buildModuleUrl(tile.slug))}
+                    className="group text-left bg-ink-2 border border-line rounded-2xl p-5 hover:border-accent-line hover:bg-ink-3/60 transition-all hover:-translate-y-0.5 flex flex-col items-center text-center gap-2.5"
                   >
-                    Ver
+                    <span className="w-12 h-12 rounded-2xl bg-accent-soft border border-accent-line flex items-center justify-center group-hover:scale-105 transition-transform">
+                      <Icon className="w-6 h-6 text-accent" />
+                    </span>
+                    <div>
+                      <p className="font-bold text-slate-900 leading-snug">{tile.title}</p>
+                      <p className="qw-card-p text-muted mt-0.5">{tile.subtitle}</p>
+                    </div>
                   </button>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+                )
+              })}
+            </div>
+          </section>
 
-      {/* Búsqueda + lista */}
-      <div className="flex flex-wrap items-center justify-between mb-4 gap-3">
-        <h2 className="qw-card-h2 text-slate-900">{profile.patientPlural}</h2>
-        <div className="relative">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar…"
-            className="bg-ink-2 border border-line rounded-xl pl-9 pr-4 py-2 text-sm text-slate-900 placeholder:text-muted w-56 outline-none focus:border-accent transition-colors"
-          />
+          {/* Últimas atenciones */}
+          <section className="bg-ink-2 border border-line rounded-2xl p-5">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="qw-card-h2 text-slate-900">Últimas atenciones</h2>
+              <Link
+                to={buildModuleUrl('pacientes')}
+                className="text-sm font-semibold text-accent hover:underline inline-flex items-center gap-1"
+              >
+                Ver {profile.patientPlural.toLowerCase()} <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+            {recentConsultations.length === 0 ? (
+              <p className="text-sm text-muted py-4 text-center">
+                Aún no hay consultas registradas.
+              </p>
+            ) : (
+              <div className="divide-y divide-line">
+                {recentConsultations.map((c) => {
+                  const pat = patientById.get(c.patient_id)
+                  return (
+                    <div key={c.id} className="py-3 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900 truncate">
+                          {pat ? patientName(pat) : profile.patientSingular}
+                        </p>
+                        <p className="qw-card-p text-muted truncate">
+                          {c.assessment || c.subjective || 'Consulta clínica'} · {formatDate((c.created_at || '').slice(0, 10))}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => navigate(buildPatientDetailUrl(c.patient_id))}
+                        className="shrink-0 text-sm font-semibold text-accent bg-accent-soft border border-accent-line rounded-xl px-3 py-1.5 hover:bg-accent hover:text-white transition-colors"
+                      >
+                        Ver
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </section>
         </div>
-      </div>
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
-        {filtered.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => navigate(buildPatientDetailUrl(p.id))}
-            className="text-left bg-ink-2 border border-line rounded-2xl p-5 hover:border-accent-line transition-all hover:-translate-y-0.5"
-          >
-            <div className="flex items-center gap-3 mb-3">
-              <span className="w-11 h-11 rounded-xl bg-accent-soft border border-accent-line flex items-center justify-center">
-                {vertical === 'veterinary' ? <PawPrint className="w-5 h-5 text-accent" /> : <UserIcon className="w-5 h-5 text-accent" />}
-              </span>
-              <div>
-                <p className="font-bold text-slate-900">{patientName(p)}</p>
-                <p className="qw-card-p text-muted">
-                  {p.owners?.full_name ? `${profile.contactShortLabel}: ${p.owners.full_name}` : profile.noContactLabel}
-                </p>
+        {/* Columna derecha: Agenda de hoy + Recordatorios */}
+        <div className="space-y-6">
+          <section className="bg-ink-2 border border-line rounded-2xl p-5">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="qw-card-h2 text-slate-900 flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-accent" /> Agenda de hoy
+              </h2>
+              <Link
+                to={buildModuleUrl('citas')}
+                className="text-sm font-semibold text-accent hover:underline inline-flex items-center gap-1"
+              >
+                Ver agenda <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+            {todayConsultations.length === 0 ? (
+              <p className="text-sm text-muted py-4 text-center">
+                Sin atenciones registradas para hoy.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {todayConsultations.slice(0, 4).map((c) => {
+                  const pat = patientById.get(c.patient_id)
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => navigate(buildPatientDetailUrl(c.patient_id))}
+                      className="w-full text-left bg-ink border border-line rounded-xl px-3.5 py-2.5 hover:border-accent-line transition-colors flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-semibold text-slate-900 truncate">
+                          {pat ? patientName(pat) : profile.patientSingular}
+                        </p>
+                        <p className="qw-card-p text-muted truncate">{c.assessment || c.subjective || 'Consulta'}</p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-muted shrink-0" />
+                    </button>
+                  )
+                })}
               </div>
+            )}
+          </section>
+
+          <section className="bg-ink-2 border border-line rounded-2xl p-5">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="qw-card-h2 text-slate-900 flex items-center gap-2">
+                <BellRing className="w-4 h-4 text-accent" /> Recordatorios
+              </h2>
+              <span className="text-xs font-bold bg-accent-soft text-accent border border-accent-line rounded-full px-2.5 py-0.5">
+                {alerts.length}
+              </span>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {p.species && <Tag>{p.species}</Tag>}
-              {p.breed && <Tag>{p.breed}</Tag>}
-              {p.gender && <Tag>{p.gender}</Tag>}
-            </div>
-          </button>
-        ))}
-        {filtered.length === 0 && (
-          <p className="text-muted text-sm bg-ink-2 border border-line rounded-xl p-6 text-center col-span-full">
-            {patients.length === 0
-              ? `Aún no hay ${profile.patientPlural.toLowerCase()}. Crea el primero con “${profile.newPatientLabel}”.`
-              : 'Sin resultados para la búsqueda.'}
-          </p>
-        )}
+            {alerts.length === 0 ? (
+              <p className="text-sm text-muted py-4 text-center">
+                No hay alertas pendientes.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {alerts.slice(0, 4).map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() =>
+                      a.patient
+                        ? navigate(buildPatientDetailUrl(a.patient))
+                        : navigate(buildModuleUrl('recordatorios'))
+                    }
+                    className="w-full text-left bg-ink border border-line rounded-xl px-3.5 py-2.5 hover:border-accent-line transition-colors flex items-center justify-between gap-2"
+                  >
+                    <span className="text-sm text-slate-700 truncate">{a.text}</span>
+                    <ChevronRight className="w-4 h-4 text-muted shrink-0" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
       </div>
 
       {showNew && <NewPatientModal vertical={vertical} onClose={() => setShowNew(false)} />}
@@ -146,10 +304,6 @@ function Stat({ icon: Icon, label, value, accent }: { icon: LucideIcon; label: s
       <p className="qw-card-p text-muted font-bold">{label}</p>
     </div>
   )
-}
-
-function Tag({ children }: { children: ReactNode }) {
-  return <span className="text-xs bg-ink-3 border border-line rounded-full px-2.5 py-0.5 text-muted-bright">{children}</span>
 }
 
 export type { Patient }

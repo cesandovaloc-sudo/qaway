@@ -20,6 +20,7 @@ import 'leaflet/dist/leaflet.css';
 import PeruChoroplethView from './PeruChoroplethView';
 import PeruPowerBIMapView from './PeruPowerBIMapView';
 import PeruEChartsPowerBI from './PeruEChartsPowerBI';
+import { listarAreasParaJerarquia } from '../../services/organizacionJerarquiaLectura';
 
 type CaratulaMapMode = 'macro' | 'geo-real' | 'tematico-regional' | 'powerbi-analitico' | 'echarts-powerbi';
 
@@ -95,10 +96,12 @@ export default function SedesGeneralView({
   onUpdateProgress,
   renderEmbeddedListaTable,
   selectedItem,
+  tenantId,
 }: SedesGeneralViewProps & {
   onUpdateProgress?: (sedeId: string, nextProgress: number) => void;
   renderEmbeddedListaTable: () => React.ReactNode;
   selectedItem?: { id: string; name: string; region?: string | undefined } | null | undefined;
+  tenantId?: string | null;
 }) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const leafletMapRef = useRef<any>(null);
@@ -118,6 +121,27 @@ export default function SedesGeneralView({
   const [mapMode, setMapMode] = useState<CaratulaMapMode>('macro');
   const [mapReady, setMapReady] = useState(0);
   const [isMapFullscreen, setIsMapFullscreen] = useState(false);
+  const [areasOrganigrama, setAreasOrganigrama] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!tenantId) {
+      setAreasOrganigrama([]);
+      return;
+    }
+    let alive = true;
+    listarAreasParaJerarquia(tenantId)
+      .then((res) => {
+        if (!alive) return;
+        setAreasOrganigrama(Array.isArray(res?.unidades) ? res.unidades : []);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setAreasOrganigrama([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [tenantId]);
 
   // Anchos móviles de columnas (Columna 2 por defecto a 280px, igual al panel analítico de Vista Mapa)
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -197,7 +221,7 @@ export default function SedesGeneralView({
     if (unidades && unidades.length > 0) {
       return unidades.map((u: any, idx: number) => {
         const uType = (u.unitType || '').toLowerCase();
-        const esMatriz = uType === 'central' || uType === 'regional' || uType === 'matriz';
+        const esMatriz = uType === 'sede_principal' || uType === 'central' || uType === 'regional' || uType === 'matriz';
         const reg = u.region || '';
         const rNorm = normRegKey(reg);
         let macro = 'centro';
@@ -219,7 +243,7 @@ export default function SedesGeneralView({
           name: u.name,
           code: u.code || (esMatriz ? 'MATRIZ' : 'SEDE'),
           type: esMatriz ? 'Matriz' : 'Sede',
-          unitType: u.unitType || (esMatriz ? 'matriz' : 'operativa'),
+          unitType: u.unitType || (esMatriz ? 'sede_principal' : 'sucursal'),
           region: reg,
           macro: macro,
           progress,
@@ -322,6 +346,25 @@ export default function SedesGeneralView({
       return { isSingle: true, central: centralEnt, areas: areasFromUnits };
     }
 
+    // 1b. Áreas del organigrama desde gp_areas (cuando la empresa opera en sede única)
+    if (areasOrganigrama.length > 0) {
+      const areasFromGp = areasOrganigrama.map((a: any, idx: number) => {
+        const matchedPct = itemsProgressByName.get(normRegKey(a.nombre || a.name || ''));
+        const pct = matchedPct !== undefined ? matchedPct : 0;
+        return {
+          id: a.id || `gp-area-${idx}`,
+          code: a.codigo || a.code || `A-${idx + 1}`,
+          name: a.nombre || a.name || 'Área',
+          responsable: 'Sin responsable',
+          countLabel: a.parentUnitId ? 'Sub-área' : 'Área principal',
+          progress: pct,
+          estado: pct >= 80 ? 'Cumple' : pct > 0 ? 'En proceso' : 'Pendiente',
+          raw: a,
+        };
+      });
+      return { isSingle: true, central: centralEnt, areas: areasFromGp };
+    }
+
     // 2. Si la Sede Central aún no tiene sub-áreas en gp_sedes, agrupar por componentes/ítems raíz reales
     const rootItems = Array.isArray(items)
       ? items.filter((it: any) => !it.parentId && it.id !== centralRaw?.id)
@@ -355,7 +398,7 @@ export default function SedesGeneralView({
     });
 
     return { isSingle: true, central: centralEnt, areas: areasFromItems };
-  }, [unidades, entidadesAsignadas, items]);
+  }, [unidades, entidadesAsignadas, items, areasOrganigrama, itemsProgressByName]);
 
   const showSingleAreasLayout = singleSedeInfo.isSingle && !forceMapView;
 

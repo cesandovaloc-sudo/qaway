@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import WorkspaceShell from '@/shared/shell/WorkspaceShell'
+import ModuleHeader from '@/shared/shell/ModuleHeader'
 import { Search, Plus, Loader2, AlertCircle, ShoppingCart } from 'lucide-react'
 import { supabase } from '@/config/supabase'
 
@@ -55,36 +57,21 @@ export default function PurchaseOrdersPage() {
   }
 
   return (
-    <div className="pxp-root">
-      <div className="pxp-layout">
-        <main className="pxp-main">
-          <div className="pxp-content">
-            {/* Header oficial pxp */}
-            <div className="pxp-heading">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <div className="pxp-heading-icon">
-                  <ShoppingCart size={20} strokeWidth={1.8} />
-                </div>
-                <div>
-                  <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.8px', margin: '0 0 2px', color: '#111b2d' }}>
-                    Órdenes de Compra
-                  </h1>
-                  <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: '13px' }}>
-                    Gestión de abastecimiento, compras e ingreso de mercadería con proveedores.
-                  </p>
-                </div>
-              </div>
-
-              <div className="pxp-heading-actions">
-                <Link
-                  to="../nueva"
-                  className="pxp-btn primary"
-                  title="Emitir nueva orden de compra"
-                >
-                  <Plus size={15} /> Nueva Orden
-                </Link>
-              </div>
-            </div>
+    <WorkspaceShell capsule={false} footer={<footer className="footer"><span>Gestión de compras y órdenes</span><span /></footer>}>
+      <ModuleHeader
+        title="Órdenes de Compra"
+        description="Gestión de abastecimiento, compras e ingreso de mercadería con proveedores."
+        icon={<ShoppingCart size={20} />}
+        actions={
+          <Link
+            to="../nueva"
+            className="btn primary"
+            title="Emitir nueva orden de compra"
+          >
+            <Plus size={15} /> Nueva Orden
+          </Link>
+        }
+      />
 
             {/* Toolbar oficial pxp */}
             <div className="pxp-toolbar">
@@ -102,7 +89,7 @@ export default function PurchaseOrdersPage() {
             {/* Content & Table (TABLA 100% INTACTA) */}
             {loading ? (
               <div className="flex items-center justify-center py-20">
-                <Loader2 size={28} className="animate-spin text-[#ff4b0b]" />
+                <Loader2 size={28} className="animate-spin text-[#0066ff]" />
               </div>
             ) : error ? (
               <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-xl text-red-700 mb-6">
@@ -167,9 +154,6 @@ export default function PurchaseOrdersPage() {
                 </div>
               </div>
             )}
-          </div>
-        </main>
-      </div>
-    </div>
+    </WorkspaceShell>
   )
 }

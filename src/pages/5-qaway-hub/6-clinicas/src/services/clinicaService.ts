@@ -53,7 +53,10 @@ function validationError(errors: string[]): { message: string; validationErrors:
  * Tenant activo del usuario (patrón Hub: user_active_context + tenant_memberships).
  * Devuelve null si hay varias membresías sin contexto activo.
  */
-async function resolveActiveTenantId(userId: string): Promise<string | null> {
+const tenantResolveInFlight = new Map<string, Promise<string | null>>()
+const loadClinicInFlight = new Map<string, Promise<Clinic | null>>()
+
+async function resolveActiveTenantIdImpl(userId: string): Promise<string | null> {
   const { data, error } = await supabase.rpc('get_my_tenant_memberships')
   const rows = (!error && Array.isArray(data) ? data : []) as unknown as Array<{ tenant_id?: string; is_active_context?: boolean }>
   const active = rows.find((r) => r.is_active_context === true && r.tenant_id)
@@ -75,20 +78,20 @@ async function resolveActiveTenantId(userId: string): Promise<string | null> {
   return ((userRow as { tenant_id?: string | null } | null)?.tenant_id) ?? null
 }
 
-async function loadClinic(empresaId: string): Promise<Clinic | null> {
-  const { data: tenant } = await supabase
-    .from('core_tenants')
-    .select('id, name, slug, created_at')
-    .eq('id', empresaId)
-    .maybeSingle()
-  if (!tenant) return null
+function resolveActiveTenantId(userId: string): Promise<string | null> {
+  const existing = tenantResolveInFlight.get(userId)
+  if (existing) return existing
+  const p = resolveActiveTenantIdImpl(userId).finally(() => tenantResolveInFlight.delete(userId))
+  tenantResolveInFlight.set(userId, p)
+  return p
+}
 
-  const { data: cfg } = await supabase
-    .from('cli_configuracion')
-    .select('clinic_type, timezone, branding')
-    .eq('empresa_id', empresaId)
-    .eq('is_deleted', false)
-    .maybeSingle()
+async function loadClinicImpl(empresaId: string): Promise<Clinic | null> {
+  const [{ data: tenant }, { data: cfg }] = await Promise.all([
+    supabase.from('core_tenants').select('id, name, slug, created_at').eq('id', empresaId).maybeSingle(),
+    supabase.from('cli_configuracion').select('clinic_type, timezone, branding').eq('empresa_id', empresaId).eq('is_deleted', false).maybeSingle(),
+  ])
+  if (!tenant) return null
 
   return {
     id: String(tenant.id),
@@ -99,6 +102,14 @@ async function loadClinic(empresaId: string): Promise<Clinic | null> {
     branding: (cfg?.branding as Record<string, unknown>) ?? {},
     ...(typeof tenant.created_at === 'string' ? { created_at: tenant.created_at } : {}),
   }
+}
+
+function loadClinic(empresaId: string): Promise<Clinic | null> {
+  const existing = loadClinicInFlight.get(empresaId)
+  if (existing) return existing
+  const p = loadClinicImpl(empresaId).finally(() => loadClinicInFlight.delete(empresaId))
+  loadClinicInFlight.set(empresaId, p)
+  return p
 }
 
 async function resolveSession(): Promise<Session | null> {
@@ -602,7 +613,7 @@ export const clinicaService: ClinicaService = {
     const { data, error } = await supabase.rpc('cli_cobrar_consulta', {
       p_consulta_id: consultaId,
       p_items: items,
-      p_payment_method: paymentMethod,
+      p_method: paymentMethod,
     })
     return { data, error }
   },

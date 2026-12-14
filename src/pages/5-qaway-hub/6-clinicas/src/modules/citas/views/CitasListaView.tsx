@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Calendar, Plus } from 'lucide-react'
 import { useClinica } from '../../../clinica/context/ClinicaContext'
 import { clinicaService } from '../../../services/clinicaService'
 import { buildModuleUrl } from '../../../config/routes'
-import WorkspaceShell from '../../../shared/shell/WorkspaceShell'
+import WorkspaceShell, { FooterButton } from '../../../shared/shell/WorkspaceShell'
 
 type Servicio = { id: string; nombre: string; duracion_min: number }
 
@@ -72,12 +71,9 @@ export default function CitasListaView() {
       totalCount={rows.length}
       visibleCount={rows.length}
       footerAction={
-        <Link
-          to={buildModuleUrl('pacientes')}
-          className="qw-btn inline-flex items-center gap-1.5 rounded-xl border border-line bg-ink px-3.5 py-1.5 text-slate-900 hover:bg-ink-3 transition-colors"
-        >
+        <FooterButton to={buildModuleUrl('pacientes')}>
           Ir a Pacientes
-        </Link>
+        </FooterButton>
       }
     >
       {/* Formulario de agendamiento */}

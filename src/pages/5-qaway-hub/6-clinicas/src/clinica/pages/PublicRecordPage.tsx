@@ -63,7 +63,7 @@ export default function PublicRecordPage() {
           {record.owner && (
             <p className="text-xs text-muted mt-1">{p.patient_type === 'animal' ? 'Tutor' : 'Contacto'}: {record.owner.full_name}{record.owner.phone ? ` · ${record.owner.phone}` : ''}</p>
           )}
-          <div className="inline-flex items-center gap-1.5 text-[10px] text-success bg-success/10 border border-success/20 rounded-full px-3 py-1 mt-3">
+          <div className="inline-flex items-center gap-1.5 text-xs text-success bg-success/10 border border-success/20 rounded-full px-3 py-1 mt-3">
             <ShieldCheck className="w-3 h-3" /> Acceso seguro · solo lectura
           </div>
         </div>
@@ -77,7 +77,7 @@ export default function PublicRecordPage() {
             <div className="space-y-2">
               {record.allergies.map((a, i) => (
                 <div key={i} className="bg-danger/5 border border-danger/20 rounded-xl px-4 py-3">
-                  <p className="text-sm font-bold text-slate-900">{a.allergen} <span className="text-[10px] font-normal text-danger ml-1">{a.severity ? SEVERITY_LABEL[a.severity] : ''}</span></p>
+                  <p className="text-sm font-bold text-slate-900">{a.allergen} <span className="text-xs font-normal text-danger ml-1">{a.severity ? SEVERITY_LABEL[a.severity] : ''}</span></p>
                   {a.reaction_description && <p className="text-xs text-muted-bright mt-0.5">{a.reaction_description}</p>}
                 </div>
               ))}
@@ -96,10 +96,10 @@ export default function PublicRecordPage() {
               <div key={i} className="bg-ink-2 border border-line rounded-xl px-4 py-3 flex items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-bold text-slate-900">{v.vaccine_name}</p>
-                  <p className="text-[11px] text-muted">Aplicada: {formatDate(v.administered_date)}{v.batch_number ? ` · Lote ${v.batch_number}` : ''}</p>
+                  <p className="text-xs text-muted">Aplicada: {formatDate(v.administered_date)}{v.batch_number ? ` · Lote ${v.batch_number}` : ''}</p>
                 </div>
                 {v.next_due_date && (
-                  <span className="text-[10px] font-bold rounded-full px-2.5 py-1 bg-warning/10 text-warning whitespace-nowrap">
+                  <span className="text-xs font-bold rounded-full px-2.5 py-1 bg-warning/10 text-warning whitespace-nowrap">
                     Refuerzo: {formatDate(v.next_due_date)}
                   </span>
                 )}
@@ -117,7 +117,7 @@ export default function PublicRecordPage() {
             {(record.consultations || []).length === 0 && <p className="text-muted text-sm bg-ink-2 border border-line rounded-xl p-4 text-center">Sin consultas registradas.</p>}
             {(record.consultations || []).map((c, i) => (
               <div key={i} className="bg-ink-2 border border-line rounded-xl px-4 py-3">
-                <p className="text-[11px] text-muted font-bold mb-1">{c.created_at ? new Date(c.created_at).toLocaleDateString('es-PE', { dateStyle: 'medium' }) : ''}</p>
+                <p className="text-xs text-muted font-bold mb-1">{c.created_at ? new Date(c.created_at).toLocaleDateString('es-PE', { dateStyle: 'medium' }) : ''}</p>
                 {c.assessment && <p className="text-sm text-slate-700"><b>Diagnóstico:</b> {c.assessment}</p>}
                 {c.plan && <p className="text-sm text-muted-bright mt-0.5"><b>Plan:</b> {c.plan}</p>}
               </div>
@@ -135,13 +135,13 @@ export default function PublicRecordPage() {
             {(record.prescriptions || []).map((p, i) => (
               <div key={i} className="bg-ink-2 border border-line rounded-xl px-4 py-3">
                 <p className="text-sm font-bold text-slate-900">{p.medication_name}</p>
-                <p className="text-[11px] text-muted-bright">{[p.dosage, p.frequency, p.duration].filter(Boolean).join(' · ')}{p.instructions ? ` — ${p.instructions}` : ''}</p>
+                <p className="text-xs text-muted-bright">{[p.dosage, p.frequency, p.duration].filter(Boolean).join(' · ')}{p.instructions ? ` — ${p.instructions}` : ''}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <p className="text-center text-[10px] text-muted pb-4">Qaway Lab · Clínica — expediente digital</p>
+        <p className="text-center text-xs text-muted pb-4">Qaway Lab · Clínica — expediente digital</p>
       </div>
     </div>
   )

@@ -1,3 +1,5 @@
+import WorkspaceShell from '@/shared/shell/WorkspaceShell'
+import ModuleHeader from '@/shared/shell/ModuleHeader'
 import { useState, useEffect } from 'react'
 import { useDismissOnEscapeOrOutside } from '@/hooks/useDismissOnEscapeOrOutside'
 import { Search, Loader2, AlertCircle, BookOpen, Plus, X, Check, Trash2 } from 'lucide-react'
@@ -234,36 +236,23 @@ export default function AccountingPage() {
   }
 
   return (
-    <div className="pxp-root">
-      <div className="pxp-layout">
-        <main className="pxp-main">
-          <div className="pxp-content">
-            {/* Header oficial pxp */}
-            <div className="pxp-heading">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <div className="pxp-heading-icon">
-                  <BookOpen size={20} strokeWidth={1.8} />
-                </div>
-                <div>
-                  <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.8px', margin: '0 0 2px', color: '#111b2d' }}>
-                    Libro Diario y Contabilidad
-                  </h1>
-                  <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: '13px' }}>
-                    Asientos contables con partida doble, débitos y créditos cuadrados.
-                  </p>
-                </div>
-              </div>
-
-              <div className="pxp-heading-actions">
-                <button
+    <WorkspaceShell capsule={false}>
+      <ModuleHeader
+        title="Libro Diario y Contabilidad"
+        description="Asientos contables con partida doble, débitos y créditos cuadrados."
+        icon={<BookOpen size={20} strokeWidth={1.8} />}
+        actions={
+          <>
+            <button
                   onClick={() => { resetForm(); setShowModal(true) }}
-                  className="pxp-btn primary"
+                  className="btn primary"
                   title="Registrar nuevo asiento contable"
                 >
                   <Plus size={15} /> Nuevo Asiento
                 </button>
-              </div>
-            </div>
+          </>
+        }
+      />
 
             {/* Resumen Métricas oficiales pxp */}
             <section className="pxp-metrics" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
@@ -423,9 +412,7 @@ export default function AccountingPage() {
           ))}
         </div>
       )}
-          </div>
-        </main>
-      </div>
+          
 
       {/* ── Modal Nuevo Asiento ── */}
       {showModal && (
@@ -620,6 +607,6 @@ export default function AccountingPage() {
           </div>
         </div>
       )}
-    </div>
+    </WorkspaceShell>
   )
 }

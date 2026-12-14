@@ -1,4 +1,4 @@
-import { Suspense, useState, useEffect } from 'react'
+﻿import { Suspense, useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import Sidebar from '@/components/sidebar/Sidebar'
@@ -19,12 +19,10 @@ import Header from '@/components/header/Header'
  */
 export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(false)
-  const [themeMode, setThemeMode] = useState<'blanco' | 'grises' | 'contraste' | 'oscuro'>(() => {
+  const [themeMode, setThemeMode] = useState<'blanco' | 'grises'>(() => {
     const raw = localStorage.getItem('qaway.hubTheme')
-    if (raw === 'claro' || raw === 'blanco') return 'blanco'
     if (raw === 'grises') return 'grises'
-    if (raw === 'oscuro') return 'oscuro'
-    return 'contraste'
+    return 'blanco'
   })
 
   useEffect(() => {

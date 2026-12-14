@@ -1,3 +1,5 @@
+import WorkspaceShell from '@/shared/shell/WorkspaceShell'
+import ModuleHeader from '@/shared/shell/ModuleHeader'
 import { useState } from 'react'
 import { Package, Plus, Search, Loader2, AlertCircle, X } from 'lucide-react'
 import { useBundles } from '@/hooks/useBundles'
@@ -48,36 +50,23 @@ export default function PackagesPage() {
   const discountCount = bundles.filter(b => b.discount > 0).length
 
   return (
-    <div className="pxp-root">
-      <div className="pxp-layout">
-        <main className="pxp-main">
-          <div className="pxp-content">
-            {/* Header oficial pxp */}
-            <div className="pxp-heading">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <div className="pxp-heading-icon">
-                  <Package size={20} strokeWidth={1.8} />
-                </div>
-                <div>
-                  <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.8px', margin: '0 0 2px', color: '#111b2d' }}>
-                    Paquetes y Combos
-                  </h1>
-                  <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: '13px' }}>
-                    Agrupa productos para ofrecer soluciones completas y combos comerciales.
-                  </p>
-                </div>
-              </div>
-
-              <div className="pxp-heading-actions">
-                <button
+    <WorkspaceShell capsule={false}>
+      <ModuleHeader
+        title="Paquetes y Combos"
+        description="Agrupa productos para ofrecer soluciones completas y combos comerciales."
+        icon={<Package size={20} strokeWidth={1.8} />}
+        actions={
+          <>
+            <button
                   onClick={() => setShowForm(true)}
-                  className="pxp-btn primary"
+                  className="btn primary"
                   title="Crear nuevo paquete"
                 >
                   <Plus size={15} /> Nuevo Paquete
                 </button>
-              </div>
-            </div>
+          </>
+        }
+      />
 
             {/* Resumen Métricas oficiales pxp */}
             <section className="pxp-metrics" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
@@ -188,9 +177,7 @@ export default function PackagesPage() {
                 )}
               </>
             )}
-          </div>
-        </main>
-      </div>
+          
 
       {/* Modal Nuevo Paquete */}
       {showForm && (
@@ -226,6 +213,6 @@ export default function PackagesPage() {
           </form>
         </div>
       )}
-    </div>
+    </WorkspaceShell>
   )
 }

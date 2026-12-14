@@ -12,10 +12,13 @@ import {
   Check,
   Link2,
   ExternalLink,
+  Settings,
 } from 'lucide-react'
 import { fiscalService } from '@/services/fiscalService'
 import { useTenant } from '@/context/TenantContext'
 import type { BusinessSettings, Tax, SunatUnit, InvoiceSeries, TaxType } from '@/types'
+import WorkspaceShell from '@/shared/shell/WorkspaceShell'
+import ModuleHeader from '@/shared/shell/ModuleHeader'
 
 type Tab = 'negocio' | 'series' | 'impuestos' | 'unidades'
 
@@ -49,45 +52,50 @@ export default function SettingsPage() {
   const storefrontUrl = storefrontSlug ? `/tienda/${storefrontSlug}` : '/tienda/demo'
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-ink tracking-tight">Configuración</h1>
-          <p className="text-sm text-muted mt-1">
-            Configuración fiscal y general de la aplicación.
-          </p>
-        </div>
-        {storefrontSlug && storefrontSlug !== 'demo' ? (
-          <a
-            href={storefrontUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 self-start rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-100 transition-colors"
-            title="Abrir la web pública del tenant"
-          >
-            <ExternalLink size={16} />
-            Ver mi web en vivo
-          </a>
-        ) : null}
-      </div>
+    <WorkspaceShell
+      footer={
+        <footer className="footer">
+          <span>Configuración fiscal y general del tenant activo.</span>
+          <span />
+        </footer>
+      }
+    >
+      <ModuleHeader
+        title="Configuración"
+        description="Configuración fiscal y general de la aplicación."
+        icon={<Settings size={20} />}
+        actions={
+          storefrontSlug && storefrontSlug !== 'demo' ? (
+            <a
+              href={storefrontUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn secondary"
+              title="Abrir la web pública del tenant"
+            >
+              <ExternalLink size={16} />
+              Ver mi web en vivo
+            </a>
+          ) : undefined
+        }
+      />
 
       {error && (
-        <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg">
+        <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-lg mb-4">
           <AlertCircle className="w-5 h-5 text-red-600" />
           <span className="text-sm text-red-700">{error}</span>
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="flex gap-2 border-b border-gray-200">
+      <div className="flex gap-2 border-b border-surface-muted mb-4">
         {tabs.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             onClick={() => setTab(key)}
-            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
+            className={`flex items-center gap-2 px-4 py-2.5 text-[13px] font-semibold border-b-2 -mb-px transition-colors cursor-pointer ${
               tab === key
-                ? 'border-blue-600 text-blue-700'
-                : 'border-transparent text-gray-500 hover:text-gray-700'
+                ? 'border-brand text-brand'
+                : 'border-transparent text-muted hover:text-ink'
             }`}
           >
             <Icon className="w-4 h-4" />
@@ -100,11 +108,10 @@ export default function SettingsPage() {
       {tab === 'series' && <SeriesTab onError={setError} />}
       {tab === 'impuestos' && <TaxesTab onError={setError} />}
       {tab === 'unidades' && <UnitsTab onError={setError} />}
-    </div>
+    </WorkspaceShell>
   )
 }
 
-// ── Negocio ──
 function BusinessTab({ onError }: { onError: (e: string | null) => void }) {
   const { activeTenantId } = useTenant()
   const [settings, setSettings] = useState<BusinessSettings | null>(null)
@@ -185,7 +192,7 @@ function BusinessTab({ onError }: { onError: (e: string | null) => void }) {
   if (!settings) return null
 
   const inputCls =
-    'w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+    'w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand/30 focus:border-brand'
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -272,7 +279,7 @@ function BusinessTab({ onError }: { onError: (e: string | null) => void }) {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-hover disabled:opacity-50 transition-colors"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : saved ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
             {saved ? 'Guardado' : 'Guardar'}
@@ -370,7 +377,7 @@ function SeriesTab({ onError }: { onError: (e: string | null) => void }) {
   }
 
   const inputCls =
-    'px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+    'px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand/30 focus:border-brand'
 
   return (
     <div className="space-y-4">
@@ -407,7 +414,7 @@ function SeriesTab({ onError }: { onError: (e: string | null) => void }) {
         </div>
         <button
           onClick={handleAdd}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors"
         >
           <Plus className="w-4 h-4" />
           Agregar
@@ -535,7 +542,7 @@ function TaxesTab({ onError }: { onError: (e: string | null) => void }) {
   }
 
   const inputCls =
-    'px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+    'px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand/30 focus:border-brand'
 
   return (
     <div className="space-y-4">
@@ -580,7 +587,7 @@ function TaxesTab({ onError }: { onError: (e: string | null) => void }) {
         </div>
         <button
           onClick={handleAdd}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors"
         >
           <Plus className="w-4 h-4" />
           Agregar
@@ -706,7 +713,7 @@ function UnitsTab({ onError }: { onError: (e: string | null) => void }) {
   }
 
   const inputCls =
-    'px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+    'px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand/30 focus:border-brand'
 
   return (
     <div className="space-y-4">
@@ -731,7 +738,7 @@ function UnitsTab({ onError }: { onError: (e: string | null) => void }) {
         </div>
         <button
           onClick={handleAdd}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-hover transition-colors"
         >
           <Plus className="w-4 h-4" />
           Agregar

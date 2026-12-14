@@ -1,9 +1,10 @@
 ﻿import { Link } from 'react-router-dom'
+import { useMemo } from 'react'
 import { BellRing } from 'lucide-react'
 import { useClinica, formatDate } from '../../../clinica/context/ClinicaContext'
 import { VERTICAL_PROFILES, resolveVerticalFromClinicType } from '../../../config/verticals'
 import { buildModuleUrl, buildPatientDetailUrl } from '../../../config/routes'
-import WorkspaceShell from '../../../shared/shell/WorkspaceShell'
+import WorkspaceShell, { FooterButton } from '../../../shared/shell/WorkspaceShell'
 
 const CHANNEL_LABEL: Record<string, string> = { email: 'Email', whatsapp: 'WhatsApp' }
 const TYPE_LABEL: Record<string, string> = { vaccine: 'Vacuna', follow_up: 'Seguimiento', medication: 'Medicación', visit: 'Visita' }
@@ -13,13 +14,23 @@ export default function RecordatoriosListaView() {
   const vertical = resolveVerticalFromClinicType(clinic?.clinic_type)
   const profile = VERTICAL_PROFILES[vertical]
 
-  const rows = reminders.map((r) => {
-    const patient = patients.find((p) => p.id === r.patient_id)
-    return {
-      ...r,
-      patientLabel: patient ? patient.first_name + (patient.last_name ? ` ${patient.last_name}` : '') : profile.patientSingular,
-    }
-  })
+  const patientById = useMemo(() => {
+    const map = new Map<string, (typeof patients)[number]>()
+    for (const p of patients) map.set(p.id, p)
+    return map
+  }, [patients])
+
+  const rows = useMemo(
+    () =>
+      reminders.map((r) => {
+        const patient = patientById.get(r.patient_id)
+        return {
+          ...r,
+          patientLabel: patient ? patient.first_name + (patient.last_name ? ` ${patient.last_name}` : '') : profile.patientSingular,
+        }
+      }),
+    [reminders, patientById, profile.patientSingular],
+  )
 
   return (
     <WorkspaceShell
@@ -27,12 +38,9 @@ export default function RecordatoriosListaView() {
       totalCount={rows.length}
       visibleCount={rows.length}
       footerAction={
-        <Link
-          to={buildModuleUrl('vacunas')}
-          className="qw-btn inline-flex items-center gap-1.5 rounded-xl border border-line bg-ink px-3.5 py-1.5 text-slate-900 hover:bg-ink-3 transition-colors"
-        >
+        <FooterButton to={buildModuleUrl('vacunas')}>
           Ver Vacunas
-        </Link>
+        </FooterButton>
       }
     >
       <div className="grid md:grid-cols-2 gap-3">

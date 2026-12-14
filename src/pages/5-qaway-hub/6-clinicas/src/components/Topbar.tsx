@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Bell,
@@ -63,18 +63,21 @@ export default function Topbar({ onOpenMobileMenu, sidebarCollapsed = false, onT
     return () => document.removeEventListener('mousedown', onOutside)
   }, [])
 
-  const alerts = [
-    ...upcomingVaccines.map((v) => ({
-      id: v.id,
-      text: `${v.vaccine_name} · vence ${formatDate(v.next_due_date)}`,
-      patientId: v.patient_id,
-    })),
-    ...reminders.map((r) => ({
-      id: r.id,
-      text: r.title,
-      patientId: r.patient_id,
-    })),
-  ]
+  const alerts = useMemo(
+    () => [
+      ...upcomingVaccines.map((v) => ({
+        id: v.id,
+        text: `${v.vaccine_name} · vence ${formatDate(v.next_due_date)}`,
+        patientId: v.patient_id,
+      })),
+      ...reminders.map((r) => ({
+        id: r.id,
+        text: r.title,
+        patientId: r.patient_id,
+      })),
+    ],
+    [upcomingVaccines, reminders],
+  )
 
   const userEmail = session?.user?.email || ''
   const userName =
@@ -100,7 +103,7 @@ export default function Topbar({ onOpenMobileMenu, sidebarCollapsed = false, onT
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          className="lg:hidden p-2 -ml-2 rounded-lg text-muted-bright hover:bg-ink-3 hover:text-slate-900 transition-colors"
+          className="md:hidden p-2 -ml-2 rounded-lg text-muted-bright hover:bg-ink-3 hover:text-slate-900 transition-colors"
           aria-label="Abrir menú"
         >
           <Menu className="w-5 h-5" />
@@ -110,7 +113,7 @@ export default function Topbar({ onOpenMobileMenu, sidebarCollapsed = false, onT
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="hidden lg:inline-flex p-1.5 rounded-lg text-muted-bright hover:bg-ink-3 hover:text-slate-900 transition-colors"
+            className="hidden md:inline-flex p-1.5 rounded-lg text-muted-bright hover:bg-ink-3 hover:text-slate-900 transition-colors"
             title={sidebarCollapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'}
           >
             {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}

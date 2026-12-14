@@ -1,5 +1,8 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
+import { resolveAppHref, resolveBasePrefix } from '@/config/routes'
 import { Link, useNavigate } from 'react-router-dom'
+import WorkspaceShell from '@/shared/shell/WorkspaceShell'
+import ModuleHeader from '@/shared/shell/ModuleHeader'
 import { ArrowLeft, Sparkles, CheckCircle2, Camera, Package, RotateCcw } from 'lucide-react'
 import CaptureUploader from '@/components/capture/CaptureUploader'
 import AIAnalysis from '@/components/capture/AIAnalysis'
@@ -88,75 +91,46 @@ export default function CapturePage() {
   ]
 
   const currentStepIndex = steps.findIndex(x => x.key === step)
-  const isHub = typeof window !== 'undefined' && window.location.pathname.startsWith('/hub/inventario')
-  const returnUrl = isHub ? '/hub/inventario/logistica' : '/inventario'
+  const base = typeof window !== 'undefined' ? resolveBasePrefix(window.location.pathname) : ''
+  const returnUrl = resolveAppHref(base ? '/logistica' : '/inventario')
 
   return (
-    <div className="min-h-dvh bg-gradient-to-br from-gray-50 via-white to-orange-50/30 flex flex-col">
-      {/* Header */}
-      <header className="bg-white/80 backdrop-blur-lg border-b border-gray-200/50 sticky top-0 z-50">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-4">
-          <Link
-            to={returnUrl}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 hover:text-gray-900 transition-colors focus:outline-none focus:ring-4 focus:ring-gray-200 rounded-xl px-3 py-2"
-            aria-label="Volver al inventario"
-          >
-            <ArrowLeft size={18} />
-            <span className="hidden sm:inline">Volver</span>
+    <WorkspaceShell capsule={false}>
+      <ModuleHeader
+        title="Captura con IA"
+        description={`Paso ${currentStepIndex + 1} de ${steps.length} · Digitaliza productos automáticamente desde una foto.`}
+        icon={<Camera size={20} />}
+        actions={
+          <Link to={returnUrl} className="btn" aria-label="Volver al inventario">
+            <ArrowLeft size={15} /> Volver
           </Link>
-          
-          <div className="h-6 w-px bg-gray-200" />
-          
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-orange-400 to-orange-500 rounded-xl shadow-lg shadow-orange-200">
-              <Camera size={18} className="text-white" />
-            </div>
-            <div>
-              <span className="font-bold text-gray-900 text-sm block leading-tight">
-                Captura con IA
-              </span>
-              <span className="text-xs text-gray-500">
-                Paso {currentStepIndex + 1} de {steps.length}
-              </span>
-            </div>
-          </div>
+        }
+      />
 
-          {/* Step indicator */}
-          <div className="ml-auto hidden sm:flex items-center gap-1.5">
-            {steps.map((s, i) => {
-              const isActive = step === s.key
-              const isCompleted = currentStepIndex > i
-              
-              return (
-                <div key={s.key} className="flex items-center">
-                  <div className={`
-                    w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold
-                    transition-all duration-300
-                    ${isActive 
-                      ? 'bg-gradient-to-br from-orange-400 to-orange-500 text-white shadow-lg shadow-orange-300 scale-110' 
-                      : isCompleted
-                        ? 'bg-green-100 text-green-700'
-                        : 'bg-gray-100 text-gray-400'
-                    }
-                  `}>
-                    {isCompleted ? (
-                      <CheckCircle2 size={16} />
-                    ) : (
-                      s.number
-                    )}
-                  </div>
-                  {i < steps.length - 1 && (
-                    <div className={`
-                      w-6 h-0.5 mx-0.5 rounded-full
-                      ${isCompleted ? 'bg-green-300' : 'bg-gray-200'}
-                    `} />
-                  )}
+      <div className="flex flex-col">
+        {/* Step indicator */}
+        <div className="flex items-center justify-center gap-1.5 mb-4">
+          {steps.map((s, i) => {
+            const isActive = step === s.key
+            const isCompleted = currentStepIndex > i
+            return (
+              <div key={s.key} className="flex items-center">
+                <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 ${
+                  isActive
+                    ? 'bg-[#0066ff] text-white shadow-md'
+                    : isCompleted
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-slate-100 text-slate-400'
+                }`}>
+                  {isCompleted ? <CheckCircle2 size={16} /> : s.number}
                 </div>
-              )
-            })}
-          </div>
+                {i < steps.length - 1 && (
+                  <div className={`w-6 h-0.5 mx-0.5 rounded-full ${isCompleted ? 'bg-emerald-300' : 'bg-slate-200'}`} />
+                )}
+              </div>
+            )
+          })}
         </div>
-      </header>
 
       {/* Content */}
       <div className="flex-1 flex items-center justify-center p-6 sm:p-8">
@@ -300,7 +274,8 @@ export default function CapturePage() {
           </div>
         )}
       </div>
-    </div>
+      </div>
+    </WorkspaceShell>
   )
 }
 

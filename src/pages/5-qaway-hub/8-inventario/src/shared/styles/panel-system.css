@@ -1,0 +1,1419 @@
+/* --------------------------------------------------------------------------
+ * QawayLab Inventario — Sistema de paneles (fuente única, scoped)
+ * Consolida las 13 copias del CSS del prototipo que vivían en cada *Literal.jsx,
+ * en ProductsPanel.jsx, en PxpPopup.jsx y en shared/prototype/inventario-controls.css.
+ * Modo visual B (GP). Generado y revisado el 2026-12-14. No duplicar en módulos.
+ * -------------------------------------------------------------------------- */
+
+/* Tokens del sistema de paneles, mapeados a los tokens GP de workspace.css */
+.qaway-inventario-root {
+  --blue: var(--inv-brand);
+  --ink: var(--text-main);
+  --muted: var(--text-muted);
+  --line: var(--border-light);
+  --soft: var(--bg-surface-subtle);
+  --green: #059669;
+  --red: #e11d48;
+  --amber: #d97706;
+}
+
+/* KPI (MetricCard compartido) */
+.qaway-inventario-root .pxp-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.qaway-inventario-root .pxp-btn {
+  border:1px solid var(--line);
+  background:#fff;
+  color:#34415b;
+  border-radius:8px;
+  padding:10px 14px;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font:inherit;
+  font-weight:600;
+  cursor:pointer;
+  white-space:nowrap;
+  min-height: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 1px solid var(--line, #e5ebf4);
+  border-radius: 8px;
+  background: #fff;
+  color: #34415b;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+
+.qaway-inventario-root .pxp-btn:hover {
+  border-color:#b8c9e6;
+  background:#f9fbff;
+  border-color: #b8c9e6;
+  background: #f9fbff;
+}
+
+.qaway-inventario-root .pxp-btn.primary {
+  background:#0066ff;
+  border-color:#0066ff;
+  color:#fff;
+  box-shadow:0 2px 8px rgba(0,102,255,0.25);
+  background: #0066ff;
+  border-color: #0066ff;
+  color: #fff;
+  font-weight: 650;
+  box-shadow: 0 2px 8px rgba(255, 75, 11, .25);
+}
+
+.qaway-inventario-root .pxp-btn.primary:hover {
+  background:#0052cc;
+  border-color:#0052cc;
+  color:#fff;
+  background: #0052cc;
+  border-color: #0052cc;
+  color: #fff;
+}
+
+.qaway-inventario-root .pxp-btn.dark {
+  background:#14213c;
+  border-color:#14213c;
+  color:#fff;
+  background: #1e293b;
+  border-color: #1e293b;
+  color: #fff;
+  font-weight: 600;
+}
+
+.qaway-inventario-root .pxp-btn.small {
+  padding:7px 10px;
+  font-size:12px;
+  min-height: 34px;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+
+.qaway-inventario-root .pxp-metric {
+  background:#fff;
+  border:1px solid #e4e4e7;
+  border-radius:12px;
+  padding:14px 16px;
+  min-width:0;
+  box-shadow:0 4px 20px rgba(0,0,0,0.03);
+  display:flex;
+  flex-direction:column;
+  transition:transform .2s cubic-bezier(.16,1,.3,1),box-shadow .2s ease;
+}
+
+.qaway-inventario-root .pxp-metric:hover {
+  transform:translateY(-2px);
+  box-shadow:0 10px 25px rgba(0,0,0,0.06);
+}
+
+.qaway-inventario-root .pxp-metric-icon {
+  width:28px;
+  height:28px;
+  flex-shrink:0;
+  border-radius:8px;
+  display:grid;
+  place-items:center;
+  background:#f4f4f5;
+  color:#52525b;
+}
+
+.qaway-inventario-root .pxp-metric-label {
+  font-size:12px;
+  font-weight:600;
+  color:#52525b;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
+.qaway-inventario-root .pxp-metric-value {
+  font-size:26px;
+  font-weight:800;
+  letter-spacing:-.6px;
+  color:#0f172a;
+  margin-top:2px;
+  white-space:nowrap;
+}
+
+.qaway-inventario-root .pxp-metric-note {
+  font-size:11px;
+  font-weight:500;
+  color:#71717a;
+  margin-top:4px;
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+
+.qaway-inventario-root .pxp-up {
+  color:#0066ff;
+  font-weight:600;
+}
+
+.qaway-inventario-root .pxp-toolbar {
+  position:sticky;
+  top:0;
+  z-index:20;
+  background:rgba(255,255,255,0.96);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:12px;
+  border:1px solid var(--line);
+  border-radius:11px;
+  margin-bottom:12px;
+  flex-wrap:wrap;
+  box-shadow:0 2px 10px rgba(0,0,0,0.03);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border: 1px solid var(--line, #e5ebf4);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .03);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.qaway-inventario-root .pxp-search {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  flex:1;
+  min-width:220px;
+  max-width:480px;
+  border:1px solid var(--line);
+  background:#f9fbfd;
+  border-radius:8px;
+  padding:0 12px;
+  height:38px;
+  color:#7b8aa5;
+  min-width: 220px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 240px;
+  padding: 0 12px;
+  border: 1px solid var(--line, #e5ebf4);
+  border-radius: 8px;
+  background: #f9fbfd;
+  font-size: 13.5px;
+}
+
+.qaway-inventario-root .pxp-search input {
+  border:0;
+  outline:0;
+  background:transparent;
+  flex:1;
+  min-width:0;
+  font:inherit;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.qaway-inventario-root .pxp-select-wrap {
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+}
+
+.qaway-inventario-root .pxp-select {
+  height:38px;
+  border:1px solid #e2e8f0;
+  border-radius:8px;
+  background:#fff;
+  padding:0 34px 0 12px;
+  color:#334155;
+  font:inherit;
+  font-size:13px;
+  font-weight:500;
+  appearance:none;
+  -webkit-appearance:none;
+  cursor:pointer;
+  outline:none;
+  transition:border-color .15s ease;
+  height: 38px;
+  min-width: 130px;
+  padding: 0 34px 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.qaway-inventario-root .pxp-select:hover {
+  border-color:#cbd5e1;
+}
+
+.qaway-inventario-root .pxp-select:focus {
+  border-color:#0066ff;
+  box-shadow:0 0 0 3px rgba(0,102,255,0.10);
+}
+
+.qaway-inventario-root .pxp-select-chevron {
+  position:absolute;
+  right:11px;
+  top:50%;
+  transform:translateY(-50%);
+  pointer-events:none;
+  color:#64748b;
+}
+
+.qaway-inventario-root .pxp-dmenu {
+  position:absolute;
+  left:0;
+  top:calc(100% + 8px);
+  min-width:100%;
+  width:100%;
+  box-sizing:border-box;
+  background:#fff;
+  border:1px solid #e2e8f0;
+  border-radius:12px;
+  box-shadow:0 20px 60px rgba(0,0,0,0.12),0 4px 12px rgba(15,23,42,0.06);
+  padding:6px;
+  z-index:1200;
+  color-scheme:light;
+}
+
+.qaway-inventario-root .pxp-dmenu-item {
+  display:flex;
+  width:100%;
+  align-items:center;
+  gap:8px;
+  padding:8px 10px;
+  border:0;
+  background:transparent;
+  border-radius:8px;
+  font-size:13px;
+  font-weight:500;
+  color:#334155;
+  cursor:pointer;
+  text-align:left;
+  transition:background .12s ease;
+}
+
+.qaway-inventario-root .pxp-dmenu-item:hover {
+  background:#f1f5f9;
+  color:#0f172a;
+}
+
+.qaway-inventario-root .pxp-dmenu-item.sel {
+  background:#f4f4f5;
+  color:#0f172a;
+  font-weight:600;
+}
+
+.qaway-inventario-root .pxp-dmenu-dot {
+  flex-shrink:0;
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:#e2e8f0;
+}
+
+.qaway-inventario-root .pxp-dmenu-item.sel .pxp-dmenu-dot {
+  background:#52525b;
+}
+
+.qaway-inventario-root .pxp-view-toggle {
+  margin-left:auto;
+  display:flex;
+  gap:6px;
+  align-items:center;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.qaway-inventario-root .pxp-icon-btn {
+  width:36px;
+  height:36px;
+  border:1px solid var(--line);
+  background:#fff;
+  border-radius:8px;
+  color:#53627d;
+  cursor:pointer;
+  display:grid;
+  place-items:center;
+  font-size:17px;
+}
+
+.qaway-inventario-root .pxp-icon-btn.selected {
+  background:#eef4ff;
+  border-color:#b7cdfa;
+  color:#155de3;
+}
+
+.qaway-inventario-root .pxp-table-wrap {
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:12px;
+  overflow:visible;
+  box-shadow:0 2px 10px rgba(0,0,0,0.02);
+}
+
+.qaway-inventario-root .pxp-table-scroll {
+  overflow-x:auto;
+}
+
+.qaway-inventario-root .pxp-table {
+  width:100%;
+  border-collapse:collapse;
+  min-width:940px;
+}
+
+.qaway-inventario-root .pxp-table th {
+  background:#f8fafc;
+  color:#475569;
+  font-size:13px;
+  font-weight:700;
+  text-align:left;
+  padding:15px 16px;
+  border-bottom:1px solid #e2e8f0;
+  white-space:nowrap;
+  letter-spacing:.2px;
+}
+
+.qaway-inventario-root .pxp-table td {
+  padding:16px 16px;
+  border-bottom:1px solid #f1f5f9;
+  color:#334155;
+  font-size:14.5px;
+  white-space:nowrap;
+}
+
+.qaway-inventario-root .pxp-table tr:last-child td {
+  border-bottom:0;
+}
+
+.qaway-inventario-root .pxp-table tbody tr:nth-child(even) {
+  background:#fafafa;
+}
+
+.qaway-inventario-root .pxp-table tbody tr:hover {
+  background:#f8fafc;
+}
+
+.qaway-inventario-root .pxp-check {
+  width:18px;
+  height:18px;
+  accent-color:var(--blue);
+  cursor:pointer;
+  border-radius:4px;
+}
+
+.qaway-inventario-root .pxp-product-cell {
+  display:flex;
+  align-items:center;
+  gap:13px;
+  min-width:250px;
+}
+
+.qaway-inventario-root .pxp-product-thumb {
+  width:42px;
+  height:42px;
+  flex-shrink:0;
+  border-radius:10px;
+  background:#f8fafc;
+  display:grid;
+  place-items:center;
+  border:1px solid #e2e8f0;
+}
+
+.qaway-inventario-root .pxp-product-name {
+  color:#0f172a;
+  font-weight:700;
+  font-size:14.5px;
+}
+
+.qaway-inventario-root .pxp-product-sub {
+  font-size:12px;
+  color:#64748b;
+  margin-top:2px;
+}
+
+.qaway-inventario-root .pxp-stock {
+  font-weight:700;
+  font-size:14px;
+}
+
+.qaway-inventario-root .pxp-stock.ok {
+  color:#166534;
+}
+
+.qaway-inventario-root .pxp-stock.low {
+  color:#b45309;
+}
+
+.qaway-inventario-root .pxp-stock.zero {
+  color:#71717a;
+}
+
+.qaway-inventario-root .pxp-badge {
+  display:inline-flex;
+  align-items:center;
+  border-radius:6px;
+  padding:4px 9px;
+  font-size:12px;
+  font-weight:650;
+}
+
+.qaway-inventario-root .pxp-badge.ok {
+  background:#f0fdf4;
+  color:#166534;
+  border:1px solid #bbf7d0;
+}
+
+.qaway-inventario-root .pxp-badge.low {
+  background:#fffbeb;
+  color:#b45309;
+  border:1px solid #fde68a;
+}
+
+.qaway-inventario-root .pxp-badge.zero {
+  background:#f4f4f5;
+  color:#52525b;
+  border:1px solid #e4e4e7;
+}
+
+.qaway-inventario-root .pxp-actions {
+  display:flex;
+  gap:6px;
+  justify-content:flex-end;
+  position:relative;
+}
+
+.qaway-inventario-root .pxp-action-menu {
+  position:absolute;
+  z-index:60;
+  right:0;
+  top:40px;
+  width:190px;
+  padding:6px;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:10px;
+  box-shadow:0 12px 35px #182c4a20;
+}
+
+.qaway-inventario-root .pxp-action-menu.up {
+  top:auto;
+  bottom:40px;
+}
+
+.qaway-inventario-root .pxp-action-menu button {
+  display:flex;
+  width:100%;
+  gap:10px;
+  align-items:center;
+  border:0;
+  background:transparent;
+  text-align:left;
+  padding:10px;
+  border-radius:6px;
+  color:#34415b;
+  font:inherit;
+  cursor:pointer;
+}
+
+.qaway-inventario-root .pxp-action-menu button:hover {
+  background:#f2f6fc;
+}
+
+.qaway-inventario-root .pxp-action-menu button.danger {
+  color:#e11d48;
+}
+
+.qaway-inventario-root .pxp-table-footer {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:15px 18px;
+  color:#64748b;
+  font-size:13px;
+  border-top:1px solid var(--line);
+  flex-wrap:wrap;
+}
+
+.qaway-inventario-root .pxp-footer-spacer {
+  flex:1;
+}
+
+.qaway-inventario-root .pxp-pagination {
+  display:flex;
+  gap:6px;
+  align-items:center;
+}
+
+.qaway-inventario-root .pxp-pagination button {
+  width:34px;
+  height:34px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:#fff;
+  color:#34415b;
+  cursor:pointer;
+}
+
+.qaway-inventario-root .pxp-pagination button.active {
+  background:var(--blue);
+  color:white;
+  border-color:var(--blue);
+}
+
+.qaway-inventario-root .pxp-pagination button:disabled {
+  opacity:.4;
+  cursor:default;
+}
+
+.qaway-inventario-root .pxp-grid {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:16px;
+  padding:14px 0;
+}
+
+.qaway-inventario-root .pxp-product-card {
+  border:1px solid #e2e8f0;
+  border-radius:12px;
+  background:#fff;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  position:relative;
+  box-shadow:0 1px 3px rgba(15,23,42,0.03);
+  transition:border-color .15s ease,box-shadow .15s ease;
+}
+
+.qaway-inventario-root .pxp-product-card:hover {
+  border-color:#94a3b8;
+  box-shadow:0 4px 14px rgba(15,23,42,0.06);
+}
+
+.qaway-inventario-root .pxp-card-media {
+  position:relative;
+  width:100%;
+  aspect-ratio:16/10.5;
+  min-height:175px;
+  background:#f8fafc;
+  overflow:hidden;
+}
+
+.qaway-inventario-root .pxp-card-img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+}
+
+.qaway-inventario-root .pxp-card-floating-bar {
+  position:absolute;
+  top:10px;
+  left:10px;
+  right:10px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  z-index:2;
+}
+
+.qaway-inventario-root .pxp-card-select-btn {
+  width:28px;
+  height:28px;
+  border-radius:8px;
+  border:1.5px solid rgba(255,255,255,0.9);
+  background:rgba(255,255,255,0.9);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  box-shadow:0 2px 8px rgba(0,0,0,0.1);
+  transition:all .15s ease;
+}
+
+.qaway-inventario-root .pxp-card-select-btn.selected {
+  background:#0f172a;
+  border-color:#0f172a;
+  color:#fff;
+}
+
+.qaway-inventario-root .pxp-card-select-btn:hover:not(.selected) {
+  background:#fff;
+  border-color:#cbd5e1;
+}
+
+.qaway-inventario-root .pxp-card-body {
+  padding:14px 16px 16px;
+  display:flex;
+  flex-direction:column;
+  flex:1;
+}
+
+.qaway-inventario-root .pxp-card-meta {
+  color:#64748b;
+  font-size:11.5px;
+  font-weight:500;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  margin-bottom:4px;
+}
+
+.qaway-inventario-root .pxp-card-name {
+  font-weight:700;
+  font-size:15px;
+  color:#0f172a;
+  line-height:1.35;
+  margin-bottom:8px;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  min-height:38px;
+}
+
+.qaway-inventario-root .pxp-card-status-line {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  margin-bottom:12px;
+}
+
+.qaway-inventario-root .pxp-status-dot {
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  flex-shrink:0;
+}
+
+.qaway-inventario-root .pxp-status-dot.ok {
+  background:#16a34a;
+}
+
+.qaway-inventario-root .pxp-status-dot.low {
+  background:#d97706;
+}
+
+.qaway-inventario-root .pxp-status-dot.zero {
+  background:#94a3b8;
+}
+
+.qaway-inventario-root .pxp-status-text {
+  font-size:12px;
+  font-weight:600;
+  color:#64748b;
+}
+
+.qaway-inventario-root .pxp-card-bottom {
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  margin-top:auto;
+  padding-top:10px;
+  border-top:1px solid #f1f5f9;
+}
+
+.qaway-inventario-root .pxp-card-price {
+  font-size:17px;
+  font-weight:800;
+  color:#0f172a;
+  letter-spacing:-.3px;
+}
+
+.qaway-inventario-root .pxp-card-stock-pill {
+  font-size:12.5px;
+  font-weight:600;
+  color:#64748b;
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+
+.qaway-inventario-root .pxp-card-actions {
+  display:flex;
+  gap:8px;
+  margin-top:12px;
+}
+
+.qaway-inventario-root .pxp-card-actions .pxp-btn {
+  flex:1;
+  justify-content:center;
+  padding:7px 8px;
+  font-size:12px;
+  font-weight:600;
+  border-radius:8px;
+  background:#f8fafc;
+  border:1px solid #e2e8f0;
+  color:#334155;
+}
+
+.qaway-inventario-root .pxp-card-actions .pxp-btn:hover {
+  background:#f1f5f9;
+  border-color:#cbd5e1;
+  color:#0f172a;
+}
+
+.qaway-inventario-root .pxp-bulk-menu-item {
+  display:flex;
+  width:100%;
+  align-items:center;
+  gap:8px;
+  padding:7px 10px;
+  border:0;
+  background:transparent;
+  border-radius:6px;
+  font-size:12.5px;
+  color:#334155;
+  cursor:pointer;
+  text-align:left;
+  font-weight:500;
+  transition:background .12s ease;
+}
+
+.qaway-inventario-root .pxp-bulk-menu-item:hover {
+  background:#f1f5f9;
+  color:#0f172a;
+}
+
+.qaway-inventario-root .pxp-bulk-menu-item.danger {
+  color:#dc2626;
+}
+
+.qaway-inventario-root .pxp-bulk-menu-item.danger:hover {
+  background:#fef2f2;
+  color:#b91c1c;
+}
+
+.qaway-inventario-root .pxp-empty {
+  padding:45px;
+  text-align:center;
+  color:var(--muted);
+}
+
+.qaway-inventario-root .pxp-overlay {
+  position:fixed;
+  inset:0;
+  background:rgba(15,23,42,0.55);
+  z-index:9998;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  contain:paint;
+}
+
+.qaway-inventario-root .pxp-modal {
+  background:#fff;
+  border-radius:16px;
+  width:min(640px,100%);
+  max-height:92vh;
+  overflow-y:auto;
+  box-shadow:0 25px 80px rgba(12,27,53,0.22);
+  z-index:9999;
+  isolation:isolate;
+  contain:content;
+}
+
+.qaway-inventario-root input[type="number"]::-webkit-inner-spin-button,
+.qaway-inventario-root input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance:none;
+  margin:0;
+}
+
+.qaway-inventario-root input[type="number"] {
+  -moz-appearance:textfield;
+  appearance:textfield;
+}
+
+.qaway-inventario-root .pxp-modal-head {
+  padding:20px 24px;
+  border-bottom:1px solid #f1f5f9;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+
+.qaway-inventario-root .pxp-modal-head h2 {
+  margin:0;
+  font-size:20px;
+  font-weight:800;
+  color:#0f172a;
+  letter-spacing:-.4px;
+}
+
+.qaway-inventario-root .pxp-modal-head .close {
+  font-size:22px;
+  color:#64748b;
+  background:none;
+  border:0;
+  cursor:pointer;
+  line-height:1;
+}
+
+.qaway-inventario-root .pxp-modal-body {
+  padding:22px 24px;
+}
+
+.qaway-inventario-root .pxp-form-row {
+  display:grid;
+  grid-template-columns:160px 1fr;
+  gap:16px;
+  align-items:center;
+  margin-bottom:15px;
+}
+
+.qaway-inventario-root .pxp-form-label {
+  font-size:13px;
+  font-weight:650;
+  color:#334155;
+  line-height:1.3;
+}
+
+.qaway-inventario-root .pxp-form-label span.req {
+  color:#ef4444;
+  margin-left:2px;
+}
+
+.qaway-inventario-root .pxp-form-input {
+  width:100%;
+  border:1px solid transparent;
+  background:#f4f4f6;
+  border-radius:12px;
+  padding:11px 14px;
+  font:inherit;
+  font-size:13.5px;
+  color:#0f172a;
+  outline:none;
+  transition:border-color .15s ease,box-shadow .15s ease;
+}
+
+.qaway-inventario-root select.pxp-form-input,
+.qaway-inventario-root select.pxp-compound-sel {
+  cursor:pointer;
+}
+
+.qaway-inventario-root .pxp-form-input:focus {
+  background:#fff;
+  border-color:#0066ff;
+  box-shadow:0 0 0 3px rgba(255,75,11,0.12);
+}
+
+.qaway-inventario-root .pxp-compound {
+  display:flex;
+  border-radius:12px;
+  background:#f4f4f6;
+  overflow:hidden;
+  border:1px solid transparent;
+}
+
+.qaway-inventario-root .pxp-compound:focus-within {
+  background:#fff;
+  border-color:#0066ff;
+  box-shadow:0 0 0 3px rgba(255,75,11,0.12);
+}
+
+.qaway-inventario-root .pxp-compound-sel {
+  border:0;
+  background:transparent;
+  padding:0 12px;
+  font-weight:700;
+  color:#0f172a;
+  outline:none;
+  cursor:pointer;
+  border-right:1px solid #e4e4e7;
+}
+
+.qaway-inventario-root .pxp-compound-input {
+  border:0;
+  background:transparent;
+  padding:11px 14px;
+  flex:1;
+  min-width:0;
+  font:inherit;
+  font-size:13.5px;
+  color:#0f172a;
+  outline:none;
+}
+
+.qaway-inventario-root .pxp-compound-tag {
+  display:flex;
+  align-items:center;
+  gap:4px;
+  padding:0 12px;
+  font-size:11.5px;
+  font-weight:650;
+  color:#166534;
+  white-space:nowrap;
+}
+
+.qaway-inventario-root .pxp-modal-foot {
+  padding:16px 24px;
+  border-top:1px solid #f1f5f9;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  background:#fafafa;
+  border-bottom-left-radius:16px;
+  border-bottom-right-radius:16px;
+}
+
+.qaway-inventario-root .pxp-field {
+  display:grid;
+  gap:6px;
+  margin-bottom:13px;
+}
+
+.qaway-inventario-root .pxp-field label {
+  font-size:12px;
+  color:#53627d;
+  font-weight:600;
+}
+
+.qaway-inventario-root .pxp-field input,
+.qaway-inventario-root .pxp-field select,
+.qaway-inventario-root .pxp-field textarea {
+  width:100%;
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:10px 11px;
+  font:inherit;
+  outline-color:#9ab9ff;
+  background:white;
+}
+
+.qaway-inventario-root .pxp-field textarea {
+  min-height:90px;
+  resize:vertical;
+}
+
+.qaway-inventario-root .pxp-map-row {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin:10px 0;
+}
+
+.qaway-inventario-root .pxp-preview-table {
+  width:100%;
+  border-collapse:collapse;
+  font-size:12px;
+}
+
+.qaway-inventario-root .pxp-preview-table th,
+.qaway-inventario-root .pxp-preview-table td {
+  padding:10px;
+  border-bottom:1px solid var(--line);
+  text-align:left;
+  white-space:nowrap;
+}
+
+.qaway-inventario-root .pxp-preview-scroll {
+  overflow:auto;
+}
+
+.qaway-inventario-root .pxp-detail {
+  position:fixed;
+  z-index:9999;
+  right:0;
+  top:0;
+  bottom:0;
+  width:min(760px,95vw);
+  background:#fff;
+  box-shadow:-20px 0 60px rgba(15,23,42,0.16);
+  overflow-y:auto;
+  animation:pxpSlideIn .25s cubic-bezier(.16,1,.3,1);
+}
+
+.qaway-inventario-root .pxp-detail-head {
+  padding:24px 28px 18px;
+  border-bottom:1px solid var(--line);
+}
+
+.qaway-inventario-root .pxp-detail-close {
+  position:absolute;
+  right:18px;
+  top:18px;
+  z-index:10;
+  width:34px;
+  height:34px;
+  border-radius:8px;
+  background:#f8fafc;
+  border:1px solid var(--line);
+  color:#475569;
+  display:grid;
+  place-items:center;
+  font-size:20px;
+  cursor:pointer;
+  transition:all .2s ease;
+}
+
+.qaway-inventario-root .pxp-detail-close:hover {
+  background:#fee2e2;
+  color:#ef4444;
+  border-color:#fca5a5;
+}
+
+.qaway-inventario-root .pxp-detail-product {
+  display:flex;
+  gap:18px;
+  align-items:center;
+  padding-right:48px;
+}
+
+.qaway-inventario-root .pxp-detail-art {
+  width:68px;
+  height:68px;
+  border-radius:12px;
+  background:#f8fafc;
+  display:grid;
+  place-items:center;
+  flex-shrink:0;
+  border:1px solid #e2e8f0;
+}
+
+.qaway-inventario-root .pxp-detail-title {
+  font-size:21px;
+  font-weight:800;
+  letter-spacing:-.4px;
+  margin:0 0 6px;
+  color:#0f172a;
+}
+
+.qaway-inventario-root .pxp-detail-tabs {
+  display:flex;
+  gap:2px;
+  overflow-x:auto;
+  padding:0 24px;
+  border-bottom:1px solid var(--line);
+  background:#fafafa;
+}
+
+.qaway-inventario-root .pxp-detail-tabs button {
+  padding:12px 14px;
+  border:0;
+  border-bottom:2px solid transparent;
+  background:transparent;
+  color:#64748b;
+  font:inherit;
+  font-size:13.5px;
+  font-weight:600;
+  cursor:pointer;
+  white-space:nowrap;
+  transition:color .15s ease;
+}
+
+.qaway-inventario-root .pxp-detail-tabs button:hover {
+  color:#0f172a;
+}
+
+.qaway-inventario-root .pxp-detail-tabs button.active {
+  color:#0066ff;
+  border-color:#0066ff;
+  font-weight:700;
+}
+
+.qaway-inventario-root .pxp-detail-content {
+  padding:22px 28px;
+}
+
+.qaway-inventario-root .pxp-detail-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:16px;
+}
+
+.qaway-inventario-root .pxp-detail-box {
+  border:1px solid #e2e8f0;
+  border-radius:12px;
+  padding:16px 18px;
+  background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,0.02);
+}
+
+.qaway-inventario-root .pxp-detail-box h3 {
+  margin:0 0 12px;
+  font-size:14px;
+  font-weight:700;
+  color:#0f172a;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding-bottom:8px;
+  border-bottom:1px solid #f1f5f9;
+}
+
+.qaway-inventario-root .pxp-detail-box.full {
+  grid-column:1/-1;
+}
+
+.qaway-inventario-root .pxp-kv {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:8px 0;
+  border-bottom:1px solid #f8fafc;
+  font-size:13px;
+}
+
+.qaway-inventario-root .pxp-kv:last-child {
+  border-bottom:0;
+}
+
+.qaway-inventario-root .pxp-kv span {
+  color:#64748b;
+  font-weight:500;
+}
+
+.qaway-inventario-root .pxp-kv b {
+  text-align:right;
+  font-weight:650;
+  color:#0f172a;
+}
+
+.qaway-inventario-root .pxp-detail-table {
+  width:100%;
+  border-collapse:collapse;
+  font-size:13px;
+}
+
+.qaway-inventario-root .pxp-detail-table th {
+  background:#f8fafc;
+  color:#475569;
+  font-weight:700;
+  text-align:left;
+  padding:8px 10px;
+  border-bottom:1px solid #e2e8f0;
+  font-size:12.5px;
+}
+
+.qaway-inventario-root .pxp-detail-table td {
+  text-align:left;
+  padding:10px 10px;
+  border-bottom:1px solid #f1f5f9;
+  color:#334155;
+}
+
+.qaway-inventario-root .pxp-detail-table tr:last-child td {
+  border-bottom:0;
+}
+
+.qaway-inventario-root .pxp-toast {
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  z-index:100;
+  background:#14213c;
+  color:#fff;
+  padding:12px 18px;
+  border-radius:9px;
+  box-shadow:0 8px 25px #0e1e3b33;
+}
+
+@media (max-width:1500px) {
+  .qaway-inventario-root .pxp-grid {
+    grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+  }
+}
+
+@media (max-width:1150px) {
+  .qaway-inventario-root .pxp-metric-value {
+    font-size:22px;
+  }
+
+  .qaway-inventario-root .pxp-import-columns {
+    grid-template-columns:1fr;
+  }
+}
+
+@media (max-width:800px) {
+  .qaway-inventario-root .pxp-detail-grid {
+    grid-template-columns:1fr;
+  }
+
+  .qaway-inventario-root .pxp-detail-box.full {
+    grid-column:auto;
+  }
+
+  .qaway-inventario-root .pxp-detail-product {
+    align-items:flex-start;
+  }
+
+  .qaway-inventario-root .pxp-detail-art {
+    width:75px;
+    height:75px;
+    font-size:35px;
+  }
+
+  .qaway-inventario-root .pxp-detail-title {
+    font-size:20px;
+  }
+
+  .qaway-inventario-root .pxp-stepper {
+    grid-template-columns:repeat(2,1fr);
+  }
+
+  .qaway-inventario-root .pxp-modal-body {
+    padding:16px;
+  }
+
+  .qaway-inventario-root .pxp-modal-head,
+  .qaway-inventario-root .pxp-modal-foot {
+    padding:16px;
+  }
+
+  .qaway-inventario-root .pxp-select {
+    max-width:calc(50% - 6px);
+    flex:1;
+  }
+
+  .qaway-inventario-root .pxp-view-toggle {
+    margin-left:0;
+  }
+}
+
+@media (max-width:480px) {
+  .qaway-inventario-root .pxp-step {
+    font-size:11px;
+  }
+
+  .qaway-inventario-root .pxp-detail-head {
+    padding:22px 14px 16px;
+  }
+
+  .qaway-inventario-root .pxp-detail-content {
+    padding:14px;
+  }
+
+  .qaway-inventario-root .pxp-detail-tabs {
+    padding:0 8px;
+  }
+}
+
+.qaway-inventario-root .pxp-modal input[type="number"]::-webkit-inner-spin-button,
+.qaway-inventario-root .pxp-modal input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance:none;
+  margin:0;
+}
+
+.qaway-inventario-root .pxp-modal input[type="number"] {
+  -moz-appearance:textfield;
+  appearance:textfield;
+}
+
+.qaway-inventario-root select.pxp-form-input,
+.qaway-inventario-root select.pxp-compound-sel,
+.qaway-inventario-root select.pxp-select,
+.qaway-inventario-root select {
+  color-scheme:light;
+  color:#0f172a;
+  background-color:#f4f4f6;
+}
+
+.qaway-inventario-root select.pxp-form-input option,
+.qaway-inventario-root select.pxp-compound-sel option,
+.qaway-inventario-root select.pxp-select option,
+.qaway-inventario-root select option,
+.qaway-inventario-root option {
+  background-color:#ffffff;
+  color:#0f172a;
+  color-scheme:light;
+}
+
+.qaway-inventario-root .pxp-btn.dark:hover {
+  background: #0f172a;
+  border-color: #0f172a;
+}
+
+.qaway-inventario-root .pxp-view-toggle button {
+  width: 36px;
+  height: 36px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line, #e5ebf4);
+  border-radius: 8px;
+  background: #fff;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.qaway-inventario-root .pxp-view-toggle button.active {
+  border-color: #b7cdfa;
+  background: #eef4ff;
+  color: #155de3;
+}
+
+@media (max-width: 800px) {
+  .qaway-inventario-root .pxp-toolbar {
+    align-items: stretch;
+  }
+
+  .qaway-inventario-root .pxp-toolbar .pxp-search {
+    flex-basis: 100%;
+  }
+
+  .qaway-inventario-root .pxp-toolbar .pxp-btn,
+  .qaway-inventario-root .pxp-toolbar .pxp-select {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .qaway-inventario-root .pxp-toolbar .pxp-select {
+    min-width: 0;
+    flex: 1 1 calc(50% - 5px);
+  }
+}
+
+/* Escala tipográfica GP (docs/13 §3) — prevalece sobre los valores del prototipo */
+.qaway-inventario-root .pxp-table th { font-size: 12px; font-weight: 700; }
+.qaway-inventario-root .pxp-table td { font-size: 12.5px; }
+.qaway-inventario-root .pxp-badge { font-size: 11.5px; font-weight: 700; }
+.qaway-inventario-root .pxp-btn { font-size: 13px; }
+.qaway-inventario-root .pxp-metric { border-color: var(--border-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.qaway-inventario-root .pxp-metric:hover { box-shadow: var(--shadow-card-hover); }
+.qaway-inventario-root .pxp-table-wrap { border-color: var(--border-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+
+/* Animación del drawer de detalle (referenciada por .pxp-detail y nunca declarada en el prototipo) */
+@keyframes pxpSlideIn {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* Móvil (qaway-mobile-responsive): KPI y toolbar */
+@media (max-width: 480px) {
+  .qaway-inventario-root .pxp-metrics { grid-template-columns: 1fr; }
+}

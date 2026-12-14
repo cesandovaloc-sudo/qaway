@@ -1,3 +1,5 @@
+import WorkspaceShell from '@/shared/shell/WorkspaceShell'
+import ModuleHeader from '@/shared/shell/ModuleHeader'
 import { useState, useEffect, useMemo } from 'react'
 import { useDismissOnEscapeOrOutside } from '@/hooks/useDismissOnEscapeOrOutside'
 import { Search, Plus, Loader2, AlertCircle, Receipt, X } from 'lucide-react'
@@ -35,7 +37,7 @@ const categories = [
 ]
 
 const inputCls =
-  'w-full px-3.5 py-2.5 bg-white border border-[#e2e8f0] rounded-xl text-[#0f172a] text-sm placeholder:text-[#94a3b8] focus:outline-none focus:border-[#ff4b0b]'
+  'w-full px-3.5 py-2.5 bg-white border border-[#e2e8f0] rounded-xl text-[#0f172a] text-sm placeholder:text-[#94a3b8] focus:outline-none focus:border-[#0066ff]'
 
 export default function ExpensesPage() {
   const [expenses, setExpenses] = useState<Expense[]>([])
@@ -147,36 +149,23 @@ export default function ExpensesPage() {
   }, [filtered])
 
   return (
-    <div className="pxp-root">
-      <div className="pxp-layout">
-        <main className="pxp-main">
-          <div className="pxp-content">
-            {/* Header oficial pxp */}
-            <div className="pxp-heading">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <div className="pxp-heading-icon">
-                  <Receipt size={20} strokeWidth={1.8} />
-                </div>
-                <div>
-                  <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.8px', margin: '0 0 2px', color: '#111b2d' }}>
-                    Gastos Operativos
-                  </h1>
-                  <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: '13px' }}>
-                    Control de egresos fijos, variables, pagos de servicios e impuestos.
-                  </p>
-                </div>
-              </div>
-
-              <div className="pxp-heading-actions">
-                <button
+    <WorkspaceShell capsule={false}>
+      <ModuleHeader
+        title="Gastos Operativos"
+        description="Control de egresos fijos, variables, pagos de servicios e impuestos."
+        icon={<Receipt size={20} strokeWidth={1.8} />}
+        actions={
+          <>
+            <button
                   onClick={openForm}
-                  className="pxp-btn primary"
+                  className="btn primary"
                   title="Registrar nuevo gasto"
                 >
                   <Plus size={15} /> Nuevo Gasto
                 </button>
-              </div>
-            </div>
+          </>
+        }
+      />
 
             {/* Toolbar oficial */}
             <div className="pxp-toolbar">
@@ -272,7 +261,7 @@ export default function ExpensesPage() {
             {/* Content & Table (TABLA 100% INTACTA) */}
             {loading ? (
               <div className="flex items-center justify-center py-20">
-                <Loader2 size={28} className="animate-spin text-[#ff4b0b]" />
+                <Loader2 size={28} className="animate-spin text-[#0066ff]" />
               </div>
             ) : filtered.length === 0 ? (
               <div className="bg-white rounded-2xl border border-[#e4e4e7] p-12 text-center shadow-xs">
@@ -430,9 +419,7 @@ export default function ExpensesPage() {
                 </div>
               </div>
             )}
-          </div>
-        </main>
-      </div>
-    </div>
+          
+    </WorkspaceShell>
   )
 }

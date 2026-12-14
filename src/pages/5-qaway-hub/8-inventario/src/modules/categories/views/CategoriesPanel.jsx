@@ -141,7 +141,7 @@ function handleEscape(event) {
      <style>{`
        /* Unifica la superficie del tablero con el estándar visual de Productos. */
        .cat-root {
-         --blue: #ff4b0b;
+         --blue: #0066ff;
          --line: #e5ebf4;
          --muted: #71809e;
          background: #f7f9fc;
@@ -155,7 +155,7 @@ function handleEscape(event) {
          border-radius: 10px;
          background: #f4f4f5;
          border: 1px solid #e4e4e7;
-         color: #ff4b0b;
+         color: #0066ff;
          font-size: 20px;
        }
        .cat-heading h1 {

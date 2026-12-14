@@ -1,22 +1,33 @@
 ﻿import { Link } from 'react-router-dom'
+import { useMemo } from 'react'
 import { Syringe } from 'lucide-react'
 import { useClinica, formatDate, todayKey } from '../../../clinica/context/ClinicaContext'
 import { VERTICAL_PROFILES, resolveVerticalFromClinicType } from '../../../config/verticals'
 import { buildModuleUrl, buildPatientDetailUrl } from '../../../config/routes'
-import WorkspaceShell from '../../../shared/shell/WorkspaceShell'
+import WorkspaceShell, { FooterButton } from '../../../shared/shell/WorkspaceShell'
 
 export default function VacunasListaView() {
   const { clinic, patients, vaccinations } = useClinica()
   const vertical = resolveVerticalFromClinicType(clinic?.clinic_type)
   const profile = VERTICAL_PROFILES[vertical]
 
-  const rows = vaccinations.map((v) => {
-    const patient = patients.find((p) => p.id === v.patient_id)
-    return {
-      ...v,
-      patientLabel: patient ? patient.first_name + (patient.last_name ? ` ${patient.last_name}` : '') : profile.patientSingular,
-    }
-  })
+  const patientById = useMemo(() => {
+    const map = new Map<string, (typeof patients)[number]>()
+    for (const p of patients) map.set(p.id, p)
+    return map
+  }, [patients])
+
+  const rows = useMemo(
+    () =>
+      vaccinations.map((v) => {
+        const patient = patientById.get(v.patient_id)
+        return {
+          ...v,
+          patientLabel: patient ? patient.first_name + (patient.last_name ? ` ${patient.last_name}` : '') : profile.patientSingular,
+        }
+      }),
+    [vaccinations, patientById, profile.patientSingular],
+  )
 
   return (
     <WorkspaceShell
@@ -24,12 +35,9 @@ export default function VacunasListaView() {
       totalCount={rows.length}
       visibleCount={rows.length}
       footerAction={
-        <Link
-          to={buildModuleUrl('pacientes')}
-          className="qw-btn inline-flex items-center gap-1.5 rounded-xl border border-line bg-ink px-3.5 py-1.5 text-slate-900 hover:bg-ink-3 transition-colors"
-        >
+        <FooterButton to={buildModuleUrl('pacientes')}>
           Ir a {profile.patientPlural}
-        </Link>
+        </FooterButton>
       }
     >
       <div className="grid md:grid-cols-2 gap-3">

@@ -2318,7 +2318,7 @@ export default function SedesView({
   useEffect(() => {
     if (vista !== 'sedes' || items.length > 0 || unidades.length === 0) return;
     const isMainUnit = (u: UnidadRemotaGantt) =>
-      u.unitType === 'central' || u.unitType === 'regional' || u.unitType === 'matriz';
+      u.unitType === 'sede_principal' || u.unitType === 'central' || u.unitType === 'regional' || u.unitType === 'matriz';
     const sortedUnits = [...unidades].sort((a, b) => {
       const aMain = isMainUnit(a) ? 0 : 1;
       const bMain = isMainUnit(b) ? 0 : 1;
@@ -10955,6 +10955,7 @@ export default function SedesView({
             <SedesGeneralView
               items={items}
               unidades={unidades}
+              tenantId={tenantKey}
               selectedItem={selectedId ? items.find((it) => it.id === selectedId) || null : null}
               onSelectSede={(sede) => {
                 const target = items.find((x) => x.id === sede.id || x.name === sede.name);

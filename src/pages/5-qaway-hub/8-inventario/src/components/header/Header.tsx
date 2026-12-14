@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Search, Bell, LogOut, User, Menu, Shield, ChevronDown, Warehouse, Users, Settings, Sun, Moon, Contrast, Layers, Home, Building2, MapPin, X, Globe, Eye } from 'lucide-react'
+import { Search, Bell, LogOut, User, Menu, Shield, ChevronDown, Warehouse, Users, Settings, Sun, Layers, Home, Building2, MapPin, X, Globe, Eye } from 'lucide-react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { useTenant } from '@/context/TenantContext'
@@ -153,24 +153,18 @@ export default function Header({
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
-  const [themeMode, setThemeMode] = useState<'blanco' | 'grises' | 'contraste' | 'oscuro'>(() => {
+  const [themeMode, setThemeMode] = useState<'blanco' | 'grises'>(() => {
     const raw = localStorage.getItem('qaway.hubTheme')
-    if (raw === 'claro' || raw === 'blanco') return 'blanco'
     if (raw === 'grises') return 'grises'
-    if (raw === 'oscuro') return 'oscuro'
-    return 'contraste'
+    return 'blanco'
   })
 
   // Sincronización del tema con document.documentElement y localStorage (HubPanelPage.jsx:2144-2148)
   useEffect(() => {
     localStorage.setItem('qaway.hubTheme', themeMode)
-    document.documentElement.style.colorScheme = (themeMode === 'blanco' || themeMode === 'grises') ? 'light' : 'dark'
+    document.documentElement.style.colorScheme = 'light'
     document.documentElement.setAttribute('data-theme', themeMode)
-    if (themeMode === 'oscuro') {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
+    document.documentElement.classList.remove('dark')
     window.dispatchEvent(new CustomEvent('qaway-theme-change', { detail: themeMode }))
   }, [themeMode])
 
@@ -286,7 +280,7 @@ export default function Header({
               {[...Array(9)].map((_, i) => (
                 <span
                   key={i}
-                  className="w-[3px] h-[3px] rounded-full bg-[var(--hub-text-soft)] group-hover:bg-[#ff4b0b] transition-colors"
+                  className="w-[3px] h-[3px] rounded-full bg-[var(--hub-text-soft)] group-hover:bg-[#0066ff] transition-colors"
                 />
               ))}
             </div>
@@ -309,7 +303,7 @@ export default function Header({
             className="group flex items-center gap-2 h-10 px-3 rounded-xl border border-transparent hover:bg-[var(--hub-hover)] text-[var(--hub-text-soft)] hover:text-[var(--hub-text)] transition-all duration-300 ease-out cursor-pointer"
             title="Volver al Panel del Hub (/hub/panel)"
           >
-            <Home className="w-5 h-5 shrink-0 group-hover:text-[#ff4b0b] transition-colors" />
+            <Home className="w-5 h-5 shrink-0 group-hover:text-[#0066ff] transition-colors" />
             <span className="text-sm font-bold text-[var(--hub-text)] max-w-0 overflow-hidden group-hover:max-w-[48px] transition-all duration-350 ease-out whitespace-nowrap">
               Inicio
             </span>
@@ -323,14 +317,14 @@ export default function Header({
               <button
                 type="button"
                 onClick={toggleTenant}
-                className={`hidden md:flex items-center gap-2 h-10 px-3.5 rounded-xl border text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#ff4b0b]/40 cursor-pointer transition-all ${
+                className={`hidden md:flex items-center gap-2 h-10 px-3.5 rounded-xl border text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#0066ff]/40 cursor-pointer transition-all ${
                   scopedTenant
                     ? 'border-[var(--hub-border)] bg-[var(--hub-chip)] hover:bg-[var(--hub-hover)] text-[var(--hub-text)]'
                     : 'border-amber-500/25 bg-amber-500/5 text-amber-200/90 hover:bg-amber-500/10'
                 }`}
                 title="Seleccionar empresa de trabajo"
               >
-                <Building2 size={15} className={scopedTenant ? 'text-[#ff4b0b]' : 'text-amber-400/80'} />
+                <Building2 size={15} className={scopedTenant ? 'text-[#0066ff]' : 'text-amber-400/80'} />
                 <span className={`w-2 h-2 rounded-full ${scopedTenant ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400/80'}`} />
                 <span className="max-w-36 truncate">
                   {scopedTenant ? scopedTenant.name : 'Sin empresa'}
@@ -344,7 +338,7 @@ export default function Header({
                   <div className="hub-chrome absolute left-0 top-[calc(100%+8px)] w-80 rounded-2xl bg-[var(--hub-surface)] border border-[var(--hub-border)] shadow-[0_20px_60px_rgba(0,0,0,0.6)] z-[100] overflow-hidden text-left text-[var(--hub-text)]">
                     <div className="p-4 border-b border-[var(--hub-border-soft)] bg-[var(--hub-chip)]">
                       <div className="flex items-center gap-2">
-                        <Building2 size={16} className="text-[#ff4b0b]" />
+                        <Building2 size={16} className="text-[#0066ff]" />
                         <p className="text-xs font-extrabold text-[var(--hub-text)]">Empresa de trabajo</p>
                       </div>
                       <p className="text-[10px] text-[var(--hub-dim)] mt-1">
@@ -367,11 +361,11 @@ export default function Header({
                             }}
                             className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-xs transition-colors cursor-pointer ${
                               scopedTenant?.id === t.id
-                                ? 'bg-[#ff4b0b]/15 text-[#ff4b0b] font-bold'
+                                ? 'bg-[#0066ff]/15 text-[#0066ff] font-bold'
                                 : 'text-[var(--hub-text-soft)] hover:bg-[var(--hub-hover)] hover:text-[var(--hub-text)] font-semibold'
                             }`}
                           >
-                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${scopedTenant?.id === t.id ? 'bg-[#ff4b0b]' : 'bg-white/20'}`} />
+                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${scopedTenant?.id === t.id ? 'bg-[#0066ff]' : 'bg-white/20'}`} />
                             <span className="truncate">{t.name}</span>
                             {t.client_code && (
                               <span className="ml-auto text-[10px] font-semibold text-[var(--hub-dim)] shrink-0">{t.client_code}</span>
@@ -407,7 +401,7 @@ export default function Header({
               className="hidden md:flex items-center gap-2 h-10 px-3.5 rounded-full border border-[var(--hub-border)] bg-[var(--hub-chip)] text-[var(--hub-text)] text-sm font-bold"
               title={`Empresa asignada: ${activeTenant.name}`}
             >
-              <Building2 size={15} className="text-[#ff4b0b]" />
+              <Building2 size={15} className="text-[#0066ff]" />
               <span className="max-w-36 truncate">{activeTenant.name}</span>
             </div>
           ) : null}
@@ -422,7 +416,7 @@ export default function Header({
               className="hidden md:flex items-center gap-2 h-10 px-3.5 rounded-xl border border-[var(--hub-border)] bg-[var(--hub-chip)] hover:bg-[var(--hub-hover)] text-[var(--hub-text)] text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand/40 cursor-pointer transition-all"
               title="Seleccionar sede"
             >
-              <MapPin size={15} className="text-[#ff4b0b]" />
+              <MapPin size={15} className="text-[#0066ff]" />
               <span className="max-w-36 truncate">{selectedSede ? selectedSede.name : 'Todas las sedes'}</span>
               <ChevronDown size={14} className={`w-3.5 h-3.5 text-[var(--hub-dim)] transition-transform duration-200 ${isSedeOpen ? 'rotate-180 text-[var(--hub-text)]' : ''}`} />
             </button>
@@ -432,7 +426,7 @@ export default function Header({
                 <div className="hub-chrome absolute left-0 top-[calc(100%+8px)] w-72 rounded-2xl bg-[var(--hub-surface)] border border-[var(--hub-border)] shadow-[0_20px_60px_rgba(0,0,0,0.6)] z-[100] overflow-hidden text-left text-[var(--hub-text)]">
                   <div className="p-4 border-b border-[var(--hub-border-soft)] bg-[var(--hub-chip)]">
                     <div className="flex items-center gap-2">
-                      <MapPin size={16} className="text-[#ff4b0b]" />
+                      <MapPin size={16} className="text-[#0066ff]" />
                       <p className="text-xs font-extrabold text-[var(--hub-text)]">Cambiar de sede</p>
                     </div>
                     <p className="text-[10px] text-[var(--hub-dim)] mt-0.5">Filtra las operaciones por sucursal o sede física.</p>
@@ -452,7 +446,7 @@ export default function Header({
                             : 'text-[var(--hub-text-soft)] hover:bg-[var(--hub-hover)] hover:text-[var(--hub-text)] font-semibold'
                         }`}
                       >
-                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${selectedSede?.id === s.id ? 'bg-[#ff4b0b]' : 'bg-white/20'}`} />
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${selectedSede?.id === s.id ? 'bg-[#0066ff]' : 'bg-white/20'}`} />
                         <span className="truncate">{s.name}</span>
                         <span className="ml-auto text-[10px] font-semibold text-[var(--hub-dim)] shrink-0">{s.code}</span>
                       </button>
@@ -484,7 +478,7 @@ export default function Header({
               className="hidden md:flex items-center gap-2 h-10 px-3.5 rounded-full border border-[var(--hub-border)] bg-[var(--hub-chip)] hover:bg-[var(--hub-hover)] text-[var(--hub-text)] text-sm font-bold focus:outline-none focus:ring-2 focus:ring-brand/40 cursor-pointer transition-all"
               title="Seleccionar almacén de la sede"
             >
-              <Warehouse size={15} className="text-[#ff4b0b]" />
+              <Warehouse size={15} className="text-[#0066ff]" />
               <span className="max-w-36 truncate">{selectedWarehouse ? selectedWarehouse.name : 'Todos los almacenes'}</span>
               <ChevronDown size={14} className={`w-3.5 h-3.5 text-[var(--hub-dim)] transition-transform duration-200 ${isWarehouseOpen ? 'rotate-180 text-[var(--hub-text)]' : ''}`} />
             </button>
@@ -494,7 +488,7 @@ export default function Header({
                 <div className="hub-chrome absolute left-0 top-[calc(100%+8px)] w-72 rounded-2xl bg-[var(--hub-surface)] border border-[var(--hub-border)] shadow-[0_20px_60px_rgba(0,0,0,0.6)] z-[100] overflow-hidden text-left text-[var(--hub-text)]">
                   <div className="p-4 border-b border-[var(--hub-border-soft)] bg-[var(--hub-chip)]">
                     <div className="flex items-center gap-2">
-                      <Warehouse size={16} className="text-[#ff4b0b]" />
+                      <Warehouse size={16} className="text-[#0066ff]" />
                       <p className="text-xs font-extrabold text-[var(--hub-text)]">Almacén en {selectedSede.name}</p>
                     </div>
                     <p className="text-[10px] text-[var(--hub-dim)] mt-0.5">Filtra el stock de esta sede por depósito o almacén.</p>
@@ -514,7 +508,7 @@ export default function Header({
                             : 'text-[var(--hub-text-soft)] hover:bg-[var(--hub-hover)] hover:text-[var(--hub-text)] font-semibold'
                         }`}
                       >
-                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${selectedWarehouse?.id === w.id ? 'bg-[#ff4b0b]' : 'bg-white/20'}`} />
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${selectedWarehouse?.id === w.id ? 'bg-[#0066ff]' : 'bg-white/20'}`} />
                         <span className="truncate">{w.name}</span>
                         <span className="ml-auto text-[10px] font-semibold text-[var(--hub-dim)] shrink-0">{w.code}</span>
                       </button>
@@ -676,41 +670,25 @@ export default function Header({
 
                   <div className="h-px bg-[var(--hub-border-soft)] my-1.5" />
 
-                  {/* Selector de Tema (Regla 1-ResumenPanel.js:156-161 + HubPanelPage.jsx:2947-2960) */}
+                  {/* Selector de Tema */}
                   <div className="flex items-center justify-between px-3 py-1">
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--hub-dim)]">Tema</span>
                     <div className="flex items-center gap-1">
                       <button
                         onClick={() => setThemeMode('blanco')}
-                        title="Blanco Puro (Inventi Pro)"
-                        aria-label="Tema blanco puro"
+                        title="Modo claro"
+                        aria-label="Modo claro"
                         className={`p-1.5 rounded-lg transition-colors cursor-pointer ${themeMode === 'blanco' ? 'text-[var(--hub-text)] bg-[var(--hub-hover)]' : 'text-[var(--hub-faint)] hover:text-[var(--hub-text)] hover:bg-[var(--hub-chip)]'}`}
                       >
                         <Sun size={14} />
                       </button>
                       <button
                         onClick={() => setThemeMode('grises')}
-                        title="Escala de Grises"
-                        aria-label="Tema escala de grises"
+                        title="Escala de grises"
+                        aria-label="Escala de grises"
                         className={`p-1.5 rounded-lg transition-colors cursor-pointer ${themeMode === 'grises' ? 'text-[var(--hub-text)] bg-[var(--hub-hover)]' : 'text-[var(--hub-faint)] hover:text-[var(--hub-text)] hover:bg-[var(--hub-chip)]'}`}
                       >
                         <Layers size={14} />
-                      </button>
-                      <button
-                        onClick={() => setThemeMode('contraste')}
-                        title="Claro-Oscuro (Contraste)"
-                        aria-label="Tema contraste"
-                        className={`p-1.5 rounded-lg transition-colors cursor-pointer ${themeMode === 'contraste' ? 'text-[var(--hub-text)] bg-[var(--hub-hover)]' : 'text-[var(--hub-faint)] hover:text-[var(--hub-text)] hover:bg-[var(--hub-chip)]'}`}
-                      >
-                        <Contrast size={14} />
-                      </button>
-                      <button
-                        onClick={() => setThemeMode('oscuro')}
-                        title="Oscuro Total"
-                        aria-label="Tema oscuro"
-                        className={`p-1.5 rounded-lg transition-colors cursor-pointer ${themeMode === 'oscuro' ? 'text-[var(--hub-text)] bg-[var(--hub-hover)]' : 'text-[var(--hub-faint)] hover:text-[var(--hub-text)] hover:bg-[var(--hub-chip)]'}`}
-                      >
-                        <Moon size={14} />
                       </button>
                     </div>
                   </div>

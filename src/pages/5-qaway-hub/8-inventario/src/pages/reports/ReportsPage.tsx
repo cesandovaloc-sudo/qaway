@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
+import WorkspaceShell from '@/shared/shell/WorkspaceShell'
+import ModuleHeader from '@/shared/shell/ModuleHeader'
 import { BarChart3, Package, Users, TrendingUp, Download, Loader2, Calendar, ArrowUpRight, ArrowDownRight, BookOpen, FileText } from 'lucide-react'
 import { supabase } from '@/config/supabase'
 import jsPDF from 'jspdf'
@@ -376,26 +378,12 @@ export default function ReportsPage() {
   }
 
   return (
-    <div className="pxp-root">
-      <div className="pxp-layout">
-        <main className="pxp-main">
-          <div className="pxp-content">
-            {/* Header oficial pxp */}
-            <div className="pxp-heading">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <div className="pxp-heading-icon">
-                  <BarChart3 size={20} strokeWidth={1.8} />
-                </div>
-                <div>
-                  <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.8px', margin: '0 0 2px', color: '#111b2d' }}>
-                    Centro de Reportes
-                  </h1>
-                  <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: '13px' }}>
-                    Análisis, kardex físico, comportamiento de clientes, ventas y balances contables.
-                  </p>
-                </div>
-              </div>
-            </div>
+    <WorkspaceShell capsule={false} footer={<footer className="footer"><span>Centro de reportes</span><span /></footer>}>
+      <ModuleHeader
+        title="Centro de Reportes"
+        description="Análisis, kardex físico, comportamiento de clientes, ventas y balances contables."
+        icon={<BarChart3 size={20} />}
+      />
 
             {/* Toolbar con pestañas de reporte y rango de fechas */}
             <div className="pxp-toolbar" style={{ flexWrap: 'wrap', gap: 12 }}>
@@ -1062,9 +1050,6 @@ export default function ReportsPage() {
           </>
         )}
             </div>
-          </div>
-        </main>
-      </div>
-    </div>
+    </WorkspaceShell>
   )
 }

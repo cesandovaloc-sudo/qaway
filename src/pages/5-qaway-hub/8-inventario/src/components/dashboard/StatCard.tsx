@@ -51,7 +51,7 @@ export function StatCard({ label, value, icon: Icon, color, change, changeLabel 
       <div>
         <div className="flex items-center justify-between gap-2 mb-1.5">
           <span className="text-[12px] font-semibold text-[#52525b] truncate">{label}</span>
-          <div className="w-7 h-7 rounded-[8px] bg-[#f4f4f5] text-[#52525b] grid place-items-center flex-shrink-0 group-hover:text-[#ff4b0b] transition-colors">
+          <div className="w-7 h-7 rounded-[8px] bg-[#f4f4f5] text-[#52525b] grid place-items-center flex-shrink-0 group-hover:text-[#0066ff] transition-colors">
             <Icon size={15} strokeWidth={2} />
           </div>
         </div>
@@ -62,7 +62,7 @@ export function StatCard({ label, value, icon: Icon, color, change, changeLabel 
 
         {change !== undefined && (
           <div className="flex items-center gap-1.5 mt-1">
-            <span className={`text-[11px] font-semibold ${change >= 0 ? 'text-[#ff4b0b]' : 'text-rose-600'}`}>
+            <span className={`text-[11px] font-semibold ${change >= 0 ? 'text-[#0066ff]' : 'text-rose-600'}`}>
               {change >= 0 ? '↑' : '↓'} {Math.abs(change)}%
             </span>
             {changeLabel && (

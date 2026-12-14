@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, Plus, Loader2, AlertCircle } from 'lucide-react'
+import WorkspaceShell from '@/shared/shell/WorkspaceShell'
+import ModuleHeader from '@/shared/shell/ModuleHeader'
 import { sharedAccessService } from '@/services/userService'
 import { SharedLinkCard } from '@/components/shared/SharedLinkCard'
 import { SharedLinkForm } from '@/components/shared/SharedLinkForm'
@@ -40,21 +42,23 @@ export default function SharedLinksPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">Enlaces compartidos</h1>
-          <p className="text-sm text-gray-500">Gestiona enlaces para usuarios invitados</p>
-        </div>
-        <button
-          onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          Nuevo enlace
-        </button>
-      </div>
+    <WorkspaceShell capsule={false}>
+      <ModuleHeader
+        title="Enlaces compartidos"
+        description="Gestiona enlaces para usuarios invitados."
+        icon={<Link size={20} />}
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowForm(true)}
+            className="btn primary"
+          >
+            <Plus size={15} />
+            Nuevo enlace
+          </button>
+        }
+      />
+      <div className="space-y-6">
 
       {/* Content */}
       {loading ? (
@@ -103,6 +107,7 @@ export default function SharedLinksPage() {
           }}
         />
       )}
-    </div>
+      </div>
+    </WorkspaceShell>
   )
 }

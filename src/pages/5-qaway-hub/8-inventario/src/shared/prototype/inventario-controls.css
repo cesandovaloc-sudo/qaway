@@ -40,16 +40,16 @@
 
 /* !important necesario: vence el <style>{css}</style> inline de cada módulo */
 .pxp-btn.primary {
-  background: #ff4b0b !important;
-  border-color: #ff4b0b !important;
+  background: #0066ff !important;
+  border-color: #0066ff !important;
   color: #fff !important;
   font-weight: 650;
   box-shadow: 0 2px 8px rgba(255, 75, 11, .25);
 }
 
 .pxp-btn.primary:hover {
-  background: #ea3e00 !important;
-  border-color: #ea3e00 !important;
+  background: #0052cc !important;
+  border-color: #0052cc !important;
   color: #fff !important;
 }
 

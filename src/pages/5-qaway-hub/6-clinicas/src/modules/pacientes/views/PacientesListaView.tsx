@@ -1,10 +1,10 @@
-﻿import { useState, type ReactNode } from 'react'
+﻿import { useState, useMemo, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, Search, PawPrint, User as UserIcon } from 'lucide-react'
 import { useClinica } from '../../../clinica/context/ClinicaContext'
 import { VERTICAL_PROFILES, resolveVerticalFromClinicType } from '../../../config/verticals'
 import { buildPatientDetailUrl } from '../../../config/routes'
-import WorkspaceShell from '../../../shared/shell/WorkspaceShell'
+import WorkspaceShell, { FooterButton } from '../../../shared/shell/WorkspaceShell'
 import NewPatientModal from '../../../shared/patients/NewPatientModal'
 
 export default function PacientesListaView() {
@@ -15,10 +15,15 @@ export default function PacientesListaView() {
   const vertical = resolveVerticalFromClinicType(clinic?.clinic_type)
   const profile = VERTICAL_PROFILES[vertical]
 
-  const filtered = patients.filter((p) => {
+  const filtered = useMemo(() => {
     const q = query.toLowerCase()
-    return p.first_name.toLowerCase().includes(q) || (p.last_name || '').toLowerCase().includes(q) || (p.species || '').toLowerCase().includes(q)
-  })
+    if (!q) return patients
+    return patients.filter((p) =>
+      p.first_name.toLowerCase().includes(q) ||
+      (p.last_name || '').toLowerCase().includes(q) ||
+      (p.species || '').toLowerCase().includes(q),
+    )
+  }, [patients, query])
 
   return (
     <WorkspaceShell
@@ -37,13 +42,9 @@ export default function PacientesListaView() {
       }
       footerAction={
         filtered[0] ? (
-          <button
-            type="button"
-            onClick={() => navigate(buildPatientDetailUrl(filtered[0]!.id))}
-            className="qw-btn inline-flex items-center gap-1.5 rounded-xl border border-line bg-ink px-3.5 py-1.5 text-slate-900 hover:bg-ink-3 transition-colors"
-          >
+          <FooterButton onClick={() => navigate(buildPatientDetailUrl(filtered[0]!.id))}>
             Ver Detalle
-          </button>
+          </FooterButton>
         ) : undefined
       }
     >

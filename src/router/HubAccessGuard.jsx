@@ -142,14 +142,35 @@ export default function HubAccessGuard({ children, loadingFallback = null }) {
         return
       }
 
-      const { data: user, error: userError } = await consultaCacheada(
-        `user:${session.user.id}`,
-        () => supabase
-          .from('core_users')
-          .select('id, full_name, last_name, email, role, is_platform_admin, tenant_id, avatar_url')
-          .eq('id', session.user.id)
-          .maybeSingle(),
-      )
+      // user, membresías y contexto activo son independientes: se resuelven en paralelo.
+      const [userRes, membershipsRes, activeCtxRes] = await Promise.all([
+        consultaCacheada(
+          `user:${session.user.id}`,
+          () => supabase
+            .from('core_users')
+            .select('id, full_name, last_name, email, role, is_platform_admin, tenant_id, avatar_url')
+            .eq('id', session.user.id)
+            .maybeSingle(),
+        ),
+        consultaCacheada(
+          `memberships:${session.user.id}`,
+          () => supabase
+            .from('core_tenant_memberships')
+            .select('tenant_id, status')
+            .eq('user_id', session.user.id)
+            .eq('status', 'active'),
+        ),
+        consultaCacheada(
+          `activectx:${session.user.id}`,
+          () => supabase
+            .from('core_user_active_context')
+            .select('active_tenant_id')
+            .eq('user_id', session.user.id)
+            .maybeSingle(),
+        ),
+      ])
+      const user = userRes?.data
+      const userError = userRes?.error
 
       if (userError || !user) {
         invalidarCacheAcceso()
@@ -199,24 +220,10 @@ export default function HubAccessGuard({ children, loadingFallback = null }) {
       }
 
       // Paso 1 identidad/membresías: resolver tenant por contexto activo + membresías.
-      // Compatibilidad: fallback a users.tenant_id.
-      const { data: membershipsRows } = await consultaCacheada(
-        `memberships:${session.user.id}`,
-        () => supabase
-          .from('core_tenant_memberships')
-          .select('tenant_id, status')
-          .eq('user_id', session.user.id)
-          .eq('status', 'active'),
-      )
+      // Compatibilidad: fallback a users.tenant_id. (user/memberships/activeCtx ya resueltos en paralelo arriba.)
+      const membershipsRows = membershipsRes?.data
       const activeMemberships = Array.isArray(membershipsRows) ? membershipsRows : []
-      const { data: activeCtx } = await consultaCacheada(
-        `activectx:${session.user.id}`,
-        () => supabase
-          .from('core_user_active_context')
-          .select('active_tenant_id')
-          .eq('user_id', session.user.id)
-          .maybeSingle(),
-      )
+      const activeCtx = activeCtxRes?.data
       const activeCtxTenantId = activeCtx?.active_tenant_id || null
       const hasActiveMembershipForCtx = !!activeCtxTenantId && activeMemberships.some((m) => m.tenant_id === activeCtxTenantId)
 

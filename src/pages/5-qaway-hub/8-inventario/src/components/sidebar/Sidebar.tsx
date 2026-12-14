@@ -99,7 +99,7 @@ export default function Sidebar({ collapsed: collapsedProp }: { collapsed?: bool
         <div
           className="w-[30px] h-[30px] flex-shrink-0 relative"
           style={{
-            background: 'linear-gradient(135deg, #ff6b35, #ff4b0b)',
+            background: 'linear-gradient(135deg, #3b82f6, #0066ff)',
             clipPath: 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)',
           }}
         >
@@ -115,20 +115,20 @@ export default function Sidebar({ collapsed: collapsedProp }: { collapsed?: bool
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-1.5 leading-none">
               <span className="text-[20px] font-bold tracking-[-0.7px] text-[var(--hub-text)]">
-                Inventi
+                Inventario
               </span>
               <span
                 className="text-[11.5px] font-semibold rounded-[6px] px-[7px] py-[3px] leading-none"
                 style={{
-                  backgroundColor: '#fff2eb',
-                  color: '#ff4b0b',
+                  backgroundColor: '#eff6ff',
+                  color: '#0066ff',
                 }}
               >
-                Pro
+                Hub
               </span>
             </div>
             <span className="text-[11.5px] text-[var(--hub-dim)] mt-[3px] leading-none whitespace-nowrap">
-              Inventario &amp; ERP Comercial
+              Gestión de inventario y ventas
             </span>
           </div>
         )}

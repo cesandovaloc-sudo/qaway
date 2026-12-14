@@ -51,8 +51,8 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
 
   { to: MODULE_ROUTER_PATHS.clientes, label: 'Clientes', iconKey: 'clientes', section: 'COMERCIAL', moduleKey: 'clientes' },
   { to: MODULE_ROUTER_PATHS.catalogos, label: 'Catálogos', iconKey: 'catalogos', moduleKey: 'catalogos' },
-  { to: MODULE_ROUTER_PATHS.precios, label: 'Precios', iconKey: 'precios', moduleKey: 'precios' },
-  { to: '/precios/listas', label: 'Listas', iconKey: 'listas', moduleKey: 'precios' },
+  { to: MODULE_ROUTER_PATHS.precios, label: 'Precios', iconKey: 'precios', end: true, moduleKey: 'precios' },
+  { to: '/precios/listas', label: 'Listas', iconKey: 'listas', end: true, moduleKey: 'precios' },
   { to: MODULE_ROUTER_PATHS.precios_panel, label: 'Precios (Diseño)', iconKey: 'panel', moduleKey: 'precios_panel' },
   { to: MODULE_ROUTER_PATHS.paquetes, label: 'Paquetes', iconKey: 'paquetes', moduleKey: 'paquetes' },
   { to: MODULE_ROUTER_PATHS.kits, label: 'Kits', iconKey: 'kits', moduleKey: 'kits' },
@@ -64,7 +64,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
   { to: MODULE_ROUTER_PATHS.pedidos_web, label: 'Pedidos Web', iconKey: 'pedidos_web', moduleKey: 'pedidos_web' },
   { to: MODULE_ROUTER_PATHS.pedidos, label: 'Pedidos', iconKey: 'pedidos', moduleKey: 'pedidos' },
 
-  { to: MODULE_ROUTER_PATHS.compras, label: 'Compras', iconKey: 'compras', section: 'COMPRAS', moduleKey: 'compras' },
+  { to: MODULE_ROUTER_PATHS.compras, label: 'Compras', iconKey: 'compras', section: 'COMPRAS', end: true, moduleKey: 'compras' },
   { to: MODULE_ROUTER_PATHS.proveedores, label: 'Proveedores', iconKey: 'proveedores', moduleKey: 'proveedores' },
   { to: MODULE_ROUTER_PATHS.ordenes_compra, label: 'Órdenes de Compra', iconKey: 'ordenes_compra', moduleKey: 'ordenes_compra' },
   { to: MODULE_ROUTER_PATHS.compras_panel, label: 'Compras (Diseño)', iconKey: 'panel', moduleKey: 'compras_panel' },

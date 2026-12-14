@@ -1,3 +1,5 @@
+import WorkspaceShell from '@/shared/shell/WorkspaceShell'
+import ModuleHeader from '@/shared/shell/ModuleHeader'
 import { useState } from 'react'
 import { FileText, Plus, Search, Loader2, AlertCircle, X } from 'lucide-react'
 import { useCatalogs } from '@/hooks/useCatalogs'
@@ -44,36 +46,23 @@ export default function CatalogsPage() {
   }
 
   return (
-    <div className="pxp-root">
-      <div className="pxp-layout">
-        <main className="pxp-main">
-          <div className="pxp-content">
-            {/* Header oficial pxp */}
-            <div className="pxp-heading">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <div className="pxp-heading-icon">
-                  <FileText size={20} strokeWidth={1.8} />
-                </div>
-                <div>
-                  <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.8px', margin: '0 0 2px', color: '#111b2d' }}>
-                    Catálogos Digitales
-                  </h1>
-                  <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: '13px' }}>
-                    Genera catálogos PDF y vistas públicas de tus productos para clientes.
-                  </p>
-                </div>
-              </div>
-
-              <div className="pxp-heading-actions">
-                <button
+    <WorkspaceShell capsule={false}>
+      <ModuleHeader
+        title="Catálogos Digitales"
+        description="Genera catálogos PDF y vistas públicas de tus productos para clientes."
+        icon={<FileText size={20} strokeWidth={1.8} />}
+        actions={
+          <>
+            <button
                   onClick={() => setShowForm(true)}
-                  className="pxp-btn primary"
+                  className="btn primary"
                   title="Crear nuevo catálogo"
                 >
                   <Plus size={15} /> Nuevo catálogo
                 </button>
-              </div>
-            </div>
+          </>
+        }
+      />
 
             {/* Toolbar oficial */}
             <div className="pxp-toolbar">
@@ -91,7 +80,7 @@ export default function CatalogsPage() {
             {/* Content */}
             {loading ? (
               <div className="flex items-center justify-center py-20">
-                <Loader2 size={28} className="text-[#ff4b0b] animate-spin" />
+                <Loader2 size={28} className="text-[#0066ff] animate-spin" />
               </div>
             ) : error ? (
               <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-xl mb-6">
@@ -193,7 +182,7 @@ export default function CatalogsPage() {
                       placeholder="Ej. Colección Verano 2026"
                       value={form.name}
                       onChange={e => setForm({ ...form, name: e.target.value })}
-                      className="w-full rounded-xl border border-[#e2e8f0] px-3.5 py-2.5 text-sm outline-none focus:border-[#ff4b0b]"
+                      className="w-full rounded-xl border border-[#e2e8f0] px-3.5 py-2.5 text-sm outline-none focus:border-[#0066ff]"
                     />
                   </div>
                   <div>
@@ -202,7 +191,7 @@ export default function CatalogsPage() {
                       placeholder="Detalles del catálogo o tarifas..."
                       value={form.description}
                       onChange={e => setForm({ ...form, description: e.target.value })}
-                      className="w-full rounded-xl border border-[#e2e8f0] px-3.5 py-2.5 text-sm outline-none focus:border-[#ff4b0b] min-h-[80px]"
+                      className="w-full rounded-xl border border-[#e2e8f0] px-3.5 py-2.5 text-sm outline-none focus:border-[#0066ff] min-h-[80px]"
                     />
                   </div>
                   <label className="flex items-center gap-2.5 text-sm text-[#34415b] cursor-pointer">
@@ -210,7 +199,7 @@ export default function CatalogsPage() {
                       type="checkbox"
                       checked={form.is_public}
                       onChange={e => setForm({ ...form, is_public: e.target.checked })}
-                      className="w-4 h-4 rounded text-[#ff4b0b] focus:ring-[#ff4b0b]"
+                      className="w-4 h-4 rounded text-[#0066ff] focus:ring-[#0066ff]"
                     />
                     <span>Publicar catálogo (acceso público para clientes)</span>
                   </label>
@@ -224,9 +213,7 @@ export default function CatalogsPage() {
                 </form>
               </div>
             )}
-          </div>
-        </main>
-      </div>
-    </div>
+          
+    </WorkspaceShell>
   )
 }

@@ -1,3 +1,5 @@
+import WorkspaceShell from '@/shared/shell/WorkspaceShell'
+import ModuleHeader from '@/shared/shell/ModuleHeader'
 import { useEffect, useState, useMemo } from 'react'
 import { useDismissOnEscapeOrOutside } from '@/hooks/useDismissOnEscapeOrOutside'
 import {
@@ -291,36 +293,17 @@ export default function WebOrdersPage() {
   }, [orders])
 
   return (
-    <div className="pxp-root">
-      <div className="pxp-layout">
-        <main className="pxp-main">
-          <div className="pxp-content">
-            {/* Cabecera Principal oficial pxp */}
-            <div className="pxp-heading">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <div className="pxp-heading-icon">
-                  <Globe size={20} strokeWidth={1.8} />
-                </div>
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.8px', margin: '0 0 2px', color: '#111b2d' }}>
-                      Pedidos Web
-                    </h1>
-                    <span style={{ fontSize: '11.5px', fontWeight: 700, padding: '2px 8px', borderRadius: '12px', background: '#eff6ff', color: '#1d4ed8', border: '1px solid #dbeafe' }}>
-                      {orders.length} órdenes
-                    </span>
-                  </div>
-                  <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: '13px' }}>
-                    Bandeja unificada de pedidos generados en el carrito web y tienda online.
-                  </p>
-                </div>
-              </div>
-
-              <div className="pxp-heading-actions">
-                <button
+    <WorkspaceShell capsule={false}>
+      <ModuleHeader
+        title="Pedidos Web"
+        description="Bandeja unificada de pedidos generados en el carrito web y tienda online."
+        icon={<Globe size={20} strokeWidth={1.8} />}
+        actions={
+          <>
+            <button
                   onClick={loadOrders}
                   disabled={loading}
-                  className="pxp-btn"
+                  className="btn"
                   title="Actualizar bandeja de pedidos"
                 >
                   <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
@@ -331,15 +314,16 @@ export default function WebOrdersPage() {
                     href={storefrontUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="pxp-btn primary"
+                    className="btn primary"
                     title={`Ver web en vivo: ${storefrontSlug}`}
                   >
                     <span>Ver mi web en vivo</span>
                     <ExternalLink size={14} />
                   </a>
                 ) : null}
-              </div>
-            </div>
+          </>
+        }
+      />
 
             {/* Tarjetas de Métricas oficiales pxp */}
             <section className="pxp-metrics" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
@@ -373,10 +357,10 @@ export default function WebOrdersPage() {
               <div className="pxp-metric">
                 <div className="pxp-metric-top">
                   <span className="pxp-metric-label">Ingresos Confirmados</span>
-                  <div className="pxp-metric-icon" style={{ color: '#ff4b0b', background: '#fff2eb' }}><DollarSign size={16} /></div>
+                  <div className="pxp-metric-icon" style={{ color: '#0066ff', background: '#eff6ff' }}><DollarSign size={16} /></div>
                 </div>
-                <div className="pxp-metric-value" style={{ color: '#ff4b0b' }}>{formatCurrency(stats.totalRevenue)}</div>
-                <div className="pxp-metric-note" style={{ color: '#ea3e00' }}>Total recaudado web</div>
+                <div className="pxp-metric-value" style={{ color: '#0066ff' }}>{formatCurrency(stats.totalRevenue)}</div>
+                <div className="pxp-metric-note" style={{ color: '#0052cc' }}>Total recaudado web</div>
               </div>
             </section>
 
@@ -692,10 +676,8 @@ export default function WebOrdersPage() {
           </div>
         </div>
       )}
-          </div>
-        </main>
-      </div>
-    </div>
+          
+    </WorkspaceShell>
 
   )
 }

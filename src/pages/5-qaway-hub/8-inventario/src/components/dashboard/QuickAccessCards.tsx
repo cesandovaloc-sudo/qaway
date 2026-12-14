@@ -116,7 +116,7 @@ export function QuickAccessCards() {
                 {/* Cabecera de la tarjeta: Icono y Badge */}
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <div
-                    className="w-7 h-7 rounded-[8px] bg-[#f4f4f5] text-[#52525b] grid place-items-center flex-shrink-0 group-hover:text-[#ff4b0b] transition-colors"
+                    className="w-7 h-7 rounded-[8px] bg-[#f4f4f5] text-[#52525b] grid place-items-center flex-shrink-0 group-hover:text-[#0066ff] transition-colors"
                   >
                     <Icon size={15} strokeWidth={2} />
                   </div>
@@ -128,7 +128,7 @@ export function QuickAccessCards() {
                 </div>
 
                 {/* Título y descripción ergonómica */}
-                <h3 className="text-[14.5px] font-bold text-[#0f172a] group-hover:text-[#ff4b0b] transition-colors duration-200 line-clamp-1">
+                <h3 className="text-[14.5px] font-bold text-[#0f172a] group-hover:text-[#0066ff] transition-colors duration-200 line-clamp-1">
                   {item.title}
                 </h3>
                 <p className="text-[12px] text-[#71809e] mt-1 leading-relaxed line-clamp-2">
@@ -137,7 +137,7 @@ export function QuickAccessCards() {
               </div>
 
               {/* Pie con llamada a la acción */}
-              <div className="mt-3 pt-2.5 border-t border-[#f1f5f9] flex items-center justify-between text-[11px] font-semibold text-[#71717a] group-hover:text-[#ff4b0b] transition-colors">
+              <div className="mt-3 pt-2.5 border-t border-[#f1f5f9] flex items-center justify-between text-[11px] font-semibold text-[#71717a] group-hover:text-[#0066ff] transition-colors">
                 <span>Ingresar ahora</span>
                 <ArrowRight
                   size={13}

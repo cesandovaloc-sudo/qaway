@@ -62,7 +62,6 @@ export default function AppRouter() {
       <Route path="carrito/checkout" element={<CheckoutPage />} />
       <Route path="carrito/compras" element={<PurchasesPage />} />
       <Route path="checkout" element={<Navigate to="/carrito/checkout" replace />} />
-      <Route path="compras" element={<Navigate to="/carrito/compras" replace />} />
       <Route path="acceso/:token" element={<GuestAccessPage />} />
 
       {/* Rutas protegidas (requieren sesión) */}

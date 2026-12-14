@@ -30,7 +30,7 @@ class ErrorBoundary extends Component {
           </p>
           <button
             onClick={() => window.location.reload()}
-            style={{ padding: '10px 20px', background: '#ff4b0b', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' }}
+            style={{ padding: '10px 20px', background: '#0066ff', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' }}
           >
             Recargar
           </button>

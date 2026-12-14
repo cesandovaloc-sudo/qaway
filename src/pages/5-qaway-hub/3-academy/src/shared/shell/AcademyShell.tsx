@@ -381,7 +381,7 @@ export default function AcademyShell({
                 Qaway Academy · <strong className="font-semibold text-surface-700">{activeLabel}</strong>
               </span>
               <div className="flex items-center gap-4">
-                <Link to="/academy/app/cursos" className="font-medium text-primary-600 hover:underline">
+                <Link to="/academy/app/panel/explorar" className="font-medium text-primary-600 hover:underline">
                   Catálogo de cursos
                 </Link>
               </div>

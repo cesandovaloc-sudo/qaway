@@ -30,7 +30,7 @@ export function formatDate(dateStr?: string | null): string {
 }
 
 // Entradas de formularios: los inputs de React entregan strings, el contexto convierte
-// los campos numÃ©ricos antes de insertar en Supabase.
+// los campos numericos antes de insertar en Supabase.
 export type ConsultationInput = Omit<Partial<Consultation>, 'weight_kg' | 'temperature' | 'heart_rate' | 'respiratory_rate'> & {
   weight_kg?: string | number | null
   temperature?: string | number | null
@@ -97,7 +97,7 @@ export function ClinicaProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     clinicaService.getSession().then((session) => {
       setSession(session)
-      setLoading(false)
+      if (!session) setLoading(false)
     })
     const unsubscribe = clinicaService.onAuthStateChange((s) => setSession(s))
     return () => unsubscribe()
@@ -139,7 +139,6 @@ export function ClinicaProvider({ children }: { children: ReactNode }) {
       setClinic(clinic)
       setMembership(membership)
     }
-    setLoading(false)
   }, [session?.user])
 
   const switchClinic = useCallback((clinicId: string) => {
@@ -167,7 +166,15 @@ export function ClinicaProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    if (clinicId) fetchAll(clinicId)
+    if (!clinicId) return
+    let cancelled = false
+    setLoading(true)
+    fetchAll(clinicId).finally(() => {
+      if (!cancelled) setLoading(false)
+    })
+    return () => {
+      cancelled = true
+    }
   }, [clinicId, fetchAll])
 
   // â”€â”€â”€ Alertas calculadas (vacunas por vencer, seguimientos) â”€â”€â”€â”€â”€â”€â”€â”€

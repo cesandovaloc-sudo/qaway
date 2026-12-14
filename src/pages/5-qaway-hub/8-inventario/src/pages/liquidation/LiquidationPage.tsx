@@ -1,3 +1,5 @@
+import WorkspaceShell from '@/shared/shell/WorkspaceShell'
+import ModuleHeader from '@/shared/shell/ModuleHeader'
 import { useState } from 'react'
 import { Zap, Plus, Search, Loader2, AlertCircle } from 'lucide-react'
 import { useCampaigns } from '@/hooks/useCampaigns'
@@ -35,36 +37,23 @@ export default function LiquidationPage() {
   }
 
   return (
-    <div className="pxp-root">
-      <div className="pxp-layout">
-        <main className="pxp-main">
-          <div className="pxp-content">
-            {/* Header oficial pxp */}
-            <div className="pxp-heading">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <div className="pxp-heading-icon">
-                  <Zap size={20} strokeWidth={1.8} />
-                </div>
-                <div>
-                  <h1 style={{ fontSize: '28px', fontWeight: 800, letterSpacing: '-0.8px', margin: '0 0 2px', color: '#111b2d' }}>
-                    Promociones y Liquidaciones
-                  </h1>
-                  <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: '13px' }}>
-                    Gestiona campañas de remate, promociones y liquidación de inventario.
-                  </p>
-                </div>
-              </div>
-
-              <div className="pxp-heading-actions">
-                <button
+    <WorkspaceShell capsule={false}>
+      <ModuleHeader
+        title="Promociones y Liquidaciones"
+        description="Gestiona campañas de remate, promociones y liquidación de inventario."
+        icon={<Zap size={20} strokeWidth={1.8} />}
+        actions={
+          <>
+            <button
                   onClick={() => setShowForm(true)}
-                  className="pxp-btn primary"
+                  className="btn primary"
                   title="Crear nueva campaña"
                 >
                   <Plus size={15} /> Nueva campaña
                 </button>
-              </div>
-            </div>
+          </>
+        }
+      />
 
             {/* Toolbar oficial */}
             <div className="pxp-toolbar">
@@ -82,7 +71,7 @@ export default function LiquidationPage() {
             {/* Content */}
             {loading ? (
               <div className="flex items-center justify-center py-20">
-                <Loader2 size={28} className="text-[#ff4b0b] animate-spin" />
+                <Loader2 size={28} className="text-[#0066ff] animate-spin" />
               </div>
             ) : error ? (
               <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-xl mb-6">
@@ -172,9 +161,7 @@ export default function LiquidationPage() {
                 onClose={() => setEditingCampaign(null)}
               />
             )}
-          </div>
-        </main>
-      </div>
-    </div>
+          
+    </WorkspaceShell>
   )
 }

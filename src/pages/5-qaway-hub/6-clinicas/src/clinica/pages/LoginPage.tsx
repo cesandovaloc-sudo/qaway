@@ -81,7 +81,7 @@ export default function LoginPage({ vertical }: { vertical?: ClinicaVertical }) 
             Entrar al panel
           </button>
 
-          <p className="text-center text-[11px] text-muted pt-2">
+          <p className="text-center text-xs text-muted pt-2">
             ¿No tienes cuenta? Crea el usuario en Supabase Auth (Users → Add user) y entra.
           </p>
         </form>

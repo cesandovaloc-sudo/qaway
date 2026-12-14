@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '@/config/supabase'
 import { userService } from '@/services/userService'
+import { resolveAppHref } from '@/config/routes'
 import type { User } from '@/types/user'
 
 export interface TenantMembership {
@@ -245,7 +246,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithOAuth = useCallback(async (provider: 'google') => {
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${window.location.origin}/hub/inventario` },
+      options: { redirectTo: `${window.location.origin}${resolveAppHref('/')}` },
     })
     if (error) throw error
   }, [])

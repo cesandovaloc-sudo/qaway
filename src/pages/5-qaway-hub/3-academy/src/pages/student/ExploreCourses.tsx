@@ -252,15 +252,25 @@ export default function ExploreCourses() {
                   return (
                     <label
                       key={name}
-                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[13px] text-surface-700 hover:bg-surface-50 cursor-pointer"
+                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm text-surface-700 hover:bg-surface-50 cursor-pointer"
                     >
-                      <span className="flex items-center gap-2 min-w-0">
+                      <span className="flex items-center gap-2.5 min-w-0">
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleItem(selectedCategories, name, setSelectedCategories)}
-                          className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-600/20 cursor-pointer"
+                          className="sr-only"
                         />
+                        <span
+                          aria-hidden="true"
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                            checked
+                              ? 'border-[#0066ff] bg-[#0066ff] text-white'
+                              : 'border-surface-300 bg-white'
+                          }`}
+                        >
+                          {checked && <Check className="h-3 w-3 stroke-[2.5]" />}
+                        </span>
                         <span className={`truncate ${checked ? 'font-semibold text-surface-900' : ''}`}>{name}</span>
                       </span>
                       <span className="text-xs text-surface-400 tabular-nums">({count})</span>
@@ -281,15 +291,25 @@ export default function ExploreCourses() {
                   return (
                     <label
                       key={lvl}
-                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[13px] text-surface-700 hover:bg-surface-50 cursor-pointer"
+                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm text-surface-700 hover:bg-surface-50 cursor-pointer"
                     >
-                      <span className="flex items-center gap-2 min-w-0">
+                      <span className="flex items-center gap-2.5 min-w-0">
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleItem(selectedLevels, lvl, setSelectedLevels)}
-                          className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-600/20 cursor-pointer"
+                          className="sr-only"
                         />
+                        <span
+                          aria-hidden="true"
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                            checked
+                              ? 'border-[#0066ff] bg-[#0066ff] text-white'
+                              : 'border-surface-300 bg-white'
+                          }`}
+                        >
+                          {checked && <Check className="h-3 w-3 stroke-[2.5]" />}
+                        </span>
                         <span className={`truncate ${checked ? 'font-semibold text-surface-900' : ''}`}>{lvl}</span>
                       </span>
                       <span className="text-xs text-surface-400 tabular-nums">({count})</span>
@@ -309,15 +329,25 @@ export default function ExploreCourses() {
                 return (
                   <label
                     key={d.id}
-                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[13px] text-surface-700 hover:bg-surface-50 cursor-pointer"
+                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm text-surface-700 hover:bg-surface-50 cursor-pointer"
                   >
-                    <span className="flex items-center gap-2 min-w-0">
+                    <span className="flex items-center gap-2.5 min-w-0">
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleItem(selectedDurations, d.id, setSelectedDurations)}
-                        className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-600/20 cursor-pointer"
+                        className="sr-only"
                       />
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                          checked
+                            ? 'border-[#0066ff] bg-[#0066ff] text-white'
+                            : 'border-surface-300 bg-white'
+                        }`}
+                      >
+                        {checked && <Check className="h-3 w-3 stroke-[2.5]" />}
+                      </span>
                       <span className={`truncate ${checked ? 'font-semibold text-surface-900' : ''}`}>{d.label}</span>
                     </span>
                     <span className="text-xs text-surface-400 tabular-nums">({d.count})</span>
