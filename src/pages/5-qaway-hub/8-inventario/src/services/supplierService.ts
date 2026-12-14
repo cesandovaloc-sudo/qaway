@@ -38,7 +38,7 @@ export interface CreateSupplierInput {
 export const supplierService = {
   async getSuppliers(): Promise<SupplierRecord[]> {
     const { data, error } = await supabase
-      .from('customers')
+      .from('hub_customers')
       .select('*')
       .eq('is_deleted', false)
       .eq('type', 'company')
@@ -53,7 +53,7 @@ export const supplierService = {
     if (!query.trim()) return []
     const supplierFilter = ilikeOr(['name', 'doc_number'], query)
     let req = supabase
-      .from('customers')
+      .from('hub_customers')
       .select('*')
       .eq('is_deleted', false)
       .eq('type', 'company')
@@ -69,7 +69,7 @@ export const supplierService = {
   async createSupplier(input: CreateSupplierInput): Promise<Customer> {
     assertValidModulePayload('proveedores', input)
     const { data, error } = await supabase
-      .from('customers')
+      .from('hub_customers')
       .insert({
         name: input.name.trim(),
         type: 'company',
@@ -95,7 +95,7 @@ export const supplierService = {
 
   async deleteSupplier(id: string): Promise<void> {
     const { error } = await supabase
-      .from('customers')
+      .from('hub_customers')
       .update({ is_deleted: true })
       .eq('id', id)
 

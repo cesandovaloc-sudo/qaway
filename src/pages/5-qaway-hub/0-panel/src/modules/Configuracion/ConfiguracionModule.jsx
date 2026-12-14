@@ -283,7 +283,7 @@ export default function ConfiguracionPanel({
     async function loadMetrics() {
       try {
         const { count } = await supabase
-          .from("tenants")
+          .from("core_tenants")
           .select("*", { count: "exact", head: true });
         if (alive && count !== null) setTenantCount(count);
       } catch (e) {

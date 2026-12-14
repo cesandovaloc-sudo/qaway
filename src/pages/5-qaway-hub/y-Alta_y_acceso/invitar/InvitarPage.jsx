@@ -19,7 +19,7 @@ export default function InvitarPage() {
         return
       }
       const { data: me } = await supabase
-        .from('users')
+        .from('core_users')
         .select('tenant_id, is_platform_admin')
         .eq('id', session.user.id)
         .single()
@@ -30,7 +30,7 @@ export default function InvitarPage() {
 
       if (me?.is_platform_admin === true) {
         const { data: tenants } = await supabase
-          .from('tenants')
+          .from('core_tenants')
           .select('id, name, status')
           .order('name')
         tenantOptions = (tenants || [])

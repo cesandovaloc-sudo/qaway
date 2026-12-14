@@ -889,11 +889,11 @@ for (const msg of messages) {
 const { tenant_id, batch_size = 100 } = body
 const tenants = tenant_id 
   ? [tenant_id] 
-  : (await supabase.from('tenants').select('id').eq('ai_settings->enabled', true)).data.map(t => t.id)
+  : (await supabase.from('core_tenants').select('id').eq('ai_settings->enabled', true)).data.map(t => t.id)
 
 for (const tid of tenants) {
   const apiKey = await getVaultSecret('llm_api_key', tid)
-  const provider = (await supabase.from('tenants').select('ai_settings->llm_provider').eq('id', tid).single()).data?.ai_settings?.llm_provider || 'gemini'
+  const provider = (await supabase.from('core_tenants').select('ai_settings->llm_provider').eq('id', tid).single()).data?.ai_settings?.llm_provider || 'gemini'
 
   // 1. knowledge_base
   const { data: kb } = await supabase

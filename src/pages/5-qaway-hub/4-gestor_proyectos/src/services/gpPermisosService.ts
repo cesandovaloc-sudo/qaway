@@ -229,7 +229,7 @@ async function resolverPerfil(): Promise<PerfilGp | null> {
   if (appError || !app?.id) return base;
   const appId = app.id;
   const { data: fila, error: filaError } = await supabase
-    .from('user_app_roles')
+    .from('core_user_app_roles')
     .select('role,permissions')
     .eq('user_id', ctx.userId)
     .eq('app_id', appId)
@@ -405,9 +405,9 @@ export async function listarUsuariosEmpresa(): Promise<ResultadoUsuarios> {
   if (!appId) return { estado: 'error', mensaje: 'La app gestor-proyectos no tiene id en app_catalog.' };
 
   const [usersRes, rolesRes, membershipsRes] = await Promise.all([
-    supabase.from('users').select('id,email,full_name,last_name,phone,must_change_password').eq('tenant_id', perfil.tenantId),
-    supabase.from('user_app_roles').select('user_id,role,permissions').eq('app_id', appId).eq('tenant_id', perfil.tenantId),
-    supabase.from('tenant_memberships').select('user_id,status').eq('tenant_id', perfil.tenantId).in('status', ['active', 'invited']),
+    supabase.from('core_users').select('id,email,full_name,last_name,phone,must_change_password').eq('tenant_id', perfil.tenantId),
+    supabase.from('core_user_app_roles').select('user_id,role,permissions').eq('app_id', appId).eq('tenant_id', perfil.tenantId),
+    supabase.from('core_tenant_memberships').select('user_id,status').eq('tenant_id', perfil.tenantId).in('status', ['active', 'invited']),
   ]);
   if (usersRes.error) {
     return { estado: 'error', mensaje: `No se pudo leer el directorio de la empresa: ${usersRes.error.message}` };
@@ -426,7 +426,7 @@ export async function listarUsuariosEmpresa(): Promise<ResultadoUsuarios> {
   let allUsers = baseUsers;
   if (extraIds.length > 0) {
     const extraRes = await supabase
-      .from('users')
+      .from('core_users')
       .select('id,email,full_name,last_name,phone,must_change_password')
       .in('id', extraIds);
     if (!extraRes.error && Array.isArray(extraRes.data)) {
@@ -505,7 +505,7 @@ export async function guardarRolGp(p: {
   });
 
   const { data: existente } = await supabase
-    .from('user_app_roles')
+    .from('core_user_app_roles')
     .select('id')
     .eq('user_id', p.userId)
     .eq('app_id', appId)
@@ -513,12 +513,12 @@ export async function guardarRolGp(p: {
 
   if (existente && (existente as { id?: unknown }).id) {
     const { error } = await supabase
-      .from('user_app_roles')
+      .from('core_user_app_roles')
       .update({ role: p.rol, permissions: permisosJsonb })
       .eq('id', String((existente as { id?: unknown }).id));
     if (error) return { ok: false, mensaje: `No se pudo guardar: ${error.message}` };
   } else {
-    const { error } = await supabase.from('user_app_roles').insert({
+    const { error } = await supabase.from('core_user_app_roles').insert({
       user_id: p.userId,
       app_id: appId,
       tenant_id: p.tenantId,

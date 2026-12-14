@@ -26,11 +26,11 @@ export const customerService = {
     const perPage = params?.per_page || 20
 
     const { count } = await supabase
-      .from('customers')
+      .from('hub_customers')
       .select('*', { count: 'exact', head: true })
 
     const { data, error } = await supabase
-      .from('customers')
+      .from('hub_customers')
       .select('*')
       .order('created_at', { ascending: false })
       .range((page - 1) * perPage, page * perPage - 1)
@@ -52,7 +52,7 @@ export const customerService = {
   // Get customer by ID
   async getCustomerById(id: string): Promise<Customer> {
     const { data, error } = await supabase
-      .from('customers')
+      .from('hub_customers')
       .select('*')
       .eq('id', id)
       .single()
@@ -65,7 +65,7 @@ export const customerService = {
   async searchCustomers(query: string): Promise<Customer[]> {
     // C-2: término saneado — nunca interpolar input crudo en el DSL or=
     const orFilter = ilikeOr(['name', 'company', 'email', 'doc_number'], query)
-    let request = supabase.from('customers').select('*')
+    let request = supabase.from('hub_customers').select('*')
     if (orFilter) request = request.or(orFilter)
     const { data, error } = await request
       .order('name')
@@ -83,7 +83,7 @@ export const customerService = {
   // Create customer
   async createCustomer(customer: Omit<Customer, 'id' | 'created_at'>): Promise<Customer> {
     const { data, error } = await supabase
-      .from('customers')
+      .from('hub_customers')
       .insert(customer)
       .select()
       .single()
@@ -95,7 +95,7 @@ export const customerService = {
   // Update customer
   async updateCustomer(id: string, updates: Partial<Customer>): Promise<Customer> {
     const { data, error } = await supabase
-      .from('customers')
+      .from('hub_customers')
       .update(updates)
       .eq('id', id)
       .select()
@@ -108,7 +108,7 @@ export const customerService = {
   // Delete customer
   async deleteCustomer(id: string): Promise<void> {
     const { error } = await supabase
-      .from('customers')
+      .from('hub_customers')
       .delete()
       .eq('id', id)
 

@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
 
   // Idempotencia: solo actualiza si algo cambia.
   const { data: rows } = await supabase
-    .from('tenant_app_subscriptions')
+    .from('hub_tenant_app_subscriptions')
     .select('id, status, current_period_end')
     .eq('mp_preapproval_id', String(pre.id))
 
@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
     const patch: Record<string, unknown> = { status: target }
     if (periodStart) patch.current_period_start = periodStart
     if (periodEnd) patch.current_period_end = periodEnd
-    const { error } = await supabase.from('tenant_app_subscriptions').update(patch).eq('id', row.id)
+    const { error } = await supabase.from('hub_tenant_app_subscriptions').update(patch).eq('id', row.id)
     if (!error) changed++
   }
 

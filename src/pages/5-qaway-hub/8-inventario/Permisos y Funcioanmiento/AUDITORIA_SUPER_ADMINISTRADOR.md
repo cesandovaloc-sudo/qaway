@@ -54,7 +54,7 @@ La presente auditoría analiza la legalidad técnica, los riesgos de aislamiento
     - Genera un nuevo UUID (`crypto.randomUUID()`), slug saneado, nombre, sector/industria y estado `active`.
     - Inserta directamente en la tabla `public.tenants`:
       ```javascript
-      await supabase.from("tenants").insert(payload).select().single()
+      await supabase.from("core_tenants").insert(payload).select().single()
       ```
   - Permiso RLS: La tabla `tenants` cuenta con política restrictiva que permite inserción y borrado únicamente a `public.is_admin()`.
   - Los clientes finales de cada empresa (clientes de e-commerce o facturación) se registran en la tabla `public.customers`, vinculados obligatoriamente al `tenant_id` de la empresa correspondiente.
@@ -62,7 +62,7 @@ La presente auditoría analiza la legalidad técnica, los riesgos de aislamiento
 ### 2.3. Creación y Asignación de Usuarios a cada Empresa
 - **Hecho Verificado:**
   - En el flujo de invitación (`InvitarPage.jsx`, líneas 31-42):
-    - Si el usuario es `is_platform_admin = true`, el sistema consulta la lista de todas las empresas activas (`supabase.from('tenants').select('id, name, status')`) y presenta un selector desplegable (`tenantOptions`) para elegir a qué empresa vincular al invitado.
+    - Si el usuario es `is_platform_admin = true`, el sistema consulta la lista de todas las empresas activas (`supabase.from('core_tenants').select('id, name, status')`) y presenta un selector desplegable (`tenantOptions`) para elegir a qué empresa vincular al invitado.
     - Si el usuario es un administrador de empresa convencional (`is_tenant_admin`), no existe selector y el nuevo usuario se bloquea a su propio `tenant_id`.
   - En la base de datos, la asignación formal se realiza mediante el procedimiento almacenado seguro:
     ```sql
@@ -78,7 +78,7 @@ La presente auditoría analiza la legalidad técnica, los riesgos de aislamiento
   - Toda consulta en Supabase ejecuta la función RLS `public.get_auth_tenant_id()`, aislando sus datos automáticamente.
 - **Hecho Verificado en Super Administrador (Hub Central):**
   - En el panel general (`HubPanelPage.jsx`, líneas 2297-2309), el Super Administrador cuenta con la funcionalidad "Ver como [Marca]":
-    - Se consulta la lista completa de marcas: `supabase.from('tenants').select('id, name, client_code')`.
+    - Se consulta la lista completa de marcas: `supabase.from('core_tenants').select('id, name, client_code')`.
     - Al seleccionar una marca, se guarda en almacenamiento de sesión:
       ```javascript
       sessionStorage.setItem('qaway.scopedTenant', JSON.stringify(scopedTenant))

@@ -145,7 +145,7 @@ export default function HubAccessGuard({ children, loadingFallback = null }) {
       const { data: user, error: userError } = await consultaCacheada(
         `user:${session.user.id}`,
         () => supabase
-          .from('users')
+          .from('core_users')
           .select('id, full_name, last_name, email, role, is_platform_admin, tenant_id, avatar_url')
           .eq('id', session.user.id)
           .maybeSingle(),
@@ -203,7 +203,7 @@ export default function HubAccessGuard({ children, loadingFallback = null }) {
       const { data: membershipsRows } = await consultaCacheada(
         `memberships:${session.user.id}`,
         () => supabase
-          .from('tenant_memberships')
+          .from('core_tenant_memberships')
           .select('tenant_id, status')
           .eq('user_id', session.user.id)
           .eq('status', 'active'),
@@ -212,7 +212,7 @@ export default function HubAccessGuard({ children, loadingFallback = null }) {
       const { data: activeCtx } = await consultaCacheada(
         `activectx:${session.user.id}`,
         () => supabase
-          .from('user_active_context')
+          .from('core_user_active_context')
           .select('active_tenant_id')
           .eq('user_id', session.user.id)
           .maybeSingle(),
@@ -237,7 +237,7 @@ export default function HubAccessGuard({ children, loadingFallback = null }) {
           const { data: subRows, error: subErr } = await consultaCacheada(
             `sub-any:${session.user.id}:${appRow.id}:${membershipTenantIds.join(',')}`,
             () => supabase
-              .from('tenant_app_subscriptions')
+              .from('hub_tenant_app_subscriptions')
               .select('tenant_id')
               .in('tenant_id', membershipTenantIds)
               .eq('app_id', appRow.id)
@@ -265,7 +265,7 @@ export default function HubAccessGuard({ children, loadingFallback = null }) {
       const { data: tenant, error: tenantError } = await consultaCacheada(
         `tenant:${resolvedTenantId}`,
         () => supabase
-          .from('tenants')
+          .from('core_tenants')
           .select('id, name, legal_name, status, branding, content, features')
           .eq('id', resolvedTenantId)
           .maybeSingle(),
@@ -307,7 +307,7 @@ export default function HubAccessGuard({ children, loadingFallback = null }) {
       const { data: subRows, error: subErr } = await consultaCacheada(
         `sub:${resolvedTenantId}:${appRow.id}`,
         () => supabase
-          .from('tenant_app_subscriptions')
+          .from('hub_tenant_app_subscriptions')
           .select('id, status')
           .eq('tenant_id', resolvedTenantId)
           .eq('app_id', appRow.id)

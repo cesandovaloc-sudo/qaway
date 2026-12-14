@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
   const adminClient = createClient(supabaseUrl, serviceRoleKey)
 
   const { data: tenant, error: tenantError } = await adminClient
-    .from('tenants')
+    .from('core_tenants')
     .select('id, name, ai_settings')
     .eq('id', tenantId)
     .maybeSingle()

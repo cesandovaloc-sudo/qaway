@@ -265,7 +265,7 @@ export default function AgentesHubPage() {
     async function syncWithRemoteTenants() {
       try {
         const [tenantsRes, agentesRes] = await Promise.all([
-          supabase.from('tenants').select('id, name, slug, ai_settings'),
+          supabase.from('core_tenants').select('id, name, slug, ai_settings'),
           supabase
             .from('ag_agentes')
             .select('empresa_id, slug, nombre_agente, rol_codigo, tono_codigo, estado, config')
@@ -362,7 +362,7 @@ export default function AgentesHubPage() {
 
       const requests: Array<PromiseLike<{ error: unknown }>> = [
         supabase
-          .from('tenants')
+          .from('core_tenants')
           .update({ ai_settings: updatedPayload })
           .eq('slug', activeWorkspace.slug),
       ]

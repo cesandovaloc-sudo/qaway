@@ -35,7 +35,7 @@ serve(async (req: Request) => {
     if (!caller) return json({ error: 'Tu sesión expiró. Vuelve a iniciar sesión.' })
 
     const admin = createClient(url, serviceKey)
-    const { data: callerRow } = await admin.from('users').select('role, tenant_id, is_platform_admin').eq('id', caller.id).single()
+    const { data: callerRow } = await admin.from('core_users').select('role, tenant_id, is_platform_admin').eq('id', caller.id).single()
     if (!callerRow) return json({ error: 'Tu perfil no está asociado a una empresa.' })
     // Plataforma global vs admin de marca (ver migración platform_vs_brand_admin).
     const isGlobalAdmin = callerRow.role === 'admin' && callerRow.is_platform_admin === true
@@ -50,7 +50,7 @@ serve(async (req: Request) => {
       return json({ error: 'No tienes permisos para realizar esta acción.' })
     }
 
-    const { data: tenant } = await admin.from('tenants').select('id, status').eq('id', tenant_id).single()
+    const { data: tenant } = await admin.from('core_tenants').select('id, status').eq('id', tenant_id).single()
     // Marca operativa: activa o en arranque (modo prueba; el onboarding activa, y
     // un draft que vota invitar ya pasó registro). Fail-closed para lo demás.
     if (!tenant || !['active', 'draft'].includes(tenant.status)) return json({ error: 'La empresa destino no es válida.' })
@@ -82,13 +82,13 @@ serve(async (req: Request) => {
       validAreaId = areaRow.id
     }
 
-    const { data: apps } = await admin.from('app_catalog').select('slug').in('slug', app_slugs)
+    const { data: apps } = await admin.from('hub_app_catalog_c').select('slug').in('slug', app_slugs)
     const validSlugs = (apps || []).map((a: { slug: string }) => a.slug)
     if (!validSlugs.length) return json({ error: 'Selecciona al menos una aplicación válida.' })
 
     const inviteEmail = String(email).toLowerCase()
 
-    const { error: invErr } = await admin.from('user_invites').upsert(
+    const { error: invErr } = await admin.from('core_user_invites').upsert(
       { email: inviteEmail, tenant_id, role, app_slugs: validSlugs, sede_id: validSedeId, area_id: validAreaId, expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), accepted_at: null, created_by: caller.id },
       { onConflict: 'email,tenant_id' },
     )
@@ -119,12 +119,12 @@ serve(async (req: Request) => {
 
       if (alreadyExists) {
         // Identidad ya existe en Qaway: no duplicar cuenta. Agregar membresía al tenant.
-        await admin.from('user_invites').delete().eq('email', inviteEmail).eq('tenant_id', tenant_id)
+        await admin.from('core_user_invites').delete().eq('email', inviteEmail).eq('tenant_id', tenant_id)
 
-        const { data: existingUser } = await admin.from('users').select('id, tenant_id').eq('email', inviteEmail).maybeSingle()
+        const { data: existingUser } = await admin.from('core_users').select('id, tenant_id').eq('email', inviteEmail).maybeSingle()
         if (existingUser) {
           const { data: membershipRow } = await admin
-            .from('tenant_memberships')
+            .from('core_tenant_memberships')
             .select('id, status')
             .eq('user_id', existingUser.id)
             .eq('tenant_id', tenant_id)
@@ -143,7 +143,7 @@ serve(async (req: Request) => {
 
           // Bloquear invitación si la cuenta pertenece a otra empresa (aislamiento estricto por tenant)
           const { data: otherMembership } = await admin
-            .from('tenant_memberships')
+            .from('core_tenant_memberships')
             .select('id')
             .eq('user_id', existingUser.id)
             .neq('tenant_id', tenant_id)
@@ -163,19 +163,19 @@ serve(async (req: Request) => {
           }
 
           // Invitación pendiente hasta que el usuario acepte desde su cuenta Qaway
-          await admin.from('tenant_memberships').upsert(
+          await admin.from('core_tenant_memberships').upsert(
             { user_id: existingUser.id, tenant_id, role, status: 'invited', is_default: false, invited_by: caller.id, updated_at: new Date().toISOString() },
             { onConflict: 'user_id,tenant_id' },
           )
 
           // Compatibilidad legacy: solo fijar users.tenant_id si no tiene uno
           if (!existingUser.tenant_id) {
-            await admin.from('users').update({ tenant_id, role }).eq('id', existingUser.id)
+            await admin.from('core_users').update({ tenant_id, role }).eq('id', existingUser.id)
           }
 
           // Asignar roles de app solicitados
           if (validSlugs.length) {
-            const { data: appRows } = await admin.from('app_catalog').select('id, slug').in('slug', validSlugs)
+            const { data: appRows } = await admin.from('hub_app_catalog_c').select('id, slug').in('slug', validSlugs)
             const roleRows = (appRows || []).map((a: { id: string }) => ({
               user_id: existingUser.id,
               tenant_id,
@@ -183,7 +183,7 @@ serve(async (req: Request) => {
               role,
             }))
             if (roleRows.length) {
-              await admin.from('user_app_roles').upsert(roleRows, { onConflict: 'user_id,tenant_id,app_id' })
+              await admin.from('core_user_app_roles').upsert(roleRows, { onConflict: 'user_id,tenant_id,app_id' })
             }
           }
 
@@ -195,7 +195,7 @@ serve(async (req: Request) => {
           }
 
           try {
-            const { data: tRow } = await admin.from('tenants').select('name').eq('id', tenant_id).maybeSingle()
+            const { data: tRow } = await admin.from('core_tenants').select('name').eq('id', tenant_id).maybeSingle()
             const tenantName = tRow?.name || 'una empresa en Qaway Hub'
             const title = `Te incorporaron a ${tenantName}`
             const body = `Ahora tienes acceso como ${role} en ${tenantName}. Cambia de empresa desde el selector superior.`

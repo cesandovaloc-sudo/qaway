@@ -90,7 +90,7 @@ export async function fetchTenantAgentWorkspace(
   const request = (async (): Promise<TenantAgentWorkspace | null> => {
     try {
       const { data, error } = await supabase
-        .from('tenants')
+        .from('core_tenants')
         .select('id, name, slug, ai_settings')
         .eq('id', tenantId)
         .maybeSingle()
@@ -131,7 +131,7 @@ export async function saveTenantAgentConfig(
   }
 
   const { error } = await supabase
-    .from('tenants')
+    .from('core_tenants')
     .update({ ai_settings: mergedSettings })
     .eq('id', tenantId)
 

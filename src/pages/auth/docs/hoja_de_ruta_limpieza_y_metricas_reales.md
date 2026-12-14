@@ -32,7 +32,7 @@
 
 ### FASE 3: Limpieza Segura de Datos Demo y Subida de Marcas Reales
 - **Paso 3.1: Limpieza en Supabase**:
-  - Ejecutar script SQL de borrado seguro o API `supabase.from('tenants').delete()` para eliminar las marcas demo (*CoraVet*, *EPC Contable*, *Vallet Inmobiliaria*, *Mesa Selecta*, etc.).
+  - Ejecutar script SQL de borrado seguro o API `supabase.from('core_tenants').delete()` para eliminar las marcas demo (*CoraVet*, *EPC Contable*, *Vallet Inmobiliaria*, *Mesa Selecta*, etc.).
 - **Paso 3.2: Plantilla de Carga Masiva (CSV / XLSX)**:
   - Formato estandarizado para la inserción de las empresas/marcas oficiales del cliente.
 - **Paso 3.3: Inserción y Vinculación de Tenants**:
@@ -44,8 +44,8 @@
 Reemplazar los valores estáticos de las plantillas por consultas reactivas reales a la base de datos:
 
 1. **Dashboard Inicio (`HubPanelPage.jsx`)**:
-   - `Empresas Activas`: `supabase.from('tenants').select('*', { count: 'exact' }).eq('status', 'active')`
-   - `MRR Total`: `supabase.from('subscriptions').select('mrr')` (Suma total real).
+   - `Empresas Activas`: `supabase.from('core_tenants').select('*', { count: 'exact' }).eq('status', 'active')`
+   - `MRR Total`: `supabase.from('hub_subscriptions').select('mrr')` (Suma total real).
    - `Suscripciones Activas`: Conteo directo en `subscriptions`.
 2. **Panel de Configuración (`HubSuperConfiguracionPanel.jsx`)**:
    - Reemplazar valores estáticos ("24 parámetros", "12 empresas", "6 integraciones") por:

@@ -14,7 +14,7 @@ export interface DatabaseHealthReport {
 export async function auditSupabaseSchema(): Promise<DatabaseHealthReport> {
   try {
     const { data: tenants, error } = await supabase
-      .from('tenants')
+      .from('core_tenants')
       .select('id, name, slug, ai_settings')
       .limit(10)
 

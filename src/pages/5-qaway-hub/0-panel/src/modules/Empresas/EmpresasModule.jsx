@@ -367,13 +367,13 @@ export default function EmpresasModule({
 
     setDeleteModal((prev) => ({ ...prev, loading: true }));
     try {
-      await supabase.from("users").update({ tenant_id: null }).eq("tenant_id", company.id);
+      await supabase.from("core_users").update({ tenant_id: null }).eq("tenant_id", company.id);
 
-      const { error: delErr } = await supabase.from("tenants").delete().eq("id", company.id);
+      const { error: delErr } = await supabase.from("core_tenants").delete().eq("id", company.id);
       if (delErr) {
         console.warn("Delete directo en tenants falló, aplicando soft-delete:", delErr);
         const { error: upErr } = await supabase
-          .from("tenants")
+          .from("core_tenants")
           .update({ status: "archived", deleted_at: new Date().toISOString() })
           .eq("id", company.id);
         if (upErr) throw new Error(delErr.message || upErr.message);
@@ -415,7 +415,7 @@ export default function EmpresasModule({
       const { form } = editModal;
 
       const { error: updateErr } = await supabase
-        .from("tenants")
+        .from("core_tenants")
         .update({
           name: form.name,
           industry: form.sector,
@@ -517,7 +517,7 @@ export default function EmpresasModule({
           created_at: new Date().toISOString(),
         };
 
-        const { data: dbData } = await supabase.from("tenants").insert(payload).select().single();
+        const { data: dbData } = await supabase.from("core_tenants").insert(payload).select().single();
         const createdItem = dbData || payload;
 
         localUICompanies.push({
@@ -576,7 +576,7 @@ export default function EmpresasModule({
       setError("");
 
       const { data: tenantsData, error: queryError } = await supabase
-        .from("tenants")
+        .from("core_tenants")
         .select("*")
         .order("created_at", { ascending: false });
 
@@ -595,7 +595,7 @@ export default function EmpresasModule({
       let usersByTenant = {};
       try {
         const { data: usersData } = await supabase
-          .from("users")
+          .from("core_users")
           .select("id, tenant_id, full_name, email, role");
         (usersData || []).forEach((u) => {
           if (!u.tenant_id) return;

@@ -29,18 +29,18 @@ serve(async (req: Request) => {
   if (!caller) return json({ error: 'No autorizado' }, 401)
 
   const admin = createClient(url, serviceKey)
-  const { data: me } = await admin.from('users').select('tenant_id, role').eq('id', caller.id).single()
+  const { data: me } = await admin.from('core_users').select('tenant_id, role').eq('id', caller.id).single()
   if (!me || me.role !== 'admin' || me.tenant_id === null) return json({ error: 'Sin permisos' }, 403)
 
   const { tenant_id } = await req.json()
   if (!tenant_id || typeof tenant_id !== 'string' || tenant_id !== me.tenant_id) return json({ error: 'Empresa inválida' }, 400)
 
-  const { data: tenant, error: tErr } = await admin.from('tenants').select('id, slug, status').eq('id', tenant_id).single()
+  const { data: tenant, error: tErr } = await admin.from('core_tenants').select('id, slug, status').eq('id', tenant_id).single()
   if (tErr || !tenant) return json({ error: 'Empresa no encontrada' }, 404)
   if (tenant.status !== 'draft') return json({ ok: true, tenant })
 
   const { data: subscriptions } = await admin
-    .from('tenant_app_subscriptions')
+    .from('hub_tenant_app_subscriptions')
     .select('status, trial_ends_at, trial_days_granted')
     .eq('tenant_id', tenant_id)
   const canActivate = (subscriptions || []).some((subscription) =>
@@ -51,7 +51,7 @@ serve(async (req: Request) => {
   )
   if (!canActivate) return json({ error: 'La marca requiere una contratación o una oferta con trial vigente' }, 409)
 
-  const { error: upErr } = await admin.from('tenants').update({ status: 'active' }).eq('id', tenant_id)
+  const { error: upErr } = await admin.from('core_tenants').update({ status: 'active' }).eq('id', tenant_id)
   if (upErr) return json({ error: 'No se pudo activar la empresa' }, 500)
 
   return json({ ok: true, tenant: { ...tenant, status: 'active' } })

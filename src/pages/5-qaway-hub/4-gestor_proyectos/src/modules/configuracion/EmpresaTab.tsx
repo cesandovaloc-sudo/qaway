@@ -129,7 +129,7 @@ export default function EmpresaTab({ notify }: EmpresaTabProps) {
       }
 
       const { error: upErr } = await supabase
-        .from('tenants')
+        .from('core_tenants')
         .update({
           name: form.name.trim(),
           legal_name: form.constituida ? form.legal.trim() : null,

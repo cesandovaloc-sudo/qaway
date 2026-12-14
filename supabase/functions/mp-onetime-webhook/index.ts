@@ -19,14 +19,14 @@ Deno.serve(async (req) => {
   if (payment.status !== 'approved') return new Response(JSON.stringify({ ok: true, ignored: payment.status }), { headers: CORS })
 
   const supabase = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
-  const { data: rows } = await supabase.from('tenant_app_subscriptions')
+  const { data: rows } = await supabase.from('hub_tenant_app_subscriptions')
     .select('id, tenant_id, current_period_end, status').eq('mp_payment_id', String(id))
   if (!rows?.length) return new Response(JSON.stringify({ ok: true, ignored: 'unknown payment' }), { headers: CORS })
   const now = new Date()
   const end = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
   for (const row of rows) {
-    await supabase.from('tenant_app_subscriptions').update({ status: 'active', billing_type: 'one_time', auto_renew: false, current_period_start: now.toISOString(), current_period_end: end.toISOString() }).eq('id', row.id)
-    await supabase.from('tenants').update({ status: 'active' }).eq('id', row.tenant_id)
+    await supabase.from('hub_tenant_app_subscriptions').update({ status: 'active', billing_type: 'one_time', auto_renew: false, current_period_start: now.toISOString(), current_period_end: end.toISOString() }).eq('id', row.id)
+    await supabase.from('core_tenants').update({ status: 'active' }).eq('id', row.tenant_id)
   }
   return new Response(JSON.stringify({ ok: true, processed: true }), { headers: CORS })
 })

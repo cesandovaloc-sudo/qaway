@@ -60,7 +60,7 @@ export default function RegisterPage() {
         // usuario ya tiene marca (invitado). Cuenta nueva sin marca → /onboarding/tu-plan.
         let target = rawRedirect || null
         try {
-          const { data: me } = await supabase.from('users').select('tenant_id, is_platform_admin').eq('id', data.user.id).maybeSingle()
+          const { data: me } = await supabase.from('core_users').select('tenant_id, is_platform_admin').eq('id', data.user.id).maybeSingle()
           if (!target) target = (me && me.tenant_id !== null) ? '/hub/panel' : '/onboarding/tu-plan'
         } catch (_) {
           target = target || '/onboarding/tu-plan'

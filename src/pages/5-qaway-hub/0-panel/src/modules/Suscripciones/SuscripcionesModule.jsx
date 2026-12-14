@@ -398,7 +398,7 @@ export default function SuscripcionesPanel({
   const ensureCatalog = async () => {
     if (catalog.length > 0) return catalog;
     const { data, error } = await supabase
-      .from("app_catalog")
+      .from("hub_app_catalog_c")
       .select("id, slug, name")
       .order("name");
     if (!error) {
@@ -417,7 +417,7 @@ export default function SuscripcionesPanel({
     setTenantAppsLoading(true);
     try {
       const { data, error } = await supabase
-        .from("tenant_app_subscriptions")
+        .from("hub_tenant_app_subscriptions")
         .select("id, tenant_id, app_id, plan, status, trial_ends_at, contracted_price")
         .eq("tenant_id", tenantId);
       if (!error) setTenantApps(data || []);
@@ -466,7 +466,7 @@ export default function SuscripcionesPanel({
 
       if (payload.contracted_price == null) {
         const { data: pricing } = await supabase
-          .from("app_plan_pricing")
+          .from("hub_app_plan_pricing_c")
           .select("price")
           .eq("app_id", app.id)
           .eq("plan", plan)
@@ -475,7 +475,7 @@ export default function SuscripcionesPanel({
       }
 
       const { error } = await supabase
-        .from("tenant_app_subscriptions")
+        .from("hub_tenant_app_subscriptions")
         .upsert(payload, { onConflict: "tenant_id,app_id" });
 
       if (error) throw error;
@@ -542,14 +542,14 @@ export default function SuscripcionesPanel({
         if (!realTenants) {
           const [tenantsRes, subsRes, appsRes] = await Promise.all([
             supabase
-              .from("tenants")
+              .from("core_tenants")
               .select("*")
               .order("created_at", { ascending: false }),
             supabase
-              .from("tenant_app_subscriptions")
+              .from("hub_tenant_app_subscriptions")
               .select("id, tenant_id, app_id, plan, status, created_at, trial_ends_at"),
             supabase
-              .from("app_catalog")
+              .from("hub_app_catalog_c")
               .select("id, name, slug"),
           ]);
 
@@ -728,7 +728,7 @@ export default function SuscripcionesPanel({
     if (target.tenant_id) {
       try {
         await supabase
-          .from("tenants")
+          .from("core_tenants")
           .update({
             status: "active",
             features: {
@@ -745,7 +745,7 @@ export default function SuscripcionesPanel({
 
         if (subId) {
           await supabase
-            .from("tenant_app_subscriptions")
+            .from("hub_tenant_app_subscriptions")
             .update({
               status: "active",
               plan: rawPlan,
@@ -756,7 +756,7 @@ export default function SuscripcionesPanel({
             .eq("id", subId);
         } else if (targetAppId) {
           const { data: newSub } = await supabase
-            .from("tenant_app_subscriptions")
+            .from("hub_tenant_app_subscriptions")
             .upsert({
               tenant_id: target.tenant_id,
               app_id: targetAppId,
@@ -776,16 +776,16 @@ export default function SuscripcionesPanel({
         if (targetAppId && target.tenant_id) {
           try {
             const { data: tenantUsers } = await supabase
-              .from("users")
+              .from("core_users")
               .select("id, role")
               .eq("tenant_id", target.tenant_id);
 
             if (tenantUsers && tenantUsers.length > 0) {
               for (const u of tenantUsers) {
                 if (u.role !== "admin") {
-                  await supabase.from("users").update({ role: "admin" }).eq("id", u.id);
+                  await supabase.from("core_users").update({ role: "admin" }).eq("id", u.id);
                 }
-                await supabase.from("user_app_roles").upsert({
+                await supabase.from("core_user_app_roles").upsert({
                   user_id: u.id,
                   tenant_id: target.tenant_id,
                   app_id: targetAppId,
@@ -809,7 +809,7 @@ export default function SuscripcionesPanel({
             : null;
 
           try {
-            await supabase.from("tenant_app_subscription_addons").upsert({
+            await supabase.from("hub_tenant_app_subscription_addons").upsert({
               subscription_id: subId,
               addon_slug: "catalogo_publico",
               contracted_price: catPrice,
@@ -857,7 +857,7 @@ export default function SuscripcionesPanel({
       if (!subscriptionId) return;
       try {
         const { error } = await supabase
-          .from("tenant_app_subscriptions")
+          .from("hub_tenant_app_subscriptions")
           .update({ status: dbStatus })
           .eq("id", subscriptionId);
         if (error) throw error;

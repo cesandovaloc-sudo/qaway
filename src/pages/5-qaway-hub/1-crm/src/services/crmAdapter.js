@@ -159,7 +159,7 @@ export const crmAdapter = {
   async getTenants() {
     try {
       const { data, error } = await supabase
-        .from('tenants')
+        .from('core_tenants')
         .select('id, client_code, slug, name, status, branding')
         .eq('status', 'active')
         .order('name', { ascending: true })

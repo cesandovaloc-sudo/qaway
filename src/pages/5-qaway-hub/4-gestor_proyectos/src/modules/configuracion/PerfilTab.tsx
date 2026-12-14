@@ -109,7 +109,7 @@ export default function PerfilTab({ notify }: PerfilTabProps) {
     const uid = userData?.user?.id || perfil?.userId;
     if (uid) {
       const { data: filas, error: usersErr } = await supabase
-        .from('users')
+        .from('core_users')
         .update({ full_name: nuevoNombre, avatar_url: nuevoAvatar, phone: nuevoTelefono })
         .eq('id', uid)
         .select('id');

@@ -89,7 +89,7 @@ async function resolver(): Promise<PerfilVisible | null> {
   const { data: uRow } = await consultaCacheada(
     `user-perfil:${user.id}`,
     () => supabase!
-      .from('users')
+      .from('core_users')
       .select('id, full_name, last_name, email, role, is_platform_admin, tenant_id, avatar_url, phone')
       .eq('id', user.id)
       .maybeSingle(),
@@ -102,7 +102,7 @@ async function resolver(): Promise<PerfilVisible | null> {
       ? consultaCacheada(
           `tenant:${tenantId}`,
           () => supabase!
-            .from('tenants')
+            .from('core_tenants')
             .select('id, name, legal_name, status, branding, content, features')
             .eq('id', tenantId)
             .maybeSingle(),
@@ -112,7 +112,7 @@ async function resolver(): Promise<PerfilVisible | null> {
       ? consultaCacheada(
           `tenant_users:${tenantId}`,
           () => supabase!
-            .from('users')
+            .from('core_users')
             .select('id, full_name, last_name, email, role, phone')
             .eq('tenant_id', tenantId)
             .limit(50),

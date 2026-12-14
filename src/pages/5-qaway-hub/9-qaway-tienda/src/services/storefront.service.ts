@@ -169,7 +169,7 @@ async function checkCanManageTenant(tenantId: string): Promise<boolean> {
     }
     if (!user) return false;
     const { data: profile } = await supabase
-      .from('users')
+      .from('core_users')
       .select('tenant_id,role,is_platform_admin')
       .eq('id', user.id)
       .maybeSingle();
@@ -184,10 +184,10 @@ async function checkCanManageTenant(tenantId: string): Promise<boolean> {
 async function resolveTenant(tenantSlug: string): Promise<{ tenant: StoreTenant; tenantId: string | null; isDemo: boolean }> {
   try {
     let row: AnyRecord | null = null;
-    const bySlug = await supabase.from('tenants').select('id,slug,name,branding,content,features').eq('slug', tenantSlug).maybeSingle();
+    const bySlug = await supabase.from('core_tenants').select('id,slug,name,branding,content,features').eq('slug', tenantSlug).maybeSingle();
     if (!bySlug.error && bySlug.data) row = bySlug.data;
     if (!row) {
-      const byId = await supabase.from('tenants').select('id,slug,name,branding,content,features').eq('id', tenantSlug).maybeSingle();
+      const byId = await supabase.from('core_tenants').select('id,slug,name,branding,content,features').eq('id', tenantSlug).maybeSingle();
       if (!byId.error && byId.data) row = byId.data;
     }
     if (row) {

@@ -61,7 +61,7 @@ async function resolveActiveTenantId(userId: string): Promise<string | null> {
 
   if (!userId) return null
   const { data: userRow } = await supabase
-    .from('users')
+    .from('core_users')
     .select('tenant_id')
     .eq('id', userId)
     .maybeSingle()
@@ -70,7 +70,7 @@ async function resolveActiveTenantId(userId: string): Promise<string | null> {
 
 async function loadClinic(empresaId: string): Promise<Clinic | null> {
   const { data: tenant } = await supabase
-    .from('tenants')
+    .from('core_tenants')
     .select('id, name, slug, created_at')
     .eq('id', empresaId)
     .maybeSingle()
@@ -231,7 +231,7 @@ export const clinicaService: ClinicaService = {
       if (isHubRuntime()) {
         const [p, cust, c, v, a, pr, r] = await Promise.all([
           supabase.from('cli_pacientes').select('*, customers(*)').eq('empresa_id', clinicId).eq('is_deleted', false).order('first_name'),
-          supabase.from('customers').select('id, name, email, phone, created_at').eq('tenant_id', clinicId).eq('is_deleted', false).order('name'),
+          supabase.from('hub_customers').select('id, name, email, phone, created_at').eq('tenant_id', clinicId).eq('is_deleted', false).order('name'),
           supabase.from('cli_consultas').select('*, cli_pacientes(first_name,last_name)').eq('empresa_id', clinicId).eq('is_deleted', false).order('created_at', { ascending: false }),
           supabase.from('cli_vacunas').select('*').eq('empresa_id', clinicId).eq('is_deleted', false).order('administered_date', { ascending: false }),
           supabase.from('cli_alergias').select('*').eq('empresa_id', clinicId).eq('is_deleted', false),
@@ -318,8 +318,8 @@ export const clinicaService: ClinicaService = {
         doc_type: 'SIN_DOC',
       }
       const { data, error } = clean.id
-        ? await supabase.from('customers').update(customerPayload).eq('id', clean.id as string).eq('tenant_id', tenantId).select().single()
-        : await supabase.from('customers').insert(customerPayload).select().single()
+        ? await supabase.from('hub_customers').update(customerPayload).eq('id', clean.id as string).eq('tenant_id', tenantId).select().single()
+        : await supabase.from('hub_customers').insert(customerPayload).select().single()
       return {
         data: data ? mapCustomerToOwner(data as Record<string, unknown>, tenantId) : null,
         error,

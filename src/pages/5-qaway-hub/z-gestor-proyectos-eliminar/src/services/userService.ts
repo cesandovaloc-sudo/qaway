@@ -13,7 +13,7 @@ export const userService = {
 
     // Ambas llamadas parten a la vez; ninguna depende de la otra.
     const usersQuery = supabase
-      .from('users')
+      .from('core_users')
       .select('*')
       .eq('id', user.id)
       .single()
@@ -63,7 +63,7 @@ export const userService = {
   // Get all users (admin only)
   async getUsers(): Promise<User[]> {
     const { data, error } = await supabase
-      .from('users')
+      .from('core_users')
       .select('*')
       .order('created_at', { ascending: false })
 
@@ -74,7 +74,7 @@ export const userService = {
   // Update user role (admin only)
   async updateUserRole(userId: string, role: UserRole): Promise<void> {
     const { error } = await supabase
-      .from('users')
+      .from('core_users')
       .update({ role, permissions: rolePermissions[role] })
       .eq('id', userId)
 
@@ -87,7 +87,7 @@ export const userService = {
     permissions: Partial<UserPermissions>
   ): Promise<void> {
     const { error } = await supabase
-      .from('users')
+      .from('core_users')
       .update({ permissions })
       .eq('id', userId)
 
@@ -137,7 +137,7 @@ export const sharedAccessService = {
     }
 
     const { data, error } = await supabase
-      .from('shared_access_links')
+      .from('core_shared_access_links')
       .insert(linkData)
       .select()
       .single()
@@ -149,7 +149,7 @@ export const sharedAccessService = {
   // Get all active links
   async getActiveLinks(): Promise<SharedAccessLink[]> {
     const { data, error } = await supabase
-      .from('shared_access_links')
+      .from('core_shared_access_links')
       .select('*')
       .eq('is_active', true)
       .order('created_at', { ascending: false })
@@ -165,7 +165,7 @@ export const sharedAccessService = {
     error?: string
   }> {
     const { data: link, error } = await supabase
-      .from('shared_access_links')
+      .from('core_shared_access_links')
       .select('*')
       .eq('token', token)
       .eq('is_active', true)
@@ -187,7 +187,7 @@ export const sharedAccessService = {
 
     // Increment use count
     await supabase
-      .from('shared_access_links')
+      .from('core_shared_access_links')
       .update({ 
         use_count: link.use_count + 1,
         last_used_at: new Date().toISOString()
@@ -200,7 +200,7 @@ export const sharedAccessService = {
   // Deactivate a link
   async deactivateLink(linkId: string): Promise<void> {
     const { error } = await supabase
-      .from('shared_access_links')
+      .from('core_shared_access_links')
       .update({ is_active: false })
       .eq('id', linkId)
 
@@ -210,7 +210,7 @@ export const sharedAccessService = {
   // Delete a link
   async deleteLink(linkId: string): Promise<void> {
     const { error } = await supabase
-      .from('shared_access_links')
+      .from('core_shared_access_links')
       .delete()
       .eq('id', linkId)
 

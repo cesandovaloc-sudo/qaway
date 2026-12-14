@@ -48,7 +48,7 @@ export default function CompletarPerfilPage() {
           return
         }
         const { data: me, error: meErr } = await supabase
-          .from('users')
+          .from('core_users')
           .select('tenant_id, is_platform_admin')
           .eq('id', user.id)
           .maybeSingle()
@@ -62,7 +62,7 @@ export default function CompletarPerfilPage() {
           return
         }
         const { data: t, error: tErr } = await supabase
-          .from('tenants')
+          .from('core_tenants')
           .select('id, name, legal_name, content, features')
           .eq('id', me.tenant_id)
           .maybeSingle()
@@ -113,7 +113,7 @@ export default function CompletarPerfilPage() {
     setSaving(true)
     try {
       const { error: upErr } = await supabase
-        .from('tenants')
+        .from('core_tenants')
         .update({
           name: form.name.trim(),
           legal_name: form.constituida ? form.legal.trim() : null,
@@ -143,7 +143,7 @@ export default function CompletarPerfilPage() {
       const ahora = new Date()
       const fin = new Date(ahora.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000)
       const { error: subErr } = AUTO_APP_PROVISIONING_ENABLED ? await supabase
-        .from('tenant_app_subscriptions')
+        .from('hub_tenant_app_subscriptions')
         .upsert({
           tenant_id: tenant.id,
           app_id: app.id,
@@ -168,7 +168,7 @@ export default function CompletarPerfilPage() {
       if (subErr) throw subErr
 
       const { error: rolErr } = await supabase
-        .from('user_app_roles')
+        .from('core_user_app_roles')
         .upsert({
           user_id: userId,
           tenant_id: tenant.id,

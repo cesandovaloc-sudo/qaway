@@ -19,10 +19,10 @@ export default function StoreAdminBar({ tenant }: Props) {
     setLoading(true);
     try {
       const next = !published;
-      const { data } = await supabase.from('tenants').select('features').eq('id', tenant.id).maybeSingle();
+      const { data } = await supabase.from('core_tenants').select('features').eq('id', tenant.id).maybeSingle();
       const features = (data?.features && typeof data.features === 'object') ? { ...data.features } : {};
       features.storefront_published = next;
-      const { error } = await supabase.from('tenants').update({ features }).eq('id', tenant.id);
+      const { error } = await supabase.from('core_tenants').update({ features }).eq('id', tenant.id);
       if (error) throw error;
       setPublished(next);
       const url = new URL(window.location.href);

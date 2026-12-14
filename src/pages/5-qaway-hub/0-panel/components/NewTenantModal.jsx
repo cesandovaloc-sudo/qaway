@@ -129,7 +129,7 @@ export default function NewTenantModal({
     try {
       let finalSlug = cleanSlug;
       let { data: tenantData, error: tErr } = await supabase
-        .from("tenants")
+        .from("core_tenants")
         .insert({
           name: cleanName.slice(0, 120),
           slug: finalSlug,
@@ -142,7 +142,7 @@ export default function NewTenantModal({
       if (tErr && (tErr.code === "23505" || String(tErr.message || "").includes("tenants_slug_key"))) {
         finalSlug = `${cleanSlug}-${Math.random().toString(36).slice(2, 6)}`;
         const retry = await supabase
-          .from("tenants")
+          .from("core_tenants")
           .insert({
             name: cleanName.slice(0, 120),
             slug: finalSlug,
@@ -160,7 +160,7 @@ export default function NewTenantModal({
       }
 
       const { data: catalogApps } = await supabase
-        .from("app_catalog")
+        .from("hub_app_catalog_c")
         .select("id, slug")
         .in("slug", ntApps);
 
@@ -175,7 +175,7 @@ export default function NewTenantModal({
           contracted_price: 0,
         }));
         const { error: subErr } = await supabase
-          .from("tenant_app_subscriptions")
+          .from("hub_tenant_app_subscriptions")
           .upsert(subRows, { onConflict: "tenant_id,app_id" });
         if (subErr) throw new Error(subErr.message);
       }

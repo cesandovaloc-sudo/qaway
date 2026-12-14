@@ -29,7 +29,7 @@ export function useAppAccess() {
         }
         let slugs = FALLBACK_SLUGS
         try {
-          const { data: catalog } = await supabase.from('app_catalog').select('slug')
+          const { data: catalog } = await supabase.from('hub_app_catalog_c').select('slug')
           const fromCatalog = (catalog || []).map((r) => r?.slug).filter(Boolean)
           if (fromCatalog.length) slugs = Array.from(new Set([...fromCatalog, ...FALLBACK_SLUGS]))
         } catch (_) {}

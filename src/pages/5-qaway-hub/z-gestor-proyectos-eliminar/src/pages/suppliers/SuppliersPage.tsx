@@ -54,7 +54,7 @@ export default function SuppliersPage() {
     setError(null)
     try {
       const { data, error: fetchError } = await supabase
-        .from('customers')
+        .from('hub_customers')
         .select('*')
         .eq('type', 'company')
         .contains('extra_data', { is_supplier: true })
@@ -103,7 +103,7 @@ export default function SuppliersPage() {
     setError(null)
 
     try {
-      const { error: insertError } = await supabase.from('customers').insert({
+      const { error: insertError } = await supabase.from('hub_customers').insert({
         name: form.name.trim(),
         type: 'company',
         doc_type: form.doc_type,

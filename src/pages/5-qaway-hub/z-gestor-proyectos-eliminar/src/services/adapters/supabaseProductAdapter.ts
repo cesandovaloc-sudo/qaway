@@ -49,7 +49,7 @@ async function resolveTenantContext(providedTenantId?: string): Promise<{
   }
 
   const { data: userData } = await supabase
-    .from('users')
+    .from('core_users')
     .select('tenant_id, is_platform_admin, role')
     .eq('id', user.id)
     .maybeSingle()

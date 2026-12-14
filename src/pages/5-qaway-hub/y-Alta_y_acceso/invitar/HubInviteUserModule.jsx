@@ -74,7 +74,7 @@ export default function InviteUserModule({
     async function loadApps() {
       setLoadingApps(true);
       const { data, error: queryError } = await supabase
-        .from("app_catalog")
+        .from("hub_app_catalog_c")
         .select("id, slug")
         .order("slug");
 

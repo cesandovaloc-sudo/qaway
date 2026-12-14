@@ -97,7 +97,7 @@ export const dashboardService = {
     if (tenantId) productsQuery = productsQuery.eq('tenant_id', tenantId)
 
     let customersQuery = supabase
-      .from('customers')
+      .from('hub_customers')
       .select('id', { count: 'exact', head: true })
     if (tenantId) customersQuery = customersQuery.eq('tenant_id', tenantId)
 

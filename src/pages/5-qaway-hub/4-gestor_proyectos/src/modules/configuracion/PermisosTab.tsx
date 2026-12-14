@@ -330,7 +330,7 @@ export default function PermisosTab() {
           : Promise.resolve({ respId: null, replicar: false, sector: null as string | null, areaGeneralId: null as string | null, vinculosMap: {} as Record<string, string> }),
         supabase
           ? supabase
-              .from('tenants')
+              .from('core_tenants')
               .select('country')
               .eq('id', perfil.tenantId)
               .maybeSingle()

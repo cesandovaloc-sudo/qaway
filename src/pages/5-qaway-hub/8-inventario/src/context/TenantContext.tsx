@@ -64,7 +64,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     setLoadingTenants(true)
     Promise.resolve(
       supabase
-        .from('tenants')
+        .from('core_tenants')
         .select('id, name, slug, client_code, legal_name, branding, content, features, status')
         .eq('status', 'active')
         .order('name')
@@ -111,7 +111,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
 
     Promise.resolve(
       supabase
-        .from('tenants')
+        .from('core_tenants')
         .select('id, name, slug, client_code, legal_name, branding, content, features, status')
         .eq('id', selectedTenantId)
         .maybeSingle()

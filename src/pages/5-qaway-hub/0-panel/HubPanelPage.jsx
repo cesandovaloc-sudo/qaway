@@ -234,9 +234,9 @@ function TenantAdminDashboard({ tenantId, tenantName, setActiveTab }) {
         return
       }
       const [tenantRes, subsRes, appsRes] = await Promise.all([
-        supabase.from('tenants').select('name, client_code, status').eq('id', tenantId).maybeSingle(),
-        supabase.from('tenant_app_subscriptions').select('app_id, plan, status').eq('tenant_id', tenantId),
-        supabase.from('app_catalog').select('id, name, slug'),
+        supabase.from('core_tenants').select('name, client_code, status').eq('id', tenantId).maybeSingle(),
+        supabase.from('hub_tenant_app_subscriptions').select('app_id, plan, status').eq('tenant_id', tenantId),
+        supabase.from('hub_app_catalog_c').select('id, name, slug'),
       ])
       if (!alive) return
       setCompany(tenantRes.data)
@@ -544,13 +544,13 @@ function SuperAdminDashboard({ setActiveTab, navigate }) {
     ;(async () => {
       try {
         const [t, u, s, a, p, o, r] = await Promise.all([
-          supabase.from('tenants').select('*'),
-          supabase.from('users').select('id, full_name, email, created_at'),
-          supabase.from('tenant_app_subscriptions').select('tenant_id, app_id, plan, status'),
-          supabase.from('app_catalog').select('id, name, slug'),
+          supabase.from('core_tenants').select('*'),
+          supabase.from('core_users').select('id, full_name, email, created_at'),
+          supabase.from('hub_tenant_app_subscriptions').select('tenant_id, app_id, plan, status'),
+          supabase.from('hub_app_catalog_c').select('id, name, slug'),
           supabase.from('payments').select('amount, created_at, status, tenant_id'),
           supabase.from('orders').select('amount, total_amount, created_at, status, tenant_id'),
-          supabase.from('user_app_roles').select('app_id'),
+          supabase.from('core_user_app_roles').select('app_id'),
         ])
         if (!alive) return
         setRawData({
@@ -1953,8 +1953,8 @@ function WorkerHome({ panelAuth, name, avatar }) {
     ;(async () => {
       try {
         const [{ data: mine }, { data: catalog }] = await Promise.all([
-          supabase.from('user_app_roles').select('app_id, role'),
-          supabase.from('app_catalog').select('id, name, slug'),
+          supabase.from('core_user_app_roles').select('app_id, role'),
+          supabase.from('hub_app_catalog_c').select('id, name, slug'),
         ])
         const byId = Object.fromEntries((catalog || []).map((a) => [a.id, a]))
         const rows = (mine || [])
@@ -2239,7 +2239,7 @@ function HubPanelContent({ canvasOnly = false }) {
       return
     }
     supabase
-      .from('tenant_app_subscriptions')
+      .from('hub_tenant_app_subscriptions')
       .select('status, app_catalog(slug)')
       .eq('tenant_id', targetId)
       .in('status', ['active', 'trialing'])
@@ -2256,7 +2256,7 @@ function HubPanelContent({ canvasOnly = false }) {
       // Mismo TTL que ProtectedRoute y HubAccessGuard: una sola petición de sesión.
       const { data: { session } } = await getSesionCompartida()
       if (!session || !alive) return
-      const { data: me } = await supabase.from('users').select('tenant_id, role, is_platform_admin, permissions, full_name, avatar_url, created_at').eq('id', session.user.id).maybeSingle()
+      const { data: me } = await supabase.from('core_users').select('tenant_id, role, is_platform_admin, permissions, full_name, avatar_url, created_at').eq('id', session.user.id).maybeSingle()
       if (!alive) return
 
       // Si el usuario fue eliminado en Supabase o su cuenta ya no existe:
@@ -2279,7 +2279,7 @@ function HubPanelContent({ canvasOnly = false }) {
       }
       let tenantName = null
       if (me.tenant_id) {
-        const { data: tenant } = await supabase.from('tenants').select('name, status, features').eq('id', me.tenant_id).maybeSingle()
+        const { data: tenant } = await supabase.from('core_tenants').select('name, status, features').eq('id', me.tenant_id).maybeSingle()
         tenantName = tenant?.name || null
         const isLocallyDone = localStorage.getItem(`qaway.onboarding_completed.${me.tenant_id}`) === 'true'
         const isDone = tenant?.features?.onboarding_completed === true || isLocallyDone
@@ -2364,7 +2364,7 @@ function HubPanelContent({ canvasOnly = false }) {
   useEffect(() => {
     if (!panelAuth?.isPlatformAdmin) return
     let alive = true
-    ;(async () => {        const { data } = await supabase.from('tenants').select('id, name, client_code').order('name')
+    ;(async () => {        const { data } = await supabase.from('core_tenants').select('id, name, client_code').order('name')
       if (alive) setTenantOptions(data || [])
     })()
     return () => { alive = false }
@@ -2390,7 +2390,7 @@ function HubPanelContent({ canvasOnly = false }) {
     setBrandUsers(null)
     ;(async () => {
       const { data } = await supabase
-        .from('users')
+        .from('core_users')
         .select('id, full_name, email, avatar_url, role, created_at')
         .eq('tenant_id', effectiveTenantId)
         .order('created_at', { ascending: false })
@@ -2436,7 +2436,7 @@ function HubPanelContent({ canvasOnly = false }) {
 
   const updateSelf = async (fields) => {
     if (!selfId) return
-    const { error } = await supabase.from('users').update(fields).eq('id', selfId)
+    const { error } = await supabase.from('core_users').update(fields).eq('id', selfId)
     if (error) throw error
   }
 
@@ -2543,7 +2543,7 @@ function HubPanelContent({ canvasOnly = false }) {
     const t = setTimeout(async () => {
       try {
         let query = supabase
-          .from('users')
+          .from('core_users')
           .select('id, full_name, email, avatar_url, role, tenant_id')
           .or(`full_name.ilike.%${q}%,email.ilike.%${q}%`)
           .limit(6)

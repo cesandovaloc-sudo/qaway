@@ -526,7 +526,7 @@ serve(async (req: Request) => {
             let activeTenant: any = null
             if (phoneNumberIdIncoming) {
               const { data: matchedTenants } = await supabase
-                .from('tenants')
+                .from('core_tenants')
                 .select('*')
                 .eq("ai_settings->>'waba_phone_number_id'", phoneNumberIdIncoming)
                 .limit(1)
@@ -538,7 +538,7 @@ serve(async (req: Request) => {
             // Fallback al tenant master de Qaway Lab si no hay mapeo específico
             if (!activeTenant) {
               const { data: defaultTenants } = await supabase
-                .from('tenants')
+                .from('core_tenants')
                 .select('*')
                 .or('slug.eq.qaway-lab,client_code.eq.QW-00000')
                 .limit(1)

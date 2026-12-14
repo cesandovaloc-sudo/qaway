@@ -37,18 +37,18 @@ Deno.serve(async (req) => {
     return json({ error: 'Faltan tenant_id, plan_id, amount o card_token_id' }, 400)
   }
 
-  const { data: me } = await supabase.from('users').select('tenant_id, is_platform_admin').eq('id', caller.id).single()
+  const { data: me } = await supabase.from('core_users').select('tenant_id, is_platform_admin').eq('id', caller.id).single()
   if (!me || (me.tenant_id !== tenantId && !me.is_platform_admin)) return json({ error: 'Fuera de tu marca' }, 403)
-  const { data: tenant } = await supabase.from('tenants').select('id').eq('id', tenantId).single()
+  const { data: tenant } = await supabase.from('core_tenants').select('id').eq('id', tenantId).single()
   if (!tenant) return json({ error: 'Marca invalida' }, 400)
 
   // El monto autoritativo se resuelve en el servidor desde la oferta vigente.
-  const { data: offer } = await supabase.from('saas_commercial_offers')
+  const { data: offer } = await supabase.from('hub_saas_commercial_offers_c')
     .select('price_override, discount_percent, app_id')
     .eq('code', `lanzamiento-inventi-${plan}`).eq('is_active', true).maybeSingle()
-  const { data: inventoryApp } = await supabase.from('app_catalog').select('id').eq('slug', 'inventario').single()
+  const { data: inventoryApp } = await supabase.from('hub_app_catalog_c').select('id').eq('slug', 'inventario').single()
   const { data: pricing } = inventoryApp
-    ? await supabase.from('app_plan_pricing').select('price, currency').eq('app_id', inventoryApp.id).eq('plan', plan).eq('is_available', true).maybeSingle()
+    ? await supabase.from('hub_app_plan_pricing_c').select('price, currency').eq('app_id', inventoryApp.id).eq('plan', plan).eq('is_available', true).maybeSingle()
     : { data: null }
   const baseAmount = Number(pricing?.price ?? 0)
   const amount = offer?.price_override != null
@@ -85,12 +85,12 @@ Deno.serve(async (req) => {
 
   const now = new Date()
   const end = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000)
-  const { data: apps } = await supabase.from('app_catalog').select('id, slug').in('slug', appSlugs)
+  const { data: apps } = await supabase.from('hub_app_catalog_c').select('id, slug').in('slug', appSlugs)
   if (payment.status !== 'approved' && payment.status !== 'pending' && payment.status !== 'in_process') {
     return json({ payment_id: String(payment.id), status: payment.status || 'rejected' }, 402)
   }
   for (const app of apps ?? []) {
-    const { error } = await supabase.from('tenant_app_subscriptions').upsert({
+    const { error } = await supabase.from('hub_tenant_app_subscriptions').upsert({
       tenant_id: tenantId, app_id: app.id, plan, status: payment.status === 'approved' ? 'active' : 'pending',
       billing_type: 'one_time', auto_renew: false,
       mp_payment_id: String(payment.id),
@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
     if (error) return json({ error: 'No se pudo registrar la suscripcion' }, 500)
   }
   if (payment.status === 'approved') {
-    await supabase.from('tenants').update({ status: 'active' }).eq('id', tenantId)
+    await supabase.from('core_tenants').update({ status: 'active' }).eq('id', tenantId)
   }
   return json({ payment_id: String(payment.id), status: payment.status, current_period_end: end.toISOString() }, payment.status === 'approved' ? 200 : 202)
 })

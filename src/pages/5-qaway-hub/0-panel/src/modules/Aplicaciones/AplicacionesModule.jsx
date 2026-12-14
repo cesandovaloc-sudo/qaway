@@ -324,11 +324,11 @@ export default function AplicacionesModule({ tenantId, session, allowedAppSlugs 
 
     (async () => {
       const { data: catalog, error: catalogError } = await supabase
-        .from("app_catalog")
+        .from("hub_app_catalog_c")
         .select("id, slug, name")
         .order("name");
       const { data: subs, error: subsError } = await supabase
-        .from("tenant_app_subscriptions")
+        .from("hub_tenant_app_subscriptions")
         .select("app_id, plan, status, updated_at");
 
       if (!mounted || catalogError || subsError) return;

@@ -21,7 +21,7 @@ async function resolvePostUpdateTarget(supabase, rawRedirect) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return '/login'
     const { data: me } = await supabase
-      .from('users')
+      .from('core_users')
       .select('tenant_id, is_platform_admin')
       .eq('id', user.id)
       .maybeSingle()
@@ -30,11 +30,11 @@ async function resolvePostUpdateTarget(supabase, rawRedirect) {
     if (me?.tenant_id) {
       const [{ data: subs }, { data: catalog }] = await Promise.all([
         supabase
-          .from('tenant_app_subscriptions')
+          .from('hub_tenant_app_subscriptions')
           .select('app_id, status')
           .eq('tenant_id', me.tenant_id)
           .in('status', ['active', 'trialing']),
-        supabase.from('app_catalog').select('id, slug'),
+        supabase.from('hub_app_catalog_c').select('id, slug'),
       ])
       const slugById = Object.fromEntries((catalog || []).map((a) => [a.id, a.slug]))
       for (const sub of subs || []) {

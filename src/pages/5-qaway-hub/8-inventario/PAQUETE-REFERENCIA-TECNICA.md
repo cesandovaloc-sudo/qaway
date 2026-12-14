@@ -432,7 +432,7 @@ export const userService = {
     if (!user) return null
 
     const { data, error } = await supabase
-      .from('users')
+      .from('core_users')
       .select('*')
       .eq('id', user.id)
       .single()
@@ -473,7 +473,7 @@ export const userService = {
   },
 
   async getUsers(): Promise<User[]> {
-    const { data, error } = await supabase.from('users').select('*').order('created_at', { ascending: false })
+    const { data, error } = await supabase.from('core_users').select('*').order('created_at', { ascending: false })
     if (error) throw error
     return data || []
   },

@@ -177,9 +177,9 @@ function UserAccessEditor({ userId, userName, tenantId, isPlatformAdmin, supabas
     (async () => {
       try {
         const [{ data: catalog }, { data: meRow }, { data: rows, error: rolesErr }] = await Promise.all([
-          supabase.from("app_catalog").select("id, name, slug").order("name"),
-          supabase.from("users").select("permissions").eq("id", userId).single(),
-          supabase.from("user_app_roles").select("app_id, role").eq("user_id", userId),
+          supabase.from("hub_app_catalog_c").select("id, name, slug").order("name"),
+          supabase.from("core_users").select("permissions").eq("id", userId).single(),
+          supabase.from("core_user_app_roles").select("app_id, role").eq("user_id", userId),
         ]);
         if (!alive) return;
         const catalogList = catalog || [];
@@ -214,17 +214,17 @@ function UserAccessEditor({ userId, userName, tenantId, isPlatformAdmin, supabas
       .filter(([, on]) => on)
       .map(([appId]) => ({ user_id: userId, tenant_id: tenantId, app_id: appId, role: roleByApp[appId] || "viewer" }));
     if (selected.length) {
-      const { error } = await supabase.from("user_app_roles").upsert(selected, { onConflict: "user_id,tenant_id,app_id" });
+      const { error } = await supabase.from("core_user_app_roles").upsert(selected, { onConflict: "user_id,tenant_id,app_id" });
       if (error) msg = "Apps: " + error.message;
     }
     const off = Object.entries(appState).filter(([, on]) => !on).map(([appId]) => appId);
     if (!msg && off.length) {
-      const { error } = await supabase.from("user_app_roles").delete().eq("user_id", userId).in("app_id", off);
+      const { error } = await supabase.from("core_user_app_roles").delete().eq("user_id", userId).in("app_id", off);
       if (error) msg = "Apps: " + error.message;
     }
     if (!msg) {
       const { error: permErr } = await supabase
-        .from("users")
+        .from("core_users")
         .update({ permissions: { ...basePermissions, panel: sections } })
         .eq("id", userId);
       if (permErr) msg = "Secciones: " + permErr.message;
@@ -346,8 +346,8 @@ function AssistedProvisionPanel({ supabase, onClose, onCreated }) {
     let alive = true;
     (async () => {
       const [{ data: t }, { data: a }] = await Promise.all([
-        supabase.from("tenants").select("id, name, status").order("name"),
-        supabase.from("app_catalog").select("id, name, slug").order("name"),
+        supabase.from("core_tenants").select("id, name, status").order("name"),
+        supabase.from("hub_app_catalog_c").select("id, name, slug").order("name"),
       ]);
       if (!alive) return;
       setTenants(t || []);
@@ -581,15 +581,15 @@ export default function UsersModule({
 
     try {
       // 1. Eliminar asignaciones de roles de app asociadas al usuario
-      await supabase.from("user_app_roles").delete().eq("user_id", user.id);
+      await supabase.from("core_user_app_roles").delete().eq("user_id", user.id);
 
       // 2. Intentar eliminación directa en public.users
-      const { error: delErr } = await supabase.from("users").delete().eq("id", user.id);
+      const { error: delErr } = await supabase.from("core_users").delete().eq("id", user.id);
       if (delErr) {
         console.warn("Delete en users falló por RLS/FK, desvinculando de la empresa:", delErr);
         // Fallback: desvincular de la empresa y marcar inactivo
         const { error: upErr } = await supabase
-          .from("users")
+          .from("core_users")
           .update({ status: "Inactivo", tenant_id: null })
           .eq("id", user.id);
         if (upErr) throw new Error(delErr.message || upErr.message);
@@ -687,7 +687,7 @@ export default function UsersModule({
 
       try {
         let request = supabase
-          .from("users")
+          .from("core_users")
           .select("*")
           .order("created_at", { ascending: false });
 
@@ -706,7 +706,7 @@ export default function UsersModule({
           const tenantIds = [...new Set(rows.map((r) => r.tenant_id).filter(Boolean))];
           if (tenantIds.length) {
             const { data: tenants } = await supabase
-              .from("tenants")
+              .from("core_tenants")
               .select("id, name")
               .in("id", tenantIds);
             const nameById = Object.fromEntries(
@@ -744,7 +744,7 @@ export default function UsersModule({
     setGrantMsg('');
     try {
       const { data, error: gErr } = await supabase
-        .from('identity_tenant_creation_grants')
+        .from('core_identity_tenant_creation_grants')
         .select('id,user_id,status,max_additional_tenants,reason,approved_by,approved_at,revoked_at,created_at,updated_at')
         .order('created_at', { ascending: false });
       if (gErr) throw gErr;
@@ -752,7 +752,7 @@ export default function UsersModule({
       const userIds = [...new Set(rows.map((r) => r.user_id).filter(Boolean))];
       let usersById = {};
       if (userIds.length) {
-        const { data: urows } = await supabase.from('users').select('id,email,full_name').in('id', userIds);
+        const { data: urows } = await supabase.from('core_users').select('id,email,full_name').in('id', userIds);
         usersById = Object.fromEntries((urows || []).map((u) => [u.id, u]));
       }
       setGrants(rows.map((r) => ({ ...r, user: usersById[r.user_id] || null })));
@@ -780,15 +780,15 @@ export default function UsersModule({
         updated_at: new Date().toISOString(),
       };
       const { data: existing } = await supabase
-        .from('identity_tenant_creation_grants')
+        .from('core_identity_tenant_creation_grants')
         .select('id')
         .eq('user_id', patch.user_id)
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
       const q = existing?.id
-        ? supabase.from('identity_tenant_creation_grants').update(payload).eq('id', existing.id)
-        : supabase.from('identity_tenant_creation_grants').insert({ ...payload, created_at: new Date().toISOString() });
+        ? supabase.from('core_identity_tenant_creation_grants').update(payload).eq('id', existing.id)
+        : supabase.from('core_identity_tenant_creation_grants').insert({ ...payload, created_at: new Date().toISOString() });
       const { error } = await q;
       if (error) throw error;
       setGrantMsg(patch.status === 'approved' ? 'Aprobación guardada.' : 'Aprobación revocada.');

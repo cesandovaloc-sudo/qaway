@@ -222,7 +222,7 @@ async function resolver(): Promise<ContextoSesion | null> {
   const [perfilRes, rolRes, usoRes] = await Promise.all([
     consultaCacheada(
       `user:${usuario.id}`,
-      () => supabase!.from('users').select('id, full_name, last_name, email, role, is_platform_admin, tenant_id, avatar_url').eq('id', usuario.id).maybeSingle(),
+      () => supabase!.from('core_users').select('id, full_name, last_name, email, role, is_platform_admin, tenant_id, avatar_url').eq('id', usuario.id).maybeSingle(),
     ),
     supabase.rpc('user_app_role', { p_app_slug: APP_SLUG }),
     supabase.rpc('user_can_use_app', { p_app_slug: APP_SLUG }),

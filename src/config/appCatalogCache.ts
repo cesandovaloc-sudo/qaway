@@ -23,7 +23,7 @@ export function getAppIdCacheado(slug: string | null | undefined, supabase: any)
   if (pendiente) return pendiente;
 
   const promesa: Promise<Resultado> = supabase
-    .from('app_catalog')
+    .from('hub_app_catalog_c')
     .select('id')
     .eq('slug', slug)
     .maybeSingle()

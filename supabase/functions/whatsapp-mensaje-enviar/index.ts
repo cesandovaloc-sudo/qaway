@@ -219,7 +219,7 @@ serve(async (req: Request) => {
       const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
       const supabase = createClient(supabaseUrl, supabaseKey)
 
-      const { data: me } = await supabase.from('users').select('tenant_id').eq('id', user.id).single()
+      const { data: me } = await supabase.from('core_users').select('tenant_id').eq('id', user.id).single()
       const { data: lead } = await supabase.from('crm_leads').select('history, empresa_id').eq('id', leadId).single()
       if (!lead || !me || lead.empresa_id !== me.tenant_id) {
         return new Response(JSON.stringify({ error: 'Lead fuera de tu tenant' }), {

@@ -273,7 +273,7 @@ export default function HubOnboardingPage() {
           return;
         }
 
-        const { data: me } = await supabase.from("users").select("tenant_id").eq("id", s.user.id).maybeSingle();
+        const { data: me } = await supabase.from("core_users").select("tenant_id").eq("id", s.user.id).maybeSingle();
         if (!me) {
           await supabase.auth.signOut().catch(() => {});
           setSession(null);
@@ -285,7 +285,7 @@ export default function HubOnboardingPage() {
         if (s?.user?.email) setAdminEmail(s.user.email);
 
         if (me.tenant_id) {
-          const { data: t } = await supabase.from("tenants").select("*").eq("id", me.tenant_id).single();
+          const { data: t } = await supabase.from("core_tenants").select("*").eq("id", me.tenant_id).single();
           if (t) {
             setTenant(t);
             const c = t.content || {};
@@ -312,7 +312,7 @@ export default function HubOnboardingPage() {
                 return;
               }
             } else if (!paso) {
-              const { data: currentSubs } = await supabase.from("tenant_app_subscriptions").select("app_id").eq("tenant_id", t.id);
+              const { data: currentSubs } = await supabase.from("hub_tenant_app_subscriptions").select("app_id").eq("tenant_id", t.id);
               if (currentSubs && currentSubs.length > 0) {
                 navigate("/onboarding/tu-equipo", { replace: true });
               } else {
@@ -326,7 +326,7 @@ export default function HubOnboardingPage() {
             navigate("/onboarding/tu-plan", { replace: true });
           }
         }
-        const { data: catalog } = await supabase.from("app_catalog").select("slug");
+        const { data: catalog } = await supabase.from("hub_app_catalog_c").select("slug");
         if (catalog) setAppsDb(catalog.map((a) => a.slug));
       } catch (e) {
         setNote("No se pudo cargar tu cuenta. Comprueba tu conexión e intenta de nuevo.");
@@ -369,7 +369,7 @@ export default function HubOnboardingPage() {
     if (upErr) throw upErr;
     const { data } = supabase.storage.from("resources").getPublicUrl(path);
     const branding = { ...(baseBranding || {}), logo_url: data.publicUrl };
-    const { error } = await supabase.from("tenants").update({ branding }).eq("id", tenantId);
+    const { error } = await supabase.from("core_tenants").update({ branding }).eq("id", tenantId);
     if (error) throw error;
     setTenant((prev) => (prev ? { ...prev, branding } : prev));
     setLogoPreview(data.publicUrl);
@@ -451,9 +451,9 @@ export default function HubOnboardingPage() {
           // de bloquear, reutilizamos esa marca ya creada.
           if (/slug en uso/i.test(String(errMsg || ""))) {
             const { data: me2 } = await supabase
-              .from("users").select("tenant_id").eq("id", session?.user?.id || "").single();
+              .from("core_users").select("tenant_id").eq("id", session?.user?.id || "").single();
             const { data: t2 } = me2?.tenant_id
-              ? await supabase.from("tenants").select("*").eq("id", me2.tenant_id).single()
+              ? await supabase.from("core_tenants").select("*").eq("id", me2.tenant_id).single()
               : { data: null };
             if (t2) {
               const c2 = t2.content || {};
@@ -483,7 +483,7 @@ export default function HubOnboardingPage() {
           if (!data?.tenant) throw new Error("No se pudo registrar la marca.");
           const nuevoTenant = data.tenant;
           newTenantId = nuevoTenant.id;
-          const { error: updErr } = await supabase.from("tenants").update({
+          const { error: updErr } = await supabase.from("core_tenants").update({
             name: form.name,
             legal_name: form.legal || null,
             content: { tagline: "", contact, tax_id: form.ruc || null },
@@ -497,7 +497,7 @@ export default function HubOnboardingPage() {
           }
         }
       } else {
-        const { error } = await supabase.from("tenants").update({
+        const { error } = await supabase.from("core_tenants").update({
           name: form.name,
           legal_name: form.legal || null,
           content: { tagline: "", contact, tax_id: form.ruc || null },
@@ -575,8 +575,8 @@ export default function HubOnboardingPage() {
       const selectedSlugs = [...new Set(AUTO_APP_PROVISIONING_ENABLED ? [...elegidas, "inventario"] : elegidas)];
 
       const [preciosRes, appsRes] = await Promise.all([
-        supabase.from("app_plan_pricing").select("app_id, plan, price, currency, is_available").eq("plan", activePlan),
-        supabase.from("app_catalog").select("id, slug"),
+        supabase.from("hub_app_plan_pricing_c").select("app_id, plan, price, currency, is_available").eq("plan", activePlan),
+        supabase.from("hub_app_catalog_c").select("id, slug"),
       ]);
 
       const precios = preciosRes.data || [];
@@ -588,7 +588,7 @@ export default function HubOnboardingPage() {
       // de forma explícita.
       if (AUTO_APP_PROVISIONING_ENABLED && selectedAppIds.length > 0) {
         await supabase
-          .from("tenant_app_subscriptions")
+          .from("hub_tenant_app_subscriptions")
           .delete()
            .eq("tenant_id", activeTenantId)
           .not("app_id", "in", `(${selectedAppIds.join(",")})`);
@@ -613,7 +613,7 @@ export default function HubOnboardingPage() {
         const precio = precios.find((p) => p.app_id === app.id);
         const listPrice = precio?.price ? Number(precio.price) : (activePlan === "intermedio" ? 100 : (activePlan === "premium" ? 140 : 60));
 
-        return supabase.from("tenant_app_subscriptions").upsert(
+        return supabase.from("hub_tenant_app_subscriptions").upsert(
           {
              tenant_id: activeTenantId,
             app_id: app.id,
@@ -643,7 +643,7 @@ export default function HubOnboardingPage() {
         if (payment?.status === "pending") throw new Error("Mercado Pago aún no autorizó la tarjeta.");
 
        // Activar tenant solo después de que Mercado Pago confirme la suscripción.
-      await supabase.from("tenants").update({
+      await supabase.from("core_tenants").update({
         status: "active",
         features: {
            ...(tenant?.features || {}),
@@ -672,7 +672,7 @@ export default function HubOnboardingPage() {
       if (session?.user?.id && tenant?.id && selectedAppIds.length > 0) {
         try {
           for (const appId of selectedAppIds) {
-            await supabase.from("user_app_roles").upsert(
+            await supabase.from("core_user_app_roles").upsert(
               {
                 user_id: session.user.id,
                 tenant_id: tenant.id,
@@ -1013,7 +1013,7 @@ export default function HubOnboardingPage() {
                   if (tId) {
                     try {
                       localStorage.setItem(`qaway.onboarding_completed.${tId}`, 'true');
-                      await supabase.from("tenants").update({
+                      await supabase.from("core_tenants").update({
                         features: {
                           ...(tenant.features || {}),
                           onboarding_completed: true,

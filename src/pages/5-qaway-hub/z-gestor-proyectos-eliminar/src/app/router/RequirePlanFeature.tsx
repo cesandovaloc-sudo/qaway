@@ -53,21 +53,21 @@ export default function RequirePlanFeature({ feature, children }: {
       if (currentTenantId && session?.user?.id) {
         try {
           const { data: appRow } = await supabase
-            .from('app_catalog')
+            .from('hub_app_catalog_c')
             .select('id')
             .eq('slug', 'inventario')
             .maybeSingle()
 
           if (appRow?.id) {
             const { data: subRow } = await supabase
-              .from('tenant_app_subscriptions')
+              .from('hub_tenant_app_subscriptions')
               .select('id, status')
               .eq('tenant_id', currentTenantId)
               .eq('app_id', appRow.id)
               .maybeSingle()
 
             if (subRow && (subRow.status === 'active' || subRow.status === 'trialing')) {
-              await supabase.from('user_app_roles').upsert({
+              await supabase.from('core_user_app_roles').upsert({
                 user_id: session.user.id,
                 tenant_id: currentTenantId,
                 app_id: appRow.id,

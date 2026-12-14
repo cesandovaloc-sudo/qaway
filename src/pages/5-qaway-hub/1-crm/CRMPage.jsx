@@ -235,7 +235,7 @@ function CRMContent() {
         const { data: { user } } = await supabase.auth.getUser()
         if (!alive || !user) return
         const { data: uRow } = await supabase
-          .from('users')
+          .from('core_users')
           .select('full_name, last_name, email, avatar_url')
           .eq('id', user.id)
           .maybeSingle()

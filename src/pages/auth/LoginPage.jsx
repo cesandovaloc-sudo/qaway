@@ -60,7 +60,7 @@ export default function LoginPage() {
     const explicitTarget = (rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')) ? rawRedirect : null
     try {
       const [{ data: me }, { data: authRes }] = await Promise.all([
-        supabase.from('users').select('tenant_id, is_platform_admin').eq('id', userId).maybeSingle(),
+        supabase.from('core_users').select('tenant_id, is_platform_admin').eq('id', userId).maybeSingle(),
         supabase.auth.getUser(),
       ])
       if (me?.is_platform_admin) return explicitTarget || '/hub/panel'
@@ -70,14 +70,14 @@ export default function LoginPage() {
       if (explicitTarget) return explicitTarget
       if (me && !me.is_platform_admin && !isGestorDirectEntry) {
         if (!me.tenant_id) return '/onboarding'
-        const { data: t } = await supabase.from('tenants').select('status, features').eq('id', me.tenant_id).maybeSingle()
+        const { data: t } = await supabase.from('core_tenants').select('status, features').eq('id', me.tenant_id).maybeSingle()
         const isLocallyDone = localStorage.getItem(`qaway.onboarding_completed.${me.tenant_id}`) === 'true'
         const isDone = t?.features?.onboarding_completed === true || isLocallyDone
         if (t && (t.status === 'draft' || (!isDone && t.features?.onboarding_completed !== true))) return '/onboarding'
 
         const [{ data: subs }, { data: catalog }] = await Promise.all([
-          supabase.from('tenant_app_subscriptions').select('app_id, status').eq('tenant_id', me.tenant_id).in('status', ['active', 'trialing']),
-          supabase.from('app_catalog').select('id, slug'),
+          supabase.from('hub_tenant_app_subscriptions').select('app_id, status').eq('tenant_id', me.tenant_id).in('status', ['active', 'trialing']),
+          supabase.from('hub_app_catalog_c').select('id, slug'),
         ])
         const slugById = Object.fromEntries((catalog || []).map((a) => [a.id, a.slug]))
         for (const sub of subs || []) {
@@ -277,7 +277,7 @@ export default function LoginPage() {
           // Verificar si el usuario realmente existe en la BD antes de redirigir a ciegas
           try {
             const { data: userCheck } = await supabase
-              .from('users')
+              .from('core_users')
               .select('id')
               .eq('id', data.session.user.id)
               .maybeSingle()

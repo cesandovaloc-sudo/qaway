@@ -35,11 +35,11 @@ Deno.serve(async (req) => {
   }
 
   // El llamante debe pertenecer al tenant (o ser plataforma). Precio NUNCA del cliente.
-  const { data: me } = await supabase.from('users').select('tenant_id').eq('id', caller.id).single()
-  const { data: tenant } = await supabase.from('tenants').select('id, status').eq('id', tenant_id).single()
+  const { data: me } = await supabase.from('core_users').select('tenant_id').eq('id', caller.id).single()
+  const { data: tenant } = await supabase.from('core_tenants').select('id, status').eq('id', tenant_id).single()
   if (!tenant) return json({ error: 'Marca inválida' }, 400)
   const mine = me && me.tenant_id === tenant_id
-  const { data: plat } = await supabase.from('users').select('is_platform_admin').eq('id', caller.id).single()
+  const { data: plat } = await supabase.from('core_users').select('is_platform_admin').eq('id', caller.id).single()
   if (!mine && !plat?.is_platform_admin) return json({ error: 'Fuera de tu marca' }, 403)
 
   // Resolver precio real desde catálogo (is_available). Sin precio real no hay cobro.
@@ -49,18 +49,18 @@ Deno.serve(async (req) => {
     if (!it || typeof it.app_slug !== 'string' || !['basico', 'intermedio', 'premium'].includes(it.plan)) {
       return json({ error: 'Item inválido' }, 400)
     }
-    const { data: app } = await supabase.from('app_catalog').select('id, name').eq('slug', it.app_slug).single()
+    const { data: app } = await supabase.from('hub_app_catalog_c').select('id, name').eq('slug', it.app_slug).single()
     if (!app) return json({ error: `App inválida: ${it.app_slug}` }, 400)
     const addonSlug = typeof it.addon_slug === 'string' ? it.addon_slug.trim() : ''
     const pricingQuery = addonSlug
-      ? supabase.from('saas_addon_pricing').select('price, currency').eq('addon_slug', addonSlug).eq('plan', it.plan).eq('is_available', true).single()
-      : supabase.from('app_plan_pricing').select('price, currency').eq('app_id', app.id).eq('plan', it.plan).eq('is_available', true).single()
+      ? supabase.from('hub_saas_addon_pricing_c').select('price, currency').eq('addon_slug', addonSlug).eq('plan', it.plan).eq('is_available', true).single()
+      : supabase.from('hub_app_plan_pricing_c').select('price, currency').eq('app_id', app.id).eq('plan', it.plan).eq('is_available', true).single()
     const { data: pricing } = await pricingQuery
     if (!pricing) return json({ error: `Sin precio vigente para ${addonSlug ? `${addonSlug}/${it.plan}` : `${it.app_slug}/${it.plan}`}` }, 409)
     const offerCode = typeof it.offer_code === 'string' ? it.offer_code.trim() : ''
     let offer: any = null
     if (offerCode) {
-      let offerQuery = supabase.from('saas_commercial_offers')
+      let offerQuery = supabase.from('hub_saas_commercial_offers_c')
         .select('id, code, name, price_override, discount_percent, trial_days, trial_requires_card')
         .eq('code', offerCode)
         .eq('plan', it.plan)
@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
       if (!offerRow) return json({ error: `Oferta inválida o vencida: ${offerCode}` }, 409)
       offer = offerRow
     }
-    const { data: existingBase } = await supabase.from('tenant_app_subscriptions')
+    const { data: existingBase } = await supabase.from('hub_tenant_app_subscriptions')
       .select('id, list_price_at_signup, contracted_price, price_currency, status, commercial_offer_id')
       .eq('tenant_id', tenant_id).eq('app_id', app.id).maybeSingle()
     if (existingBase?.status && existingBase.status !== 'pending') {
@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
       return json({ error: `El add-on ${addonSlug} requiere una suscripción base pendiente` }, 409)
     }
     const { data: existingAddon } = addonSlug && existingBase
-      ? await supabase.from('tenant_app_subscription_addons')
+      ? await supabase.from('hub_tenant_app_subscription_addons')
         .select('list_price_at_signup, contracted_price, price_currency, commercial_offer_id, status')
         .eq('subscription_id', existingBase.id).eq('addon_slug', addonSlug).maybeSingle()
       : { data: null }
@@ -149,7 +149,7 @@ Deno.serve(async (req) => {
   // La app base conserva su snapshot; los add-ons se guardan en su tabla propia.
   for (const line of lines) {
     if (line.addon_slug) continue
-    await supabase.from('tenant_app_subscriptions').upsert({
+    await supabase.from('hub_tenant_app_subscriptions').upsert({
       tenant_id,
       app_id: line.app_id,
       plan: line.plan,
@@ -168,7 +168,7 @@ Deno.serve(async (req) => {
   }
   for (const line of lines) {
     if (!line.addon_slug || !line.subscription_id) continue
-    await supabase.from('tenant_app_subscription_addons').upsert({
+    await supabase.from('hub_tenant_app_subscription_addons').upsert({
       subscription_id: line.subscription_id,
       addon_slug: line.addon_slug,
       list_price_at_signup: line.list_price,

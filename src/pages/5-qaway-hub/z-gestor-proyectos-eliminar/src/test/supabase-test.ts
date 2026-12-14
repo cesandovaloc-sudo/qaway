@@ -135,7 +135,7 @@ export const createTestCustomer = async (client: SupabaseClient, overrides: Reco
   }
 
   const { data, error } = await client
-    .from('customers')
+    .from('hub_customers')
     .insert(customerData)
     .select()
     .single()

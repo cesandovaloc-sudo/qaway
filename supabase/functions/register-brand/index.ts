@@ -29,11 +29,11 @@ serve(async (req: Request) => {
   if (!caller) return json({ error: 'No autorizado' }, 401)
 
   const admin = createClient(url, serviceKey)
-  const { data: me } = await admin.from('users').select('tenant_id').eq('id', caller.id).single()
+  const { data: me } = await admin.from('core_users').select('tenant_id').eq('id', caller.id).single()
   if (!me) return json({ error: 'Sin perfil' }, 403)
 
   const { data: activeMemberships } = await admin
-    .from('tenant_memberships')
+    .from('core_tenant_memberships')
     .select('id')
     .eq('user_id', caller.id)
     .eq('status', 'active')
@@ -51,20 +51,20 @@ serve(async (req: Request) => {
   if (!slug || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(slug))) return json({ error: 'Slug inválido (minúsculas y guiones)' }, 400)
 
   // La marca nace en borrador: se activa con pago o trial (modelo comercial).
-  const { data: tenant, error: tErr } = await admin.from('tenants').insert({
+  const { data: tenant, error: tErr } = await admin.from('core_tenants').insert({
     name: String(name).trim().slice(0, 120),
     slug: String(slug).toLowerCase(),
     status: 'draft',
   }).select('id, slug, client_code').single()
   if (tErr || !tenant) return json({ error: 'Slug en uso o marca inválida' }, 400)
 
-  const { error: uErr } = await admin.from('users').update({
+  const { error: uErr } = await admin.from('core_users').update({
     tenant_id: tenant.id,
     role: 'admin',
   }).eq('id', caller.id)
   if (uErr) return json({ error: 'No se pudo vincular' }, 500)
 
-  await admin.from('tenant_memberships').upsert({
+  await admin.from('core_tenant_memberships').upsert({
     user_id: caller.id,
     tenant_id: tenant.id,
     role: 'admin',
@@ -74,7 +74,7 @@ serve(async (req: Request) => {
     updated_at: new Date().toISOString(),
   }, { onConflict: 'user_id,tenant_id' })
 
-  await admin.from('user_active_context').upsert({
+  await admin.from('core_user_active_context').upsert({
     user_id: caller.id,
     active_tenant_id: tenant.id,
     updated_at: new Date().toISOString(),
@@ -87,14 +87,14 @@ serve(async (req: Request) => {
   const wanted = Array.isArray(plans) ? plans : []
   for (const p of wanted) {
     if (!p || typeof p.slug !== 'string' || !['basico', 'intermedio', 'premium'].includes(p.plan)) continue
-    const { data: app } = await admin.from('app_catalog').select('id').eq('slug', p.slug).single()
+    const { data: app } = await admin.from('hub_app_catalog_c').select('id').eq('slug', p.slug).single()
     if (!app) continue
-    const { data: pricing } = await admin.from('app_plan_pricing')
+    const { data: pricing } = await admin.from('hub_app_plan_pricing_c')
       .select('price, currency, is_available').eq('app_id', app.id).eq('plan', p.plan).eq('is_available', true).single()
     if (!pricing) {
       return json({ error: `Sin precio disponible para ${p.slug}/${p.plan}` }, 409)
     }
-    await admin.from('tenant_app_subscriptions').upsert({
+    await admin.from('hub_tenant_app_subscriptions').upsert({
       tenant_id: tenant.id,
       app_id: app.id,
       plan: p.plan,
@@ -106,7 +106,7 @@ serve(async (req: Request) => {
       trial_requires_card: false,
       trial_source: null,
     }, { onConflict: 'tenant_id,app_id' })
-    await admin.from('user_app_roles').upsert({
+    await admin.from('core_user_app_roles').upsert({
       user_id: caller.id, tenant_id: tenant.id, app_id: app.id, role: 'admin',
     }, { onConflict: 'user_id,tenant_id,app_id' })
   }

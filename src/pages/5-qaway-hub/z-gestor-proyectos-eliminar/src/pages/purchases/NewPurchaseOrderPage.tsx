@@ -64,7 +64,7 @@ export default function NewPurchaseOrderPage() {
     // C-2: término saneado — nunca interpolar input crudo en el DSL or=
     const supplierFilter = ilikeOr(['name', 'doc_number'], query)
     let supplierReq = supabase
-      .from('customers')
+      .from('hub_customers')
       .select('*')
        .eq('type', 'company')
        .contains('extra_data', { is_supplier: true })
@@ -98,7 +98,7 @@ export default function NewPurchaseOrderPage() {
     setSavingSupplier(true)
     try {
       const { data, error } = await supabase
-        .from('customers')
+        .from('hub_customers')
         .insert({
           name: newSupplierName.trim(),
           doc_type: newSupplierDoc ? 'RUC' : null,
