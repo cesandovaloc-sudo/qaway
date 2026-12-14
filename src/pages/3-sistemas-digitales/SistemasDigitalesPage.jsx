@@ -128,7 +128,7 @@ export default function SistemasDigitalesPage() {
 
     try {
       try {
-        await supabase.from('leads').insert([
+        await supabase.from('web_prospectos').insert([
           {
             client_name: lead.name,
             contact_info: lead.phone,

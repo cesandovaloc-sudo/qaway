@@ -76,7 +76,13 @@ export default function UserMenu({ user, profile, signOut }: UserMenuProps) {
   const initials = getInitials(displayName)
   const avatarUrl = avatarError ? null : rawAvatarUrl
   const isTeacher = profile?.role === 'teacher' || profile?.role === 'editor'
-  const roleLabel = isPlatformAdmin ? 'Admin plataforma' : isTeacher ? 'Docente' : 'Estudiante'
+  const roleLabel = isPlatformAdmin
+    ? 'Admin plataforma'
+    : profile?.role === 'admin'
+      ? 'Administrador'
+      : isTeacher
+        ? 'Docente'
+        : 'Estudiante'
 
   return (
     <div className="relative" ref={menuRef}>

@@ -47,6 +47,7 @@ export const TENANT_APP_ROUTES = {
   crm: '/hub/crm',
   agenda: '/hub/agenda',
   blog: '/hub/blog-editor',
+  academia: '/academy/app/admin',
 }
 
 export function tenantAppRoute(slug) {

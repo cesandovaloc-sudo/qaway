@@ -56,14 +56,14 @@ export default function BlogPage() {
     async function loadPosts() {
       try {
         let { data, error } = await supabase
-          .from('posts')
+          .from('web_blog_articulos')
           .select('*')
           .eq('status', 'publicado')
           .order('published_at', { ascending: false })
 
         if (error || !data || data.length === 0) {
           const res = await supabase
-            .from('blog_articles')
+            .from('web_blog_articulos')
             .select('*')
             .eq('public', true)
             .order('published_at', { ascending: false })

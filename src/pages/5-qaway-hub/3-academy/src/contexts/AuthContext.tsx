@@ -121,9 +121,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           is_platform_admin?: boolean
         } | null
         const membership = membershipRes.data as { role?: string } | null
-        const membershipRole = membership?.role === 'admin' || membership?.role === 'editor'
-          ? 'teacher'
-          : membership?.role === 'support' ? 'support' : null
+        const mapHubRole = (r?: string | null): Profile['role'] | null =>
+          r === 'admin'
+            ? 'admin'
+            : r === 'editor'
+              ? 'teacher'
+              : r === 'support'
+                ? 'support'
+                : null
+
+        const membershipRole = mapHubRole(membership?.role) ?? mapHubRole(centralUser?.role)
 
         const platformAdmin =
           Boolean(centralUser?.is_platform_admin) || isSuperAdmin(emailToCheck)

@@ -174,14 +174,14 @@ export default function ArticleDetailPageLegacy() {
       setLoadingArticle(true)
       try {
         let { data, error } = await supabase
-          .from('posts')
+          .from('web_blog_articulos')
           .select('*')
           .or(`slug.eq.${id},id.eq.${id}`)
           .single()
 
         if (error || !data) {
           const res = await supabase
-            .from('blog_articles')
+            .from('web_blog_articulos')
             .select('*')
             .or(`slug.eq.${id},id.eq.${id}`)
             .single()
@@ -247,14 +247,14 @@ export default function ArticleDetailPageLegacy() {
     async function fetchAllArticles() {
       try {
         let { data, error } = await supabase
-          .from('posts')
+          .from('web_blog_articulos')
           .select('*')
           .eq('status', 'publicado')
           .order('published_at', { ascending: false })
 
         if (error || !data || data.length === 0) {
           const res = await supabase
-            .from('blog_articles')
+            .from('web_blog_articulos')
             .select('*')
             .eq('public', true)
             .order('published_at', { ascending: false })
@@ -492,7 +492,7 @@ export default function ArticleDetailPageLegacy() {
       setLoadingComments(true)
       try {
         const { data, error } = await supabase
-          .from('blog_comments')
+          .from('web_blog_comentarios')
           .select('*')
           .eq('article_id', id)
           .eq('approved', true)
@@ -569,7 +569,7 @@ export default function ArticleDetailPageLegacy() {
 
     try {
       const { error } = await supabase
-        .from('blog_comments')
+        .from('web_blog_comentarios')
         .insert([
           {
             article_id: id,
@@ -611,7 +611,7 @@ export default function ArticleDetailPageLegacy() {
 
     try {
       const { error } = await supabase
-        .from('newsletter_subscribers')
+        .from('web_suscriptores')
         .insert([{ email: newsletterEmail }])
 
       if (error) {

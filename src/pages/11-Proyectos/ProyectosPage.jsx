@@ -301,7 +301,7 @@ function ProyectosV2Content() {
   useEffect(() => {
     async function loadProjectsFromSupabase() {
       try {
-        const { data, error } = await supabase.from('projects').select('*')
+        const { data, error } = await supabase.from('web_proyectos').select('*')
         if (!error && data && data.length > 0) {
           setDbProjects(data)
           setDynamicFilters(extractVigenteCategories(data))

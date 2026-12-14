@@ -1284,7 +1284,7 @@ export default function InicioPage() {
     setWaUrl(generatedWaUrl)
 
     try {
-      const { error } = await supabase.from('leads').insert([{
+      const { error } = await supabase.from('web_prospectos').insert([{
         client_name: lead.name,
         contact_info: lead.phone,
         source: 'Academy',

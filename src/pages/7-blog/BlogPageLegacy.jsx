@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '@/config/supabase'
@@ -111,7 +111,7 @@ export default function BlogPage() {
       try {
         // Intentar consultar la tabla posts (del editor)
         let { data, error } = await supabase
-          .from('posts')
+          .from('web_blog_articulos')
           .select('*')
           .eq('status', 'publicado')
           .order('published_at', { ascending: false })
@@ -119,7 +119,7 @@ export default function BlogPage() {
         // Si no encuentra la tabla posts o viene vacía, consultar blog_articles
         if (error || !data || data.length === 0) {
           const res = await supabase
-            .from('blog_articles')
+            .from('web_blog_articulos')
             .select('*')
             .eq('public', true)
             .order('published_at', { ascending: false })

@@ -545,7 +545,7 @@ const ContactForm = () => {
     const waUrl = `${WHATSAPP_PHONE_LINK}?text=${encodeURIComponent(textoMensaje)}`;
 
     try {
-      await supabase.from('leads').insert([{
+      await supabase.from('web_prospectos').insert([{
         client_name: formData.nombre,
         contact_info: formData.email,
         source: 'Landing Identidad Visual',

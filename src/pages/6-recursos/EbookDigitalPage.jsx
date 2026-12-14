@@ -196,7 +196,7 @@ export default function EbookDigitalPage() {
     try {
       // 1. Registrar descarga en Supabase
       const { error } = await supabase
-        .from('resource_downloads')
+        .from('web_descargas_recursos')
         .insert([
           {
             resource_id: 'google-calendar-dominado',

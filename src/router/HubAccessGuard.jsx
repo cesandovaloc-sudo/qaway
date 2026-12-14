@@ -30,6 +30,9 @@ function resolveHubAccessRule(pathname) {
   if (path === '/hub/notificaciones' || path.startsWith('/hub/notificaciones/')) {
     return { type: 'session', moduleKey: 'notificaciones' }
   }
+  if (path === '/hub/clinica' || path.startsWith('/hub/clinica/')) {
+    return { type: 'app', appSlug: 'clinica', moduleKey: 'clinica' }
+  }
   if (path === '/hub/inventario' || path.startsWith('/hub/inventario/')) {
     return { type: 'app', appSlug: 'inventario', moduleKey: 'inventario' }
   }

@@ -16,7 +16,7 @@ export function getCertificates(studentId: string): Promise<Certificate[]> {
           course:acad_courses (id, tenant_id, title, slug, duration, instructor:instructor_id (full_name))
         `)
         .eq('student_id', studentId)
-        .is('tenant_id', getScopedTenantId())
+        .filter('tenant_id', getScopedTenantId() ? 'eq' : 'is', getScopedTenantId())
         .order('issued_at', { ascending: false })
 
       if (error) throw error

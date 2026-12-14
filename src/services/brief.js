@@ -1,7 +1,7 @@
 import { supabase } from '@/config/supabase'
 
 export async function submitBrief(data) {
-  const { error } = await supabase.from('briefs').insert([{
+  const { error } = await supabase.from('web_briefs').insert([{
     representante: data.representante,
     empresa: data.empresa,
     rubro: data.rubro,

@@ -102,3 +102,43 @@
 - `npx tsc --noEmit -p src/pages/5-qaway-hub/3-academy/tsconfig.json` ✅
 - `git diff --check` ✅
 - *(Pendiente de verificación visual en `http://localhost:4100/academy/app/admin`).*
+
+---
+
+## Fase 5 — `Tareas y entregas` (`src/pages/teacher/TaskReview.tsx`)
+
+**Fecha:** 2026-12-13
+**Estado:** Implementada y validada en compilación (`typecheck` en verde).
+
+### Cambios aplicados
+1. **Adaptación fiel al propósito real (`acad_submissions`):**
+   - Mantiene el flujo de revisión/calificación (`reviewSubmission` con archivo adjunto, notas del alumno, selector `Aprobado` / `Corregir` / `Devuelta` y feedback), sin inventar `due_date` ni `+ Nueva tarea` suelta fuera de lecciones.
+   - UI homologada: encabezado con ícono, 4 KPIs reales (`Entregas totales`, `Pendientes de revisión`, `Aprobadas`, `Por corregir / Devueltas`), pills por estado, buscador, `AcademySelect` por curso y tabla paginada (`10` filas/página).
+2. **Corrección de Tenant Scope y aislamiento:** reemplazada la lectura global `.limit(100)` por consulta acotada a `acad_courses` del docente/admin en el `tenantId` activo (`useTenant()`).
+
+### Validación
+- `npm run typecheck` ✅
+- `npx tsc --noEmit -p src/pages/5-qaway-hub/3-academy/tsconfig.json` ✅
+- `git diff --check` ✅
+- *(Pendiente de verificación visual en `http://localhost:4100/academy/app/docente/tareas`).*
+
+---
+
+## Fase 7 — `Gestión de cursos` (`src/pages/admin/Courses.tsx`)
+
+**Fecha:** 2026-12-13
+**Estado:** Implementada y validada en compilación (`typecheck` en verde).
+
+### Cambios aplicados
+1. **UI homologada con `Adm/Panel Admin_ Gestion de Cursos de Qaway Academy.jpg`:**
+   - Encabezado con `Exportar` CSV real y `+ Nuevo curso` (`/academy/app/admin/cursos/nuevo`).
+   - 5 KPIs reales (`Cursos totales`, `Publicados + %`, `En edición + %`, `Borradores + %`, `Archivados + %`).
+   - Pills por estado (`Todos`, `Publicados`, `En edición`, `Borradores`, `Archivados`), buscador y filtro de categoría `AcademySelect`.
+   - Tabla paginada (`10` filas/página) con columnas `Curso` (miniatura + lecciones + duración), `Organización` (nombre real de `tenants` o `Qaway Lab`), `Instructor`, `Inscritos`, `Estado`, `Actualización` y acciones (`Vista previa` / `Editar`).
+2. **Tenant Scope y Paralelismo:** filtra por `tenantId` (`useTenant()`) cuando hay empresa seleccionada y ejecuta en paralelo (`Promise.all`) inscripciones, módulos y tenants.
+
+### Validación
+- `npm run typecheck` ✅
+- `npx tsc --noEmit -p src/pages/5-qaway-hub/3-academy/tsconfig.json` ✅
+- `git diff --check` ✅
+- *(Pendiente de verificación visual en `http://localhost:4100/academy/app/admin/cursos`).*

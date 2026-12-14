@@ -18,6 +18,7 @@ export const HUB_APP_OPTIONS = [
   { slug: "crm", label: "CRM", route: tenantAppRoute("crm") },
   { slug: "agenda", label: "Agenda", route: tenantAppRoute("agenda") },
   { slug: "blog", label: "Blog", route: tenantAppRoute("blog") },
+  { slug: "academia", label: "Qaway Academy", route: tenantAppRoute("academia") },
 ];
 
 export function resolvePrimaryAppRoute(appsOrSlugs) {
@@ -32,6 +33,7 @@ export function resolvePrimaryAppRoute(appsOrSlugs) {
     if (raw.includes("crm")) return tenantAppRoute("crm");
     if (raw.includes("agenda")) return tenantAppRoute("agenda");
     if (raw.includes("blog")) return tenantAppRoute("blog");
+    if (raw.includes("academ")) return tenantAppRoute("academia");
   }
   return tenantAppRoute("gestor-proyectos");
 }

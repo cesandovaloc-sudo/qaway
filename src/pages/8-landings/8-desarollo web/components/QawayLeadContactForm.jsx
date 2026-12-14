@@ -45,7 +45,7 @@ export function QawayLeadContactForm() {
     try {
       // 1. Enviar a Supabase (de fondo sin bloquear si hay restricción de RLS)
       try {
-        await supabase.from("leads").insert([
+        await supabase.from("web_prospectos").insert([
           {
             client_name: lead.name,
             contact_info: lead.phone,

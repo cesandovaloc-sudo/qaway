@@ -40,11 +40,11 @@ export function buildUnifiedAcademyShell({
   const isSuper = Boolean(user?.email && isPlatformUser(user.email))
   const role = profile?.role || 'student'
   const isPlatformAdmin = platformAdminOverride ?? isSuper
-  const isAdminOrSupport = isPlatformAdmin || role === 'support'
+  const isAdminOrSupport = isPlatformAdmin || role === 'admin' || role === 'support'
   const isTeacherOrEditor = role === 'teacher' || role === 'editor'
 
   const can = (key: string): boolean => {
-    if (isPlatformAdmin) return true
+    if (isPlatformAdmin || role === 'admin') return true
     if (permissions && Object.prototype.hasOwnProperty.call(permissions, key)) {
       return Boolean(permissions[key])
     }
@@ -58,11 +58,13 @@ export function buildUnifiedAcademyShell({
 
   const roleLabel = isPlatformAdmin
     ? 'Admin plataforma'
-    : role === 'support'
-      ? 'Soporte'
-      : isTeacherOrEditor
-        ? 'Docente'
-        : 'Estudiante'
+    : role === 'admin'
+      ? 'Administrador'
+      : role === 'support'
+        ? 'Soporte'
+        : isTeacherOrEditor
+          ? 'Docente'
+          : 'Estudiante'
 
   const learningItems: AcademyNavItem[] = [
     { to: '/academy/app/panel', label: 'Inicio', icon: Home },

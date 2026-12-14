@@ -589,7 +589,7 @@ function ContableCTA() {
     const waUrl = `https://wa.me/51930756781?text=${contactMsg}`
 
     try {
-      await supabase.from('leads').insert([{
+      await supabase.from('web_prospectos').insert([{
         client_name: formData.nombre,
         contact_info: formData.celular,
         source: 'Landing Contable',

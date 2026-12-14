@@ -108,7 +108,7 @@ export async function trackBlogVisit(post: { slug: string; title?: string; categ
     // 2. Try persisting to Supabase if connected
     if (supabase) {
       await supabase
-        .from('blog_pageviews')
+        .from('web_blog_visitas')
         .insert([{
           slug: payload.slug,
           title: payload.title,
@@ -149,7 +149,7 @@ export async function fetchRealBlogAnalytics(): Promise<{
   if (supabase) {
     try {
       const { data, error } = await supabase
-        .from('blog_pageviews')
+        .from('web_blog_visitas')
         .select('*')
         .order('created_at', { ascending: false })
         .limit(1000)

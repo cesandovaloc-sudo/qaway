@@ -681,7 +681,7 @@ export default function SistemasDigitalesPage() {
         message: String(form.get('message') || '').trim(),
       };
 
-      const { error } = await supabase.from('leads').insert([{
+      const { error } = await supabase.from('web_prospectos').insert([{
         client_name: lead.name,
         contact_info: lead.phone,
         source: 'Sistemas Digitales',

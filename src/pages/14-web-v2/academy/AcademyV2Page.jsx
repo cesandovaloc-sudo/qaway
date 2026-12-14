@@ -155,7 +155,7 @@ export default function AcademyV2Page() {
 
     try {
       try {
-        await supabase.from('leads').insert([
+        await supabase.from('web_prospectos').insert([
           {
             client_name: lead.name,
             contact_info: lead.phone,

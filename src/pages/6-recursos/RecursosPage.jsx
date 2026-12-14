@@ -96,7 +96,7 @@ export default function RecursosPage() {
       setLoadingDb(true)
       try {
         const { data, error } = await supabase
-          .from('resources')
+          .from('web_recursos')
           .select('*')
           .eq('public', true)
 

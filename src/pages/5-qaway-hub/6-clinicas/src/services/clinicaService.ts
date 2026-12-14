@@ -42,6 +42,58 @@ function validationError(errors: string[]): { message: string; validationErrors:
   return { message: errors[0] ?? 'Datos inválidos.', validationErrors: errors }
 }
 
+/**
+ * Tenant activo del usuario (patrón Hub: user_active_context + tenant_memberships).
+ * Devuelve null si hay varias membresías sin contexto activo.
+ */
+async function resolveActiveTenantId(userId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('get_my_tenant_memberships')
+  const rows = (!error && Array.isArray(data) ? data : []) as unknown as Array<{ tenant_id?: string; is_active_context?: boolean }>
+  const active = rows.find((r) => r.is_active_context === true && r.tenant_id)
+  if (active?.tenant_id) return active.tenant_id
+
+  if (rows.length === 1 && rows[0]?.tenant_id) {
+    const only = rows[0].tenant_id
+    await supabase.rpc('set_active_tenant', { p_tenant_id: only })
+    return only
+  }
+  if (rows.length > 1) return null
+
+  if (!userId) return null
+  const { data: userRow } = await supabase
+    .from('users')
+    .select('tenant_id')
+    .eq('id', userId)
+    .maybeSingle()
+  return ((userRow as { tenant_id?: string | null } | null)?.tenant_id) ?? null
+}
+
+async function loadClinic(empresaId: string): Promise<Clinic | null> {
+  const { data: tenant } = await supabase
+    .from('tenants')
+    .select('id, name, slug, created_at')
+    .eq('id', empresaId)
+    .maybeSingle()
+  if (!tenant) return null
+
+  const { data: cfg } = await supabase
+    .from('cli_configuracion')
+    .select('clinic_type, timezone, branding')
+    .eq('empresa_id', empresaId)
+    .eq('is_deleted', false)
+    .maybeSingle()
+
+  return {
+    id: String(tenant.id),
+    name: String(tenant.name ?? 'Clínica'),
+    slug: String(tenant.slug ?? ''),
+    clinic_type: (cfg?.clinic_type as Clinic['clinic_type']) ?? 'veterinary',
+    timezone: (cfg?.timezone as string) ?? 'America/Lima',
+    branding: (cfg?.branding as Record<string, unknown>) ?? {},
+    ...(typeof tenant.created_at === 'string' ? { created_at: tenant.created_at } : {}),
+  }
+}
+
 async function resolveSession(): Promise<Session | null> {
   if (!sessionInFlight) {
     sessionInFlight = supabase.auth.getSession()
@@ -108,39 +160,10 @@ export const clinicaService: ClinicaService = {
 
   async listClinics(userId) {
     if (isHubRuntime()) {
-      const { data: tenants } = await supabase
-        .from('tenants')
-        .select('id, name, slug, created_at')
-        .eq('status', 'active')
-        .is('deleted_at', null)
-        .order('created_at', { ascending: true })
-
-      const rows = (tenants as Record<string, unknown>[] | null) ?? []
-      if (rows.length === 0) return []
-
-      const { data: cfgs } = await supabase
-        .from('cli_configuracion')
-        .select('empresa_id, clinic_type, timezone, branding')
-        .in('empresa_id', rows.map((r) => String(r.id)))
-        .eq('is_deleted', false)
-
-      const cfgMap = new Map<string, Record<string, unknown>>()
-      for (const c of (cfgs as Record<string, unknown>[] | null) ?? []) {
-        cfgMap.set(String(c.empresa_id), c)
-      }
-
-      return rows.map((t) => {
-        const cfg = cfgMap.get(String(t.id))
-        return {
-          id: String(t.id),
-          name: String(t.name ?? 'Clínica'),
-          slug: String(t.slug ?? ''),
-          clinic_type: (cfg?.clinic_type as Clinic['clinic_type']) ?? 'veterinary',
-          timezone: (cfg?.timezone as string) ?? 'America/Lima',
-          branding: (cfg?.branding as Record<string, unknown>) ?? {},
-          ...(typeof t.created_at === 'string' ? { created_at: t.created_at } : {}),
-        }
-      })
+      const tenantId = await resolveActiveTenantId(userId)
+      if (!tenantId) return []
+      const clinic = await loadClinic(tenantId)
+      return clinic ? [clinic] : []
     }
 
     const { data } = await supabase
@@ -154,35 +177,13 @@ export const clinicaService: ClinicaService = {
 
   async getMembership(userId) {
     if (isHubRuntime()) {
-      const { data: tenant } = await supabase
-        .from('tenants')
-        .select('id, name, slug, created_at')
-        .eq('status', 'active')
-        .is('deleted_at', null)
-        .order('created_at', { ascending: true })
-        .limit(1)
-        .maybeSingle()
+      const tenantId = await resolveActiveTenantId(userId)
+      if (!tenantId) return { membership: null, clinic: null }
+      const clinic = await loadClinic(tenantId)
+      if (!clinic) return { membership: null, clinic: null }
 
-      if (!tenant) return { membership: null, clinic: null }
-
-      const { data: cfg } = await supabase
-        .from('cli_configuracion')
-        .select('clinic_type, timezone, branding')
-        .eq('empresa_id', tenant.id)
-        .eq('is_deleted', false)
-        .maybeSingle()
-
-      const clinic: Clinic = {
-        id: tenant.id as string,
-        name: tenant.name as string,
-        slug: tenant.slug as string,
-        clinic_type: (cfg?.clinic_type as Clinic['clinic_type']) ?? 'veterinary',
-        timezone: (cfg?.timezone as string) ?? 'America/Lima',
-        branding: (cfg?.branding as Record<string, unknown>) ?? {},
-        ...(typeof tenant.created_at === 'string' ? { created_at: tenant.created_at } : {}),
-      }
       const membership: ClinicMembership = {
-        clinic_id: tenant.id as string,
+        clinic_id: clinic.id,
         user_id: userId,
         role: 'admin',
         clinics: clinic,
@@ -203,28 +204,18 @@ export const clinicaService: ClinicaService = {
 
   async createClinicAndMembership(name, slug) {
     if (isHubRuntime()) {
-      const { data: tenant } = await supabase
-        .from('tenants')
-        .select('id, name, slug, created_at')
-        .eq('status', 'active')
-        .is('deleted_at', null)
-        .limit(1)
-        .maybeSingle()
-
-      if (tenant) {
-        const clinic: Clinic = {
-          id: tenant.id as string,
-          name: tenant.name as string,
-          slug: tenant.slug as string,
-          clinic_type: 'veterinary',
-          timezone: 'America/Lima',
-        }
-        return {
-          data: {
-            clinic,
-            membership: { clinic_id: clinic.id, user_id: '', role: 'admin', clinics: clinic },
-          },
-          error: null,
+      const session = await resolveSession()
+      const tenantId = await resolveActiveTenantId(session?.user?.id ?? '')
+      if (tenantId) {
+        const clinic = await loadClinic(tenantId)
+        if (clinic) {
+          return {
+            data: {
+              clinic,
+              membership: { clinic_id: clinic.id, user_id: session?.user?.id ?? '', role: 'admin', clinics: clinic },
+            },
+            error: null,
+          }
         }
       }
     }
@@ -240,7 +231,7 @@ export const clinicaService: ClinicaService = {
       if (isHubRuntime()) {
         const [p, cust, c, v, a, pr, r] = await Promise.all([
           supabase.from('cli_pacientes').select('*, customers(*)').eq('empresa_id', clinicId).eq('is_deleted', false).order('first_name'),
-          supabase.from('customers').select('id, name, email, phone, created_at').order('name'),
+          supabase.from('customers').select('id, name, email, phone, created_at').eq('tenant_id', clinicId).eq('is_deleted', false).order('name'),
           supabase.from('cli_consultas').select('*, cli_pacientes(first_name,last_name)').eq('empresa_id', clinicId).eq('is_deleted', false).order('created_at', { ascending: false }),
           supabase.from('cli_vacunas').select('*').eq('empresa_id', clinicId).eq('is_deleted', false).order('administered_date', { ascending: false }),
           supabase.from('cli_alergias').select('*').eq('empresa_id', clinicId).eq('is_deleted', false),
@@ -314,7 +305,12 @@ export const clinicaService: ClinicaService = {
     const clean = parsed.data
 
     if (isHubRuntime()) {
+      const session = await resolveSession()
+      const tenantId = String(clean.clinic_id ?? '') || (await resolveActiveTenantId(session?.user?.id ?? '')) || ''
+      if (!tenantId) return { data: null, error: { message: 'No hay empresa activa para guardar el cliente.' } }
+
       const customerPayload = {
+        tenant_id: tenantId,
         name: clean.full_name,
         email: clean.email ?? null,
         phone: clean.phone ?? null,
@@ -322,10 +318,10 @@ export const clinicaService: ClinicaService = {
         doc_type: 'SIN_DOC',
       }
       const { data, error } = clean.id
-        ? await supabase.from('customers').update(customerPayload).eq('id', clean.id as string).select().single()
+        ? await supabase.from('customers').update(customerPayload).eq('id', clean.id as string).eq('tenant_id', tenantId).select().single()
         : await supabase.from('customers').insert(customerPayload).select().single()
       return {
-        data: data ? mapCustomerToOwner(data as Record<string, unknown>, String(clean.clinic_id ?? '')) : null,
+        data: data ? mapCustomerToOwner(data as Record<string, unknown>, tenantId) : null,
         error,
       }
     }

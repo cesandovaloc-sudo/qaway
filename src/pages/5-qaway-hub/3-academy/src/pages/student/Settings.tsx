@@ -280,11 +280,13 @@ export default function Settings() {
   const displayName = fullName.trim() || profile?.full_name || user?.email?.split('@')[0] || 'Usuario Qaway'
 
   const roleLabel =
-    profile?.role === 'admin'
+    Boolean(user?.email && isSuperAdmin(user.email)) || Boolean(user?.user_metadata?.is_platform_admin)
       ? 'Admin plataforma'
-      : profile?.role === 'teacher'
-        ? 'Docente'
-        : 'Estudiante'
+      : profile?.role === 'admin'
+        ? 'Administrador'
+        : profile?.role === 'teacher'
+          ? 'Docente'
+          : 'Estudiante'
 
   const isAdminOrSupport =
     Boolean(user?.email && isSuperAdmin(user.email)) ||

@@ -40,19 +40,26 @@ async function loadTeachers(tenantId: string | null): Promise<TeacherRow[]> {
   if (!tenantId) return []
   const { data: memberships, error } = await supabase
     .from('tenant_memberships')
-    .select('user_id, role, created_at, user:users(id, full_name)')
+    .select('user_id, role, created_at')
     .eq('tenant_id', tenantId)
     .eq('status', 'active')
-    .in('role', ['admin', 'editor', 'viewer'])
+    .in('role', ['admin', 'editor'])
     .order('created_at', { ascending: false })
 
   if (error) throw error
   const teacherIds = (memberships || []).map((m) => m.user_id)
-  const { data: courses, error: coursesError } = await supabase.from('acad_courses').select('id, instructor_id, status, enrollments:acad_enrollments(id)').eq('tenant_id', tenantId).in('instructor_id', teacherIds)
-  if (coursesError) throw coursesError
+  if (!teacherIds.length) return []
+  const [usersRes, coursesRes] = await Promise.all([
+    supabase.from('users').select('id, full_name').in('id', teacherIds),
+    supabase.from('acad_courses').select('id, instructor_id, status, enrollments:acad_enrollments(id)').eq('tenant_id', tenantId).in('instructor_id', teacherIds),
+  ])
+  if (usersRes.error) throw usersRes.error
+  if (coursesRes.error) throw coursesRes.error
+  const usersById = new Map((usersRes.data || []).map((u) => [u.id, u]))
+  const courses = coursesRes.data || []
   return (memberships || []).map((membership) => {
-        const profile = Array.isArray(membership.user) ? membership.user[0] : membership.user
-        const assigned = (courses || []).filter((course) => course.instructor_id === membership.user_id)
+        const profile = usersById.get(membership.user_id)
+        const assigned = courses.filter((course) => course.instructor_id === membership.user_id)
         const totalCourses = assigned.length
         const activeCourses = assigned.filter(c => c.status === 'published').length
         const totalStudents = [...new Set(
@@ -116,13 +123,16 @@ export default function Teachers() {
     setCreateError('')
     try {
       if (!tenantId) throw new Error('No hay una empresa activa')
-      const { data, error } = await supabase.functions.invoke('invite-user', {
+      const { data, error } = await supabase.functions.invoke('admin-provision-user', {
         body: {
-          email: form.email,
+          action: 'create',
+          email: form.email.trim(),
+          password: form.password,
           tenant_id: tenantId,
           role: 'editor',
           app_slugs: ['academia'],
-          full_name: form.full_name || null,
+          full_name: form.full_name.trim() || null,
+          must_change_password: false,
         },
       })
       if (error) throw error

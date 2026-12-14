@@ -48,11 +48,13 @@
 
 ---
 
-## Fase 5 — `Tareas y entregas` (`src/pages/teacher/TaskReview.tsx`)
+## Fase 5 — `Revisión de tareas y entregas` (`src/pages/teacher/TaskReview.tsx`)
 
-1. **Encabezado + 4 KPIs reales:** `Tareas creadas`, `Pendientes de revisión`, `Calificadas` y `Con plazo activo` (calculados desde `acad_tasks` + `acad_submissions` reales).
-2. **Filtros + Tabla paginada:** pills (`Todas`, `Pendientes`, `Calificadas`, `Sin entregas`) + buscador + filtro por curso (`AcademySelect`), mostrando `Tarea / Actividad`, `Curso` + módulo, barra de entregas `X/Y`, estado, plazo (`due_days`) y `Acciones` para abrir el flujo de calificación existente (`reviewSubmission`) sin perder ninguna capacidad actual.
-3. **Datos y Tenant:** filtrar por `tenantId` (`useTenant()`) y paralelizar consultas.
+1. **Adaptación fiel al propósito real del módulo (sin inventar campos ni flujos):**
+   - `TaskReview.tsx` es una **bandeja de revisión y calificación de entregas (`acad_submissions`)**. Como `acad_tasks` no tiene columna `due_date` ni tipo `Cuestionario`, y las tareas se crean dentro de cada lección en `CourseManage.tsx`, **no** se agrega `+ Nueva tarea` suelta ni fechas límite ficticias.
+   - Se adopta la estética aprobada (encabezado con ícono, 4 KPIs reales de entregas, pills de estado, buscador, `AcademySelect` por curso y tabla paginada responsiva) manteniendo las filas centradas en **Entrega / Alumno / Tarea / Curso / Archivo / Estado / Calificar** y conservando íntegro el modal `reviewSubmission`.
+2. **Corrección técnica de Tenant Scope y rendimiento:**
+   - Reemplazar la consulta global `.limit(100)` que filtraba en cliente por consulta acotada a los cursos del docente/admin dentro del `tenantId` activo (`useTenant()`).
 
 ---
 

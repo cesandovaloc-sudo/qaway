@@ -226,7 +226,7 @@ run();
     try {
       // 1. Guardar registro en Supabase
       const { error } = await supabase
-        .from('resource_downloads')
+        .from('web_descargas_recursos')
         .insert([
           {
             resource_id: 'optimizador-imagenes-webp',
