@@ -12,10 +12,14 @@
 3. **Triggers de inmutabilidad**:
    - Asegurar `BEFORE UPDATE` en `users` (`role`, `tenant_id` inmutables para no-admins) y `tenants` (`slug`, `status`, `client_code` inmutables para `tenant_admin`).
 
-## Fase 2: Propuesta controlada de nomenclatura (solo con plan de migración)
+## Fase 2: Decisión oficial — Opción A (`core_` + `hub_`)
 
-Dado que `users`, `tenants` y `customers` tienen múltiples conexiones activas en el Hub y apps:
-- **Se mantienen sin renombrar** (estándar `qaway-app-bootstrap` §1): `public.users`, `public.tenants`, `public.customers`.
-- **Propuesta futura con vistas de compatibilidad** (si se decide unificar prefijo `core_` o `hub_` en tablas sin prefijo):
-  - `app_catalog` / `app_plan_*` / `saas_*` → `hub_catalogo_apps`, `hub_planes_precios`, etc.
-  - Estrategia segura: crear tabla nueva o renombrar + mantener `VIEW` temporal con el nombre anterior mientras cada app migra su `.from(...)`.
+**Aprobado por el dueño (2026-12-14):** toda tabla transversal nueva o migrada debe seguir la **Opción A**:
+- **`core_*`**: identidad, usuarios, empresas (`tenants`), membresías, contexto, invitaciones, seguridad y enlaces compartidos.
+- **`hub_*`**: clientes (`customers`), catálogo comercial, planes, suscripciones y notificaciones del Hub.
+- Catálogos terminan en `_c`; tablas puente usan `<prefijo>_<entidad>_<relacion>`.
+
+### Regla obligatoria para otros agentes
+1. **No crear tablas transversales sin prefijo `core_` o `hub_`**.
+2. **No renombrar `users`, `tenants` ni `customers` directamente** sin crear primero una `VIEW` de compatibilidad temporal con el nombre anterior, para no romper apps activas.
+3. Todo cambio en tablas globales debe pasar primero por **Fase 1 (Hardening RLS)** antes de cualquier renombrado.
