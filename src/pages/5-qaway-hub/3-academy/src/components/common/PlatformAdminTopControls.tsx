@@ -47,7 +47,7 @@ export default function PlatformAdminTopControls() {
       setTenantLoading(true)
       try {
         const { data: app, error: appError } = await supabase
-          .from('app_catalog')
+          .from('hub_app_catalog_c')
           .select('id')
           // El slug registrado en el catálogo central es "academia".
           .eq('slug', 'academia')
@@ -57,7 +57,7 @@ export default function PlatformAdminTopControls() {
         // La autorización se resuelve primero en tenant_app_subscriptions; nunca
         // se descarga el catálogo completo de tenants al abrir el header.
         const { data, error } = await supabase
-          .from('tenant_app_subscriptions')
+          .from('hub_tenant_app_subscriptions')
           .select('tenant:tenants!inner(id, name, client_code)')
           .eq('app_id', app.id)
            .eq('status', 'active')

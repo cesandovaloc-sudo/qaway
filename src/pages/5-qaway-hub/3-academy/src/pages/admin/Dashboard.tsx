@@ -110,14 +110,14 @@ async function loadAdminDashboard(
 
   const usersPromise = tenantId
     ? supabase
-        .from('tenant_memberships')
+        .from('core_tenant_memberships')
         .select('user_id, role')
         .eq('tenant_id', tenantId)
         .eq('status', 'active')
     : supabase.from('acad_profiles').select('id, role')
 
   const appPromise = supabase
-    .from('app_catalog')
+    .from('hub_app_catalog_c')
     .select('id')
     .eq('slug', 'academia')
     .maybeSingle()
@@ -199,7 +199,7 @@ async function loadAdminDashboard(
   let organizationsCount = 0
   if (appRes.data?.id) {
     let subsTenantsQ = supabase
-      .from('tenant_app_subscriptions')
+      .from('hub_tenant_app_subscriptions')
       .select('status, tenant:tenants!inner(id, name, status)')
       .eq('app_id', appRes.data.id)
       .eq('status', 'active')
@@ -221,7 +221,7 @@ async function loadAdminDashboard(
       const tIds = tenantList.map((t) => t.id)
       const [memRes, tCoursesRes] = await Promise.all([
         supabase
-          .from('tenant_memberships')
+          .from('core_tenant_memberships')
           .select('tenant_id')
           .in('tenant_id', tIds)
           .eq('status', 'active'),

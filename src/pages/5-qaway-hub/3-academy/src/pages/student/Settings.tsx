@@ -356,7 +356,7 @@ export default function Settings() {
     }
     const [authRes, usersRes, acadRes] = await Promise.all([
       supabase.auth.updateUser({ data: nextMeta }),
-      supabase.from('users').update({ avatar_url: nextAvatarUrl }).eq('id', user.id),
+      supabase.from('core_users').update({ avatar_url: nextAvatarUrl }).eq('id', user.id),
       supabase.from('acad_profiles').update({ avatar_url: nextAvatarUrl }).eq('id', user.id),
     ])
     if (authRes.error) throw authRes.error
@@ -460,7 +460,7 @@ export default function Settings() {
 
       const [authRes, usersRes, acadRes] = await Promise.all([
         supabase.auth.updateUser({ data: nextMeta }),
-        supabase.from('users').update({ full_name: cleanName, phone: formattedPhone }).eq('id', user.id),
+        supabase.from('core_users').update({ full_name: cleanName, phone: formattedPhone }).eq('id', user.id),
         supabase.from('acad_profiles').update({ full_name: cleanName, bio: cleanBio }).eq('id', user.id),
       ])
 

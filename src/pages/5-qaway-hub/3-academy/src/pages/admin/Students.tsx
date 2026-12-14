@@ -17,14 +17,14 @@ const ROLE_COLOR = Object.fromEntries(ROLE_OPTIONS.map(r => [r.value, r.color]))
 
 async function loadUsers(tenantId: string | null) {
   if (!tenantId) return []
-  let membershipQuery = supabase.from('tenant_memberships').select('user_id, role, created_at').eq('status', 'active')
+  let membershipQuery = supabase.from('core_tenant_memberships').select('user_id, role, created_at').eq('status', 'active')
   membershipQuery = membershipQuery.eq('tenant_id', tenantId)
   const { data: memberships, error: membershipError } = await membershipQuery
   if (membershipError) throw membershipError
   const ids = (memberships || []).map((row) => row.user_id)
   if (!ids.length) return []
   const [usersRes, acadRes] = await Promise.all([
-    supabase.from('users').select('id, full_name, created_at').in('id', ids),
+    supabase.from('core_users').select('id, full_name, created_at').in('id', ids),
     supabase.from('acad_profiles').select('id, full_name, role, created_at').in('id', ids),
   ])
   if (usersRes.error) throw usersRes.error
@@ -68,7 +68,7 @@ export default function Students() {
     setUpdating(userId)
     try {
       if (!tenantId) throw new Error('Selecciona una empresa activa para cambiar roles')
-      const { error } = await supabase.from('tenant_memberships').update({ role: newRole === 'admin' ? 'admin' : newRole === 'student' ? 'viewer' : 'editor' }).eq('user_id', userId).eq('tenant_id', tenantId)
+      const { error } = await supabase.from('core_tenant_memberships').update({ role: newRole === 'admin' ? 'admin' : newRole === 'student' ? 'viewer' : 'editor' }).eq('user_id', userId).eq('tenant_id', tenantId)
 
       if (error) throw error
       refetch()

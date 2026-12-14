@@ -104,7 +104,7 @@ async function loadAdminCourses(tenantId: string | null): Promise<AdminCourseRow
     supabase.from('acad_enrollments').select('course_id').in('course_id', courseIds),
     supabase.from('acad_modules').select('id, course_id').in('course_id', courseIds),
     tenantIds.length > 0
-      ? supabase.from('tenants').select('id, name').in('id', tenantIds)
+      ? supabase.from('core_tenants').select('id, name').in('id', tenantIds)
       : Promise.resolve({ data: [] as { id: string; name: string }[], error: null }),
   ])
 

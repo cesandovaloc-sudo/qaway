@@ -39,7 +39,7 @@ const ROLE_BADGE: Record<string, string> = {
 async function loadTeachers(tenantId: string | null): Promise<TeacherRow[]> {
   if (!tenantId) return []
   const { data: memberships, error } = await supabase
-    .from('tenant_memberships')
+    .from('core_tenant_memberships')
     .select('user_id, role, created_at')
     .eq('tenant_id', tenantId)
     .eq('status', 'active')
@@ -50,7 +50,7 @@ async function loadTeachers(tenantId: string | null): Promise<TeacherRow[]> {
   const teacherIds = (memberships || []).map((m) => m.user_id)
   if (!teacherIds.length) return []
   const [usersRes, coursesRes] = await Promise.all([
-    supabase.from('users').select('id, full_name').in('id', teacherIds),
+    supabase.from('core_users').select('id, full_name').in('id', teacherIds),
     supabase.from('acad_courses').select('id, instructor_id, status, enrollments:acad_enrollments(id)').eq('tenant_id', tenantId).in('instructor_id', teacherIds),
   ])
   if (usersRes.error) throw usersRes.error
@@ -101,7 +101,7 @@ export default function Teachers() {
       if (!tenantId) throw new Error('No hay una empresa activa')
       const membershipRole = newRole === 'teacher' ? 'editor' : newRole === 'editor' ? 'editor' : 'viewer'
       const { error } = await supabase
-        .from('tenant_memberships')
+        .from('core_tenant_memberships')
         .update({ role: membershipRole })
         .eq('user_id', userId)
         .eq('tenant_id', tenantId)

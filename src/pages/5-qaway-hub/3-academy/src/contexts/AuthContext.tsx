@@ -97,12 +97,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const [acadRes, centralRes, membershipRes] = await Promise.all([
           supabase.from('acad_profiles').select('*').eq('id', userId).maybeSingle(),
           supabase
-            .from('users')
+            .from('core_users')
             .select('id, email, full_name, avatar_url, phone, role, is_platform_admin')
             .eq('id', userId)
             .maybeSingle(),
           supabase
-            .from('tenant_memberships')
+            .from('core_tenant_memberships')
             .select('role, status, is_default')
             .eq('user_id', userId)
             .eq('status', 'active')

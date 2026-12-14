@@ -36,8 +36,8 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     }
     let cancelled = false; setLoading(true)
     Promise.all([
-      supabase.from('users').select('tenant_id').eq('id', user.id).maybeSingle(),
-      supabase.from('tenant_memberships').select('tenant_id, tenant:tenant_id(id, name)').eq('user_id', user.id).eq('status', 'active').order('is_default', { ascending: false }),
+      supabase.from('core_users').select('tenant_id').eq('id', user.id).maybeSingle(),
+      supabase.from('core_tenant_memberships').select('tenant_id, tenant:tenant_id(id, name)').eq('user_id', user.id).eq('status', 'active').order('is_default', { ascending: false }),
     ]).then(([userResult, membershipsResult]) => {
       if (cancelled) return
       const row = membershipsResult.data?.[0] as { tenant_id?: string; tenant?: AcademyTenant | AcademyTenant[] | null } | undefined
