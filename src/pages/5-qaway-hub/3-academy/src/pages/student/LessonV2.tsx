@@ -991,7 +991,7 @@ export default function LessonV2() {
             <div className="card p-5 space-y-3">
               <h2 className="text-[15px] font-bold text-[#19283b]">Avance del módulo</h2>
               <p className="text-xs text-surface-500">
-                {moduleProgress.completed} de {moduleProgress.total} lección{moduleProgress.total !== 1 ? 'es' : ''} completada{moduleProgress.completed !== 1 ? 's' : ''}
+                {moduleProgress.completed} de {moduleProgress.total} {moduleProgress.total === 1 ? 'lección' : 'lecciones'} completada{moduleProgress.completed !== 1 ? 's' : ''}
               </p>
               <div className="flex items-center gap-3">
                 <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-200">

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   BookOpen,
@@ -595,9 +595,8 @@ export default function TeacherContent() {
                         : 'Borrador'
 
                   return (
-                    <>
+                    <Fragment key={course.id}>
                       <tr
-                        key={course.id}
                         className="bg-white transition-colors hover:bg-surface-50/70"
                       >
                         <td className="py-3.5 pl-4 pr-3">
@@ -712,8 +711,8 @@ export default function TeacherContent() {
                         course.modules.map((mod) => {
                           const isModOpen = expandedModules[mod.id] ?? true
                           return (
-                            <>
-                              <tr key={mod.id} className="bg-surface-50/80">
+                            <Fragment key={mod.id}>
+                              <tr className="bg-surface-50/80">
                                 <td colSpan={6} className="py-2.5 pl-12 pr-3">
                                   <button
                                     type="button"
@@ -730,7 +729,7 @@ export default function TeacherContent() {
                                   </button>
                                 </td>
                                 <td className="py-2.5 pl-3 pr-4 text-right text-xs text-surface-500">
-                                  {mod.lessons.length} lección{mod.lessons.length !== 1 ? 'es' : ''}
+                                  {mod.lessons.length} {mod.lessons.length === 1 ? 'lección' : 'lecciones'}
                                 </td>
                               </tr>
 
@@ -771,10 +770,10 @@ export default function TeacherContent() {
                                     <td className="py-2 pl-3 pr-4 text-right" />
                                   </tr>
                                 ))}
-                            </>
+                            </Fragment>
                           )
                         })}
-                    </>
+                    </Fragment>
                   )
                 })}
               </tbody>

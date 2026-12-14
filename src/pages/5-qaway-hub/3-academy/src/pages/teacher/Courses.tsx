@@ -408,7 +408,7 @@ export default function TeacherCourses() {
                     <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-surface-500">
                       <span className="inline-flex items-center gap-1">
                         <BookOpen className="h-3.5 w-3.5 text-surface-400" />
-                        {course.lessonsCount} lección{course.lessonsCount !== 1 ? 'es' : ''}
+                        {course.lessonsCount} {course.lessonsCount === 1 ? 'lección' : 'lecciones'}
                       </span>
                       {course.duration && (
                         <span className="inline-flex items-center gap-1">

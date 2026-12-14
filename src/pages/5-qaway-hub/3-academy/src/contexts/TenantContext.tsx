@@ -31,7 +31,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
     if (!user) { setTenant(null); setLoading(false); return }
     if (isPlatformAdmin) {
       const update = () => { setTenant(readScopedTenant()); clearQueryCache() }
-      update(); window.addEventListener('qaway:tenant-changed', update)
+      update(); setLoading(false); window.addEventListener('qaway:tenant-changed', update)
       return () => window.removeEventListener('qaway:tenant-changed', update)
     }
     let cancelled = false; setLoading(true)

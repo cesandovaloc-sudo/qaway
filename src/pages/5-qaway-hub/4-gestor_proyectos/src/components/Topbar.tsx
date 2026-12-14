@@ -8,6 +8,10 @@ import { invalidarCacheAcceso } from '../../../../../router/sessionCache';
 import type { PerfilVisible } from '../services/perfilVisibleService';
 import { MODULE_LABELS } from '../config/navigation';
 import {
+  HubAdminContextControls,
+  type HubTenantItem,
+} from '../../../../../shared/hub/HubAdminContextControls';
+import {
   Bell,
   Building2,
   Check,
@@ -76,8 +80,55 @@ export default function Topbar({
 }: TopbarProps) {
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [avatarLoadError, setAvatarLoadError] = useState(false);
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
+  const [adminTenants, setAdminTenants] = useState<HubTenantItem[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const profileTriggerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    if (!supabase) return;
+    supabase.rpc('gp_is_platform_admin').then(({ data }) => {
+      if (!alive || !data) return;
+      setIsPlatformAdmin(true);
+      Promise.all([
+        supabase!.from('tenants').select('id, name, client_code, status').order('name', { ascending: true }),
+        supabase!.from('tenant_app_subscriptions').select('tenant_id, app_slug, status').in('status', ['active', 'trialing']),
+      ]).then(([tRes, sRes]) => {
+        if (!alive || !tRes.data) return;
+        const appsByTenant = new Map<string, string[]>();
+        for (const sub of (sRes.data ?? []) as Array<{ tenant_id: string; app_slug: string }>) {
+          const list = appsByTenant.get(sub.tenant_id) ?? [];
+          list.push(sub.app_slug);
+          appsByTenant.set(sub.tenant_id, list);
+        }
+        setAdminTenants(
+          (tRes.data as HubTenantItem[]).map((t) => ({
+            ...t,
+            active_apps: appsByTenant.get(t.id) ?? [],
+          })),
+        );
+      });
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const handleAdminSelectTenant = async (tenantId: string) => {
+    if (!supabase || !tenantId || tenantId === perfilVisible?.tenantId) return;
+    const { data: userData } = await supabase.auth.getUser();
+    const uid = userData?.user?.id;
+    if (uid) {
+      await supabase
+        .from('user_app_context')
+        .upsert({ user_id: uid, active_tenant_id: tenantId }, { onConflict: 'user_id' });
+    }
+    invalidarContexto();
+    invalidarPerfilGp();
+    invalidarCacheAcceso();
+    window.location.reload();
+  };
   // Antes aquí había un estado "Cargando..." y una consulta propia (getUser +
   // users + tenants). Eso pintaba el nombre en blanco durante milisegundos.
   // Ahora App.tsx ya resolvió el perfil antes de montar el Topbar.
@@ -194,6 +245,15 @@ export default function Topbar({
 
       {/* Acciones institucionales y conmutador de perfil en el extremo derecho */}
       <div className="qm-topbar-right" style={{ position: 'relative' }} ref={dropdownRef}>
+        {isPlatformAdmin && (
+          <HubAdminContextControls
+            currentAppSlug="proyectos"
+            activeTenantId={perfilVisible?.tenantId ?? null}
+            activeTenantName={perfilVisible?.empresaLabel ?? null}
+            tenants={adminTenants}
+            onSelectTenant={handleAdminSelectTenant}
+          />
+        )}
         <button
           className="qm-topbar-btn"
           aria-label="Ayuda del sistema"

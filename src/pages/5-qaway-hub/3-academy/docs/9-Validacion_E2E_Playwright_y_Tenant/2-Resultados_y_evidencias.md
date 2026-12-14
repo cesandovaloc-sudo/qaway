@@ -27,7 +27,7 @@
 4. **Error `PGRST200` en Docentes y falta de alta de Estudiantes (`Teachers.tsx`, `Students.tsx`):**
    - `Teachers.tsx` usaba join inválido `user:users(id, full_name)` sobre `core_tenant_memberships` (consultado vía vista legacy `tenant_memberships`) e invocaba `invite-user` (sin contraseña).
    - `Students.tsx` no tenía botón `+ Nuevo Estudiante` ni leía `core_users` (vista `users`) para usuarios recién creados sin `acad_profiles`.
-   - **Fix:** Consulta desacoplada a `core_users` (vía vista temporal `users` pendiente de migrar a `core_users`) + `acad_courses` en `Teachers.tsx`, uso de `admin-provision-user` en ambos, y modal `+ Nuevo Estudiante` en `Students.tsx`.
+   - **Fix:** Consulta desacoplada a `core_users` + `acad_courses` en `Teachers.tsx`, uso de `admin-provision-user` en ambos, y modal `+ Nuevo Estudiante` en `Students.tsx`. Todo `.from(...)` en `3-academy` y `0-panel` ya apunta directo a `core_*` y `hub_*` (sin depender de las vistas temporales).
 5. **Error `PGRST108` en carga de quizzes (`quizzes.ts`):**
    - `.order('sort_order', { foreignTable: 'quiz_questions' })` apuntaba al nombre antiguo en lugar del alias `questions`.
    - **Fix:** Actualizado a `foreignTable: 'questions'`.
@@ -54,11 +54,11 @@
 
 ---
 
-## 3. Hallazgos menores / limitaciones abiertas observadas
-1. **Bucket de Storage `acad_resources` inexistente:** al subir un PDF en `CourseManage` (`POST .../storage/v1/object/acad_resources/...`), Supabase Storage devolvió `400 Bucket not found`. Pendiente crear el bucket `acad_resources` en Supabase Central para habilitar subida de archivos reales.
-2. **Tipografía/copy menor:** texto `"0 lecciónes"` en `teacher/Courses.tsx` y `"0 de 2 lecciónes completadas"` en `LessonV2.tsx`.
-3. **Warning React `key` en `TeacherContent` (`/academy/app/docente/contenido`):** observado 1 aviso de prop `key` en consola durante la carga de la tabla de contenido.
-4. **Certificado / verificación pública (`/academy/verificar/:code`):** no se emitió un certificado automático en esta corrida porque el porcentaje de avance por video requiere reproducción continua hasta el umbral de completado en YouTube; queda pendiente validar emisión + `/academy/verificar/:code` con un curso marcado al 100%.
+## 3. Hallazgos menores / estado de cierre
+1. **Bucket de Storage `acad_resources`:** en la corrida inicial `POST .../storage/v1/object/acad_resources/...` devolvió `400 Bucket not found`. Se preparó el borrador SQL [create_acad_resources_bucket_draft.sql](sql/create_acad_resources_bucket_draft.sql) (`public = false` + políticas RLS `acad_can_access_course_material` / `acad_can_manage_course`) pendiente únicamente de ejecución en Supabase Central.
+2. **Tipografía/copy menor (`"lecciónes"` → `"lecciones"`):** **Corregido** en `teacher/Courses.tsx`, `teacher/Content.tsx` y `student/LessonV2.tsx`.
+3. **Warning React `key` en `TeacherContent` (`/academy/app/docente/contenido`):** **Corregido** reemplazando los fragmentos `<>` sin `key` por `<Fragment key={...}>` en `teacher/Content.tsx`.
+4. **Certificado / verificación pública (`/academy/verificar/:code`):** único punto funcional abierto porque requiere reproducción continua de video hasta el umbral de completado en YouTube (100% del curso).
 
 ---
 
