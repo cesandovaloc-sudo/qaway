@@ -1,4 +1,4 @@
-// Envía las notificaciones pendientes de la cola `reminders`
+// Envía las notificaciones pendientes de la cola `agen_recordatorios`
 // (confirmaciones y recordatorios) por email (Resend) y WhatsApp (Meta).
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
@@ -17,8 +17,9 @@ serve(async () => {
 
   // 1. Recoger recordatorios vencidos y pendientes
   const { data: due } = await supabase
-    .from('reminders')
-    .select('*, bookings(*, event_types(*), businesses(*))')
+    .from('agen_recordatorios')
+    // Los alias mantienen los nombres cortos en el resto del archivo.
+    .select('*, bookings:agen_citas(*, event_types:agen_servicios_c(*), businesses:agen_negocios(*))')
     .eq('status', 'pending')
     .lte('send_at', new Date().toISOString())
     .limit(50)
@@ -92,7 +93,7 @@ serve(async () => {
     }
 
     // 2. Marcar como enviado/failido
-    await supabase.from('reminders').update({ status: ok ? 'sent' : 'failed', error_message: ok ? null : 'error al enviar' }).eq('id', reminder.id)
+    await supabase.from('agen_recordatorios').update({ status: ok ? 'sent' : 'failed', error_message: ok ? null : 'error al enviar' }).eq('id', reminder.id)
     if (ok) sent++
   }
 

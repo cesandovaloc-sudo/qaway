@@ -1,3 +1,11 @@
+-- HISTORICA — NO APLICAR.
+-- Crea el esquema con los nombres viejos (businesses, event_types, ...).
+-- El esquema vigente es la cadena central:
+--   supabase/migrations/20260920102000_agenda_coupled_central.sql
+--   supabase/migrations/20260928160000_fix_agenda_security_hardening.sql
+-- Desde 2026-12-14 las tablas llevan prefijo agen_ (ver docs/3-Nomenclatura_tablas_agen).
+-- Se conserva solo como referencia historica.
+
 -- AGENDA (Qaway Lab) - esquema base v1
 -- App de agendamiento de citas multi-tenant (estilo Cal.com)
 create extension if not exists "uuid-ossp";

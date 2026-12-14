@@ -1,3 +1,9 @@
+-- HISTORICA — NO APLICAR.
+-- Cita tablas con los nombres viejos (bookings, event_types).
+-- La politica vigente vive en la cadena central endurecida:
+--   supabase/migrations/20260928160000_fix_agenda_security_hardening.sql
+-- Se conserva solo como referencia historica.
+
 -- 0002 Agenda: anon solo reserva eventos gratuitos (run-2 H8)
 -- Antes: anon insertaba confirmed/pending en eventos con precio>0 y
 -- ocupaba slots sin pagar (create-payment inexistente/incompleto).

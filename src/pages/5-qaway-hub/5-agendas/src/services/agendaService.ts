@@ -80,12 +80,12 @@ export const agendaService: AgendaService = {
     await supabase.auth.signOut()
   },
   async getOrCreateBusiness(ownerId, email) {
-    let { data: biz } = await supabase.from('businesses').select('*').eq('owner_id', ownerId).maybeSingle()
+    let { data: biz } = await supabase.from('agen_negocios').select('*').eq('owner_id', ownerId).maybeSingle()
     if (!biz) {
       const localPart = email ? email.split('@')[0] : undefined
       const slug = localPart ? localPart.toLowerCase().replace(/[^a-z0-9]/g, '-') : 'mi-negocio'
       const { data: created } = await supabase
-        .from('businesses')
+        .from('agen_negocios')
         .insert({
           name: 'Mi Negocio',
           slug,
@@ -100,10 +100,10 @@ export const agendaService: AgendaService = {
   },
   async loadBusinessData(businessId) {
     const [ev, sch, exc, bok] = await Promise.all([
-      supabase.from('event_types').select('*').eq('business_id', businessId),
-      supabase.from('schedules').select('*').eq('business_id', businessId),
-      supabase.from('availability_exceptions').select('*').eq('business_id', businessId),
-      supabase.from('bookings').select('*').eq('business_id', businessId).order('start_at', { ascending: true }),
+      supabase.from('agen_servicios_c').select('*').eq('business_id', businessId),
+      supabase.from('agen_horarios').select('*').eq('business_id', businessId),
+      supabase.from('agen_excepciones').select('*').eq('business_id', businessId),
+      supabase.from('agen_citas').select('*').eq('business_id', businessId).order('start_at', { ascending: true }),
     ])
     return {
       eventTypes: (ev.data as EventType[]) || [],
@@ -115,16 +115,16 @@ export const agendaService: AgendaService = {
   async loadPublicData(slug) {
     try {
       const { data: biz } = await supabase
-        .from('businesses')
+        .from('agen_negocios')
         .select('id, name, slug, timezone')
         .eq('slug', slug)
         .maybeSingle()
       if (biz) {
         const [ev, sch, exc, bok] = await Promise.all([
-          supabase.from('event_types').select('*').eq('business_id', biz.id).eq('is_active', true),
-          supabase.from('schedules').select('*').eq('business_id', biz.id),
-          supabase.from('availability_exceptions').select('*').eq('business_id', biz.id),
-          supabase.from('booked_slots').select('*').eq('business_id', biz.id),
+          supabase.from('agen_servicios_c').select('*').eq('business_id', biz.id).eq('is_active', true),
+          supabase.from('agen_horarios').select('*').eq('business_id', biz.id),
+          supabase.from('agen_excepciones').select('*').eq('business_id', biz.id),
+          supabase.from('agen_slots_ocupados').select('*').eq('business_id', biz.id),
         ])
         return {
           business: biz as Business,
@@ -238,12 +238,12 @@ export const agendaService: AgendaService = {
       return { data: null, error: { message: check.errors.join(' ') } }
     }
     const { data, error } = payload.id
-      ? await supabase.from('event_types').update(payload).eq('id', payload.id as string).select().single()
-      : await supabase.from('event_types').insert(payload).select().single()
+      ? await supabase.from('agen_servicios_c').update(payload).eq('id', payload.id as string).select().single()
+      : await supabase.from('agen_servicios_c').insert(payload).select().single()
     return { data: data as EventType | null, error }
   },
   async deleteEventType(id) {
-    return await supabase.from('event_types').delete().eq('id', id)
+    return await supabase.from('agen_servicios_c').delete().eq('id', id)
   },
   async upsertSchedule(payload) {
     const check = validateSchedulePayload(payload)
@@ -251,16 +251,16 @@ export const agendaService: AgendaService = {
       return { error: { message: check.errors.join(' ') } }
     }
     return payload.id
-      ? await supabase.from('schedules').update(payload).eq('id', payload.id as string)
-      : await supabase.from('schedules').insert(payload)
+      ? await supabase.from('agen_horarios').update(payload).eq('id', payload.id as string)
+      : await supabase.from('agen_horarios').insert(payload)
   },
   async deleteSchedule(id) {
-    return await supabase.from('schedules').delete().eq('id', id)
+    return await supabase.from('agen_horarios').delete().eq('id', id)
   },
   async upsertException(payload) {
     const { data, error } = payload.id
-      ? await supabase.from('availability_exceptions').update(payload).eq('id', payload.id as string).select().single()
-      : await supabase.from('availability_exceptions').insert(payload).select().single()
+      ? await supabase.from('agen_excepciones').update(payload).eq('id', payload.id as string).select().single()
+      : await supabase.from('agen_excepciones').insert(payload).select().single()
     return { data: data as AvailabilityException | null, error }
   },
 }
