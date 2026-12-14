@@ -33,14 +33,6 @@ const ALL_APPS: HubAppItem[] = [
   {
     slug: 'gestor-proyectos',
     name: 'Gestor de Proyectos',
-    desc: 'Seguimiento territorial, cronograma Gantt y sedes',
-    path: '/gestor_proyectos',
-    icon: FolderKanban,
-    badge: 'v2',
-  },
-  {
-    slug: 'gestor-proyectos',
-    name: 'Gestor de Proyectos',
     desc: 'Suite P6, Scrum y Monitoreo Territorial',
     path: '/hub/proyectos',
     icon: FolderKanban,

@@ -44,8 +44,8 @@ export function AppSwitcherDropdown({ isOpen, onClose, allowedAppSlugs = null })
     {
       slug: "gestor-proyectos",
       name: "Gestor de Proyectos",
-      desc: "Seguimiento territorial, cronograma Gantt y sedes",
-      path: "/gestor_proyectos",
+      desc: "Suite P6, Scrum y Monitoreo Territorial",
+      path: "/hub/proyectos",
       icon: FolderKanban,
       badge: "Pro"
     },
