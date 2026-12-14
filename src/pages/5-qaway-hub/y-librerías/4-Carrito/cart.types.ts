@@ -1,9 +1,9 @@
-// ─────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // Contrato de carrito commerce v1 — fuente única del Hub.
 // Lo consumen Inventario, Qaway Tienda, Academy y cualquier app
 // que agregue ítems al carrito central (`qaway-cart-v1`).
 // Versionado semver: v1.0.0
-// ─────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 
 export type CommerceProductType = 'course' | 'digital' | 'service' | 'physical'
 

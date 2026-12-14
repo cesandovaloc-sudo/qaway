@@ -1,23 +1,23 @@
-// ─────────────────────────────────────────────────────────────
-// Persistencia y normalización del carrito central.
+// -----------------------------------------------------------------------------
+// Persistencia y normalizaci?n del carrito central.
 //
 // Regla del Hub: una sola clave (`qaway-cart-v1`), un solo
 // normalizador y un solo shape (`CartItem`). Ninguna app debe
 // escribir localStorage a mano; usa `addToCart` o `useCart`.
-// ─────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 import type { CartItem } from './cart.types'
 import { isValidCartItem, isRecord } from './cart.schema'
 
 export const CART_STORAGE_KEY = 'qaway-cart-v1'
-/** Evento de misma pestaña; `storage` solo cruza pestañas. */
+/** Evento de misma pesta?a; `storage` solo cruza pesta?as. */
 export const CART_CHANGED_EVENT = 'qaway:cart-changed'
 
 /**
- * Clave canónica de una línea de carrito.
+ * Clave can?nica de una l?nea de carrito.
  *
- * Un mismo producto puede llegar con identidades distintas según su origen: el
- * catálogo estático usa slugs mientras Supabase usa UUID. Se prioriza el
- * identificador de negocio (sku → slug) y el `id` queda como último recurso.
+ * Un mismo producto puede llegar con identidades distintas seg?n su origen: el
+ * cat?logo est?tico usa slugs mientras Supabase usa UUID. Se prioriza el
+ * identificador de negocio (sku -> slug) y el `id` queda como ?ltimo recurso.
  */
 export function itemKey(item: unknown): string {
   if (!isRecord(item)) return ''
@@ -26,7 +26,7 @@ export function itemKey(item: unknown): string {
 }
 
 /**
- * Servicios y cursos son intangibles de compra única: no admiten cantidad
+ * Servicios y cursos son intangibles de compra ?nica: no admiten cantidad
  * mayor a 1 ni filas duplicadas dentro del carrito.
  */
 export function isSingleInstance(item: unknown): boolean {
@@ -42,8 +42,8 @@ function itemQuantity(item: unknown): number {
 }
 
 /**
- * Acepta ítems de orígenes distintos (canónicos o legados) y los lleva al
- * shape commerce v1 antes de validarlos. No descarta por sí solo: la guarda
+ * Acepta ?tems de or?genes distintos (can?nicos o legados) y los lleva al
+ * shape commerce v1 antes de validarlos. No descarta por s? solo: la guarda
  * `isValidCartItem` decide.
  */
 function coerceItem(raw: Record<string, unknown>): Record<string, unknown> {
@@ -61,8 +61,8 @@ function coerceItem(raw: Record<string, unknown>): Record<string, unknown> {
 }
 
 /**
- * Normaliza un carrito ya persistido antes de usarlo: colapsa líneas
- * duplicadas por clave canónica y fuerza cantidad 1 en servicios y cursos.
+ * Normaliza un carrito ya persistido antes de usarlo: colapsa l?neas
+ * duplicadas por clave can?nica y fuerza cantidad 1 en servicios y cursos.
  */
 export function normalizeCart(items: unknown): unknown[] {
   if (!Array.isArray(items)) return []
@@ -89,6 +89,45 @@ export function normalizeCart(items: unknown): unknown[] {
   }
 
   return [...byKey.values()]
+}
+
+export interface UpsertCartOptions {
+  match?: (existing: CartItem, incoming: CartItem) => boolean
+}
+
+/**
+ * Regla can?nica de upsert (fuente ?nica para hook y puente no-React).
+ * - service/course: compra ?nica (cantidad 1, no acumula).
+ * - resto: suma cantidad (m?nimo 1).
+ */
+export function upsertCartItem(
+  items: CartItem[],
+  item: CartItem,
+  options: UpsertCartOptions = {},
+): CartItem[] {
+  const single = isSingleInstance(item)
+  const quantity = single ? 1 : Math.max(1, Number(item.quantity) || 1)
+  const match =
+    options.match ??
+    ((existing: CartItem, incoming: CartItem) => existing.product_id === incoming.product_id)
+
+  const index = items.findIndex((existing) => match(existing, item))
+
+  if (index < 0) {
+    return [...items, { ...item, quantity }]
+  }
+
+  return items.map((existing, i) =>
+    i === index
+      ? {
+          ...existing,
+          quantity:
+            isSingleInstance(existing) || single
+              ? 1
+              : Number(existing.quantity || 0) + quantity,
+        }
+      : existing,
+  )
 }
 
 /** Lee el carrito persistido, ya normalizado y validado. */
@@ -119,7 +158,7 @@ export function persistCart(items: CartItem[]): void {
   }
 }
 
-/** Notifica a los consumidores de la misma pestaña y a los de otras. */
+/** Notifica a los consumidores de la misma pesta?a y a los de otras. */
 export function notifyCartChanged(): void {
   if (typeof window === 'undefined') return
 
@@ -129,14 +168,14 @@ export function notifyCartChanged(): void {
 
 /**
  * Suscribe a cambios del carrito. El evento nativo `storage` solo llega a
- * otras pestañas; `qaway:cart-changed` cubre la pestaña actual.
+ * otras pesta?as; `qaway:cart-changed` cubre la pesta?a actual.
  */
 export function subscribeToCart(listener: () => void): () => void {
   if (typeof window === 'undefined') return () => {}
 
   const onStorage = (event: Event) => {
     const key = (event as StorageEvent).key
-    // Evento sintético sin `key` o clave del carrito: siempre notificar.
+    // Evento sint?tico sin `key` o clave del carrito: siempre notificar.
     if (key !== undefined && key !== null && key !== CART_STORAGE_KEY) return
     listener()
   }

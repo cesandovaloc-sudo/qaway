@@ -1,7 +1,7 @@
-// ─────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // Validación en runtime del contrato commerce v1.
 // Sin dependencias externas: guardas manuales con tipos inferidos.
-// ─────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 import type { CartItem, CheckoutRequest, CommerceProductType } from './cart.types'
 
 export const COMMERCE_PRODUCT_TYPES: CommerceProductType[] = [

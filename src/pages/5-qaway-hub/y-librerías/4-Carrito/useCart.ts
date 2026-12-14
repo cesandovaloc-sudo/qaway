@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CartItem } from './cart.types'
 import {
-  isSingleInstance,
   persistCart,
   readCart,
   subscribeToCart,
+  upsertCartItem,
 } from './cart.storage'
 
 function sameCart(a: CartItem[], b: CartItem[]): boolean {
@@ -17,14 +17,20 @@ function sameCart(a: CartItem[], b: CartItem[]): boolean {
 }
 
 /**
- * Hook único del carrito central. Mantiene el estado en memoria, persiste
- * cambios y escucha escrituras externas (otra app o pestaña) sin bucles.
+ * Hook ?nico del carrito central. Mantiene el estado en memoria, persiste
+ * cambios y escucha escrituras externas (otra app o pesta?a) sin bucles.
  */
 export function useCart() {
   const [items, setItems] = useState<CartItem[]>(readCart)
+  const hydrated = useRef(false)
 
-  // Persistencia silenciosa: no notifica para no re-alimentar la suscripción.
+  // Persistencia silenciosa: no notifica para no re-alimentar la suscripci?n.
   useEffect(() => {
+    if (!hydrated.current) {
+      hydrated.current = true
+      persistCart(items)
+      return
+    }
     persistCart(items)
   }, [items])
 
@@ -41,26 +47,7 @@ export function useCart() {
   )
 
   const add = useCallback((item: CartItem) => {
-    setItems((prev) => {
-      const incomingIsSingle = isSingleInstance(item)
-      const quantity = incomingIsSingle ? 1 : item.quantity
-      const existing = prev.find((i) => i.product_id === item.product_id)
-
-      if (existing) {
-        return prev.map((i) =>
-          i.product_id === item.product_id
-            ? {
-                ...i,
-                quantity:
-                  isSingleInstance(i) || incomingIsSingle
-                    ? 1
-                    : i.quantity + quantity,
-              }
-            : i,
-        )
-      }
-      return [...prev, { ...item, quantity }]
-    })
+    setItems((prev) => upsertCartItem(prev, item))
   }, [])
 
   const updateQuantity = useCallback((productId: string, quantity: number) => {
@@ -69,7 +56,7 @@ export function useCart() {
         ? prev.filter((i) => i.product_id !== productId)
         : prev.map((i) =>
             i.product_id === productId
-              ? { ...i, quantity: isSingleInstance(i) ? 1 : quantity }
+              ? { ...i, quantity: i.product_type === 'service' || i.product_type === 'course' ? 1 : quantity }
               : i,
           ),
     )
