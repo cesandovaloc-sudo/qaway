@@ -16,11 +16,16 @@ export type { ClinicConfigPayload } from './configuracion.schema'
 export { validateResumenSnapshot, validateResumenModule } from './resumen.schema'
 export type { ResumenSnapshot } from './resumen.schema'
 
+export { validateCitasModule } from './citas.schema'
+export { validateCobrosModule } from './cobros.schema'
+
 import { validatePacientesModule } from './pacientes.schema'
 import { validateVacunasModule } from './vacunas.schema'
 import { validateRecordatoriosModule } from './recordatorios.schema'
 import { validateConfiguracionModule } from './configuracion.schema'
 import { validateResumenModule } from './resumen.schema'
+import { validateCitasModule } from './citas.schema'
+import { validateCobrosModule } from './cobros.schema'
 
 /**
  * Registro maestro que garantiza cobertura 100% de módulos en `src/modules/`.
@@ -32,6 +37,8 @@ export const MODULE_VALIDATORS = {
   vacunas: validateVacunasModule,
   recordatorios: validateRecordatoriosModule,
   configuracion: validateConfiguracionModule,
+  citas: validateCitasModule,
+  cobros: validateCobrosModule,
 } as const
 
 export type ModuleValidatorKey = keyof typeof MODULE_VALIDATORS

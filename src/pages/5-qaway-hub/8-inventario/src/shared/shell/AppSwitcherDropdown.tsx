@@ -11,6 +11,7 @@ import {
   GraduationCap,
   LayoutGrid,
   Package,
+  Stethoscope,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -77,6 +78,14 @@ const ALL_APPS: HubAppItem[] = [
     path: '/hub/academy',
     icon: GraduationCap,
     badge: 'LMS',
+  },
+  {
+    slug: 'clinica',
+    name: 'Gestión de Clínicas',
+    desc: 'Pacientes, historias clínicas y citas',
+    path: '/hub/clinica',
+    icon: Stethoscope,
+    badge: 'Pro',
   },
 ]
 

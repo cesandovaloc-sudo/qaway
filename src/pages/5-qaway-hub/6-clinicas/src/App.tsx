@@ -8,6 +8,8 @@ import ResumenView from './modules/resumen/ResumenView'
 import PacientesView from './modules/pacientes/PacientesView'
 import PacienteDetalleView from './modules/pacientes/views/PacienteDetalleView'
 import VacunasView from './modules/vacunas/VacunasView'
+import CitasView from './modules/citas/CitasView'
+import CobrosView from './modules/cobros/CobrosView'
 import RecordatoriosView from './modules/recordatorios/RecordatoriosView'
 import ConfiguracionView from './modules/configuracion/ConfiguracionView'
 import { CheckCircle2, AlertCircle } from 'lucide-react'
@@ -46,6 +48,8 @@ function RouteGroup({ prefix }: { prefix: string }) {
       <Route path={`${p}/panel`} element={<ResumenView />} />
       <Route path={`${p}/pacientes`} element={<PacientesView />} />
       <Route path={`${p}/vacunas`} element={<VacunasView />} />
+      <Route path={`${p}/citas`} element={<CitasView />} />
+      <Route path={`${p}/cobros`} element={<CobrosView />} />
       <Route path={`${p}/recordatorios`} element={<RecordatoriosView />} />
       <Route path={`${p}/configuracion`} element={<ConfiguracionView />} />
       <Route path={`${p}/paciente/:id`} element={<PacienteDetalleView />} />

@@ -4,7 +4,7 @@ export interface NavItemConfig {
   slug: ClinicaModuleSlug
   label: string
   description: string
-  iconName: 'LayoutDashboard' | 'Users' | 'Syringe' | 'BellRing' | 'Settings'
+  iconName: 'LayoutDashboard' | 'Users' | 'Syringe' | 'BellRing' | 'Calendar' | 'Receipt' | 'Settings'
 }
 
 export const MODULE_LABELS: Record<ClinicaModuleSlug, { title: string; subtitle: string }> = {
@@ -23,6 +23,14 @@ export const MODULE_LABELS: Record<ClinicaModuleSlug, { title: string; subtitle:
   recordatorios: {
     title: 'Recordatorios',
     subtitle: 'Alertas automáticas y seguimientos programados por email o WhatsApp.',
+  },
+  citas: {
+    title: 'Citas',
+    subtitle: 'Agenda de citas vinculada con la app Citas.',
+  },
+  cobros: {
+    title: 'Cobros',
+    subtitle: 'Cobro de consultas e insumos desde Inventario.',
   },
   configuracion: {
     title: 'Configuración',
@@ -54,6 +62,18 @@ export const CLINICA_NAV_ITEMS: NavItemConfig[] = [
     label: 'Recordatorios',
     description: 'Alertas y notificaciones',
     iconName: 'BellRing',
+  },
+  {
+    slug: 'citas',
+    label: 'Citas',
+    description: 'Agenda y reservas',
+    iconName: 'Calendar',
+  },
+  {
+    slug: 'cobros',
+    label: 'Cobros',
+    description: 'Cobro de consultas',
+    iconName: 'Receipt',
   },
 ]
 

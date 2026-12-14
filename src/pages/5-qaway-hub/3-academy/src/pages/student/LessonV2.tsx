@@ -37,6 +37,7 @@ import { getLessonResources, type StudentResource } from '@/lib/services/resourc
 import { useVideoProgressV2 } from '@/hooks/useVideoProgressV2'
 import { ResourceTypeIcon } from '@/shared/icons/ResourceTypeIcon'
 import QuizPlayer from '@/components/student/QuizPlayer'
+import TaskSubmitter from '@/components/student/TaskSubmitter'
 import ResourcePreview from '@/components/student/ResourcePreview'
 import type { Course, CourseProgress, Lesson } from '@/lib/types'
 
@@ -905,23 +906,31 @@ export default function LessonV2() {
 
           <div className="card p-5">
             {activeTab === 'contenido' && (
-              sanitizedHtml ? (
-                <div
-                  className="prose prose-sm max-w-none text-surface-700"
-                  dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
-                />
-              ) : (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-[15px] font-bold text-[#19283b]">
-                    <Target className="h-4 w-4 text-[#0066ff]" />
-                    En esta lección aprenderás:
+              <div>
+                {sanitizedHtml ? (
+                  <div
+                    className="prose prose-sm max-w-none text-surface-700"
+                    dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
+                  />
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 text-[15px] font-bold text-[#19283b]">
+                      <Target className="h-4 w-4 text-[#0066ff]" />
+                      En esta lección aprenderás:
+                    </div>
+                    <p className="text-[14.5px] text-surface-600 leading-relaxed">
+                      {currentLesson.description ||
+                        'Revisa el video completo, descarga los materiales de apoyo y guarda tus apuntes clave en el panel lateral.'}
+                    </p>
                   </div>
-                  <p className="text-[14.5px] text-surface-600 leading-relaxed">
-                    {currentLesson.description ||
-                      'Revisa el video completo, descarga los materiales de apoyo y guarda tus apuntes clave en el panel lateral.'}
-                  </p>
-                </div>
-              )
+                )}
+                <TaskSubmitter lessonId={currentLesson.id} />
+                {!isQuiz && (
+                  <div className="mt-5 border-t border-surface-100 pt-5">
+                    <QuizPlayer lessonId={currentLesson.id} />
+                  </div>
+                )}
+              </div>
             )}
 
             {activeTab === 'transcripcion' && (

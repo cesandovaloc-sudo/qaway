@@ -1,6 +1,6 @@
 import { useRef, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { FolderKanban } from "lucide-react";
+import { FolderKanban, Stethoscope } from "lucide-react";
 import { HubIcon } from "@/components/ui/icons";
 import {
   Globe,
@@ -88,6 +88,14 @@ export function AppSwitcherDropdown({ isOpen, onClose, allowedAppSlugs = null })
       path: "/hub/academy",
       icon: GraduationCap,
       badge: "LMS"
+    },
+    {
+      slug: "clinica",
+      name: "Gestión de Clínicas",
+      desc: "Pacientes, historias clínicas y citas",
+      path: "/hub/clinica",
+      icon: Stethoscope,
+      badge: "Pro"
     }
   ];
 

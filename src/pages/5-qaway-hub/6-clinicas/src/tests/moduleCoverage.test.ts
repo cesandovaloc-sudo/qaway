@@ -18,6 +18,6 @@ describe('moduleCoverage', () => {
 
     expect(missing).toEqual([])
     expect(extra).toEqual([])
-    expect(moduleFolders.length).toBe(5)
+    expect(moduleFolders.length).toBe(7)
   })
 })

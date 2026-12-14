@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { LayoutDashboard, Users, Syringe, BellRing, Settings, Loader2 } from 'lucide-react'
+import { LayoutDashboard, Users, Syringe, BellRing, Calendar, Receipt, Settings, Loader2 } from 'lucide-react'
 import Sidebar from '../../components/Sidebar'
 import Topbar from '../../components/Topbar'
 import SaveHistoryToolbar, { type ViewOption } from './SaveHistoryToolbar'
@@ -14,6 +14,8 @@ const MODULE_ICON_MAP = {
   pacientes: Users,
   vacunas: Syringe,
   recordatorios: BellRing,
+  citas: Calendar,
+  cobros: Receipt,
   configuracion: Settings,
 } as const
 

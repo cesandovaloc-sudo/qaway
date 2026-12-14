@@ -33,6 +33,13 @@ export interface ClinicaService {
   saveReminder(payload: Record<string, unknown>): Promise<{ error: ServiceError }>
   createShareLink(payload: Record<string, unknown>): Promise<{ token?: string; error?: ServiceError }>
   getPublicRecord(token: string): Promise<{ data: unknown; error: ServiceError }>
+  listServicios(clinicId: string): Promise<{ data: unknown[]; error: ServiceError }>
+  listConsultas(clinicId: string): Promise<{ data: unknown[]; error: ServiceError }>
+  listProductos(clinicId: string): Promise<{ data: unknown[]; error: ServiceError }>
+  getCitas(clinicId: string): Promise<{ data: unknown[]; error: ServiceError }>
+  asegurarBusiness(): Promise<{ data: unknown; error: ServiceError }>
+  agendarCita(pacienteId: string, servicioId: string, inicio: string, origen?: string): Promise<{ data: unknown; error: ServiceError }>
+  cobrarConsulta(consultaId: string, items: unknown[], paymentMethod: string): Promise<{ data: unknown; error: ServiceError }>
 }
 
 let sessionInFlight: Promise<Session | null> | null = null
@@ -522,6 +529,82 @@ export const clinicaService: ClinicaService = {
     const { data, error } = await supabase.from('share_links').insert(payload).select('token').single()
     if (error) return { error }
     return { token: (data as { token: string }).token }
+  },
+
+  async listServicios(clinicId) {
+    const { data, error } = await supabase
+      .from('cli_servicios_c')
+      .select('id, nombre, codigo, duracion_min')
+      .eq('empresa_id', clinicId)
+      .eq('activo', true)
+      .order('orden', { ascending: true })
+    return { data: (data as unknown[]) ?? [], error }
+  },
+
+  async listConsultas(clinicId) {
+    const { data, error } = await supabase
+      .from('cli_consultas')
+      .select('id, motivo, fecha, paciente_id')
+      .eq('empresa_id', clinicId)
+      .eq('is_deleted', false)
+      .order('fecha', { ascending: false })
+      .limit(50)
+    return { data: (data as unknown[]) ?? [], error }
+  },
+
+  async listProductos(clinicId) {
+    const { data, error } = await supabase
+      .from('inv_products')
+      .select('id, name, price')
+      .eq('tenant_id', clinicId)
+      .order('name', { ascending: true })
+      .limit(200)
+    return { data: (data as unknown[]) ?? [], error }
+  },
+
+  async asegurarBusiness() {
+    const { data, error } = await supabase.rpc('cli_asegurar_business')
+    return { data, error }
+  },
+
+  async agendarCita(pacienteId, servicioId, inicio, origen = 'panel') {
+    const { data, error } = await supabase.rpc('cli_agendar_cita', {
+      p_paciente_id: pacienteId,
+      p_servicio_id: servicioId,
+      p_inicio: inicio,
+      p_origen: origen,
+    })
+    return { data, error }
+  },
+
+  async getCitas(clinicId) {
+    if (isHubRuntime()) {
+      const { data: cfg } = await supabase
+        .from('cli_configuracion')
+        .select('business_id')
+        .eq('empresa_id', clinicId)
+        .eq('is_deleted', false)
+        .maybeSingle()
+      const businessId = (cfg as { business_id?: string | null } | null)?.business_id
+      if (!businessId) return { data: [], error: null }
+      const { data, error } = await supabase
+        .from('agen_citas')
+        .select('id, customer_name, start_at, end_at, status')
+        .eq('business_id', businessId)
+        .order('start_at', { ascending: false })
+        .limit(100)
+      return { data: (data as unknown[]) ?? [], error }
+    }
+    return { data: [], error: null }
+  },
+
+  async cobrarConsulta(consultaId, items, paymentMethod) {
+    const { data, error } = await supabase.rpc('cli_cobrar_consulta', {
+      p_consulta_id: consultaId,
+      p_items: items,
+      p_payment_method: paymentMethod,
+    })
+    return { data, error }
   },
 
   async getPublicRecord(token) {

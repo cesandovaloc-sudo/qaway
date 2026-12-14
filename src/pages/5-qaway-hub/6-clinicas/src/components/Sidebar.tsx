@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { LayoutDashboard, Users, Syringe, BellRing, Settings, X, ChevronDown, Check } from 'lucide-react'
+import { LayoutDashboard, Users, Syringe, BellRing, Calendar, Receipt, Settings, X, ChevronDown, Check } from 'lucide-react'
 import { CLINICA_NAV_ITEMS, CLINICA_SETTINGS_NAV, type NavItemConfig } from '../config/navigation'
 import { buildModuleUrl, resolveModuleFromPath } from '../config/routes'
 import { VERTICAL_PROFILES, resolveVerticalFromClinicType } from '../config/verticals'
@@ -11,6 +11,8 @@ const ICON_MAP = {
   Users,
   Syringe,
   BellRing,
+  Calendar,
+  Receipt,
   Settings,
 } as const
 

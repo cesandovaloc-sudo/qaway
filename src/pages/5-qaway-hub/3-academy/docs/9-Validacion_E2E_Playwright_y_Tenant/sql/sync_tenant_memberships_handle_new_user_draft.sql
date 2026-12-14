@@ -1,4 +1,5 @@
--- Borrador SQL sin ejecutar (se moverá a supabase/migrations/ tras validación en Supabase Central).
+-- [EJECUTADO Y VALIDADO] 2026-12-14 en Supabase Central. Resultado: Success. No rows returned.
+-- Migración acreditada en: supabase/migrations/20261214111600_sync_tenant_memberships_handle_new_user.sql
 -- Propósito:
 --   1. Actualizar public.handle_new_user() para que al consumir user_invites también registre
 --      la membresía activa en public.tenant_memberships (requerida por acad_user_in_tenant,

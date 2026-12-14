@@ -166,7 +166,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .select('*')
           .maybeSingle()
 
-        return (created as Profile) || { ...newProfilePayload, created_at: new Date().toISOString() }
+        return created
+          ? ({ ...(created as Profile), role: derivedRole } satisfies Profile)
+          : { ...newProfilePayload, created_at: new Date().toISOString() }
       })
 
       setProfile(resolved)

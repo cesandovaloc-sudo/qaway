@@ -28,7 +28,7 @@
    - `Preferencias`: botón `Editar` + `AcademySelect` idioma/zona horaria.
    - `Seguridad`: `UpdatePasswordCard`.
    - `Integraciones`: render y controles.
-   - `Administración → Estudiantes`: listado filtrado al tenant, buscador, cambio de rol (`tenant_memberships`), modal `Asignar curso` (`acad_admin_enroll_student`).
+   - `Administración → Estudiantes`: listado filtrado al tenant, buscador, cambio de rol (`core_tenant_memberships`, antes vista `tenant_memberships`), modal `Asignar curso` (`acad_admin_enroll_student`).
    - `Administración → Docentes`: listado del tenant, `+ Nuevo Docente` (`invite-user`), cambio de rol, prueba negativa `belongs_to_other_tenant`.
    - `Administración → Categorías`: crear, editar y validar categoría en el tenant.
    - `Administración → Permisos`: matriz `acad_role_permissions` (toggle de permiso y persistencia).

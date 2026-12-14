@@ -113,3 +113,27 @@ export async function getPendingSubmissions(teacherId: string): Promise<Submissi
   if (error) throw error
   return (data as unknown as Submission[]) || []
 }
+
+export async function createLessonTask(
+  lessonId: string,
+  payload: { title: string; description?: string | null; due_days?: number | null },
+): Promise<TaskItem> {
+  const { data, error } = await supabase
+    .from('acad_tasks')
+    .insert({
+      lesson_id: lessonId,
+      title: payload.title.trim(),
+      description: payload.description?.trim() || null,
+      due_days: payload.due_days ?? null,
+    })
+    .select('id, title, description, due_days, created_at')
+    .single()
+
+  if (error) throw error
+  return data as TaskItem
+}
+
+export async function deleteLessonTask(taskId: string): Promise<void> {
+  const { error } = await supabase.from('acad_tasks').delete().eq('id', taskId)
+  if (error) throw error
+}

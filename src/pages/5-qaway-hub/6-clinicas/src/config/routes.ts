@@ -5,6 +5,8 @@ export type ClinicaModuleSlug =
   | 'pacientes'
   | 'vacunas'
   | 'recordatorios'
+  | 'citas'
+  | 'cobros'
   | 'configuracion'
 
 export const HUB_CLINICA_BASE = '/hub/clinica'
@@ -62,6 +64,8 @@ export function resolveModuleFromPath(pathname: string): ClinicaModuleSlug {
   if (clean.startsWith('/pacientes') || clean.startsWith('/paciente/')) return 'pacientes'
   if (clean.startsWith('/vacunas')) return 'vacunas'
   if (clean.startsWith('/recordatorios')) return 'recordatorios'
+  if (clean.startsWith('/citas')) return 'citas'
+  if (clean.startsWith('/cobros')) return 'cobros'
   if (clean.startsWith('/configuracion')) return 'configuracion'
   return 'resumen'
 }

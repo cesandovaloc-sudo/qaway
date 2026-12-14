@@ -12,6 +12,7 @@ import {
 } from '@/lib/services/resources'
 import { saveLessonTranscript, autoFetchTranscript } from '@/lib/services/transcript'
 import QuizEditor from '@/components/teacher/QuizEditor'
+import TaskEditor from '@/components/teacher/TaskEditor'
 import type { Course, Module, Lesson } from '@/lib/types'
 
 interface UploadFormProps {
@@ -584,7 +585,8 @@ export default function CourseManage() {
                         )}
                       </div>
 
-                      {/* Quiz editor */}
+                      {/* Task & Quiz editors */}
+                      <TaskEditor lessonId={lesson.id} />
                       <QuizEditor lessonId={lesson.id} />
                     </div>
                   )

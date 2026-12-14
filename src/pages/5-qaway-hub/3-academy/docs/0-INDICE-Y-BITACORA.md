@@ -161,5 +161,14 @@ están en `6-Modo_multi_tenant_empresa/6-Cambios_y_validacion_tenant_estudiantes
 El RPC de asignación manual está `[EJECUTADO Y VALIDADO]` el 2026-12-13 en
 Supabase Central con resultado `Success. No rows returned`.
 La evidencia funcional y los límites de la sesión autenticada están detallados
+la evidencia funcional y los límites de la sesión autenticada están detallados
 en el documento de cambios y validación tenant; no se declaran cerradas las
 pruebas Tenant A/B ni la ruta estudiante E2E sin datos de prueba observables.
+
+## 10. 2026-12-14 — Validación E2E multi-tenant con Playwright CLI (`9-Validacion_E2E_Playwright_y_Tenant/`)
+- **Estado:** Ejecutada y documentada (Bloques A, B, C y D) en `9-Validacion_E2E_Playwright_y_Tenant/2-Resultados_y_evidencias.md` con **21 capturas reales** en `evidencias/`.
+- **Migraciones acreditadas (`[EJECUTADO Y VALIDADO]`):**
+  - `supabase/migrations/20261214111600_sync_tenant_memberships_handle_new_user.sql` (`handle_new_user` sincroniza `tenant_memberships` + backfill).
+  - `supabase/migrations/20261214113200_acad_quizzes_tasks_tenant_rls.sql` (`acad_is_teacher_or_admin()` + escritura multi-tenant en `acad_quizzes`, `acad_quiz_questions`, `acad_tasks`).
+- **Fixes aplicados en código:** `0-panel` (opción `academia` en alta directa de tenant), `AuthContext.tsx`, `useUnifiedAcademyShell.tsx`, `UserMenu.tsx`, `Settings.tsx`, `certificates.ts`, `Teachers.tsx`, `Students.tsx`, `quizzes.ts`, `tasks.ts`, `TaskEditor.tsx`, `TaskSubmitter.tsx`, `CourseManage.tsx` y `LessonV2.tsx`.
+- **Pendientes registrados:** crear bucket Storage `acad_resources` en Supabase Central y validar emisión de certificado + `/academy/verificar/:code` tras completar video al 100%.

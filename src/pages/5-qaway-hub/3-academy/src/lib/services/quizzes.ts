@@ -28,7 +28,7 @@ export async function getLessonQuiz(lessonId: string): Promise<Quiz | null> {
       )
     `)
     .eq('lesson_id', lessonId)
-    .order('sort_order', { foreignTable: 'quiz_questions', ascending: true })
+    .order('sort_order', { foreignTable: 'questions', ascending: true })
     .maybeSingle()
 
   if (error) throw error
