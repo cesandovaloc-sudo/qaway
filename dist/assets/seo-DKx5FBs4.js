@@ -1,1 +1,0 @@
-function e({title:e,description:n,robots:r}){if(document.title=e,n!==void 0){let e=t(`description`);e.content=n}if(r!==void 0){let e=t(`robots`);e.content=r}}function t(e){let t=document.querySelector(`meta[name="${e}"]`);return t||(t=document.createElement(`meta`),t.name=e,document.head.appendChild(t)),t}export{e as t};
