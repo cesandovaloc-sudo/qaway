@@ -48,7 +48,7 @@ export const movementService = {
 
       // 2) Movimientos (1 sola query, ordenados, con límite)
       let query = supabase
-        .from('inventory_movements')
+        .from('inv_movements')
         .select('id, product_id, type, quantity, reference, notes, created_at')
         .order('created_at', { ascending: false })
         .limit(limit)
@@ -163,7 +163,7 @@ export const movementService = {
       notes,
     }
     assertValidModulePayload('movements', payload)
-    const { data, error } = await supabase.from('inventory_movements').insert(payload).select('id, product_id, type, quantity, reference, notes, created_at').single()
+    const { data, error } = await supabase.from('inv_movements').insert(payload).select('id, product_id, type, quantity, reference, notes, created_at').single()
     if (error) throw error
     return {
       id: String(data.id),
