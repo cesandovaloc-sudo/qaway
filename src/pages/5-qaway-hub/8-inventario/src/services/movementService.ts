@@ -129,7 +129,7 @@ export const movementService = {
     }
   },
 
-  // Crea un movimiento real en inventory_movements (lógica del tablero inferior, pero persistente).
+  // Crea un movimiento real en inv_movements (lógica del tablero inferior, pero persistente).
   // Resuelve product_id por SKU/nombre dentro del tenant; no inventa productos.
   async createMovement(input: {
     tenant_id?: string

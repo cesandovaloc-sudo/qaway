@@ -54,7 +54,7 @@ export const productDetailService = {
     // Get prices with price lists
     const { data: prices } = await supabase
       .from('inv_product_prices')
-      .select('*, price_list:price_lists(*)')
+      .select('*, price_list:inv_price_lists(*)')
       .eq('product_id', id)
 
     // Get recent movements
@@ -90,7 +90,7 @@ export const productDetailService = {
     // Get bundles containing this product
     const { data: bundleItems } = await supabase
       .from('inv_bundle_items')
-      .select('bundle:bundles(id, name, bundle_price)')
+      .select('bundle:inv_bundles(id, name, bundle_price)')
       .eq('product_id', id)
 
     const bundles: { id: string; name: string; bundle_price: number }[] = []
@@ -110,7 +110,7 @@ export const productDetailService = {
     // Get campaigns containing this product
     const { data: campaignItems } = await supabase
       .from('inv_liquidation_items')
-      .select('campaign:liquidation_campaigns(id, name), liquidation_price')
+      .select('campaign:inv_liquidation_campaigns(id, name), liquidation_price')
       .eq('product_id', id)
 
     const campaigns: { id: string; name: string; liquidation_price: number }[] = []

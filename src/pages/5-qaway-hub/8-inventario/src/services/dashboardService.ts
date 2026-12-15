@@ -400,7 +400,7 @@ export const dashboardService = {
   async getCategoryData(tenantId?: string | null): Promise<CategoryData[]> {
     let query = supabase
       .from('inv_products')
-      .select('category, categories(name)')
+      .select('category, inv_categories_c(name)')
       .eq('status', 'active')
     if (tenantId) query = query.eq('tenant_id', tenantId)
     const { data: products } = await query
@@ -408,7 +408,7 @@ export const dashboardService = {
     // Count products per category
     const categoryCount: Record<string, number> = {}
     ;(products || []).forEach((p: SupabaseResult) => {
-      const catRel = p.categories as { name: string } | null
+      const catRel = p.inv_categories_c as { name: string } | null
       const category = catRel?.name || p.category || 'Otros'
       categoryCount[category] = (categoryCount[category] || 0) + 1
     })
