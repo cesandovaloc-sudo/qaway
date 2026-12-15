@@ -52,26 +52,26 @@ const SORT_OPTIONS = [
 
 const STATUS_META: Record<
   string,
-  { label: string; pillCls: string; Icon: typeof CheckCircle2 }
+  { label: string; badgeCls: string; Icon: typeof CheckCircle2 }
 > = {
   published: {
     label: 'Publicado',
-    pillCls: 'bg-emerald-50/95 border-emerald-200 text-emerald-700',
+    badgeCls: 'badge-success',
     Icon: CheckCircle2,
   },
   review: {
     label: 'En revisión',
-    pillCls: 'bg-sky-50/95 border-sky-200 text-sky-700',
+    badgeCls: 'badge-primary',
     Icon: FileEdit,
   },
   draft: {
     label: 'Borrador',
-    pillCls: 'bg-white/95 border-surface-200 text-surface-700',
+    badgeCls: 'badge-warning',
     Icon: Clock,
   },
   archived: {
     label: 'Archivado',
-    pillCls: 'bg-red-50/95 border-red-200 text-red-700',
+    badgeCls: 'badge-danger',
     Icon: Archive,
   },
 }
@@ -383,7 +383,7 @@ export default function TeacherCourses() {
                     )}
 
                     <span
-                      className={`absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-semibold shadow-sm backdrop-blur-sm ${meta.pillCls}`}
+                      className={`absolute top-3 left-3 gap-1.5 shadow-sm ${meta.badgeCls}`}
                     >
                       <StatusIcon className="h-3.5 w-3.5" />
                       {meta.label}
@@ -405,7 +405,7 @@ export default function TeacherCourses() {
                       </Link>
                     </div>
 
-                    <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-surface-500">
+                    <div className="mt-2 flex flex-wrap items-center gap-3 content-meta">
                       <span className="inline-flex items-center gap-1">
                         <BookOpen className="h-3.5 w-3.5 text-surface-400" />
                         {course.lessonsCount} {course.lessonsCount === 1 ? 'lección' : 'lecciones'}
@@ -431,12 +431,12 @@ export default function TeacherCourses() {
                           style={{ width: `${course.completenessPct}%` }}
                         />
                       </div>
-                      <span className="text-xs font-semibold text-surface-600 tabular-nums">
+                      <span className="content-meta font-semibold text-surface-600 tabular-nums">
                         {course.completenessPct}%
                       </span>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-surface-100 pt-2.5 text-xs">
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-surface-100 pt-2.5 content-meta">
                       <Link
                         to={`/academy/app/admin/cursos/${course.slug}/editar`}
                         className="inline-flex items-center gap-1 font-medium text-surface-600 hover:text-primary-600 transition-colors"
@@ -491,19 +491,17 @@ export default function TeacherCourses() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
                         to={manageUrl}
-                        className="text-base font-bold text-surface-900 hover:text-primary-600 transition-colors"
+                        className="content-item-title hover:text-primary-600 transition-colors"
                       >
                         {course.title}
                       </Link>
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${meta.pillCls}`}
-                      >
+                      <span className={`gap-1 ${meta.badgeCls}`}>
                         <StatusIcon className="h-3 w-3" />
                         {meta.label}
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-4 text-xs text-surface-500">
+                    <div className="flex flex-wrap items-center gap-4 content-meta">
                       <span className="inline-flex items-center gap-1">
                         <BookOpen className="h-3.5 w-3.5 text-surface-400" />
                         {course.lessonsCount} lecciones ({course.completenessPct}% publicadas)
@@ -522,13 +520,13 @@ export default function TeacherCourses() {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
-                    <Link to={manageUrl} className="btn-primary text-xs px-3 py-2">
+                    <Link to={manageUrl} className="btn-primary px-3 py-2">
                       <Settings className="h-3.5 w-3.5" />
                       Gestionar
                     </Link>
                     <Link
                       to={`/academy/app/admin/cursos/${course.slug}/editar`}
-                      className="btn-secondary text-xs px-3 py-2"
+                      className="btn-secondary px-3 py-2"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                       Editar

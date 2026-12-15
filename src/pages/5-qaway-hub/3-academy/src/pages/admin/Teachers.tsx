@@ -24,6 +24,7 @@ const ROLE_OPTIONS = [
 interface TeacherRow {
   id: string
   full_name: string | null
+  email?: string | null
   role: string | null
   totalCourses: number
   activeCourses: number
@@ -41,8 +42,8 @@ const ROLE_LABEL: Record<string, string> = {
 
 const ROLE_BADGE: Record<string, string> = {
   teacher: 'badge-warning',
-  editor: 'badge-info',
-  support: 'badge',
+  editor: 'badge-primary',
+  support: 'badge bg-surface-100 text-surface-700 border-surface-200',
   admin: 'badge-danger',
   student: 'badge-success',
 }
@@ -295,16 +296,16 @@ export default function Teachers() {
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-surface-50 text-surface-500 text-xs uppercase">
+              <table className="w-full">
+                <thead className="border-b border-surface-200 uppercase">
                   <tr>
-                    <th className="text-left px-6 py-4 font-medium">Nombre</th>
-                    <th className="text-center px-6 py-4 font-medium">Rol</th>
-                    <th className="text-center px-6 py-4 font-medium">Cursos</th>
-                    <th className="text-center px-6 py-4 font-medium">Alumnos</th>
-                    <th className="text-left px-6 py-4 font-medium">Registro</th>
-                    <th className="text-center px-6 py-4 font-medium">Cambiar rol</th>
-                    <th className="text-center px-6 py-4 font-medium">Acciones</th>
+                    <th className="text-left px-6 py-4">Nombre</th>
+                    <th className="text-center px-6 py-4">Rol</th>
+                    <th className="text-center px-6 py-4">Cursos</th>
+                    <th className="text-center px-6 py-4">Alumnos</th>
+                    <th className="text-left px-6 py-4">Registro</th>
+                    <th className="text-center px-6 py-4">Cambiar rol</th>
+                    <th className="text-center px-6 py-4">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-surface-100">
@@ -312,25 +313,28 @@ export default function Teachers() {
                     <tr key={t.id} className="hover:bg-surface-50 transition-colors">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-100 text-sm font-semibold text-amber-700">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-sm font-semibold text-amber-700">
                             {(t.full_name || '?').charAt(0).toUpperCase()}
                           </div>
-                          <span className="font-medium text-surface-900">{t.full_name}</span>
+                          <div className="min-w-0">
+                            <p className="content-item-title truncate">{t.full_name || 'Sin nombre'}</p>
+                            {t.email && <p className="content-meta truncate">{t.email}</p>}
+                          </div>
                         </div>
                       </td>
                       <td className="px-6 py-4 text-center">
-                        <span className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${ROLE_BADGE[t.role || ''] || 'bg-surface-100 text-surface-600'}`}>
+                        <span className={ROLE_BADGE[t.role || ''] || 'badge-primary'}>
                           {ROLE_LABEL[t.role || ''] || t.role}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-center text-surface-700">
+                      <td className="px-6 py-4 text-center">
                         {t.totalCourses}
                         {t.activeCourses > 0 && (
-                          <span className="ml-1 text-xs text-surface-400">({t.activeCourses} activos)</span>
+                          <span className="ml-1 content-meta">({t.activeCourses} activos)</span>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-center text-surface-700">{t.totalStudents}</td>
-                      <td className="px-6 py-4 text-surface-500 text-sm">
+                      <td className="px-6 py-4 text-center tabular-nums">{t.totalStudents}</td>
+                      <td className="px-6 py-4">
                         {t.created_at ? new Date(t.created_at).toLocaleDateString('es-ES') : '—'}
                       </td>
                       <td className="px-6 py-4 text-center">
@@ -338,21 +342,21 @@ export default function Teachers() {
                           value={t.role || ''}
                           disabled={updating === t.id}
                           onChange={(e) => handleRoleChange(t.id, t.full_name, t.role, e.target.value)}
-                          className={`input-field w-auto text-xs py-1.5 ${updating === t.id ? 'opacity-50' : ''}`}
+                          className={`input-field w-auto py-1.5 ${updating === t.id ? 'opacity-50' : ''}`}
                         >
                           {ROLE_OPTIONS.map(opt => (
                             <option key={opt.value} value={opt.value}>{opt.label}</option>
                           ))}
                         </select>
                         {updating === t.id && (
-                          <span className="ml-2 text-xs text-surface-400">guardando...</span>
+                          <span className="ml-2 content-meta">guardando...</span>
                         )}
                       </td>
                       <td className="px-6 py-4 text-center">
                         <button
-                          className="btn-ghost text-xs"
+                          className="btn-ghost"
                           disabled={resetting === t.id}
-                          onClick={() => handleResetPassword(t.id, t.full_name, (t as { email?: string | null }).email)}
+                          onClick={() => handleResetPassword(t.id, t.full_name, t.email)}
                         >
                           {resetting === t.id ? 'reseteando...' : 'Resetear clave'}
                         </button>

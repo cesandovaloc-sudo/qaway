@@ -158,8 +158,8 @@ async function loadContentDashboard(
       ? supabase.from('acad_resources').select('lesson_id, id').in('lesson_id', lessonIds)
       : Promise.resolve({ data: [] as { lesson_id: string; id: string }[], error: null }),
     lessonIds.length > 0
-      ? supabase.from('acad_quizzes').select('id, lesson_id').in('lesson_id', lessonIds)
-      : Promise.resolve({ data: [] as { id: string; lesson_id: string }[], error: null }),
+      ? supabase.from('acad_quizzes').select('id, lesson_id, questions:acad_quiz_questions(id)').in('lesson_id', lessonIds)
+      : Promise.resolve({ data: [] as { id: string; lesson_id: string; questions?: { id: string }[] }[], error: null }),
   ])
 
   const studentCounts: Record<string, number> = {}
@@ -173,21 +173,10 @@ async function loadContentDashboard(
   }
 
   const quizMap: Record<string, string> = {}
-  const quizIds: string[] = []
-  for (const q of (quizzesRes.data as { id: string; lesson_id: string }[]) || []) {
-    quizMap[q.lesson_id] = q.id
-    quizIds.push(q.id)
-  }
-
   const questionCountMap: Record<string, number> = {}
-  if (quizIds.length > 0) {
-    const { data: questionsData } = await supabase
-      .from('acad_quiz_questions')
-      .select('quiz_id')
-      .in('quiz_id', quizIds)
-    for (const q of (questionsData as { quiz_id: string }[]) || []) {
-      questionCountMap[q.quiz_id] = (questionCountMap[q.quiz_id] || 0) + 1
-    }
+  for (const q of (quizzesRes.data as { id: string; lesson_id: string; questions?: { id: string }[] }[]) || []) {
+    quizMap[q.lesson_id] = q.id
+    questionCountMap[q.id] = Array.isArray(q.questions) ? q.questions.length : 0
   }
 
   let totalLessons = 0
@@ -305,14 +294,14 @@ function MetricCell({ count, total }: { count: number; total: number }) {
           : 'text-red-500'
 
   return (
-    <div className="flex flex-col items-center justify-center leading-tight">
-      <div className={`inline-flex items-center gap-1 text-xs font-bold tabular-nums ${tone}`}>
+    <div className="flex flex-col items-center justify-center gap-1 py-0.5 leading-snug">
+      <div className={`inline-flex items-center gap-1 text-[13px] font-bold tabular-nums ${tone}`}>
         <CheckCircle2 className="h-3.5 w-3.5" />
         <span>
           {count}/{total}
         </span>
       </div>
-      <span className="text-[11px] text-surface-400 tabular-nums">{percentage}%</span>
+      <span className="content-meta tabular-nums">{percentage}%</span>
     </div>
   )
 }
@@ -426,13 +415,6 @@ export default function TeacherContent() {
       cls: 'bg-amber-50 text-amber-600',
     },
     {
-      label: 'Con evaluación',
-      value: stats?.withQuiz ?? 0,
-      pctLabel: `${pct(stats?.withQuiz ?? 0, totalL)}%`,
-      Icon: ClipboardCheck,
-      cls: 'bg-emerald-50 text-emerald-600',
-    },
-    {
       label: 'Publicadas',
       value: stats?.publishedLessons ?? 0,
       pctLabel: `${pct(stats?.publishedLessons ?? 0, totalL)}%`,
@@ -458,8 +440,8 @@ export default function TeacherContent() {
         </div>
       </div>
 
-      {/* 6 KPIs compactos */}
-      <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
+      {/* 5 KPIs compactos */}
+      <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
         {kpiCards.map((k) => {
           const Icon = k.Icon
           return (
@@ -546,7 +528,7 @@ export default function TeacherContent() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-surface-200 bg-surface-50 text-xs font-bold uppercase tracking-wider text-surface-500">
+                <tr className="border-b border-surface-200 uppercase tracking-wider">
                   <th className="py-3 pl-4 pr-3">Curso / Módulo / Lección</th>
                   <th className="py-3 px-3 text-center">
                     <span className="inline-flex items-center gap-1">
@@ -583,10 +565,10 @@ export default function TeacherContent() {
                   const manageUrl = `/academy/app/docente/cursos/${course.slug}`
                   const statusBadge =
                     course.status === 'published'
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      ? 'badge-success'
                       : course.status === 'review'
-                        ? 'bg-sky-50 text-sky-700 border-sky-200'
-                        : 'bg-surface-100 text-surface-600 border-surface-200'
+                        ? 'badge-primary'
+                        : 'badge-warning'
                   const statusLabel =
                     course.status === 'published'
                       ? 'Publicado'
@@ -631,11 +613,11 @@ export default function TeacherContent() {
                             <div className="min-w-0">
                               <Link
                                 to={manageUrl}
-                                className="text-sm font-bold text-surface-900 hover:text-primary-600 transition-colors line-clamp-1"
+                                className="content-item-title hover:text-primary-600 transition-colors line-clamp-1"
                               >
                                 {course.title}
                               </Link>
-                              <div className="mt-0.5 flex flex-wrap items-center gap-2.5 text-xs text-surface-500">
+                              <div className="mt-0.5 flex flex-wrap items-center gap-2.5 content-meta">
                                 <span className="inline-flex items-center gap-1">
                                   <BookOpen className="h-3 w-3 text-surface-400" />
                                   {course.totalLessons} lecciones
@@ -677,9 +659,7 @@ export default function TeacherContent() {
                           />
                         </td>
                         <td className="py-3.5 px-3 text-center">
-                          <span
-                            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusBadge}`}
-                          >
+                          <span className={statusBadge}>
                             {statusLabel}
                           </span>
                         </td>
@@ -688,8 +668,8 @@ export default function TeacherContent() {
                             to={manageUrl}
                             className={
                               course.hasMissing
-                                ? 'btn-primary text-xs px-3 py-1.5'
-                                : 'btn-secondary text-xs px-3 py-1.5'
+                                ? 'btn-primary px-3 py-1.5'
+                                : 'btn-secondary px-3 py-1.5'
                             }
                           >
                             {course.hasMissing ? (
@@ -707,17 +687,25 @@ export default function TeacherContent() {
                         </td>
                       </tr>
 
+                      {isCourseOpen && course.modules.length === 0 && (
+                        <tr className="bg-surface-50/70">
+                          <td colSpan={7} className="py-3 pl-14 pr-4 text-surface-500">
+                            Este curso aún no tiene módulos ni lecciones creadas.
+                          </td>
+                        </tr>
+                      )}
+
                       {isCourseOpen &&
                         course.modules.map((mod) => {
                           const isModOpen = expandedModules[mod.id] ?? true
                           return (
                             <Fragment key={mod.id}>
                               <tr className="bg-surface-50/80">
-                                <td colSpan={6} className="py-2.5 pl-12 pr-3">
+                                <td colSpan={7} className="py-2.5 pl-12 pr-3">
                                   <button
                                     type="button"
                                     onClick={() => toggleModule(mod.id)}
-                                    className="inline-flex items-center gap-2 text-xs font-bold text-surface-800 hover:text-primary-600 cursor-pointer"
+                                    className="inline-flex items-center gap-2 text-[13px] font-bold text-surface-800 hover:text-primary-600 cursor-pointer"
                                   >
                                     {isModOpen ? (
                                       <ChevronDown className="h-3.5 w-3.5 text-surface-500" />
@@ -728,7 +716,7 @@ export default function TeacherContent() {
                                     <span>{mod.title}</span>
                                   </button>
                                 </td>
-                                <td className="py-2.5 pl-3 pr-4 text-right text-xs text-surface-500">
+                                <td className="py-2.5 pl-3 pr-4 text-right content-meta">
                                   {mod.lessons.length} {mod.lessons.length === 1 ? 'lección' : 'lecciones'}
                                 </td>
                               </tr>
@@ -737,7 +725,7 @@ export default function TeacherContent() {
                                 mod.lessons.map((lesson) => (
                                   <tr key={lesson.id} className="bg-white/70">
                                     <td className="py-2 pl-20 pr-3">
-                                      <div className="flex items-center gap-2 text-xs text-surface-700">
+                                      <div className="flex items-center gap-2 text-[13px] text-surface-700">
                                         <Play className="h-3.5 w-3.5 shrink-0 text-primary-500" />
                                         <span className="truncate font-medium">
                                           {lesson.title}
@@ -758,11 +746,11 @@ export default function TeacherContent() {
                                     </td>
                                     <td className="py-2 px-3 text-center">
                                       <span
-                                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                        className={
                                           lesson.status === 'published'
-                                            ? 'bg-emerald-50 text-emerald-700'
-                                            : 'bg-amber-50 text-amber-700'
-                                        }`}
+                                            ? 'badge-success'
+                                            : 'badge-warning'
+                                        }
                                       >
                                         {lesson.status === 'published' ? 'Publicado' : 'Borrador'}
                                       </span>

@@ -26,14 +26,14 @@ type ViewMode = 'grid' | 'list' | 'folders'
 
 /* ─── Type color config ─── */
 const TYPE_STYLES: Record<string, { iconBg: string; iconText: string; badge: string; accent: string }> = {
-  PDF:       { iconBg: 'bg-red-50',        iconText: 'text-red-600',        badge: 'bg-red-100 text-red-700',         accent: '#fca5a5' },
-  Excel:     { iconBg: 'bg-emerald-50',    iconText: 'text-emerald-600',    badge: 'badge-success',                   accent: '#6ee7b7' },
-  Word:      { iconBg: 'bg-blue-50',       iconText: 'text-blue-600',       badge: 'bg-blue-100 text-blue-700',       accent: '#93c5fd' },
-  Video:     { iconBg: 'bg-violet-50',     iconText: 'text-violet-600',     badge: 'bg-violet-100 text-violet-700',   accent: '#c4b5fd' },
-  Enlace:    { iconBg: 'bg-cyan-50',       iconText: 'text-cyan-600',       badge: 'bg-cyan-100 text-cyan-700',       accent: '#67e8f9' },
-  Ejercicio: { iconBg: 'bg-amber-50',      iconText: 'text-amber-600',      badge: 'badge-warning',                   accent: '#fcd34d' },
-  Plantilla: { iconBg: 'bg-orange-50',     iconText: 'text-orange-600',     badge: 'bg-orange-100 text-orange-700',   accent: '#fdba74' },
-  Archivo:   { iconBg: 'bg-surface-100',   iconText: 'text-surface-500',    badge: 'bg-surface-200 text-surface-600', accent: '#cbd5e1' },
+  PDF:       { iconBg: 'bg-red-50',        iconText: 'text-red-600',        badge: 'badge-danger',                              accent: '#fca5a5' },
+  Excel:     { iconBg: 'bg-emerald-50',    iconText: 'text-emerald-600',    badge: 'badge-success',                             accent: '#6ee7b7' },
+  Word:      { iconBg: 'bg-blue-50',       iconText: 'text-blue-600',       badge: 'badge-primary',                             accent: '#93c5fd' },
+  Video:     { iconBg: 'bg-violet-50',     iconText: 'text-violet-600',     badge: 'badge-primary',                             accent: '#c4b5fd' },
+  Enlace:    { iconBg: 'bg-cyan-50',       iconText: 'text-cyan-600',       badge: 'badge-primary',                             accent: '#67e8f9' },
+  Ejercicio: { iconBg: 'bg-amber-50',      iconText: 'text-amber-600',      badge: 'badge-warning',                             accent: '#fcd34d' },
+  Plantilla: { iconBg: 'bg-orange-50',     iconText: 'text-orange-600',     badge: 'badge-warning',                             accent: '#fdba74' },
+  Archivo:   { iconBg: 'bg-surface-100',   iconText: 'text-surface-500',    badge: 'badge bg-surface-100 text-surface-700 border-surface-200', accent: '#cbd5e1' },
 }
 
 function typeStyle(type: string | null | undefined) {
@@ -161,9 +161,9 @@ function ResourceRow({ resource: r, onPreview }: { resource: StudentResource; on
           <ResourceTypeIcon type={r.type || 'Archivo'} className="h-4 w-4" />
         </span>
         <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-[#19283b] truncate leading-snug">{r.title}</p>
-          <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-surface-500">
-            <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium leading-none ${style.badge}`}>
+          <p className="content-item-title truncate leading-snug">{r.title}</p>
+          <div className="flex flex-wrap items-center gap-2 mt-0.5 content-meta">
+            <span className={style.badge}>
               {r.type || 'Archivo'}
             </span>
             {r.course?.title && (
@@ -184,7 +184,7 @@ function ResourceRow({ resource: r, onPreview }: { resource: StudentResource; on
           <button
             type="button"
             onClick={() => onPreview(r)}
-            className="btn-ghost text-xs px-2.5 py-1.5 text-primary-600 font-semibold"
+            className="btn-ghost px-2.5 py-1.5 text-primary-600 font-semibold"
           >
             <Eye className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Vista previa</span>
@@ -196,13 +196,13 @@ function ResourceRow({ resource: r, onPreview }: { resource: StudentResource; on
             download
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-secondary text-xs px-3 py-1.5"
+            className="btn-secondary px-3 py-1.5"
           >
             <Download className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Descargar</span>
           </a>
         ) : (
-          <span className="text-xs text-surface-400 px-2 italic">No disponible</span>
+          <span className="content-meta px-2 italic">No disponible</span>
         )}
       </div>
     </div>
@@ -220,11 +220,11 @@ function ResourceGridCard({ resource: r, onPreview }: { resource: StudentResourc
           <ResourceTypeIcon type={r.type || 'Archivo'} className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="text-[14px] font-bold text-[#19283b] line-clamp-2 leading-snug">
+          <h3 className="content-item-title line-clamp-2 leading-snug">
             {r.title}
           </h3>
           {r.course?.title && (
-            <p className="mt-1 text-xs text-surface-500 truncate">
+            <p className="mt-1 content-meta truncate">
               {r.course.title}
             </p>
           )}
@@ -233,11 +233,11 @@ function ResourceGridCard({ resource: r, onPreview }: { resource: StudentResourc
 
       <div className="flex items-center justify-between gap-2 border-t border-surface-100 pt-3">
         <div className="flex items-center gap-2 min-w-0">
-          <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${style.badge}`}>
+          <span className={style.badge}>
             {r.type || 'Archivo'}
           </span>
           {r.file_size && (
-            <span className="text-xs text-surface-400 truncate">{r.file_size}</span>
+            <span className="content-meta truncate">{r.file_size}</span>
           )}
         </div>
 
@@ -266,7 +266,7 @@ function ResourceGridCard({ resource: r, onPreview }: { resource: StudentResourc
               <Download className="h-4 w-4" />
             </a>
           ) : (
-            <span className="text-[11px] text-surface-400 italic">Sin archivo</span>
+            <span className="content-meta italic">Sin archivo</span>
           )}
         </div>
       </div>

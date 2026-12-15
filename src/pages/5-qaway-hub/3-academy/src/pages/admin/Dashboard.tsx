@@ -533,9 +533,9 @@ export default function AdminDashboard() {
 
           {data.organizations.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
+              <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-surface-200 text-surface-500 font-bold uppercase">
+                  <tr className="border-b border-surface-200 uppercase">
                     <th className="py-2 pr-2">Organización</th>
                     <th className="py-2 px-2 text-center">Usuarios</th>
                     <th className="py-2 px-2 text-center">Cursos</th>
@@ -547,20 +547,20 @@ export default function AdminDashboard() {
                     <tr key={org.id}>
                       <td className="py-2.5 pr-2">
                         <div className="flex items-center gap-2.5">
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-50 text-[11px] font-bold text-primary-700">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-50 font-bold text-primary-700">
                             {org.initials}
                           </span>
-                          <span className="font-semibold text-surface-900 truncate">{org.name}</span>
+                          <span className="content-item-title truncate">{org.name}</span>
                         </div>
                       </td>
-                      <td className="py-2.5 px-2 text-center tabular-nums text-surface-700">
+                      <td className="py-2.5 px-2 text-center tabular-nums">
                         {org.usersCount}
                       </td>
-                      <td className="py-2.5 px-2 text-center tabular-nums text-surface-700">
+                      <td className="py-2.5 px-2 text-center tabular-nums">
                         {org.coursesCount}
                       </td>
                       <td className="py-2.5 pl-2 text-right">
-                        <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
+                        <span className={org.status === 'active' ? 'badge-success' : 'badge-warning'}>
                           {org.status === 'active' ? 'Activo' : org.status}
                         </span>
                       </td>

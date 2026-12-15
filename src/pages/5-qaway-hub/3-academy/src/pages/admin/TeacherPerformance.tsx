@@ -442,7 +442,7 @@ export default function AdminTeacherPerformance() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-surface-200 bg-surface-50 text-xs font-bold uppercase tracking-wider text-surface-500">
+              <tr className="border-b border-surface-200 uppercase tracking-wider">
                 <th className="py-3 pl-4 pr-3">Docente</th>
                 <th className="py-3 px-3">Cursos</th>
                 <th className="py-3 px-3">Publicación</th>
@@ -454,7 +454,7 @@ export default function AdminTeacherPerformance() {
             <tbody className="divide-y divide-surface-100">
               {paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-sm text-surface-500">
+                  <td colSpan={6} className="px-6 py-12 text-center text-surface-500">
                     No hay docentes que coincidan con los filtros seleccionados.
                   </td>
                 </tr>
@@ -467,18 +467,18 @@ export default function AdminTeacherPerformance() {
                           {(t.full_name || t.email || '?').charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-bold text-surface-900 truncate">
+                          <p className="content-item-title truncate">
                             {t.full_name || 'Sin nombre'}
                           </p>
-                          <p className="text-xs text-surface-400 truncate">
+                          <p className="content-meta truncate">
                             {t.email || t.role}
                           </p>
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 px-3 font-medium text-surface-700">
+                    <td className="py-3.5 px-3">
                       {t.totalCourses} {t.totalCourses === 1 ? 'curso' : 'cursos'}
-                      <span className="ml-1.5 text-xs text-surface-400">({t.publishedCourses} pub.)</span>
+                      <span className="ml-1.5 content-meta">({t.publishedCourses} pub.)</span>
                     </td>
                     <td className="py-3.5 px-3">
                       <div className="flex items-center gap-2.5 max-w-[180px]">
@@ -488,16 +488,16 @@ export default function AdminTeacherPerformance() {
                             style={{ width: `${t.publishPct}%` }}
                           />
                         </div>
-                        <span className="text-xs font-bold text-surface-700 tabular-nums w-9 text-right">
+                        <span className="tabular-nums w-9 text-right">
                           {t.publishPct}%
                         </span>
                       </div>
                     </td>
-                    <td className="py-3.5 px-3 font-medium text-surface-700 tabular-nums">
+                    <td className="py-3.5 px-3 tabular-nums">
                       {t.totalStudents}
                     </td>
                     <td className="py-3.5 px-3">
-                      <span className="inline-flex items-center gap-1.5 text-surface-500">
+                      <span className="inline-flex items-center gap-1.5">
                         <Calendar className="h-3.5 w-3.5 text-surface-400" />
                         {formatDate(t.lastActivity)}
                       </span>

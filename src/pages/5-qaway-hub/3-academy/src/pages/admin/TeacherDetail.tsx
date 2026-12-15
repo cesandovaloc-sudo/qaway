@@ -67,6 +67,7 @@ interface ActivityLogRow {
 interface TeacherDetailData {
   id: string
   full_name: string | null
+  last_name: string | null
   email: string | null
   avatar_url: string | null
   phone: string | null
@@ -208,7 +209,7 @@ async function loadTeacherDetail(
   const [userRes, acadRes, membershipRes, coursesRes, activityRes] = await Promise.all([
     supabase
       .from('core_users')
-      .select('id, full_name, email, avatar_url, phone, role, last_active_at, created_at')
+      .select('id, full_name, last_name, email, avatar_url, phone, role, last_active_at, created_at')
       .eq('id', userId)
       .maybeSingle(),
     supabase
@@ -306,6 +307,7 @@ async function loadTeacherDetail(
   return {
     id: userId,
     full_name: coreUser?.full_name || acadProfile?.full_name || null,
+    last_name: coreUser?.last_name || null,
     email: coreUser?.email || acadProfile?.email || null,
     avatar_url: coreUser?.avatar_url || acadProfile?.avatar_url || null,
     phone: coreUser?.phone || null,
@@ -627,8 +629,12 @@ export default function TeacherDetail() {
     )
   }
 
-  const { firstName, lastName } = splitName(teacher.full_name)
-  const roleLabel = getRoleLabel(teacher.membershipRole)
+  const split = splitName(teacher.full_name)
+  const firstName = teacher.last_name
+    ? (teacher.full_name || '').replace(new RegExp(`\\s*${teacher.last_name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`), '').trim() || split.firstName
+    : split.firstName
+  const lastName = teacher.last_name || split.lastName
+  const roleLabel = teacher.isAdminAccount ? 'Administrador · Docente' : getRoleLabel(teacher.membershipRole)
   const isActive = teacher.membershipStatus === 'active'
   const latestAccess =
     teacher.activityLogs[0]?.created_at ||
@@ -753,9 +759,15 @@ export default function TeacherDetail() {
               </h2>
               <p className="text-sm text-surface-500 truncate">{teacher.email || 'Sin correo'}</p>
               <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                {teacher.isAdminAccount && (
+                  <span className="badge-danger gap-1.5">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    Administrador
+                  </span>
+                )}
                 <span className="badge-primary gap-1.5">
                   <GraduationCap className="h-3.5 w-3.5" />
-                  {roleLabel}
+                  Docente
                 </span>
                 <span className={isActive ? 'badge-success gap-1.5' : 'badge-danger gap-1.5'}>
                   <span

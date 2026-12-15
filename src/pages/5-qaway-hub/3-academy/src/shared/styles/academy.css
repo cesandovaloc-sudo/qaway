@@ -149,8 +149,18 @@
 }
 
 /* ==========================================================================
-   Tablas y controles de vista (escala GP)
+   Tablas y controles de vista (escala GP + jerarquía oficial por columna)
+   Regla obligatoria de tablas:
+   - Encabezado (th): 12px / 700 / --text-muted sobre --bg-surface-subtle
+   - Celdas base (td): 13px / 400 / --text-body
+   - Columna 1 (entidad principal): peso pronunciado (600, --text-main; o .content-item-title + .content-meta)
+   - Columna 2 (atributo clave): peso medio (500, --text-main)
+   - Columna 3 en adelante (métricas, estados, fechas, acciones): peso regular (400, --text-body)
    ========================================================================== */
+.academy-app-root table thead tr {
+  background-color: var(--bg-surface-subtle);
+}
+
 .academy-app-root table th {
   font-size: 12px;
   font-weight: 700;
@@ -158,7 +168,23 @@
 }
 
 .academy-app-root table td {
-  font-size: 12.5px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--text-body);
+}
+
+.academy-app-root table tbody td:first-child {
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.academy-app-root table tbody td:nth-child(2) {
+  font-weight: 500;
+  color: var(--text-main);
+}
+
+.academy-app-root table tbody td:nth-child(n + 3) {
   font-weight: 400;
   color: var(--text-body);
 }
@@ -390,29 +416,35 @@
   display: inline-flex;
   align-items: center;
   border-radius: 6px;
-  padding: 2px 8px;
-  font-size: 11.5px;
+  border: 1px solid transparent;
+  padding: 3px 9px;
+  font-size: 12px;
   font-weight: 700;
+  line-height: 1.25;
 }
 
 .academy-app-root .badge-primary {
-  background-color: var(--color-primary-50);
-  color: var(--color-primary-700);
+  background-color: #dbeafe;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
 }
 
 .academy-app-root .badge-success {
-  background-color: var(--status-green-bg);
-  color: var(--status-green-text);
+  background-color: #d1fae5;
+  color: #065f46;
+  border-color: #a7f3d0;
 }
 
 .academy-app-root .badge-warning {
-  background-color: var(--status-yellow-bg);
-  color: var(--status-yellow-text);
+  background-color: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
 }
 
 .academy-app-root .badge-danger {
-  background-color: var(--status-red-bg);
-  color: var(--status-red-text);
+  background-color: #fee2e2;
+  color: #991b1b;
+  border-color: #fecaca;
 }
 
 /* ==========================================================================
@@ -475,6 +507,13 @@
   min-height: 100vh;
   background-color: var(--bg-canvas);
   color: var(--text-main);
+}
+
+@media (min-width: 768px) {
+  .academy-app-root .acad-shell {
+    height: 100vh;
+    overflow: hidden;
+  }
 }
 
 .academy-app-root .acad-sidebar {
@@ -571,6 +610,8 @@
 
 .academy-app-root .acad-workspace-wrap {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   padding: 16px 24px 20px;
   display: flex;
   flex-direction: column;

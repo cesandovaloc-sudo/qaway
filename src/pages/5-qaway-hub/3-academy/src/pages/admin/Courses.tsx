@@ -49,10 +49,10 @@ type StatusTab = 'all' | 'published' | 'review' | 'draft' | 'archived'
 const PAGE_SIZE = 10
 
 const STATUS_META: Record<string, { label: string; cls: string; Icon: typeof CheckCircle2 }> = {
-  published: { label: 'Publicado', cls: 'bg-emerald-50 text-emerald-700', Icon: CheckCircle2 },
-  review: { label: 'En edición', cls: 'bg-sky-50 text-sky-700', Icon: FileEdit },
-  draft: { label: 'Borrador', cls: 'bg-amber-50 text-amber-700', Icon: Clock },
-  archived: { label: 'Archivado', cls: 'bg-surface-100 text-surface-600', Icon: Archive },
+  published: { label: 'Publicado', cls: 'badge-success', Icon: CheckCircle2 },
+  review: { label: 'En edición', cls: 'badge-primary', Icon: FileEdit },
+  draft: { label: 'Borrador', cls: 'badge-warning', Icon: Clock },
+  archived: { label: 'Archivado', cls: 'badge bg-surface-200 text-surface-700 border-surface-300', Icon: Archive },
 }
 
 function getInitials(name: string) {
@@ -432,11 +432,11 @@ export default function AdminCourses() {
                           <div className="min-w-0">
                             <Link
                               to={`/academy/app/admin/cursos/${c.slug}/editar`}
-                              className="text-sm font-bold text-surface-900 hover:text-primary-600 transition-colors line-clamp-1"
+                              className="content-item-title hover:text-primary-600 transition-colors line-clamp-1"
                             >
                               {c.title}
                             </Link>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-2.5 text-xs text-surface-500">
+                            <div className="content-meta mt-0.5 flex flex-wrap items-center gap-2.5">
                               <span className="inline-flex items-center gap-1">
                                 <Layers className="h-3 w-3 text-surface-400" />
                                 {c.lessonsCount} lecciones
@@ -454,10 +454,10 @@ export default function AdminCourses() {
 
                       <td className="py-3.5 px-3">
                         <div className="flex items-center gap-2">
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-50 text-[11px] font-bold text-primary-700">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-700 font-bold">
                             {c.organizationInitials}
                           </span>
-                          <span className="text-sm font-medium text-surface-800 truncate">
+                          <span className="font-medium text-surface-800 truncate">
                             {c.organizationName}
                           </span>
                         </div>
@@ -465,7 +465,7 @@ export default function AdminCourses() {
 
                       <td className="py-3.5 px-3">
                         <div className="flex items-center gap-2">
-                          <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-100 text-[11px] font-bold text-surface-700">
+                          <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-100 font-bold text-surface-700">
                             {c.instructorAvatar ? (
                               <img
                                 src={c.instructorAvatar}
@@ -476,26 +476,24 @@ export default function AdminCourses() {
                               <span>{c.instructorName.charAt(0).toUpperCase()}</span>
                             )}
                           </div>
-                          <span className="text-sm text-surface-700 truncate">
+                          <span className="text-surface-700 truncate">
                             {c.instructorName}
                           </span>
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-3 text-center text-sm font-semibold text-surface-900 tabular-nums">
+                      <td className="py-3.5 px-3 text-center font-semibold text-surface-900 tabular-nums">
                         {c.enrolledCount}
                       </td>
 
                       <td className="py-3.5 px-3">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${meta.cls}`}
-                        >
+                        <span className={`gap-1 ${meta.cls}`}>
                           <StatusIcon className="h-3.5 w-3.5" />
                           {meta.label}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-3 text-xs text-surface-500">
+                      <td className="py-3.5 px-3 text-surface-500">
                         {timeAgo(c.updated_at || c.created_at)}
                       </td>
 

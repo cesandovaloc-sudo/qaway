@@ -6,8 +6,8 @@ import { useState } from 'react'
 const ROLE_CONFIG = [
   { role: 'admin',     name: 'Administrador', color: 'badge-danger', desc: 'Acceso total a usuarios, cursos y permisos de Academy.' },
   { role: 'teacher',   name: 'Docente',       color: 'badge-warning', desc: 'Gestión de cursos asignados y revisión de tareas de sus alumnos.' },
-  { role: 'editor',    name: 'Editor',        color: 'bg-surface-100 text-surface-600', desc: 'Creación y edición de contenido sin capacidad de publicar.' },
-  { role: 'support',   name: 'Soporte',       color: 'bg-surface-100 text-surface-600', desc: 'Gestión de usuarios y consultas básicas de la plataforma.' },
+  { role: 'editor',    name: 'Editor',        color: 'badge-primary', desc: 'Creación y edición de contenido sin capacidad de publicar.' },
+  { role: 'support',   name: 'Soporte',       color: 'badge bg-surface-100 text-surface-700 border-surface-200', desc: 'Gestión de usuarios y consultas básicas de la plataforma.' },
   { role: 'student',   name: 'Alumno',        color: 'badge-success', desc: 'Acceso a cursos, seguimiento de progreso y certificados.' },
 ]
 
@@ -94,19 +94,19 @@ export default function Permissions() {
               <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600" />
             </div>
           ) : (
-            <table className="w-full text-sm">
-              <thead className="bg-surface-50 text-surface-500 text-xs uppercase">
+            <table className="w-full">
+              <thead className="border-b border-surface-200 uppercase tracking-wider">
                 <tr>
-                  <th className="text-left px-6 py-4 font-medium">Acción</th>
+                  <th className="text-left px-6 py-4">Acción</th>
                   {ROLE_CONFIG.map((role) => (
-                    <th key={role.role} className="text-center px-4 py-4 font-medium">{role.name}</th>
+                    <th key={role.role} className="text-center px-4 py-4">{role.name}</th>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-100">
                 {ACTION_CONFIG.map((action) => (
                   <tr key={action.action} className="hover:bg-surface-50 transition-colors">
-                    <td className="px-6 py-4 text-surface-900 font-medium text-sm">{action.label}</td>
+                    <td className="px-6 py-4">{action.label}</td>
                     {ROLE_CONFIG.map((role) => {
                       const key = `${role.role}_${action.action}`
                       const allowed = matrix[key]

@@ -628,7 +628,7 @@ export default function TeacherStudents() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-surface-200 bg-surface-50 text-xs font-bold uppercase tracking-wider text-surface-500">
+                <tr className="border-b border-surface-200 uppercase tracking-wider">
                   <th className="py-3 pl-4 pr-3">Alumno</th>
                   <th className="py-3 px-3">Curso(s) inscritos</th>
                   <th className="py-3 px-3">Avance</th>
@@ -641,10 +641,10 @@ export default function TeacherStudents() {
                 {paginated.map((row) => {
                   const statusBadge =
                     row.statusKind === 'completed'
-                      ? 'bg-sky-50 text-sky-700'
+                      ? 'badge-primary'
                       : row.statusKind === 'active'
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-amber-50 text-amber-700'
+                        ? 'badge-success'
+                        : 'badge-warning'
                   const statusLabel =
                     row.statusKind === 'completed'
                       ? 'Completó'
@@ -671,17 +671,17 @@ export default function TeacherStudents() {
                             )}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-bold text-surface-900 truncate">
+                            <p className="content-item-title truncate">
                               {row.student.full_name || 'Sin nombre'}
                             </p>
-                            <p className="text-xs text-surface-400 truncate">
+                            <p className="content-meta truncate">
                               {row.courses[0]?.courseTitle}
                             </p>
                           </div>
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-3 text-sm font-medium text-surface-700">
+                      <td className="py-3.5 px-3">
                         {row.courses.length} curso{row.courses.length !== 1 ? 's' : ''}
                       </td>
 
@@ -693,23 +693,21 @@ export default function TeacherStudents() {
                               style={{ width: `${row.avgPercentage}%` }}
                             />
                           </div>
-                          <span className="text-xs font-bold text-surface-700 tabular-nums w-9 text-right">
+                          <span className="content-meta font-semibold text-surface-700 tabular-nums w-9 text-right">
                             {row.avgPercentage}%
                           </span>
                         </div>
                       </td>
 
                       <td className="py-3.5 px-3">
-                        <span className="inline-flex items-center gap-1.5 text-xs text-surface-500">
+                        <span className="inline-flex items-center gap-1.5 content-meta">
                           <Calendar className="h-3.5 w-3.5 text-surface-400" />
                           {timeAgo(row.lastActivity)}
                         </span>
                       </td>
 
                       <td className="py-3.5 px-3">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusBadge}`}
-                        >
+                        <span className={statusBadge}>
                           {statusLabel}
                         </span>
                       </td>
@@ -732,7 +730,7 @@ export default function TeacherStudents() {
           </div>
 
           {totalPages > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-100 px-4 py-3 text-xs text-surface-500">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-100 px-4 py-3 content-meta">
               <span>
                 Mostrando {(safePage - 1) * PAGE_SIZE + 1}–
                 {Math.min(safePage * PAGE_SIZE, filtered.length)} de {filtered.length} alumnos

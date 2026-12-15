@@ -51,10 +51,10 @@ type StatusFilter = 'all' | 'pending' | 'reviewed' | 'approved' | 'returned'
 const PAGE_SIZE = 10
 
 const STATUS_META: Record<string, { label: string; cls: string }> = {
-  pending: { label: 'Pendiente', cls: 'bg-amber-50 text-amber-700' },
-  reviewed: { label: 'Por corregir', cls: 'bg-sky-50 text-sky-700' },
-  approved: { label: 'Aprobada', cls: 'bg-emerald-50 text-emerald-700' },
-  returned: { label: 'Devuelta', cls: 'bg-red-50 text-red-700' },
+  pending: { label: 'Pendiente', cls: 'badge-warning' },
+  reviewed: { label: 'Por corregir', cls: 'badge-primary' },
+  approved: { label: 'Aprobada', cls: 'badge-success' },
+  returned: { label: 'Devuelta', cls: 'badge-danger' },
 }
 
 function timeAgo(dateStr: string | null | undefined): string {
@@ -420,7 +420,7 @@ export default function TaskReview() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] border-collapse text-left">
               <thead>
-                <tr className="border-b border-surface-200 bg-surface-50 text-xs font-bold uppercase tracking-wider text-surface-500">
+                <tr className="border-b border-surface-200 uppercase tracking-wider">
                   <th className="py-3 pl-4 pr-3">Tarea / Actividad</th>
                   <th className="py-3 px-3">Alumno</th>
                   <th className="py-3 px-3">Curso</th>
@@ -433,7 +433,7 @@ export default function TaskReview() {
                 {paginated.map((s) => {
                   const meta = STATUS_META[s.status || ''] || {
                     label: s.status || '—',
-                    cls: 'bg-surface-100 text-surface-600',
+                    cls: 'badge bg-surface-100 text-surface-700 border-surface-200',
                   }
                   return (
                     <tr key={s.id} className="bg-white transition-colors hover:bg-surface-50/70">
@@ -443,11 +443,11 @@ export default function TaskReview() {
                             <FileText className="h-4 w-4" />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-bold text-surface-900 truncate">
+                            <p className="content-item-title truncate">
                               {s.taskTitle}
                             </p>
                             {s.file_url && (
-                              <span className="inline-flex items-center gap-1 text-xs text-primary-600">
+                              <span className="inline-flex items-center gap-1 content-meta text-primary-600">
                                 <Paperclip className="h-3 w-3" />
                                 Archivo adjunto
                               </span>
@@ -458,30 +458,28 @@ export default function TaskReview() {
 
                       <td className="py-3.5 px-3">
                         <div className="flex items-center gap-2.5">
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-100 text-xs font-bold text-surface-700">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-100 text-[12px] font-bold text-surface-700">
                             {s.studentName.charAt(0).toUpperCase()}
                           </span>
-                          <span className="text-sm font-medium text-surface-900 truncate">
+                          <span className="truncate">
                             {s.studentName}
                           </span>
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-3 text-sm text-surface-600 truncate max-w-[200px]">
+                      <td className="py-3.5 px-3 truncate max-w-[200px]">
                         {s.courseTitle}
                       </td>
 
                       <td className="py-3.5 px-3">
-                        <span className="inline-flex items-center gap-1.5 text-xs text-surface-500">
+                        <span className="inline-flex items-center gap-1.5 content-meta">
                           <Calendar className="h-3.5 w-3.5 text-surface-400" />
                           {timeAgo(s.submitted_at)}
                         </span>
                       </td>
 
                       <td className="py-3.5 px-3">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${meta.cls}`}
-                        >
+                        <span className={meta.cls}>
                           {meta.label}
                         </span>
                       </td>
@@ -503,8 +501,8 @@ export default function TaskReview() {
                           }}
                           className={
                             s.status === 'pending'
-                              ? 'btn-primary text-xs px-3 py-1.5 cursor-pointer'
-                              : 'btn-secondary text-xs px-3 py-1.5 cursor-pointer'
+                              ? 'btn-primary px-3 py-1.5 cursor-pointer'
+                              : 'btn-secondary px-3 py-1.5 cursor-pointer'
                           }
                         >
                           <Eye className="h-3.5 w-3.5" />
@@ -519,7 +517,7 @@ export default function TaskReview() {
           </div>
 
           {totalPages > 1 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-100 px-4 py-3 text-xs text-surface-500">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-100 px-4 py-3 content-meta">
               <span>
                 Mostrando {(safePage - 1) * PAGE_SIZE + 1}–
                 {Math.min(safePage * PAGE_SIZE, filtered.length)} de {filtered.length} entregas

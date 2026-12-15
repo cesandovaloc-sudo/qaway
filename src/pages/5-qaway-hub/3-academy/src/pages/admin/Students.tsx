@@ -20,8 +20,8 @@ interface DialogState {
 const ROLE_OPTIONS = [
   { value: 'student', label: 'Alumno', color: 'badge-success' },
   { value: 'teacher', label: 'Docente', color: 'badge-warning' },
-  { value: 'editor', label: 'Editor', color: 'badge-info' },
-  { value: 'support', label: 'Soporte', color: 'badge' },
+  { value: 'editor', label: 'Editor', color: 'badge-primary' },
+  { value: 'support', label: 'Soporte', color: 'badge bg-slate-100 text-[#475569] border-slate-200' },
   { value: 'admin', label: 'Admin', color: 'badge-danger' },
 ]
 
@@ -311,8 +311,8 @@ export default function Students() {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-[#f8fafc] border-b border-[#e2e8f0] text-[#475569] text-xs font-bold uppercase tracking-wider">
+          <table className="w-full">
+            <thead className="border-b border-[#e2e8f0] uppercase tracking-wider">
               <tr>
                 <th className="text-left px-5 py-3.5">Nombre</th>
                 <th className="text-center px-4 py-3.5">Rol actual</th>
@@ -330,19 +330,20 @@ export default function Students() {
                       <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
                         s.role === 'admin' ? 'badge-danger' :
                         s.role === 'teacher' ? 'badge-warning' :
-                        s.role === 'editor' ? 'bg-slate-100 text-[#475569]' :
+                        s.role === 'editor' ? 'badge-primary' :
                         s.role === 'support' ? 'bg-slate-100 text-[#475569]' :
                         'badge-success'
                       }`}>
                         {(s.full_name || '?').charAt(0).toUpperCase()}
                       </div>
-                      <span className="font-semibold text-[#19283b]">{s.full_name || '—'}</span>
+                      <div className="min-w-0">
+                        <p className="content-item-title truncate">{s.full_name || '—'}</p>
+                        {s.email && <p className="content-meta truncate">{s.email}</p>}
+                      </div>
                     </div>
                   </td>
                   <td className="px-4 py-3.5 text-center">
-                    <span className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${
-                      ROLE_COLOR[s.role] || 'bg-slate-100 text-[#475569]'
-                    }`}>
+                    <span className={ROLE_COLOR[s.role] || 'badge-primary'}>
                       {ROLE_LABEL[s.role] || s.role}
                     </span>
                   </td>
@@ -356,20 +357,20 @@ export default function Students() {
                       />
                     </div>
                     {updating === s.id && (
-                      <span className="mt-1 block text-xs text-[#64748b]">guardando...</span>
+                      <span className="mt-1 block content-meta">guardando...</span>
                     )}
                   </td>
-                  <td className="px-6 py-4 text-surface-500 text-sm">
-                    {s.created_at ? new Date(s.created_at).toLocaleDateString('es-PE') : 'â€”'}
+                  <td className="px-4 py-3.5">
+                    {s.created_at ? new Date(s.created_at).toLocaleDateString('es-PE') : '—'}
                   </td>
-                  <td className="px-6 py-4 text-center">
-                    <button className="btn-ghost text-xs" disabled={assigning === s.id} onClick={() => handleAssign(s.id, s.full_name)}>
+                  <td className="px-4 py-3.5 text-center">
+                    <button className="btn-ghost" disabled={assigning === s.id} onClick={() => handleAssign(s.id, s.full_name)}>
                       {assigning === s.id ? 'asignando...' : 'Asignar curso'}
                     </button>
                   </td>
-                  <td className="px-6 py-4 text-center">
+                  <td className="px-4 py-3.5 text-center">
                     <button
-                      className="btn-ghost text-xs"
+                      className="btn-ghost"
                       disabled={resetting === s.id}
                       onClick={() => handleResetPassword(s.id, s.full_name, s.email)}
                     >
