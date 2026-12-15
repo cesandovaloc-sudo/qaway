@@ -4,6 +4,17 @@ import { useData } from '@/hooks/useData'
 import { getCategories, createCategory, updateCategory, deleteCategory } from '@/lib/services'
 import type { Category } from '@/lib/types'
 import type { ChangeEvent, FormEvent } from 'react'
+import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
+
+interface DialogState {
+  open: boolean
+  title: string
+  message: string
+  variant: 'primary' | 'danger' | 'info'
+  confirmLabel?: string
+  hideCancel?: boolean
+  onConfirm?: () => Promise<void> | void
+}
 
 export default function AdminCategories() {
   const { data: categories, loading, error, refetch } = useData(() => getCategories(), [])
@@ -11,6 +22,13 @@ export default function AdminCategories() {
   const [form, setForm] = useState<{ name: string; slug: string; description: string; sort_order: number }>({ name: '', slug: '', description: '', sort_order: 0 })
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
+  const [dialogState, setDialogState] = useState<DialogState>({
+    open: false,
+    title: '',
+    message: '',
+    variant: 'primary',
+  })
+  const [dialogLoading, setDialogLoading] = useState(false)
 
   function resetForm() {
     setForm({ name: '', slug: '', description: '', sort_order: 0 })
@@ -76,14 +94,30 @@ export default function AdminCategories() {
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('¿Estás seguro de eliminar esta categoría? Los cursos existentes conservarán su categoría actual.')) return
-    try {
-      await deleteCategory(id)
-      await refetch()
-    } catch (err) {
-      alert('Error al eliminar: ' + (err instanceof Error ? err.message : String(err)))
-    }
+  function handleDelete(id: string) {
+    setDialogState({
+      open: true,
+      title: 'Eliminar categoría',
+      message: '¿Estás seguro de eliminar esta categoría? Los cursos existentes conservarán su categoría actual.',
+      variant: 'danger',
+      confirmLabel: 'Eliminar',
+      onConfirm: async () => {
+        try {
+          await deleteCategory(id)
+          setDialogState((prev) => ({ ...prev, open: false }))
+          await refetch()
+        } catch (err) {
+          setDialogState({
+            open: true,
+            title: 'Error al eliminar',
+            message: err instanceof Error ? err.message : String(err),
+            variant: 'danger',
+            hideCancel: true,
+            confirmLabel: 'Entendido',
+          })
+        }
+      },
+    })
   }
 
   return (
@@ -224,6 +258,32 @@ export default function AdminCategories() {
           )}
         </div>
       </div>
+
+      <AcademyConfirmModal
+        open={dialogState.open}
+        title={dialogState.title}
+        message={dialogState.message}
+        variant={dialogState.variant}
+        confirmLabel={dialogState.confirmLabel}
+        hideCancel={dialogState.hideCancel}
+        loading={dialogLoading}
+        onCancel={() => {
+          if (!dialogLoading) setDialogState((prev) => ({ ...prev, open: false }))
+        }}
+        onConfirm={async () => {
+          const action = dialogState.onConfirm
+          if (!action) {
+            setDialogState((prev) => ({ ...prev, open: false }))
+            return
+          }
+          setDialogLoading(true)
+          try {
+            await action()
+          } finally {
+            setDialogLoading(false)
+          }
+        }}
+      />
     </div>
   )
 }

@@ -109,7 +109,7 @@ export default function AcademySelect({
         aria-expanded={open}
         disabled={disabled}
         onClick={() => !disabled && setOpen((prev) => !prev)}
-        className={`flex min-h-[42px] w-full items-center justify-between gap-2 rounded-lg border px-3.5 py-2 text-left text-[15px] transition-colors ${
+        className={`flex min-h-[38px] w-full items-center justify-between gap-2 rounded-lg border px-3.5 py-2 text-left text-[13px] transition-colors ${
           disabled
             ? 'cursor-not-allowed border-surface-200 bg-surface-100 text-surface-500'
             : open
@@ -170,7 +170,7 @@ export default function AcademySelect({
                       setOpen(false)
                       setQuery('')
                     }}
-                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[13px] transition-colors ${
                       isSelected
                         ? 'bg-primary-50 font-semibold text-primary-700'
                         : 'text-surface-700 hover:bg-surface-50 hover:text-surface-900'

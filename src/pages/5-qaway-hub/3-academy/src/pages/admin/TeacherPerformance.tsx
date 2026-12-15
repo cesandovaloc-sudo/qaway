@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Award,
   BookOpen,
@@ -11,11 +12,11 @@ import {
   GraduationCap,
   Search,
   Users,
-  X,
 } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useTenant } from '@/contexts/TenantContext'
 import { supabase } from '@/lib/supabase'
+import { academyRoutes } from '@/lib/routes'
 import AcademySelect from '@/components/common/AcademySelect'
 
 type StatusTab = 'all' | 'active' | 'draft' | 'no_courses'
@@ -184,12 +185,12 @@ async function loadTeachersPerformance(tenantId: string | null) {
 const PAGE_SIZE = 8
 
 export default function AdminTeacherPerformance() {
+  const navigate = useNavigate()
   const { tenantId } = useTenant()
   const [statusTab, setStatusTab] = useState<StatusTab>('all')
   const [roleFilter, setRoleFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [page, setPage] = useState(1)
-  const [detailTeacher, setDetailTeacher] = useState<TeacherRow | null>(null)
 
   const { data, loading, error } = useData(
     () => loadTeachersPerformance(tenantId),
@@ -475,7 +476,7 @@ export default function AdminTeacherPerformance() {
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 px-3 text-sm font-medium text-surface-700">
+                    <td className="py-3.5 px-3 font-medium text-surface-700">
                       {t.totalCourses} {t.totalCourses === 1 ? 'curso' : 'cursos'}
                       <span className="ml-1.5 text-xs text-surface-400">({t.publishedCourses} pub.)</span>
                     </td>
@@ -492,11 +493,11 @@ export default function AdminTeacherPerformance() {
                         </span>
                       </div>
                     </td>
-                    <td className="py-3.5 px-3 text-sm font-medium text-surface-700 tabular-nums">
+                    <td className="py-3.5 px-3 font-medium text-surface-700 tabular-nums">
                       {t.totalStudents}
                     </td>
                     <td className="py-3.5 px-3">
-                      <span className="inline-flex items-center gap-1.5 text-xs text-surface-500">
+                      <span className="inline-flex items-center gap-1.5 text-surface-500">
                         <Calendar className="h-3.5 w-3.5 text-surface-400" />
                         {formatDate(t.lastActivity)}
                       </span>
@@ -504,9 +505,9 @@ export default function AdminTeacherPerformance() {
                     <td className="py-3.5 pl-3 pr-4 text-right">
                       <button
                         type="button"
-                        onClick={() => setDetailTeacher(t)}
-                        title="Ver detalle"
-                        aria-label="Ver detalle"
+                        onClick={() => navigate(academyRoutes.adminTeacherDetail(t.id))}
+                        title="Ver perfil del docente"
+                        aria-label="Ver perfil del docente"
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-primary-600 cursor-pointer"
                       >
                         <Eye className="h-4 w-4" />
@@ -546,78 +547,6 @@ export default function AdminTeacherPerformance() {
           </div>
         )}
       </div>
-
-      {/* Modal detalle de docente */}
-      {detailTeacher && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="card w-full max-w-lg p-6 space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-bold text-[#19283b]">
-                  {detailTeacher.full_name || 'Docente'}
-                </h2>
-                <p className="text-xs text-surface-500">
-                  {detailTeacher.email || detailTeacher.role}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDetailTeacher(null)}
-                className="rounded-lg p-1.5 text-surface-400 hover:bg-surface-100 hover:text-surface-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-3 gap-3 text-center">
-              <div className="rounded-xl bg-surface-50 p-3">
-                <p className="text-lg font-bold text-[#19283b] tabular-nums">{detailTeacher.totalCourses}</p>
-                <p className="text-xs text-surface-500">Cursos</p>
-              </div>
-              <div className="rounded-xl bg-surface-50 p-3">
-                <p className="text-lg font-bold text-emerald-600 tabular-nums">{detailTeacher.publishedCourses}</p>
-                <p className="text-xs text-surface-500">Publicados</p>
-              </div>
-              <div className="rounded-xl bg-surface-50 p-3">
-                <p className="text-lg font-bold text-primary-600 tabular-nums">{detailTeacher.totalStudents}</p>
-                <p className="text-xs text-surface-500">Alumnos</p>
-              </div>
-            </div>
-
-            <div className="space-y-2 max-h-64 overflow-y-auto">
-              <p className="text-xs font-bold uppercase tracking-wider text-surface-500">
-                Cursos asignados
-              </p>
-              {detailTeacher.courses.length === 0 ? (
-                <p className="text-sm text-surface-500 py-3">Este docente aún no tiene cursos creados.</p>
-              ) : (
-                detailTeacher.courses.map((c) => (
-                  <div
-                    key={c.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-[#e2e8f0] px-3.5 py-2.5 text-sm"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-semibold text-[#19283b] truncate">{c.title}</p>
-                      <p className="text-xs text-surface-500">
-                        {c.enrollmentsCount} {c.enrollmentsCount === 1 ? 'alumno' : 'alumnos'}
-                      </p>
-                    </div>
-                    <span
-                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                        c.status === 'published'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-amber-50 text-amber-700'
-                      }`}
-                    >
-                      {c.status === 'published' ? 'Publicado' : 'Borrador'}
-                    </span>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

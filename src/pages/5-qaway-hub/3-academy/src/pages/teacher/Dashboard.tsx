@@ -460,7 +460,7 @@ export default function TeacherDashboard() {
           </div>
 
           {filteredCourses.length > 0 ? (
-            <div className={viewMode === 'grid' ? 'grid gap-3.5 md:grid-cols-2' : 'space-y-3'}>
+            <div className={viewMode === 'grid' ? 'grid gap-3.5 md:grid-cols-2' : 'space-y-2'}>
               {filteredCourses.map((course) => {
                 const statusBadge =
                   course.status === 'published'
@@ -474,6 +474,81 @@ export default function TeacherDashboard() {
                     : course.status === 'draft'
                       ? 'bg-surface-400'
                       : 'bg-red-500'
+
+                if (viewMode === 'list') {
+                  return (
+                    <div
+                      key={course.id}
+                      className="flex flex-col gap-2.5 rounded-xl border border-surface-200 bg-white px-3.5 py-2.5 transition-all duration-200 hover:border-primary-200 hover:shadow-sm sm:flex-row sm:items-center sm:gap-3"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-3">
+                        <div className="h-11 w-14 shrink-0 overflow-hidden rounded-lg bg-surface-100">
+                          {course.image_url ? (
+                            <img
+                              src={course.image_url}
+                              alt={course.title}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-surface-400">
+                              <BookOpen className="h-5 w-5" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="truncate text-sm font-bold text-surface-900">
+                            {course.title}
+                          </h3>
+                          <p className="truncate text-xs text-surface-400">
+                            Última actividad: {timeAgo(course.updated_at || course.created_at)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3 sm:shrink-0 sm:flex-nowrap">
+                        <div className="flex items-center gap-3 text-xs text-surface-500">
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                            <Users className="h-3.5 w-3.5 text-surface-400" />
+                            {course.students} alumno{course.students !== 1 ? 's' : ''}
+                          </span>
+                          {course.duration && (
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                              <Clock className="h-3.5 w-3.5 text-surface-400" />
+                              {course.duration}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex w-20 shrink-0 items-center gap-1.5">
+                          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-100">
+                            <div
+                              className="h-full rounded-full bg-primary-600 transition-all duration-300"
+                              style={{ width: `${course.completionPct}%` }}
+                            />
+                          </div>
+                          <span className="text-xs font-semibold text-surface-700 tabular-nums">
+                            {course.completionPct}%
+                          </span>
+                        </div>
+
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-semibold ${statusBadge}`}
+                        >
+                          <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} />
+                          {course.statusLabel}
+                        </span>
+
+                        <Link
+                          to={`/academy/app/docente/cursos/${course.slug}`}
+                          className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary-50 px-2.5 py-1 text-xs font-semibold text-primary-700 transition-colors hover:bg-primary-100 whitespace-nowrap sm:ml-0"
+                        >
+                          <span>Gestionar curso</span>
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    </div>
+                  )
+                }
 
                 return (
                   <div

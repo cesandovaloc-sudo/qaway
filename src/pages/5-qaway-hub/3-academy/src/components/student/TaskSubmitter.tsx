@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 import { getLessonTasks, submitTask, type TaskItem, type Submission } from '@/lib/services/tasks'
+import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 
 interface TaskSubmitterProps {
   lessonId: string
@@ -22,6 +23,12 @@ export default function TaskSubmitter({ lessonId }: TaskSubmitterProps) {
   const [urlByTask, setUrlByTask] = useState<Record<string, string>>({})
   const [submittingId, setSubmittingId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [dialogState, setDialogState] = useState<{
+    open: boolean
+    title: string
+    message: string
+    variant?: 'primary' | 'danger' | 'info'
+  }>({ open: false, title: '', message: '' })
 
   useEffect(() => {
     let active = true
@@ -66,7 +73,12 @@ export default function TaskSubmitter({ lessonId }: TaskSubmitterProps) {
       setNotesByTask((prev) => ({ ...prev, [taskId]: '' }))
       setUrlByTask((prev) => ({ ...prev, [taskId]: '' }))
     } catch (err) {
-      alert('No se pudo enviar la tarea: ' + (err instanceof Error ? err.message : String(err)))
+      setDialogState({
+        open: true,
+        title: 'Error al enviar tarea',
+        message: 'No se pudo enviar la tarea: ' + (err instanceof Error ? err.message : String(err)),
+        variant: 'danger',
+      })
     } finally {
       setSubmittingId(null)
     }
@@ -140,6 +152,16 @@ export default function TaskSubmitter({ lessonId }: TaskSubmitterProps) {
           </div>
         )
       })}
+      <AcademyConfirmModal
+        open={dialogState.open}
+        title={dialogState.title}
+        message={dialogState.message}
+        variant={dialogState.variant}
+        confirmLabel="Entendido"
+        hideCancel
+        onConfirm={() => setDialogState((prev) => ({ ...prev, open: false }))}
+        onCancel={() => setDialogState((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   )
 }

@@ -3,6 +3,17 @@ import { Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { useData } from '@/hooks/useData'
 import { useTenant } from '@/contexts/TenantContext'
+import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
+
+interface DialogState {
+  open: boolean
+  title: string
+  message: string
+  variant: 'primary' | 'danger' | 'info'
+  confirmLabel?: string
+  hideCancel?: boolean
+  onConfirm?: () => Promise<void> | void
+}
 
 const ROLE_OPTIONS = [
   { value: 'teacher', label: 'Docente' },
@@ -89,6 +100,13 @@ export default function Teachers() {
   const [resetting, setResetting] = useState<string | null>(null)
   const [creds, setCreds] = useState<{ label: string; email?: string | null; password: string } | null>(null)
   const [copiedCreds, setCopiedCreds] = useState(false)
+  const [dialogState, setDialogState] = useState<DialogState>({
+    open: false,
+    title: '',
+    message: '',
+    variant: 'primary',
+  })
+  const [dialogLoading, setDialogLoading] = useState(false)
 
   const handleCopyCredentials = async (c: { label: string; email?: string | null; password: string }) => {
     const loginUrl = `${window.location.origin}/login?redirect=/academy/app/panel`
@@ -113,46 +131,84 @@ export default function Teachers() {
     t.full_name?.toLowerCase().includes(search.toLowerCase())
   )
 
-  async function handleRoleChange(userId: string, userName: string | null, currentRole: string | null, newRole: string) {
+  function handleRoleChange(userId: string, userName: string | null, currentRole: string | null, newRole: string) {
     if (newRole === currentRole) return
-    if (!confirm(`¿Cambiar rol de "${userName}" de "${ROLE_LABEL[currentRole || ''] || currentRole}" a "${ROLE_LABEL[newRole || ''] || newRole}"?`)) return
+    setDialogState({
+      open: true,
+      title: 'Cambiar rol de docente',
+      message: `¿Cambiar rol de "${userName || userId}" de "${ROLE_LABEL[currentRole || ''] || currentRole}" a "${ROLE_LABEL[newRole || ''] || newRole}"?`,
+      variant: 'primary',
+      confirmLabel: 'Cambiar rol',
+      onConfirm: async () => {
+        setUpdating(userId)
+        try {
+          if (!tenantId) throw new Error('No hay una empresa activa')
+          const membershipRole = newRole === 'teacher' ? 'editor' : newRole === 'editor' ? 'editor' : 'viewer'
+          const { error } = await supabase
+            .from('core_tenant_memberships')
+            .update({ role: membershipRole })
+            .eq('user_id', userId)
+            .eq('tenant_id', tenantId)
 
-    setUpdating(userId)
-    try {
-      if (!tenantId) throw new Error('No hay una empresa activa')
-      const membershipRole = newRole === 'teacher' ? 'editor' : newRole === 'editor' ? 'editor' : 'viewer'
-      const { error } = await supabase
-        .from('core_tenant_memberships')
-        .update({ role: membershipRole })
-        .eq('user_id', userId)
-        .eq('tenant_id', tenantId)
-
-      if (error) throw error
-      refetch()
-    } catch (err) {
-      alert('Error al cambiar rol: ' + (err instanceof Error ? err.message : String(err)))
-    } finally {
-      setUpdating(null)
-    }
+          if (error) throw error
+          setDialogState((prev) => ({ ...prev, open: false }))
+          refetch()
+        } catch (err) {
+          setDialogState({
+            open: true,
+            title: 'Error al cambiar rol',
+            message: err instanceof Error ? err.message : String(err),
+            variant: 'danger',
+            hideCancel: true,
+            confirmLabel: 'Entendido',
+          })
+        } finally {
+          setUpdating(null)
+        }
+      },
+    })
   }
 
-  async function handleResetPassword(userId: string, userName: string | null, userEmail?: string | null) {
-    if (!window.confirm(`¿Restablecer la contraseña de ${userName || userId}? Se generará una contraseña provisional y se cerrarán sus sesiones activas.`)) return
-    setResetting(userId)
-    try {
-      const { data, error } = await supabase.functions.invoke('admin-provision-user', {
-        body: { action: 'reset_password', user_id: userId },
-      })
-      if (error || data?.error) {
-        alert('No se pudo restablecer: ' + (data?.error || error?.message))
-        return
-      }
-      setCreds({ label: userName || userId, email: userEmail, password: data.provisional_password })
-    } catch (err) {
-      alert('No se pudo restablecer: ' + (err instanceof Error ? err.message : String(err)))
-    } finally {
-      setResetting(null)
-    }
+  function handleResetPassword(userId: string, userName: string | null, userEmail?: string | null) {
+    setDialogState({
+      open: true,
+      title: 'Restablecer contraseña',
+      message: `¿Restablecer la contraseña de ${userName || userId}? Se generará una contraseña provisional y se cerrarán sus sesiones activas.`,
+      variant: 'danger',
+      confirmLabel: 'Restablecer',
+      onConfirm: async () => {
+        setResetting(userId)
+        try {
+          const { data, error } = await supabase.functions.invoke('admin-provision-user', {
+            body: { action: 'reset_password', user_id: userId },
+          })
+          if (error || data?.error) {
+            setDialogState({
+              open: true,
+              title: 'No se pudo restablecer',
+              message: String(data?.error || error?.message || 'Error desconocido'),
+              variant: 'danger',
+              hideCancel: true,
+              confirmLabel: 'Entendido',
+            })
+            return
+          }
+          setCreds({ label: userName || userId, email: userEmail, password: data.provisional_password })
+          setDialogState((prev) => ({ ...prev, open: false }))
+        } catch (err) {
+          setDialogState({
+            open: true,
+            title: 'No se pudo restablecer',
+            message: err instanceof Error ? err.message : String(err),
+            variant: 'danger',
+            hideCancel: true,
+            confirmLabel: 'Entendido',
+          })
+        } finally {
+          setResetting(null)
+        }
+      },
+    })
   }
 
   async function handleCreate(e: FormEvent) {
@@ -384,6 +440,32 @@ export default function Teachers() {
           </div>
         </div>
       )}
+
+      <AcademyConfirmModal
+        open={dialogState.open}
+        title={dialogState.title}
+        message={dialogState.message}
+        variant={dialogState.variant}
+        confirmLabel={dialogState.confirmLabel}
+        hideCancel={dialogState.hideCancel}
+        loading={dialogLoading}
+        onCancel={() => {
+          if (!dialogLoading) setDialogState((prev) => ({ ...prev, open: false }))
+        }}
+        onConfirm={async () => {
+          const action = dialogState.onConfirm
+          if (!action) {
+            setDialogState((prev) => ({ ...prev, open: false }))
+            return
+          }
+          setDialogLoading(true)
+          try {
+            await action()
+          } finally {
+            setDialogLoading(false)
+          }
+        }}
+      />
     </div>
   )
 }

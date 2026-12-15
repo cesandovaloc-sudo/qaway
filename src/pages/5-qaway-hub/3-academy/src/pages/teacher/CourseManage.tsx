@@ -13,6 +13,7 @@ import {
 import { saveLessonTranscript, autoFetchTranscript } from '@/lib/services/transcript'
 import QuizEditor from '@/components/teacher/QuizEditor'
 import TaskEditor from '@/components/teacher/TaskEditor'
+import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 import type { Course, Module, Lesson } from '@/lib/types'
 
 interface UploadFormProps {
@@ -144,6 +145,40 @@ export default function CourseManage() {
   const [editTitle, setEditTitle] = useState('')
   const [editVideoUrl, setEditVideoUrl] = useState('')
   const [editSaving, setEditSaving] = useState(false)
+  const [dialogLoading, setDialogLoading] = useState(false)
+  const [dialogState, setDialogState] = useState<{
+    open: boolean
+    title: string
+    message: string
+    variant: 'primary' | 'danger' | 'info'
+    confirmLabel?: string
+    hideCancel?: boolean
+    onConfirm?: () => Promise<void> | void
+  }>({ open: false, title: '', message: '', variant: 'primary' })
+
+  function showAlert(title: string, message: string, variant: 'primary' | 'danger' | 'info' = 'danger') {
+    setDialogState({
+      open: true,
+      title,
+      message,
+      variant,
+      confirmLabel: 'Entendido',
+      hideCancel: true,
+    })
+  }
+
+  async function handleDialogConfirm() {
+    if (!dialogState.onConfirm) {
+      setDialogState((prev) => ({ ...prev, open: false }))
+      return
+    }
+    setDialogLoading(true)
+    try {
+      await dialogState.onConfirm()
+    } finally {
+      setDialogLoading(false)
+    }
+  }
 
   const loadCourse = useCallback(async () => {
     setLoading(true)
@@ -201,14 +236,24 @@ export default function CourseManage() {
     setResources(resourceMap)
   }
 
-  async function handleDelete(resourceId: string, fileUrl: string | null) {
-    if (!confirm('¿Eliminar este recurso?')) return
-    try {
-      await deleteResource(resourceId, fileUrl)
-      await handleUploaded() // reload
-    } catch (err) {
-      alert('Error al eliminar: ' + (err instanceof Error ? err.message : String(err)))
-    }
+  function handleDelete(resourceId: string, fileUrl: string | null) {
+    setDialogState({
+      open: true,
+      title: 'Eliminar recurso',
+      message: '¿Eliminar este recurso?',
+      variant: 'danger',
+      confirmLabel: 'Eliminar',
+      hideCancel: false,
+      onConfirm: async () => {
+        try {
+          await deleteResource(resourceId, fileUrl)
+          await handleUploaded() // reload
+          setDialogState((prev) => ({ ...prev, open: false }))
+        } catch (err) {
+          showAlert('Error al eliminar', 'Error al eliminar: ' + (err instanceof Error ? err.message : String(err)))
+        }
+      },
+    })
   }
 
   /* ─── Module CRUD ─── */
@@ -225,7 +270,7 @@ export default function CourseManage() {
       setCreatingModule(false)
       await loadCourse()
     } catch (err) {
-      alert('Error al crear módulo: ' + (err instanceof Error ? err.message : String(err)))
+      showAlert('Error al crear módulo', 'Error al crear módulo: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
       setModuleSaving(false)
     }
@@ -242,7 +287,7 @@ export default function CourseManage() {
       setCreatingLessonFor(null)
       await loadCourse()
     } catch (err) {
-      alert('Error al crear lección: ' + (err instanceof Error ? err.message : String(err)))
+      showAlert('Error al crear lección', 'Error al crear lección: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
       setLessonSaving(false)
     }
@@ -259,7 +304,7 @@ export default function CourseManage() {
       setEditingLesson(null)
       await loadCourse()
     } catch (err) {
-      alert('Error al actualizar lección: ' + (err instanceof Error ? err.message : String(err)))
+      showAlert('Error al actualizar lección', 'Error al actualizar lección: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
       setEditSaving(false)
     }
@@ -270,7 +315,7 @@ export default function CourseManage() {
       await updateLesson(lessonId, { status })
       await loadCourse()
     } catch (err) {
-      alert('Error al cambiar estado: ' + (err instanceof Error ? err.message : String(err)))
+      showAlert('Error al cambiar estado', 'Error al cambiar estado: ' + (err instanceof Error ? err.message : String(err)))
     }
   }
 
@@ -281,24 +326,44 @@ export default function CourseManage() {
     setEditVideoUrl(lesson.video_url || '')
   }
 
-  async function handleDeleteLesson(lessonId: string) {
-    if (!confirm('¿Eliminar esta lección permanentemente?')) return
-    try {
-      await deleteLesson(lessonId)
-      await loadCourse()
-    } catch (err) {
-      alert('Error al eliminar lección: ' + (err instanceof Error ? err.message : String(err)))
-    }
+  function handleDeleteLesson(lessonId: string) {
+    setDialogState({
+      open: true,
+      title: 'Eliminar lección',
+      message: '¿Eliminar esta lección permanentemente?',
+      variant: 'danger',
+      confirmLabel: 'Eliminar',
+      hideCancel: false,
+      onConfirm: async () => {
+        try {
+          await deleteLesson(lessonId)
+          await loadCourse()
+          setDialogState((prev) => ({ ...prev, open: false }))
+        } catch (err) {
+          showAlert('Error al eliminar lección', 'Error al eliminar lección: ' + (err instanceof Error ? err.message : String(err)))
+        }
+      },
+    })
   }
 
-  async function handleDeleteModule(moduleId: string) {
-    if (!confirm('¿Eliminar este módulo y todas sus lecciones?')) return
-    try {
-      await deleteModule(moduleId)
-      await loadCourse()
-    } catch (err) {
-      alert('Error al eliminar módulo: ' + (err instanceof Error ? err.message : String(err)))
-    }
+  function handleDeleteModule(moduleId: string) {
+    setDialogState({
+      open: true,
+      title: 'Eliminar módulo',
+      message: '¿Eliminar este módulo y todas sus lecciones?',
+      variant: 'danger',
+      confirmLabel: 'Eliminar',
+      hideCancel: false,
+      onConfirm: async () => {
+        try {
+          await deleteModule(moduleId)
+          await loadCourse()
+          setDialogState((prev) => ({ ...prev, open: false }))
+        } catch (err) {
+          showAlert('Error al eliminar módulo', 'Error al eliminar módulo: ' + (err instanceof Error ? err.message : String(err)))
+        }
+      },
+    })
   }
 
   if (loading) {
@@ -506,11 +571,11 @@ export default function CourseManage() {
                               if (text && text.trim()) {
                                 try {
                                   await saveLessonTranscript(lesson.id, text.trim(), 'manual')
-                                  alert('Transcripción guardada correctamente')
+                                  showAlert('Transcripción guardada', 'Transcripción guardada correctamente', 'info')
                                   // Recargar curso para reflejar cambios
                                   loadCourse()
                                 } catch (err) {
-                                  alert('Error al guardar: ' + (err instanceof Error ? err.message : String(err)))
+                                  showAlert('Error al guardar', 'Error al guardar: ' + (err instanceof Error ? err.message : String(err)))
                                 }
                               }
                             }}
@@ -526,13 +591,13 @@ export default function CourseManage() {
                                 const result = await autoFetchTranscript(lesson.video_url || '')
                                 if (result.success && result.transcript) {
                                   await saveLessonTranscript(lesson.id, result.transcript, 'auto')
-                                  alert('Transcripción obtenida automáticamente de YouTube')
+                                  showAlert('Transcripción obtenida', 'Transcripción obtenida automáticamente de YouTube', 'info')
                                   loadCourse()
                                 } else {
-                                  alert('⚠ El video no tiene transcripción disponible. Puedes subirla manualmente.')
+                                  showAlert('Sin transcripción disponible', 'El video no tiene transcripción disponible. Puedes subirla manualmente.', 'primary')
                                 }
                               } catch (err) {
-                                alert('Error al obtener transcripción: ' + (err instanceof Error ? err.message : String(err)))
+                                showAlert('Error al obtener transcripción', 'Error al obtener transcripción: ' + (err instanceof Error ? err.message : String(err)))
                               }
                             }}
                             className="btn-ghost text-xs text-primary-600 hover:text-primary-700"
@@ -685,6 +750,17 @@ export default function CourseManage() {
           )}
         </div>
       </div>
+      <AcademyConfirmModal
+        open={dialogState.open}
+        title={dialogState.title}
+        message={dialogState.message}
+        variant={dialogState.variant}
+        confirmLabel={dialogState.confirmLabel}
+        hideCancel={dialogState.hideCancel}
+        loading={dialogLoading}
+        onConfirm={handleDialogConfirm}
+        onCancel={() => !dialogLoading && setDialogState((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   )
 }

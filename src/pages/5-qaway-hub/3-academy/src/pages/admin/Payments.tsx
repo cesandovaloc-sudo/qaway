@@ -2,6 +2,17 @@ import { useState } from 'react'
 import { useData } from '@/hooks/useData'
 import { getPendingPayments, getAllPayments, updatePaymentStatus, type PaymentRecord } from '@/lib/services/payments'
 import { supabase } from '@/lib/supabase'
+import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
+
+interface DialogState {
+  open: boolean
+  title: string
+  message: string
+  variant: 'primary' | 'danger' | 'info'
+  confirmLabel?: string
+  hideCancel?: boolean
+  onConfirm?: () => Promise<void> | void
+}
 
 const PAYMENT_STATUS_COLORS: Record<string, string> = {
   pending: 'badge-warning',
@@ -44,6 +55,12 @@ function formatAmount(amount: number | string | null | undefined, currency: stri
 export default function AdminPayments() {
   const [tab, setTab] = useState('pendientes')
   const [processingId, setProcessingId] = useState<string | null>(null)
+  const [dialogState, setDialogState] = useState<DialogState>({
+    open: false,
+    title: '',
+    message: '',
+    variant: 'primary',
+  })
 
   const { data: pending, loading: loadingPending, error: errorPending, refetch: refetchPending } = useData(getPendingPayments, [])
   const { data: allPayments, loading: loadingAll, error: errorAll, refetch: refetchAll } = useData(
@@ -66,7 +83,14 @@ export default function AdminPayments() {
       // Refresh both lists
       await Promise.all([refetchPending(), refetchAll()])
     } catch (err) {
-      alert('Error al aprobar: ' + (err instanceof Error ? err.message : String(err) || 'Error desconocido'))
+      setDialogState({
+        open: true,
+        title: 'Error al aprobar',
+        message: err instanceof Error ? err.message : String(err) || 'Error desconocido',
+        variant: 'danger',
+        hideCancel: true,
+        confirmLabel: 'Entendido',
+      })
     } finally {
       setProcessingId(null)
     }
@@ -80,7 +104,14 @@ export default function AdminPayments() {
       })
       await Promise.all([refetchPending(), refetchAll()])
     } catch (err) {
-      alert('Error al rechazar: ' + (err instanceof Error ? err.message : String(err)))
+      setDialogState({
+        open: true,
+        title: 'Error al rechazar',
+        message: err instanceof Error ? err.message : String(err),
+        variant: 'danger',
+        hideCancel: true,
+        confirmLabel: 'Entendido',
+      })
     } finally {
       setProcessingId(null)
     }
@@ -287,6 +318,17 @@ export default function AdminPayments() {
           )}
         </div>
       )}
+
+      <AcademyConfirmModal
+        open={dialogState.open}
+        title={dialogState.title}
+        message={dialogState.message}
+        variant={dialogState.variant}
+        confirmLabel={dialogState.confirmLabel}
+        hideCancel={dialogState.hideCancel}
+        onCancel={() => setDialogState((prev) => ({ ...prev, open: false }))}
+        onConfirm={() => setDialogState((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   )
 }

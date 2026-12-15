@@ -43,6 +43,7 @@ const AdminDashboard = lazy(() => import('@/pages/admin/Dashboard'))
 const Students = lazy(() => import('@/pages/admin/Students'))
 const Teachers = lazy(() => import('@/pages/admin/Teachers'))
 const AdminTeacherPerformance = lazy(() => import('@/pages/admin/TeacherPerformance'))
+const AdminTeacherDetail = lazy(() => import('@/pages/admin/TeacherDetail'))
 const AdminCourses = lazy(() => import('@/pages/admin/Courses'))
 const CourseNew = lazy(() => import('@/pages/admin/CourseNew'))
 const CourseEdit = lazy(() => import('@/pages/admin/CourseEdit'))
@@ -197,6 +198,7 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
         <Route index element={<AdminDashboard />} />
         <Route path="alumnos" element={<Students />} />
         <Route path="docentes" element={<AdminTeacherPerformance />} />
+        <Route path="docentes/:id" element={<AdminTeacherDetail />} />
         <Route path="cursos" element={<AdminCourses />} />
         <Route path="cursos/nuevo" element={<CourseNew />} />
         <Route path="cursos/:slug/editar" element={<CourseEdit />} />

@@ -5,6 +5,17 @@ import { supabase } from '@/lib/supabase'
 import { useTenant } from '@/contexts/TenantContext'
 import { adminEnrollStudent } from '@/lib/services/enrollments'
 import AcademySelect from '@/components/common/AcademySelect'
+import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
+
+interface DialogState {
+  open: boolean
+  title: string
+  message: string
+  variant: 'primary' | 'danger' | 'info'
+  confirmLabel?: string
+  hideCancel?: boolean
+  onConfirm?: () => Promise<void> | void
+}
 
 const ROLE_OPTIONS = [
   { value: 'student', label: 'Alumno', color: 'badge-success' },
@@ -58,6 +69,13 @@ export default function Students() {
   const [resetting, setResetting] = useState<string | null>(null)
   const [creds, setCreds] = useState<{ label: string; email?: string | null; password: string } | null>(null)
   const [copiedCreds, setCopiedCreds] = useState(false)
+  const [dialogState, setDialogState] = useState<DialogState>({
+    open: false,
+    title: '',
+    message: '',
+    variant: 'primary',
+  })
+  const [dialogLoading, setDialogLoading] = useState(false)
 
   const handleCopyCredentials = async (c: { label: string; email?: string | null; password: string }) => {
     const loginUrl = `${window.location.origin}/login?redirect=/academy/app/panel`
@@ -84,50 +102,107 @@ export default function Students() {
     return matchName && matchRole
   })
 
-  async function handleRoleChange(userId: string, userName: string | null, currentRole: string | null, newRole: string) {
+  function handleRoleChange(userId: string, userName: string | null, currentRole: string | null, newRole: string) {
     if (newRole === currentRole) return
-    if (!confirm(`Â¿Cambiar rol de "${userName}" de "${ROLE_LABEL[currentRole || ''] || currentRole}" a "${ROLE_LABEL[newRole || ''] || newRole}"?`)) return
+    setDialogState({
+      open: true,
+      title: 'Cambiar rol de usuario',
+      message: `¿Cambiar rol de "${userName || userId}" de "${ROLE_LABEL[currentRole || ''] || currentRole}" a "${ROLE_LABEL[newRole || ''] || newRole}"?`,
+      variant: 'primary',
+      confirmLabel: 'Cambiar rol',
+      onConfirm: async () => {
+        setUpdating(userId)
+        try {
+          if (!tenantId) throw new Error('Selecciona una empresa activa para cambiar roles')
+          const { error } = await supabase.from('core_tenant_memberships').update({ role: newRole === 'admin' ? 'admin' : newRole === 'student' ? 'viewer' : 'editor' }).eq('user_id', userId).eq('tenant_id', tenantId)
 
-    setUpdating(userId)
-    try {
-      if (!tenantId) throw new Error('Selecciona una empresa activa para cambiar roles')
-      const { error } = await supabase.from('core_tenant_memberships').update({ role: newRole === 'admin' ? 'admin' : newRole === 'student' ? 'viewer' : 'editor' }).eq('user_id', userId).eq('tenant_id', tenantId)
-
-      if (error) throw error
-      refetch()
-    } catch (err) {
-      alert('Error al cambiar rol: ' + (err instanceof Error ? err.message : String(err)))
-    } finally {
-      setUpdating(null)
-    }
+          if (error) throw error
+          setDialogState((prev) => ({ ...prev, open: false }))
+          refetch()
+        } catch (err) {
+          setDialogState({
+            open: true,
+            title: 'Error al cambiar rol',
+            message: err instanceof Error ? err.message : String(err),
+            variant: 'danger',
+            hideCancel: true,
+            confirmLabel: 'Entendido',
+          })
+        } finally {
+          setUpdating(null)
+        }
+      },
+    })
   }
 
   async function handleAssign(studentId: string, studentName: string | null) {
     const courseId = window.prompt(`ID del curso para asignar a ${studentName || 'este alumno'}:`)?.trim()
     if (!courseId) return
     setAssigning(studentId)
-    try { await adminEnrollStudent(studentId, courseId); alert('Curso asignado correctamente') }
-    catch (err) { alert('No se pudo asignar el curso: ' + (err instanceof Error ? err.message : String(err))) }
-    finally { setAssigning(null) }
+    try {
+      await adminEnrollStudent(studentId, courseId)
+      setDialogState({
+        open: true,
+        title: 'Curso asignado',
+        message: 'Curso asignado correctamente',
+        variant: 'info',
+        hideCancel: true,
+        confirmLabel: 'Entendido',
+      })
+    } catch (err) {
+      setDialogState({
+        open: true,
+        title: 'No se pudo asignar el curso',
+        message: err instanceof Error ? err.message : String(err),
+        variant: 'danger',
+        hideCancel: true,
+        confirmLabel: 'Entendido',
+      })
+    } finally {
+      setAssigning(null)
+    }
   }
 
-  async function handleResetPassword(userId: string, userName: string | null, userEmail?: string | null) {
-    if (!window.confirm(`¿Restablecer la contraseña de ${userName || userId}? Se generará una contraseña provisional y se cerrarán sus sesiones activas.`)) return
-    setResetting(userId)
-    try {
-      const { data, error } = await supabase.functions.invoke('admin-provision-user', {
-        body: { action: 'reset_password', user_id: userId },
-      })
-      if (error || data?.error) {
-        alert('No se pudo restablecer: ' + (data?.error || error?.message))
-        return
-      }
-      setCreds({ label: userName || userId, email: userEmail, password: data.provisional_password })
-    } catch (err) {
-      alert('No se pudo restablecer: ' + (err instanceof Error ? err.message : String(err)))
-    } finally {
-      setResetting(null)
-    }
+  function handleResetPassword(userId: string, userName: string | null, userEmail?: string | null) {
+    setDialogState({
+      open: true,
+      title: 'Restablecer contraseña',
+      message: `¿Restablecer la contraseña de ${userName || userId}? Se generará una contraseña provisional y se cerrarán sus sesiones activas.`,
+      variant: 'danger',
+      confirmLabel: 'Restablecer',
+      onConfirm: async () => {
+        setResetting(userId)
+        try {
+          const { data, error } = await supabase.functions.invoke('admin-provision-user', {
+            body: { action: 'reset_password', user_id: userId },
+          })
+          if (error || data?.error) {
+            setDialogState({
+              open: true,
+              title: 'No se pudo restablecer',
+              message: String(data?.error || error?.message || 'Error desconocido'),
+              variant: 'danger',
+              hideCancel: true,
+              confirmLabel: 'Entendido',
+            })
+            return
+          }
+          setCreds({ label: userName || userId, email: userEmail, password: data.provisional_password })
+          setDialogState((prev) => ({ ...prev, open: false }))
+        } catch (err) {
+          setDialogState({
+            open: true,
+            title: 'No se pudo restablecer',
+            message: err instanceof Error ? err.message : String(err),
+            variant: 'danger',
+            hideCancel: true,
+            confirmLabel: 'Entendido',
+          })
+        } finally {
+          setResetting(null)
+        }
+      },
+    })
   }
 
   async function handleCreateStudent(e: FormEvent) {
@@ -367,6 +442,32 @@ export default function Students() {
           </div>
         </div>
       )}
+
+      <AcademyConfirmModal
+        open={dialogState.open}
+        title={dialogState.title}
+        message={dialogState.message}
+        variant={dialogState.variant}
+        confirmLabel={dialogState.confirmLabel}
+        hideCancel={dialogState.hideCancel}
+        loading={dialogLoading}
+        onCancel={() => {
+          if (!dialogLoading) setDialogState((prev) => ({ ...prev, open: false }))
+        }}
+        onConfirm={async () => {
+          const action = dialogState.onConfirm
+          if (!action) {
+            setDialogState((prev) => ({ ...prev, open: false }))
+            return
+          }
+          setDialogLoading(true)
+          try {
+            await action()
+          } finally {
+            setDialogLoading(false)
+          }
+        }}
+      />
     </div>
   )
 }

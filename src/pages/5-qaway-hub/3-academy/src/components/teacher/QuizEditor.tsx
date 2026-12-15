@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { getLessonQuiz, createQuiz, deleteQuiz, addQuestion, deleteQuestion, updateQuiz, type QuizQuestionInput } from '@/lib/services/quizzes'
 import type { Quiz } from '@/lib/types'
+import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 
 export default function QuizEditor({ lessonId }: { lessonId: string }) {
   const [quiz, setQuiz] = useState<Quiz | null>(null)
@@ -8,6 +9,40 @@ export default function QuizEditor({ lessonId }: { lessonId: string }) {
   const [editing, setEditing] = useState(false)
   const [showNewQuestion, setShowNewQuestion] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [dialogLoading, setDialogLoading] = useState(false)
+  const [dialogState, setDialogState] = useState<{
+    open: boolean
+    title: string
+    message: string
+    variant: 'primary' | 'danger' | 'info'
+    confirmLabel?: string
+    hideCancel?: boolean
+    onConfirm?: () => Promise<void> | void
+  }>({ open: false, title: '', message: '', variant: 'primary' })
+
+  function showAlert(title: string, message: string, variant: 'primary' | 'danger' | 'info' = 'danger') {
+    setDialogState({
+      open: true,
+      title,
+      message,
+      variant,
+      confirmLabel: 'Entendido',
+      hideCancel: true,
+    })
+  }
+
+  async function handleDialogConfirm() {
+    if (!dialogState.onConfirm) {
+      setDialogState((prev) => ({ ...prev, open: false }))
+      return
+    }
+    setDialogLoading(true)
+    try {
+      await dialogState.onConfirm()
+    } finally {
+      setDialogLoading(false)
+    }
+  }
 
   const loadQuiz = useCallback(async () => {
     setLoading(true)
@@ -33,27 +68,38 @@ export default function QuizEditor({ lessonId }: { lessonId: string }) {
       setQuiz(data)
       setEditing(true)
     } catch (err) {
-      const message = err instanceof Error ? err instanceof Error ? err.message : String(err) : 'Error desconocido'
-      alert('Error al crear quiz: ' + message)
+      const message = err instanceof Error ? err.message : String(err) || 'Error desconocido'
+      showAlert('Error al crear quiz', 'Error al crear quiz: ' + message)
     } finally {
       setSaving(false)
     }
   }
 
-  async function handleDeleteQuiz() {
+  function handleDeleteQuiz() {
     if (!quiz) return
-    if (!confirm('¿Eliminar todo el quiz y sus preguntas?')) return
-    setSaving(true)
-    try {
-      await deleteQuiz(quiz.id)
-      setQuiz(null)
-      setEditing(false)
-    } catch (err) {
-      const message = err instanceof Error ? err instanceof Error ? err.message : String(err) : 'Error desconocido'
-      alert('Error al eliminar: ' + message)
-    } finally {
-      setSaving(false)
-    }
+    const quizId = quiz.id
+    setDialogState({
+      open: true,
+      title: 'Eliminar quiz',
+      message: '¿Eliminar todo el quiz y sus preguntas?',
+      variant: 'danger',
+      confirmLabel: 'Eliminar',
+      hideCancel: false,
+      onConfirm: async () => {
+        setSaving(true)
+        try {
+          await deleteQuiz(quizId)
+          setQuiz(null)
+          setEditing(false)
+          setDialogState((prev) => ({ ...prev, open: false }))
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err) || 'Error desconocido'
+          showAlert('Error al eliminar', 'Error al eliminar: ' + message)
+        } finally {
+          setSaving(false)
+        }
+      },
+    })
   }
 
   async function handleAddQuestion(data: QuizQuestionInput) {
@@ -67,25 +113,35 @@ export default function QuizEditor({ lessonId }: { lessonId: string }) {
       await loadQuiz()
       setShowNewQuestion(false)
     } catch (err) {
-      const message = err instanceof Error ? err instanceof Error ? err.message : String(err) : 'Error desconocido'
-      alert('Error al agregar pregunta: ' + message)
+      const message = err instanceof Error ? err.message : String(err) || 'Error desconocido'
+      showAlert('Error al agregar pregunta', 'Error al agregar pregunta: ' + message)
     } finally {
       setSaving(false)
     }
   }
 
-  async function handleDeleteQuestion(questionId: string) {
-    if (!confirm('¿Eliminar esta pregunta?')) return
-    setSaving(true)
-    try {
-      await deleteQuestion(questionId)
-      await loadQuiz()
-    } catch (err) {
-      const message = err instanceof Error ? err instanceof Error ? err.message : String(err) : 'Error desconocido'
-      alert('Error al eliminar: ' + message)
-    } finally {
-      setSaving(false)
-    }
+  function handleDeleteQuestion(questionId: string) {
+    setDialogState({
+      open: true,
+      title: 'Eliminar pregunta',
+      message: '¿Eliminar esta pregunta?',
+      variant: 'danger',
+      confirmLabel: 'Eliminar',
+      hideCancel: false,
+      onConfirm: async () => {
+        setSaving(true)
+        try {
+          await deleteQuestion(questionId)
+          await loadQuiz()
+          setDialogState((prev) => ({ ...prev, open: false }))
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err) || 'Error desconocido'
+          showAlert('Error al eliminar', 'Error al eliminar: ' + message)
+        } finally {
+          setSaving(false)
+        }
+      },
+    })
   }
 
   async function handleUpdateSettings(passingScore: number, maxAttempts: number) {
@@ -98,8 +154,8 @@ export default function QuizEditor({ lessonId }: { lessonId: string }) {
       })
       await loadQuiz()
     } catch (err) {
-      const message = err instanceof Error ? err instanceof Error ? err.message : String(err) : 'Error desconocido'
-      alert('Error al actualizar: ' + message)
+      const message = err instanceof Error ? err.message : String(err) || 'Error desconocido'
+      showAlert('Error al actualizar', 'Error al actualizar: ' + message)
     } finally {
       setSaving(false)
     }
@@ -112,6 +168,20 @@ export default function QuizEditor({ lessonId }: { lessonId: string }) {
       </div>
     )
   }
+
+  const confirmModal = (
+    <AcademyConfirmModal
+      open={dialogState.open}
+      title={dialogState.title}
+      message={dialogState.message}
+      variant={dialogState.variant}
+      confirmLabel={dialogState.confirmLabel}
+      hideCancel={dialogState.hideCancel}
+      loading={dialogLoading}
+      onConfirm={handleDialogConfirm}
+      onCancel={() => !dialogLoading && setDialogState((prev) => ({ ...prev, open: false }))}
+    />
+  )
 
   if (!quiz && !loading) {
     return (
@@ -126,6 +196,7 @@ export default function QuizEditor({ lessonId }: { lessonId: string }) {
             {saving ? 'Creando...' : '+ Crear Quiz'}
           </button>
         </div>
+        {confirmModal}
       </div>
     )
   }
@@ -255,6 +326,7 @@ export default function QuizEditor({ lessonId }: { lessonId: string }) {
           <p className="text-xs text-surface-400 text-center py-2">Sin preguntas aún. Edita para agregar.</p>
         )}
       </div>
+      {confirmModal}
     </div>
   )
 }

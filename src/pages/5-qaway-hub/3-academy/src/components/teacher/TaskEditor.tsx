@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { getLessonTasks, createLessonTask, deleteLessonTask, type TaskItem } from '@/lib/services/tasks'
+import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 
 interface TaskEditorProps {
   lessonId: string
@@ -12,6 +13,40 @@ export default function TaskEditor({ lessonId }: TaskEditorProps) {
   const [saving, setSaving] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [dialogLoading, setDialogLoading] = useState(false)
+  const [dialogState, setDialogState] = useState<{
+    open: boolean
+    title: string
+    message: string
+    variant: 'primary' | 'danger' | 'info'
+    confirmLabel?: string
+    hideCancel?: boolean
+    onConfirm?: () => Promise<void> | void
+  }>({ open: false, title: '', message: '', variant: 'primary' })
+
+  function showAlert(alertTitle: string, message: string, variant: 'primary' | 'danger' | 'info' = 'danger') {
+    setDialogState({
+      open: true,
+      title: alertTitle,
+      message,
+      variant,
+      confirmLabel: 'Entendido',
+      hideCancel: true,
+    })
+  }
+
+  async function handleDialogConfirm() {
+    if (!dialogState.onConfirm) {
+      setDialogState((prev) => ({ ...prev, open: false }))
+      return
+    }
+    setDialogLoading(true)
+    try {
+      await dialogState.onConfirm()
+    } finally {
+      setDialogLoading(false)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -39,20 +74,30 @@ export default function TaskEditor({ lessonId }: TaskEditorProps) {
       setDescription('')
       setAdding(false)
     } catch (err) {
-      alert('Error al crear tarea: ' + (err instanceof Error ? err.message : String(err)))
+      showAlert('Error al crear tarea', 'Error al crear tarea: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
       setSaving(false)
     }
   }
 
-  async function handleDelete(taskId: string) {
-    if (!confirm('¿Eliminar esta tarea?')) return
-    try {
-      await deleteLessonTask(taskId)
-      setTasks((prev) => prev.filter((t) => t.id !== taskId))
-    } catch (err) {
-      alert('Error al eliminar tarea: ' + (err instanceof Error ? err.message : String(err)))
-    }
+  function handleDelete(taskId: string) {
+    setDialogState({
+      open: true,
+      title: 'Eliminar tarea',
+      message: '¿Eliminar esta tarea?',
+      variant: 'danger',
+      confirmLabel: 'Eliminar',
+      hideCancel: false,
+      onConfirm: async () => {
+        try {
+          await deleteLessonTask(taskId)
+          setTasks((prev) => prev.filter((t) => t.id !== taskId))
+          setDialogState((prev) => ({ ...prev, open: false }))
+        } catch (err) {
+          showAlert('Error al eliminar tarea', 'Error al eliminar tarea: ' + (err instanceof Error ? err.message : String(err)))
+        }
+      },
+    })
   }
 
   if (loading) {
@@ -120,6 +165,17 @@ export default function TaskEditor({ lessonId }: TaskEditorProps) {
           </div>
         </form>
       )}
+      <AcademyConfirmModal
+        open={dialogState.open}
+        title={dialogState.title}
+        message={dialogState.message}
+        variant={dialogState.variant}
+        confirmLabel={dialogState.confirmLabel}
+        hideCancel={dialogState.hideCancel}
+        loading={dialogLoading}
+        onConfirm={handleDialogConfirm}
+        onCancel={() => !dialogLoading && setDialogState((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   )
 }

@@ -25,6 +25,11 @@
 * No malgastes tokens en comandos sin sentido. Siempre procura optimizar.
 * No ejecutes comandos innecesarios que ocasionen consumo excesivo de tokens, ni tiempo innecesario de ejecución.
 * Evita usar `send_message` entre subagentes; deja que cada subagente devuelva su resultado al cerrar su turno para no disparar el diálogo de confirmación del IDE.
+*Control Estricto de Modelos y Cuota (Prohibido escalar a Neon, Carbon, Pro o superiores sin permiso):**
+   - Opera siempre bajo el modelo seleccionado por el usuario (`Gemini 4 Hydrogen Medium`) y mantén a los subagentes en `inherit` (Medium) o `flash` (Light).
+   - **Prohibido** escalar o invocar modelos superiores (`Neon`, `Carbon`, `pro`, `High` o `Extra High`) de forma arbitraria.
+   - Únicamente en casos extremos y puntuales de arquitectura o base de datos que no puedan resolverse en modo Medium/Light, **detente y solicita permiso explícito al usuario** indicando el motivo antes de escalar a un modelo `High` (nunca `Extra High` sin autorización expresa).
+
 
 ## ⚙️ Ejecución directa vs. Aprobación ("Aplica")
 

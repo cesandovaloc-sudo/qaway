@@ -19,6 +19,7 @@ import { useTenant } from '@/contexts/TenantContext'
 import { supabase } from '@/lib/supabase'
 import { reviewSubmission } from '@/lib/services/tasks'
 import AcademySelect from '@/components/common/AcademySelect'
+import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 
 interface TeacherCourse {
   id: string
@@ -210,6 +211,12 @@ export default function TaskReview() {
   const [reviewingSubmission, setReviewingSubmission] = useState<SubmissionRow | null>(null)
   const [reviewForm, setReviewForm] = useState({ grade: 'Aprobado', feedback: '' })
   const [reviewing, setReviewing] = useState(false)
+  const [dialogState, setDialogState] = useState<{
+    open: boolean
+    title: string
+    message: string
+    variant?: 'primary' | 'danger' | 'info'
+  }>({ open: false, title: '', message: '' })
 
   const courses = data?.courses || []
   const submissions = data?.submissions || []
@@ -272,7 +279,12 @@ export default function TaskReview() {
       setReviewForm({ grade: 'Aprobado', feedback: '' })
       refetch()
     } catch (err) {
-      alert('Error al revisar: ' + (err instanceof Error ? err.message : String(err)))
+      setDialogState({
+        open: true,
+        title: 'Error al revisar',
+        message: 'Error al revisar: ' + (err instanceof Error ? err.message : String(err)),
+        variant: 'danger',
+      })
     } finally {
       setReviewing(false)
     }
@@ -691,6 +703,16 @@ export default function TaskReview() {
           </div>
         </div>
       )}
+      <AcademyConfirmModal
+        open={dialogState.open}
+        title={dialogState.title}
+        message={dialogState.message}
+        variant={dialogState.variant}
+        confirmLabel="Entendido"
+        hideCancel
+        onConfirm={() => setDialogState((prev) => ({ ...prev, open: false }))}
+        onCancel={() => setDialogState((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   )
 }
