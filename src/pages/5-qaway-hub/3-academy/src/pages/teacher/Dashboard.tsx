@@ -77,6 +77,68 @@ const COURSE_FILTER_OPTIONS = [
   { value: 'archived', label: 'Archivados' },
 ]
 
+interface CourseQueryRow {
+  id: string
+  title: string
+  slug: string
+  status: string
+  image_url: string | null
+  duration: string | null
+  created_at: string
+  updated_at: string | null
+}
+
+interface EnrollmentQueryRow {
+  id: string
+  course_id: string
+  student_id: string
+  status: string | null
+  enrolled_at: string | null
+  student: { full_name: string | null } | { full_name: string | null }[] | null
+}
+
+interface TaskModuleRef {
+  course_id: string
+}
+
+interface TaskLessonRef {
+  module: TaskModuleRef | TaskModuleRef[] | null
+}
+
+interface TaskQueryRow {
+  id: string
+  title: string
+  due_days: number | null
+  created_at: string | null
+  lesson: TaskLessonRef | TaskLessonRef[] | null
+}
+
+interface SubmissionTaskRef {
+  id: string
+  title: string
+  lesson: TaskLessonRef | TaskLessonRef[] | null
+}
+
+interface SubmissionQueryRow {
+  id: string
+  task_id: string
+  status: string | null
+  submitted_at: string | null
+  student: { id: string; full_name: string | null } | { id: string; full_name: string | null }[] | null
+  task: SubmissionTaskRef | SubmissionTaskRef[] | null
+}
+
+function unwrapOne<T>(val: T | T[] | null | undefined): T | null {
+  if (Array.isArray(val)) return val[0] ?? null
+  return val ?? null
+}
+
+function getCourseIdFromLesson(lessonVal: TaskLessonRef | TaskLessonRef[] | null | undefined): string | undefined {
+  const lesson = unwrapOne(lessonVal)
+  const mod = unwrapOne(lesson?.module)
+  return mod?.course_id
+}
+
 async function loadTeacherData(
   userId: string | undefined,
   tenantId: string | null,
@@ -97,7 +159,7 @@ async function loadTeacherData(
     coursesQuery = coursesQuery.eq('instructor_id', userId)
   }
 
-  const coursesResult = await coursesQuery
+  const coursesResult = await coursesQuery.overrideTypes<CourseQueryRow[], { merge: false }>()
   if (coursesResult.error) throw coursesResult.error
 
   const courses = coursesResult.data || []
@@ -112,78 +174,38 @@ async function loadTeacherData(
     }
   }
 
-  const [enrollmentsResult, modulesResult] = await Promise.all([
+  const [enrollmentsResult, tasksResult, submissionsResult] = await Promise.all([
     supabase
       .from('acad_enrollments')
       .select('id, course_id, student_id, status, enrolled_at, student:student_id (full_name)')
       .in('course_id', courseIds)
-      .order('enrolled_at', { ascending: false }),
+      .order('enrolled_at', { ascending: false })
+      .overrideTypes<EnrollmentQueryRow[], { merge: false }>(),
     supabase
-      .from('acad_modules')
-      .select('id, course_id')
-      .in('course_id', courseIds),
+      .from('acad_tasks')
+      .select('id, title, due_days, created_at, lesson:lesson_id!inner(module:module_id!inner(course_id))')
+      .in('lesson.module.course_id', courseIds)
+      .order('created_at', { ascending: false })
+      .limit(20)
+      .overrideTypes<TaskQueryRow[], { merge: false }>(),
+    supabase
+      .from('acad_submissions')
+      .select('id, task_id, status, submitted_at, student:student_id (id, full_name), task:task_id!inner(id, title, lesson:lesson_id!inner(module:module_id!inner(course_id)))')
+      .in('task.lesson.module.course_id', courseIds)
+      .order('submitted_at', { ascending: false })
+      .limit(50)
+      .overrideTypes<SubmissionQueryRow[], { merge: false }>(),
   ])
 
   if (enrollmentsResult.error) throw enrollmentsResult.error
-  if (modulesResult.error) throw modulesResult.error
+  if (tasksResult.error) throw tasksResult.error
+  if (submissionsResult.error) throw submissionsResult.error
 
   const allEnrollments = enrollmentsResult.data || []
-  const moduleCourseMap = new Map<string, string>()
-  for (const m of modulesResult.data || []) {
-    moduleCourseMap.set(m.id, m.course_id)
-  }
-
-  const moduleIds = (modulesResult.data || []).map((m) => m.id)
-  let lessonCourseMap = new Map<string, string>()
-  let lessonIds: string[] = []
-
-  if (moduleIds.length > 0) {
-    const lessonsRes = await supabase
-      .from('acad_lessons')
-      .select('id, module_id')
-      .in('module_id', moduleIds)
-    if (lessonsRes.error) throw lessonsRes.error
-    for (const l of lessonsRes.data || []) {
-      const cId = moduleCourseMap.get(l.module_id)
-      if (cId) lessonCourseMap.set(l.id, cId)
-      lessonIds.push(l.id)
-    }
-  }
-
-  let tasksData: { id: string; title: string; lesson_id: string; due_days: number | null; created_at: string | null }[] = []
-  if (lessonIds.length > 0) {
-    const tasksRes = await supabase
-      .from('acad_tasks')
-      .select('id, title, lesson_id, due_days, created_at')
-      .in('lesson_id', lessonIds)
-      .order('created_at', { ascending: false })
-      .limit(20)
-    if (tasksRes.error) throw tasksRes.error
-    tasksData = tasksRes.data || []
-  }
-
-  const taskIds = tasksData.map((t) => t.id)
-  let submissionsData: {
-    id: string
-    task_id: string
-    status: string | null
-    submitted_at: string | null
-    student: { id: string; full_name: string | null } | null
-  }[] = []
-
-  if (taskIds.length > 0) {
-    const subsRes = await supabase
-      .from('acad_submissions')
-      .select('id, task_id, status, submitted_at, student:student_id (id, full_name)')
-      .in('task_id', taskIds)
-      .order('submitted_at', { ascending: false })
-      .limit(50)
-    if (subsRes.error) throw subsRes.error
-    submissionsData = (subsRes.data || []) as unknown as typeof submissionsData
-  }
+  const tasksData = tasksResult.data || []
+  const submissionsData = submissionsResult.data || []
 
   const courseMap = new Map(courses.map((c) => [c.id, c]))
-  const taskMap = new Map(tasksData.map((t) => [t.id, t]))
 
   const enrollmentCounts: Record<string, { total: number; completed: number }> = {}
   const uniqueStudents = new Set<string>()
@@ -212,22 +234,23 @@ async function loadTeacherData(
 
   const activities: RecentActivityItem[] = []
   for (const s of submissionsData.slice(0, 6)) {
-    const task = taskMap.get(s.task_id)
-    const courseId = task ? lessonCourseMap.get(task.lesson_id) : undefined
+    const student = unwrapOne(s.student)
+    const task = unwrapOne(s.task)
+    const courseId = getCourseIdFromLesson(task?.lesson)
     const courseTitle = courseId ? courseMap.get(courseId)?.title : undefined
     if (s.submitted_at) {
       activities.push({
         id: `sub-${s.id}`,
         kind: 'submission',
         title: 'Entrega de tarea',
-        subtitle: `${s.student?.full_name || 'Alumno'} · ${courseTitle || task?.title || 'Curso'}`,
+        subtitle: `${student?.full_name || 'Alumno'} · ${courseTitle || task?.title || 'Curso'}`,
         timestamp: s.submitted_at,
       })
     }
   }
 
   for (const e of allEnrollments.slice(0, 6)) {
-    const studentObj = Array.isArray(e.student) ? e.student[0] : e.student
+    const studentObj = unwrapOne(e.student)
     const courseTitle = courseMap.get(e.course_id)?.title
     if (e.enrolled_at) {
       activities.push({
@@ -254,7 +277,7 @@ async function loadTeacherData(
   activities.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
 
   const taskRows: CourseTaskRow[] = tasksData.slice(0, 6).map((t) => {
-    const cId = lessonCourseMap.get(t.lesson_id)
+    const cId = getCourseIdFromLesson(t.lesson)
     return {
       id: t.id,
       title: t.title,
@@ -308,16 +331,19 @@ function timeAgo(dateStr: string | null | undefined) {
 }
 
 export default function TeacherDashboard() {
-  const { user, profile, isPlatformAdmin } = useAuth()
-  const { tenantId } = useTenant()
+  const { user, profile, isPlatformAdmin, loading: authLoading } = useAuth()
+  const { tenantId, loading: tenantLoading } = useTenant()
   const [courseFilter, setCourseFilter] = useState('all')
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
 
   const isAdminScope = isPlatformAdmin || profile?.role === 'admin' || profile?.role === 'support'
 
   const { data, loading, error } = useData(
-    () => loadTeacherData(user?.id, tenantId, isAdminScope),
-    [user?.id, tenantId, isAdminScope]
+    () =>
+      authLoading || tenantLoading
+        ? Promise.resolve<TeacherData | null>(null)
+        : loadTeacherData(user?.id, tenantId, isAdminScope),
+    [authLoading, tenantLoading, user?.id, tenantId, isAdminScope]
   )
 
   const courses = data?.courses || []
@@ -326,7 +352,7 @@ export default function TeacherDashboard() {
     return courses.filter((c) => c.status === courseFilter)
   }, [courses, courseFilter])
 
-  if (loading) {
+  if (authLoading || tenantLoading || loading || (Boolean(user?.id) && !data && !error)) {
     return (
       <div className="flex items-center justify-center py-20">
         <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600" />

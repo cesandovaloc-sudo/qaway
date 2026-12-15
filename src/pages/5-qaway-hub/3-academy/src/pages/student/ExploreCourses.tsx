@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
+import { useTenant } from '@/contexts/TenantContext'
 import { getCourses, getCategories, getEnrollments } from '@/lib/services'
 import type { Course, Enrollment } from '@/lib/types'
 
@@ -63,6 +64,7 @@ function getDurationBucket(duration: string | null | undefined): DurationBucket 
 
 export default function ExploreCourses() {
   const { user } = useAuth()
+  const { tenantId } = useTenant()
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
   const [selectedLevels, setSelectedLevels] = useState<string[]>([])
   const [selectedDurations, setSelectedDurations] = useState<DurationBucket[]>([])
@@ -83,8 +85,8 @@ export default function ExploreCourses() {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  const { data: courses, loading } = useData(() => getCourses({ status: 'published' }), [])
-  const { data: categories } = useData(() => getCategories(), [])
+  const { data: courses, loading } = useData(() => getCourses({ status: 'published' }), [tenantId])
+  const { data: categories } = useData(() => getCategories({ activeOnly: true }), [tenantId])
   const { data: enrollments } = useData(
     () => (user?.id ? getEnrollments(user.id) : Promise.resolve<Enrollment[]>([])),
     [user?.id]
@@ -107,8 +109,7 @@ export default function ExploreCourses() {
       if (cat.name && !counts.has(cat.name)) counts.set(cat.name, 0)
     }
     return Array.from(counts.entries())
-      .filter(([, count]) => count > 0)
-      .sort((a, b) => b[1] - a[1])
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))
   }, [courses, categories])
 
   const levelStats = useMemo(() => {

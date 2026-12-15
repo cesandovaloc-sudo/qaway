@@ -15,7 +15,18 @@ export default defineConfig({
     // El submódulo 8-inventario es un proyecto standalone con su propio
     // vitest.config, node_modules y paquete file: @qawaylab/pago: se valida con su
     // propio `npm test`. El runner raíz NO debe absorber sus tests.
-    exclude: ['src/pages/5-qaway-hub/8-inventario/**', 'src/pages/5-qaway-hub/z-gestor-proyectos-eliminar/**', 'node_modules', 'dist'],
+    // El glob de Vitest puede atravesar dependencias instaladas dentro de
+    // módulos standalone. Ningún test ubicado bajo node_modules forma parte
+    // del runner raíz.
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      'src/pages/5-qaway-hub/8-inventario/**',
+      // Gestor de Proyectos mantiene package/configuración y dependencias
+      // propias; su suite se ejecuta desde su directorio standalone.
+      'src/pages/5-qaway-hub/4-gestor_proyectos/**',
+      'src/pages/5-qaway-hub/z-gestor-proyectos-eliminar/**',
+    ],
     setupFiles: ['./src/test/setup.ts'],
     globals: true,
   },

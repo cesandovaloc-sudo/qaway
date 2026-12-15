@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { supabase } from '@/lib/supabase'
 import type { Session, User } from '@supabase/supabase-js'
 import type { Profile } from '@/lib/types'
+import { getCachedCoreUser, getCachedMemberships } from '@/lib/services/coreAccessCache'
 import { isSuperAdmin, logoutUser } from '../../../../../config/auth'
 import {
   getSesionCompartida,
@@ -95,32 +96,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const emailToCheck = userEmail || user?.email || ''
       const resolved = await consultaCacheada(`acad_profile:${userId}`, async () => {
         const [acadRes, centralRes, membershipRes] = await Promise.all([
-          supabase.from('acad_profiles').select('*').eq('id', userId).maybeSingle(),
           supabase
-            .from('core_users')
-            .select('id, email, full_name, avatar_url, phone, role, is_platform_admin')
+            .from('acad_profiles')
+            .select('id, email, full_name, avatar_url, bio, role, created_at, updated_at')
             .eq('id', userId)
-            .maybeSingle(),
-          supabase
-            .from('core_tenant_memberships')
-            .select('role, status, is_default')
-            .eq('user_id', userId)
-            .eq('status', 'active')
-            .order('is_default', { ascending: false })
-            .limit(1)
-            .maybeSingle(),
+            .maybeSingle()
+            .overrideTypes<Profile, { merge: false }>(),
+          getCachedCoreUser(userId),
+          getCachedMemberships(userId),
         ])
 
-        const centralUser = centralRes.data as {
-          id: string
-          email?: string
-          full_name?: string
-          avatar_url?: string | null
-          phone?: string | null
-          role?: string
-          is_platform_admin?: boolean
-        } | null
-        const membership = membershipRes.data as { role?: string } | null
+        const centralUser = centralRes.data
+        const membership = membershipRes.data?.[0] ?? null
         const mapHubRole = (r?: string | null): Profile['role'] | null =>
           r === 'admin'
             ? 'admin'
@@ -137,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setCentralPlatformAdmin(platformAdmin)
 
         if (acadRes.data) {
-          const existing = acadRes.data as Profile
+          const existing = acadRes.data
           return {
             ...existing,
             email: centralUser?.email || existing.email || emailToCheck,
@@ -163,11 +150,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { data: created } = await supabase
           .from('acad_profiles')
           .upsert(newProfilePayload, { onConflict: 'id' })
-          .select('*')
+          .select('id, email, full_name, avatar_url, bio, role, created_at, updated_at')
           .maybeSingle()
+          .overrideTypes<Profile, { merge: false }>()
 
         return created
-          ? ({ ...(created as Profile), role: derivedRole } satisfies Profile)
+          ? ({ ...created, role: derivedRole } satisfies Profile)
           : { ...newProfilePayload, created_at: new Date().toISOString() }
       })
 

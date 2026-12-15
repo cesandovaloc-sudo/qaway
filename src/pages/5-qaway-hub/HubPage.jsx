@@ -69,7 +69,7 @@ const routes = [
     icon: Star,
     title: 'Qaway Academy (LMS Cursos & Certificaciones)',
     description: 'Plataforma educativa integral: Catalogo de cursos, reproductor de lecciones, tareas, quizzes, certificados, panel de estudiante y docente.',
-    path: '/hub/academy',
+    path: '/academy/app/panel',
     access: 'pro',
     badge: 'LMS Real',
     category: 'Educacion & Cursos',

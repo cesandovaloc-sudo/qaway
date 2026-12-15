@@ -1,7 +1,0 @@
-{
-  "extends": "./tsconfig.json",
-  "include": [
-    "src/pages/5-qaway-hub/1-crm/src/**/*.ts",
-    "src/pages/5-qaway-hub/1-crm/src/**/*.tsx"
-  ]
-}

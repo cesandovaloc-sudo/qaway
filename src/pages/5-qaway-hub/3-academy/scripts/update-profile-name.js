@@ -26,10 +26,16 @@ async function updateProfile(email, newName) {
     console.log('⚠️  No se puede acceder a admin (normal con anon key)')
     console.log('   Intentando login directo...\n')
 
+    const studentPassword = process.env.STUDENT_PASSWORD
+    if (!studentPassword) {
+      console.error('❌ Falta la variable de entorno STUDENT_PASSWORD')
+      process.exit(1)
+    }
+
     // Intentar login como el usuario
     const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
       email: email,
-      password: process.env.STUDENT_PASSWORD || 'Gyg@fGZk*ByL6LF',
+      password: studentPassword,
     })
 
     if (signInError) {

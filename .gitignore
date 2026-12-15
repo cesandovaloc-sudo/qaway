@@ -8,6 +8,8 @@ nul
 dist-check/
 dist-dev-check/
 dist-public-check/
+dist/
+backup/
 tmp/
 tmp-*.js
 tmp-*.css
@@ -19,7 +21,7 @@ fotografia-linkedin-desktop.png
 .gstack/
 src/**/dist/
 docs/**/dist/
-# docs/ YA NO se ignora: la documentacion es parte del repo y se comparte entre agentes.
+# La documentacion raiz es parte del repositorio y se comparte entre agentes.
 # Las credenciales se protegen con el .gitignore propio de cada docs/.
 # Ver: docs/2-rules/regla-documentacion-modulos.md
 #

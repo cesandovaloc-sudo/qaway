@@ -18,6 +18,7 @@ interface AcademySelectProps {
   searchable?: boolean
   searchPlaceholder?: string
   leadingIcon?: React.ReactNode
+  footerAction?: React.ReactNode
   className?: string
 }
 
@@ -40,6 +41,7 @@ export default function AcademySelect({
   searchable = false,
   searchPlaceholder = 'Buscar...',
   leadingIcon,
+  footerAction,
   className = '',
 }: AcademySelectProps) {
   const [open, setOpen] = useState(false)
@@ -149,7 +151,7 @@ export default function AcademySelect({
             </div>
           )}
 
-          <div className="max-h-60 overflow-y-auto p-1.5">
+          <div className="max-h-[190px] overflow-y-auto p-1.5">
             {filteredOptions.length === 0 ? (
               <div className="px-3 py-4 text-center text-sm text-surface-400">
                 Sin coincidencias
@@ -181,6 +183,11 @@ export default function AcademySelect({
               })
             )}
           </div>
+          {footerAction && (
+            <div className="border-t border-surface-100 p-1.5 bg-surface-50/70">
+              {footerAction}
+            </div>
+          )}
         </div>
       )}
     </div>

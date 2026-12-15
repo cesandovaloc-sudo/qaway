@@ -1,22 +1,10 @@
-import { useState, useEffect, useRef } from 'react'
-import { useLocation, useNavigate, Navigate } from 'react-router-dom'
-import {
-  BookOpen,
-  ChevronDown,
-  ClipboardCheck,
-  Eye,
-  FileText,
-  LayoutDashboard,
-  Users,
-  X,
-} from 'lucide-react'
+import { useEffect } from 'react'
+import { Navigate } from 'react-router-dom'
+import { Eye, X } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { hasPendingPasswordChange } from '../../../../../components/auth/UpdatePasswordCard'
-import { supabase } from '@/lib/supabase'
 import { useAcademyPermissions } from '@/hooks/useAcademyPermissions'
 import { useTenant } from '@/contexts/TenantContext'
-import { useData } from '@/hooks/useData'
-import type { Module } from '@/lib/types'
 import { TeacherPreviewProvider, useTeacherPreview } from '@/contexts/TeacherPreviewContext'
 import StudentPreviewPanel from '@/components/teacher/StudentPreviewPanel'
 import { isSuperAdmin } from '../../../../../config/auth'
@@ -28,6 +16,7 @@ const ALLOWED_ROLES = ['teacher', 'editor', 'admin', 'support']
 export default function TeacherLayout({ mode = 'hub' }: { mode?: 'hub' | 'standalone' }) {
   const isHub = mode === 'hub'
   const { user, profile, loading, isPlatformAdmin } = useAuth()
+  const { loading: tenantLoading } = useTenant()
 
   const pending = !!user && hasPendingPasswordChange(user)
   useEffect(() => {
@@ -36,7 +25,7 @@ export default function TeacherLayout({ mode = 'hub' }: { mode?: 'hub' | 'standa
     }
   }, [pending, isHub])
 
-  if (loading) {
+  if (loading || tenantLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary-600 border-t-transparent" />
@@ -56,7 +45,7 @@ export default function TeacherLayout({ mode = 'hub' }: { mode?: 'hub' | 'standa
   }
 
   const isSuper = Boolean(user.email && isSuperAdmin(user.email))
-  if (!isSuper) {
+  if (!isSuper && !isPlatformAdmin) {
     if (!profile) {
       return (
         <div className="flex min-h-screen items-center justify-center">
@@ -77,82 +66,7 @@ export default function TeacherLayout({ mode = 'hub' }: { mode?: 'hub' | 'standa
 function TeacherLayoutContent() {
   const { user, profile, signOut, isPlatformAdmin } = useAuth()
   const { permissions } = useAcademyPermissions()
-  const { tenantId } = useTenant()
-  const location = useLocation()
-  const navigate = useNavigate()
-  const { isOpen, toggle, previewLesson, courseData } = useTeacherPreview()
-  const [collapsedModules, setCollapsedModules] = useState<Record<string, boolean>>({})
-  const prevModulesRef = useRef<Module[] | null>(null)
-  const [collapsedCourses, setCollapsedCourses] = useState<Record<string, boolean>>({})
-
-  const isCourseList = location.pathname === '/academy/app/docente/cursos'
-  const isCourseDetail = Boolean(location.pathname.match(/^\/academy\/app\/docente\/cursos\/[^/]+$/))
-  const showCoursesSidebar = isCourseList || isCourseDetail
-
-  const { data: allCourses } = useData(
-    async () => {
-      if (!user?.id || !tenantId) return []
-      const { data, error } = await supabase
-        .from('acad_courses')
-        .select('id, title, slug, status')
-        .eq('instructor_id', user.id)
-        .eq('tenant_id', tenantId)
-        .order('title')
-      if (error) throw error
-      return data || []
-    },
-    [user?.id, tenantId]
-  )
-
-  useEffect(() => {
-    if (!allCourses?.length) return
-    const currentSlug = isCourseDetail ? location.pathname.split('/').pop() : null
-    const initial: Record<string, boolean> = {}
-    allCourses.forEach((c) => {
-      initial[c.id] = c.slug !== currentSlug
-    })
-    setCollapsedCourses(initial)
-  }, [allCourses, location.pathname, isCourseDetail])
-
-  useEffect(() => {
-    const modules = courseData?.modules
-    if (modules && modules !== prevModulesRef.current) {
-      prevModulesRef.current = modules
-      const initial: Record<string, boolean> = {}
-      modules.forEach((mod, i) => {
-        initial[mod.id] = i > 0
-      })
-      setCollapsedModules(initial)
-    }
-  }, [courseData?.modules])
-
-  const toggleModule = (moduleId: string) => {
-    setCollapsedModules((prev) => ({
-      ...prev,
-      [moduleId]: !prev[moduleId],
-    }))
-  }
-
-  const toggleCourse = (courseId: string) => {
-    setCollapsedCourses((prev) => ({
-      ...prev,
-      [courseId]: !prev[courseId],
-    }))
-  }
-
-  let lessonCounter = 0
-  const moduleLessonNumbers: Record<string, Record<string, number>> = {}
-  if (courseData?.modules) {
-    for (const mod of courseData.modules) {
-      if (!moduleLessonNumbers[mod.id]) moduleLessonNumbers[mod.id] = {}
-      for (const lesson of mod.lessons || []) {
-        lessonCounter += 1
-        moduleLessonNumbers[mod.id][lesson.id] = lessonCounter
-      }
-    }
-  }
-
-  const renderCoursesTree = () => null
+  const { isOpen, toggle, previewLesson } = useTeacherPreview()
 
   const previewToggleButton = previewLesson ? (
     <button
@@ -171,7 +85,7 @@ function TeacherLayoutContent() {
   const shellConfig = buildUnifiedAcademyShell({
     user,
     profile,
-    renderTeacherCoursesTree: renderCoursesTree,
+    renderTeacherCoursesTree: () => null,
     extraHeaderNode: previewToggleButton,
     permissions,
     isPlatformAdmin,

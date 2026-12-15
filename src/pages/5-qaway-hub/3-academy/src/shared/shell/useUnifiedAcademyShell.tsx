@@ -14,6 +14,7 @@ import {
 import type { User } from '@supabase/supabase-js'
 import type { Profile } from '@/lib/types'
 import PlatformAdminTopControls from '@/components/common/PlatformAdminTopControls'
+import AcademyViewControls, { resolveAcademyViewMode } from '@/components/common/AcademyViewControls'
 import { isSuperAdmin as isPlatformUser } from '../../../../../../config/auth'
 import type { AcademyNavItem, AcademyNavSection } from '@/shared/shell/AcademyShell'
 
@@ -110,53 +111,65 @@ export function buildUnifiedAcademyShell({
       ]
     : []
 
+  const activeView = resolveAcademyViewMode(
+    typeof window !== 'undefined' ? window.location.pathname : '/academy/app/panel',
+    isAdminOrSupport,
+    isTeacherOrEditor
+  )
+
   const navSections: AcademyNavSection[] =
-    teacherItems.length === 0 && adminItems.length === 0
-      ? [{ id: 'aprendizaje', title: 'MÓDULOS', items: learningItems }]
-      : [
-          ...(adminItems.length > 0
-            ? [
-                {
-                  id: 'administracion',
-                  title: 'ADMINISTRACIÓN',
-                  items: adminItems,
-                  collapsible: true,
-                },
-              ]
-            : []),
-          ...(teacherItems.length > 0
-            ? [
-                {
-                  id: 'docencia',
-                  title: 'DOCENCIA',
-                  items: teacherItems,
-                  collapsible: true,
-                },
-              ]
-            : []),
+    activeView === 'admin' && adminItems.length > 0
+      ? [
           {
-            id: 'aprendizaje',
-            title: 'APRENDIZAJE',
-            items: learningItems,
-            collapsible: true,
+            id: 'administracion',
+            title: 'ADMINISTRACIÓN',
+            items: adminItems,
+            collapsible: false,
           },
         ]
+      : activeView === 'teacher' && teacherItems.length > 0
+        ? [
+            {
+              id: 'docencia',
+              title: 'DOCENCIA',
+              items: teacherItems,
+              collapsible: false,
+            },
+          ]
+        : [
+            {
+              id: 'aprendizaje',
+              title: 'APRENDIZAJE',
+              items: learningItems,
+              collapsible: false,
+            },
+          ]
 
   const bottomNavItems: AcademyNavItem[] = [
     { to: '/academy/app/panel/configuracion', label: 'Configuración', icon: Settings },
   ]
 
-  const headerExtra =
-    isPlatformAdmin || extraHeaderNode ? (
-      <div className="flex items-center gap-2">
-        {isPlatformAdmin && <PlatformAdminTopControls />}
-        {extraHeaderNode}
-      </div>
-    ) : undefined
+  const headerExtra = (
+    <div className="flex items-center gap-2">
+      <AcademyViewControls
+        isAdminOrSupport={isAdminOrSupport}
+        isTeacherOrEditor={isTeacherOrEditor}
+      />
+      {isPlatformAdmin && <PlatformAdminTopControls />}
+      {extraHeaderNode}
+    </div>
+  )
+
+  const homeTo =
+    activeView === 'admin'
+      ? '/academy/app/admin'
+      : activeView === 'teacher'
+        ? '/academy/app/docente'
+        : '/academy/app/panel'
 
   return {
     roleLabel,
-    homeTo: '/academy/app/panel',
+    homeTo,
     navItems: learningItems,
     navSections,
     bottomNavItems,

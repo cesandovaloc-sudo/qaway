@@ -56,19 +56,23 @@ export async function createCategory({
   slug,
   description = '',
   sort_order = 0,
+  tenant_id,
 }: {
   name: string
   slug: string
   description?: string
   sort_order?: number
+  tenant_id?: string | null
 }): Promise<Category> {
+  const scopedTenantId = tenant_id !== undefined ? tenant_id : getScopedTenantId()
   const { data, error } = await supabase
     .from('acad_categories')
-    .insert({ name, slug, description, sort_order })
+    .insert({ name, slug, description, sort_order, tenant_id: scopedTenantId ?? null })
     .select()
     .single()
 
   if (error) throw error
+  _cachedCategories = null
   return data as Category
 }
 
@@ -81,6 +85,7 @@ export async function updateCategory(id: string, updates: Partial<Category>): Pr
     .single()
 
   if (error) throw error
+  _cachedCategories = null
   return data as Category
 }
 
@@ -91,4 +96,5 @@ export async function deleteCategory(id: string): Promise<void> {
     .eq('id', id)
 
   if (error) throw error
+  _cachedCategories = null
 }

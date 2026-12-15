@@ -346,17 +346,6 @@ export default function AcademyShell({
             </button>
 
             {headerExtra}
-
-            <nav className="flex items-center gap-1.5 text-[13px] min-w-0" aria-label="Breadcrumb">
-              <Link
-                to={homeTo}
-                className="font-medium text-surface-500 hover:text-surface-900 transition-colors truncate hidden sm:inline"
-              >
-                Qaway Academy
-              </Link>
-              <ChevronRight className="h-3.5 w-3.5 text-surface-400 shrink-0 hidden sm:inline" />
-              <span className="font-bold text-surface-900 truncate">{activeLabel}</span>
-            </nav>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">

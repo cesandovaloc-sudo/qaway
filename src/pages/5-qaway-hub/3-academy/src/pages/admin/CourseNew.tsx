@@ -1,4 +1,4 @@
-import { useState, useEffect, type ChangeEvent, type FormEvent } from 'react'
+import { useState, useEffect, useRef, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import {
   ArrowRight,
@@ -7,10 +7,13 @@ import {
   ImagePlus,
   Lightbulb,
   ListChecks,
+  Plus,
+  Upload,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTenant } from '@/contexts/TenantContext'
-import { createCourse, getCategories } from '@/lib/services'
+import { createCourse, getCategories, createCategory } from '@/lib/services'
+import { supabase } from '@/lib/supabase'
 import type { Category } from '@/lib/types'
 import AcademySelect from '@/components/common/AcademySelect'
 
@@ -20,12 +23,46 @@ const STATUS_MAP: Record<string, string> = {
   Publicado: 'published',
 }
 
+const CURRENCY_OPTIONS = [
+  { value: 'PEN', label: 'Perú (S/)' },
+  { value: 'USD', label: 'EE.UU. ($)' },
+  { value: 'EUR', label: 'Europa (€)' },
+  { value: 'MXN', label: 'México ($)' },
+  { value: 'COP', label: 'Colombia ($)' },
+]
+
 const STEPS = [
   { num: 1, label: 'Información general' },
   { num: 2, label: 'Contenido y estructura' },
   { num: 3, label: 'Configuración' },
   { num: 4, label: 'Publicación' },
 ]
+
+async function optimizeImageToWebp(file: File, maxWidth = 1280, maxHeight = 720): Promise<Blob> {
+  const bitmap = await createImageBitmap(file)
+  const scale = Math.min(1, maxWidth / bitmap.width, maxHeight / bitmap.height)
+  const width = Math.round(bitmap.width * scale)
+  const height = Math.round(bitmap.height * scale)
+
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('No se pudo procesar la imagen')
+  ctx.drawImage(bitmap, 0, 0, width, height)
+  bitmap.close()
+
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) resolve(blob)
+        else reject(new Error('No se pudo convertir a WebP'))
+      },
+      'image/webp',
+      0.85
+    )
+  })
+}
 
 export default function CourseNew() {
   const navigate = useNavigate()
@@ -34,6 +71,7 @@ export default function CourseNew() {
   const { tenantId } = useTenant()
   const fromTeacher = location.pathname.startsWith('/academy/app/docente')
   const returnPath = fromTeacher ? '/academy/app/docente/cursos' : '/academy/app/admin/cursos'
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const [categories, setCategories] = useState<Category[]>([])
   const [form, setForm] = useState({
@@ -44,11 +82,16 @@ export default function CourseNew() {
     level: 'Principiante',
     category: 'Desarrollo',
     image_url: '',
+    currency: 'PEN',
     price: '',
     status: 'Borrador',
   })
   const [saving, setSaving] = useState(false)
+  const [uploadingCover, setUploadingCover] = useState(false)
   const [error, setError] = useState('')
+  const [showNewCategory, setShowNewCategory] = useState(false)
+  const [newCategoryName, setNewCategoryName] = useState('')
+  const [creatingCategory, setCreatingCategory] = useState(false)
 
   useEffect(() => {
     getCategories({ activeOnly: true })
@@ -73,6 +116,59 @@ export default function CourseNew() {
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/(^-|-$)/g, ''),
       }))
+    }
+  }
+
+  async function handleCoverUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploadingCover(true)
+    setError('')
+    try {
+      const webpBlob = await optimizeImageToWebp(file)
+      const fileName = `${tenantId || 'global'}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`
+      const { error: uploadErr } = await supabase.storage
+        .from('acad_covers')
+        .upload(fileName, webpBlob, { contentType: 'image/webp', upsert: false })
+
+      if (uploadErr) throw uploadErr
+      const { data: pub } = supabase.storage.from('acad_covers').getPublicUrl(fileName)
+      setForm((prev) => ({ ...prev, image_url: pub.publicUrl }))
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'No se pudo subir la imagen de portada')
+    } finally {
+      setUploadingCover(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  async function handleCreateCategory() {
+    const trimmed = newCategoryName.trim()
+    if (!trimmed) return
+    setCreatingCategory(true)
+    setError('')
+    try {
+      const slug = trimmed
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '')
+      const created = await createCategory({ name: trimmed, slug, tenant_id: tenantId })
+      setCategories((prev) => [...prev, created])
+      setForm((prev) => ({ ...prev, category: created.name }))
+      setNewCategoryName('')
+      setShowNewCategory(false)
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : typeof err === 'object' && err !== null && 'message' in err
+            ? String((err as { message: unknown }).message)
+            : 'No se pudo crear la categoría'
+      setError(msg)
+    } finally {
+      setCreatingCategory(false)
     }
   }
 
@@ -113,7 +209,7 @@ export default function CourseNew() {
     }
   }
 
-  const categoryOptions =
+  const categoryOptions = (
     categories.length > 0
       ? categories.map((c) => ({ value: c.name, label: c.name }))
       : [
@@ -122,6 +218,7 @@ export default function CourseNew() {
           { value: 'Diseño', label: 'Diseño' },
           { value: 'Negocios', label: 'Negocios' },
         ]
+  ).sort((a, b) => a.label.localeCompare(b.label, 'es'))
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -138,34 +235,34 @@ export default function CourseNew() {
         </div>
       </div>
 
-      {/* Stepper de 4 pasos */}
-      <nav aria-label="Progreso de creación" className="flex flex-wrap items-center gap-3 sm:gap-6 border-b border-surface-200 pb-4">
-        {STEPS.map((step, idx) => {
-          const isActive = step.num === 1
-          return (
-            <div key={step.num} className="flex items-center gap-2.5">
-              <span
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+      {/* Stepper limpio de Academy */}
+      <nav aria-label="Progreso de creación" className="card p-2 sm:p-2.5">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {STEPS.map((step) => {
+            const isActive = step.num === 1
+            return (
+              <div
+                key={step.num}
+                className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
                   isActive
-                    ? 'bg-primary-600 text-white'
-                    : 'border border-surface-200 bg-white text-surface-500'
+                    ? 'bg-primary-50 text-primary-700 border border-primary-200/70'
+                    : 'bg-surface-50/70 text-surface-500'
                 }`}
               >
-                {step.num}
-              </span>
-              <span
-                className={`text-sm font-semibold ${
-                  isActive ? 'text-primary-600' : 'text-surface-500'
-                }`}
-              >
-                {step.label}
-              </span>
-              {idx < STEPS.length - 1 && (
-                <span className="hidden sm:inline-block ml-2 h-px w-8 bg-surface-200" aria-hidden="true" />
-              )}
-            </div>
-          )
-        })}
+                <span
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                    isActive
+                      ? 'bg-primary-600 text-white'
+                      : 'bg-white border border-surface-200 text-surface-500'
+                  }`}
+                >
+                  {step.num}
+                </span>
+                <span className="truncate">{step.label}</span>
+              </div>
+            )
+          })}
+        </div>
       </nav>
 
       {error && (
@@ -174,8 +271,8 @@ export default function CourseNew() {
         </div>
       )}
 
-      {/* Grid 2 columnas */}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+      {/* Grid 2 columnas con misma altura */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-stretch">
         {/* Columna izquierda: Información general */}
         <div className="card p-6 space-y-5">
           <div className="flex items-center gap-3 border-b border-surface-100 pb-4">
@@ -190,7 +287,7 @@ export default function CourseNew() {
 
           <div className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-surface-700">
+              <label className="mb-1.5 block text-[13px] font-semibold text-[#19283b]">
                 Título del curso <span className="text-red-500">*</span>
               </label>
               <input
@@ -200,13 +297,13 @@ export default function CourseNew() {
                 onChange={handleChange}
                 required
                 placeholder="Ej. Introducción al Desarrollo Web"
-                className="input-field w-full"
+                className="input-field w-full !text-[13px]"
               />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-surface-700">
+                <label className="mb-1.5 block text-[13px] font-semibold text-[#19283b]">
                   Slug (URL amigable) <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -215,25 +312,57 @@ export default function CourseNew() {
                   value={form.slug}
                   onChange={handleChange}
                   placeholder="ej. desarrollo-web"
-                  className="input-field w-full"
+                  className="input-field w-full !text-[13px]"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-surface-700">
+                <label className="mb-1.5 block text-[13px] font-semibold text-[#19283b]">
                   Categoría <span className="text-red-500">*</span>
                 </label>
                 <AcademySelect
                   ariaLabel="Categoría del curso"
+                  searchable
+                  searchPlaceholder="Buscar categoría..."
                   value={form.category}
                   onChange={(v) => setForm((prev) => ({ ...prev, category: v }))}
                   options={categoryOptions}
+                  footerAction={
+                    showNewCategory ? (
+                      <div className="flex items-center gap-1.5 p-1">
+                        <input
+                          type="text"
+                          value={newCategoryName}
+                          onChange={(e) => setNewCategoryName(e.target.value)}
+                          placeholder="Nueva categoría..."
+                          className="h-9 flex-1 rounded-md border border-surface-200 bg-white px-2.5 text-[13px] text-surface-900 focus:border-primary-500 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={creatingCategory || !newCategoryName.trim()}
+                          onClick={handleCreateCategory}
+                          className="btn-primary text-[13px] px-3 py-1.5 disabled:opacity-50"
+                        >
+                          {creatingCategory ? '...' : 'Crear'}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setShowNewCategory(true)}
+                        className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-primary-600 hover:bg-primary-50 cursor-pointer"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Nueva categoría
+                      </button>
+                    )
+                  }
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-semibold text-surface-700">
+              <label className="mb-1.5 block text-[13px] font-semibold text-[#19283b]">
                 Descripción <span className="text-red-500">*</span>
               </label>
               <textarea
@@ -244,7 +373,7 @@ export default function CourseNew() {
                 maxLength={500}
                 rows={4}
                 placeholder="Describe el propósito del curso, qué aprenderá el estudiante y a quién está dirigido."
-                className="input-field w-full resize-none"
+                className="input-field w-full resize-none !text-[13px]"
               />
               <p className="mt-1 text-right text-xs text-surface-400 tabular-nums">
                 {form.description.length} / 500
@@ -253,7 +382,7 @@ export default function CourseNew() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-surface-700">
+                <label className="mb-1.5 block text-[13px] font-semibold text-[#19283b]">
                   Descripción corta
                 </label>
                 <input
@@ -263,7 +392,7 @@ export default function CourseNew() {
                   onChange={handleChange}
                   maxLength={120}
                   placeholder="Resumen breve (máx. 120 caracteres)"
-                  className="input-field w-full"
+                  className="input-field w-full !text-[13px]"
                 />
                 <p className="mt-1 text-right text-xs text-surface-400 tabular-nums">
                   {form.short_description.length} / 120
@@ -271,7 +400,7 @@ export default function CourseNew() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-surface-700">
+                <label className="mb-1.5 block text-[13px] font-semibold text-[#19283b]">
                   Nivel
                 </label>
                 <AcademySelect
@@ -289,21 +418,29 @@ export default function CourseNew() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-surface-700">
-                  Precio
+                <label className="mb-1.5 block text-[13px] font-semibold text-[#19283b]">
+                  Precio y moneda
                 </label>
-                <input
-                  type="text"
-                  name="price"
-                  value={form.price}
-                  onChange={handleChange}
-                  placeholder="Gratis o monto (ej. 49.90)"
-                  className="input-field w-full"
-                />
+                <div className="grid grid-cols-[155px_minmax(0,1fr)] gap-2">
+                  <AcademySelect
+                    ariaLabel="País / Moneda"
+                    value={form.currency}
+                    onChange={(v) => setForm((prev) => ({ ...prev, currency: v }))}
+                    options={CURRENCY_OPTIONS}
+                  />
+                  <input
+                    type="text"
+                    name="price"
+                    value={form.price}
+                    onChange={handleChange}
+                    placeholder="Gratis o monto"
+                    className="input-field w-full !text-[13px]"
+                  />
+                </div>
               </div>
 
               <div>
-                <label className="mb-1.5 block text-sm font-semibold text-surface-700">
+                <label className="mb-1.5 block text-[13px] font-semibold text-[#19283b]">
                   Estado
                 </label>
                 <AcademySelect
@@ -321,12 +458,25 @@ export default function CourseNew() {
           </div>
         </div>
 
-        {/* Columna derecha: Portada + Consejos */}
-        <div className="space-y-5">
+        {/* Columna derecha: Portada + Consejos (estirada a la misma altura) */}
+        <div className="flex flex-col gap-5 h-full">
           <div className="card p-5 space-y-3.5">
             <h2 className="card-title">Imagen de portada</h2>
 
-            <div className="relative overflow-hidden rounded-xl border border-dashed border-primary-300 bg-gradient-to-br from-primary-600 to-primary-800 aspect-video flex flex-col items-center justify-center p-4 text-center text-white">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleCoverUpload}
+              className="hidden"
+            />
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploadingCover}
+              className="relative w-full overflow-hidden rounded-xl border border-dashed border-primary-300/80 bg-gradient-to-br from-[#dbeafe] via-[#eff6ff] to-white aspect-video flex flex-col items-center justify-center p-4 text-center text-[#19283b] cursor-pointer hover:border-primary-400 transition-colors disabled:opacity-60"
+            >
               {form.image_url ? (
                 <img
                   src={form.image_url}
@@ -335,36 +485,48 @@ export default function CourseNew() {
                 />
               ) : (
                 <>
-                  <ImagePlus className="h-8 w-8 mb-2 opacity-90" />
-                  <p className="text-sm font-bold">Sube una imagen</p>
-                  <p className="text-xs text-primary-100 mt-0.5">JPG, PNG o WebP · 1280 × 720 px</p>
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/90 text-primary-600 shadow-xs mb-2.5">
+                    {uploadingCover ? (
+                      <Upload className="h-5 w-5 animate-bounce" />
+                    ) : (
+                      <ImagePlus className="h-5 w-5" />
+                    )}
+                  </div>
+                  <p className="text-sm font-bold text-[#19283b]">
+                    {uploadingCover ? 'Optimizando WebP...' : 'Sube una imagen'}
+                  </p>
+                  <p className="text-xs text-surface-500 mt-0.5">
+                    JPG, PNG o WebP · Se optimiza a 1280 × 720 px
+                  </p>
                 </>
               )}
-            </div>
+            </button>
 
             <input
               type="url"
               name="image_url"
               value={form.image_url}
               onChange={handleChange}
-              placeholder="https://... (URL de portada opcional)"
+              placeholder="https://... (o pega URL de portada)"
               className="input-field w-full text-xs"
             />
           </div>
 
-          <div className="card p-5 space-y-3 bg-primary-50/40 border-primary-100">
-            <div className="flex items-center gap-2 text-primary-700">
-              <Lightbulb className="h-4 w-4 shrink-0" />
-              <h2 className="text-sm font-bold text-surface-900">Antes de continuar</h2>
+          <div className="rounded-xl border border-primary-100 bg-[#eff6ff] p-5 space-y-3.5 flex-1 flex flex-col justify-center shadow-xs">
+            <div className="flex items-center gap-2">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary-100/80 text-primary-600">
+                <Lightbulb className="h-4 w-4 shrink-0" />
+              </div>
+              <h2 className="text-sm font-bold text-[#19283b]">Antes de continuar</h2>
             </div>
-            <ul className="space-y-2.5 text-xs text-surface-600">
+            <ul className="space-y-2.5 text-[13px] text-surface-700">
               {[
                 'Usa un título claro y atractivo.',
                 'Incluye una descripción que explique el valor del curso.',
                 'Elige la categoría y el nivel adecuado.',
                 'Carga una imagen de portada en buena calidad.',
               ].map((tip) => (
-                <li key={tip} className="flex items-start gap-2">
+                <li key={tip} className="flex items-start gap-2.5">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-primary-600 mt-0.5" />
                   <span>{tip}</span>
                 </li>
