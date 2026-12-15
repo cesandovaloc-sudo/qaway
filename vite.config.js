@@ -25,7 +25,6 @@ export default defineConfig({
       // Gestor de Proyectos mantiene package/configuración y dependencias
       // propias; su suite se ejecuta desde su directorio standalone.
       'src/pages/5-qaway-hub/4-gestor_proyectos/**',
-      'src/pages/5-qaway-hub/z-gestor-proyectos-eliminar/**',
     ],
     setupFiles: ['./src/test/setup.ts'],
     globals: true,
@@ -42,10 +41,6 @@ export default defineConfig({
           }
           if (importer && importer.replace(/\\/g, '/').includes('8-inventario')) {
             const target = path.resolve(__dirname, 'src/pages/5-qaway-hub/8-inventario/src', source)
-            return this.resolve(target, importer, { skipSelf: true, ...options })
-          }
-          if (importer && importer.replace(/\\/g, '/').includes('z-gestor-proyectos-eliminar')) {
-            const target = path.resolve(__dirname, 'src/pages/5-qaway-hub/z-gestor-proyectos-eliminar/src', source)
             return this.resolve(target, importer, { skipSelf: true, ...options })
           }
           const mainTarget = path.resolve(__dirname, 'src', source)
