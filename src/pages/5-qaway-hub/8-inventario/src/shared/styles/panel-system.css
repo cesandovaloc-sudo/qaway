@@ -24,6 +24,13 @@
   gap: 12px;
   margin-bottom: 14px;
 }
+.qaway-inventario-root .pxp-metric-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
 
 .qaway-inventario-root .pxp-btn {
   border:1px solid var(--line);
@@ -65,15 +72,11 @@
 }
 
 .qaway-inventario-root .pxp-btn.primary {
-  background:#0066ff;
-  border-color:#0066ff;
-  color:#fff;
-  box-shadow:0 2px 8px rgba(0,102,255,0.25);
   background: #0066ff;
   border-color: #0066ff;
   color: #fff;
   font-weight: 650;
-  box-shadow: 0 2px 8px rgba(255, 75, 11, .25);
+  box-shadow: 0 2px 8px rgba(0, 102, 255, .25);
 }
 
 .qaway-inventario-root .pxp-btn.primary:hover {
@@ -927,7 +930,7 @@
 .qaway-inventario-root .pxp-form-input:focus {
   background:#fff;
   border-color:#0066ff;
-  box-shadow:0 0 0 3px rgba(255,75,11,0.12);
+  box-shadow:0 0 0 3px rgba(0,102,255,0.12);
 }
 
 .qaway-inventario-root .pxp-compound {
@@ -941,7 +944,7 @@
 .qaway-inventario-root .pxp-compound:focus-within {
   background:#fff;
   border-color:#0066ff;
-  box-shadow:0 0 0 3px rgba(255,75,11,0.12);
+  box-shadow:0 0 0 3px rgba(0,102,255,0.12);
 }
 
 .qaway-inventario-root .pxp-compound-sel {

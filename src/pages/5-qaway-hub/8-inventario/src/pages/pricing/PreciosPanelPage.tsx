@@ -1,5 +1,5 @@
-import PricingModuleLiteral from '@/modules/precios-panel/views/PricingModuleLiteral.jsx'
+import PricingModule from '@/modules/precios-panel/views/PricingModule'
 
 export default function PreciosPanelPage() {
-  return <PricingModuleLiteral />
+  return <PricingModule />
 }

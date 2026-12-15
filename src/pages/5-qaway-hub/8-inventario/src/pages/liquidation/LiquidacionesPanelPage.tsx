@@ -1,5 +1,5 @@
-import LiquidationsPanelLiteral from '@/modules/liquidaciones/views/LiquidationsPanelLiteral.jsx'
+import LiquidationsPanel from '@/modules/liquidaciones/views/LiquidationsPanel.jsx'
 
 export default function LiquidacionesPanelPage() {
-  return <LiquidationsPanelLiteral />
+  return <LiquidationsPanel />
 }

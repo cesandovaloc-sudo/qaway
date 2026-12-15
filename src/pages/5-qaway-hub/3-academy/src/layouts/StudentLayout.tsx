@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
+import { hasPendingPasswordChange } from '../../../../../components/auth/UpdatePasswordCard'
 import { Link, useLocation, Navigate } from 'react-router-dom'
 import {
   Award,
@@ -20,9 +21,17 @@ import { CourseSidebarProvider, useCourseSidebar } from '@/contexts/CourseSideba
 import AcademyShell from '@/shared/shell/AcademyShell'
 import { buildUnifiedAcademyShell } from '@/shared/shell/useUnifiedAcademyShell'
 
-export default function StudentLayout() {
+export default function StudentLayout({ mode = 'hub' }: { mode?: 'hub' | 'standalone' }) {
+  const isHub = mode === 'hub'
   const { user, loading, isPlatformAdmin } = useAuth()
   const { loading: tenantLoading } = useTenant()
+
+  const pending = !!user && hasPendingPasswordChange(user)
+  useEffect(() => {
+    if (pending && !isHub) {
+      window.location.replace(`/update-password?redirect=${encodeURIComponent('/academy/app/panel')}`)
+    }
+  }, [pending, isHub])
 
   if (loading || tenantLoading) {
     return (
@@ -33,6 +42,15 @@ export default function StudentLayout() {
   }
 
   if (!user) return <Navigate to="/login?redirect=/academy/app/panel" replace />
+
+  if (pending) {
+    if (isHub) return <Navigate to={`/update-password?redirect=${encodeURIComponent('/academy/app/panel')}`} replace />
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary-600 border-t-transparent" />
+      </div>
+    )
+  }
 
   return (
     <CourseSidebarProvider>

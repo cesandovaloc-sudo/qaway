@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
+import { hasPendingPasswordChange } from '../../../../../components/auth/UpdatePasswordCard'
 import { supabase } from '@/lib/supabase'
 import { useAcademyPermissions } from '@/hooks/useAcademyPermissions'
 import { useTenant } from '@/contexts/TenantContext'
@@ -24,8 +25,17 @@ import { buildUnifiedAcademyShell } from '@/shared/shell/useUnifiedAcademyShell'
 
 const ALLOWED_ROLES = ['teacher', 'editor', 'admin', 'support']
 
-export default function TeacherLayout() {
+export default function TeacherLayout({ mode = 'hub' }: { mode?: 'hub' | 'standalone' }) {
+  const isHub = mode === 'hub'
   const { user, profile, loading, isPlatformAdmin } = useAuth()
+
+  const pending = !!user && hasPendingPasswordChange(user)
+  useEffect(() => {
+    if (pending && !isHub) {
+      window.location.replace(`/update-password?redirect=${encodeURIComponent('/academy/app/docente')}`)
+    }
+  }, [pending, isHub])
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -35,6 +45,16 @@ export default function TeacherLayout() {
   }
 
   if (!user) return <Navigate to="/login?redirect=/academy/app/docente" replace />
+
+  if (pending) {
+    if (isHub) return <Navigate to={`/update-password?redirect=${encodeURIComponent('/academy/app/docente')}`} replace />
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary-600 border-t-transparent" />
+      </div>
+    )
+  }
+
   const isSuper = Boolean(user.email && isSuperAdmin(user.email))
   if (!isSuper) {
     if (!profile) {

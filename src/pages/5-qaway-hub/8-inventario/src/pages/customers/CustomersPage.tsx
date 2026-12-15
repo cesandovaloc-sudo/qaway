@@ -1,5 +1,5 @@
-import ClientsPanelLiteral from '@/modules/clientes/views/ClientsPanelLiteral.jsx'
+import ClientsPanel from '@/modules/clientes/views/ClientsPanel.jsx'
 
 export default function CustomersPage() {
-  return <ClientsPanelLiteral />
+  return <ClientsPanel />
 }

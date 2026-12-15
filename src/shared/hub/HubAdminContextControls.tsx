@@ -35,8 +35,8 @@ export const HUB_APPS_CATALOG: HubAppItem[] = [
   { slug: 'proyectos', label: 'Gestor de Proyectos', href: '/hub/gestor_proyectos', icon: 'proyectos' },
   { slug: 'crm', label: 'CRM Comercial', href: '/hub/crm', icon: 'crm' },
   { slug: 'inventario', label: 'Inventario & ERP', href: '/hub/inventario', icon: 'inventario' },
-  { slug: 'clinicas', label: 'Clínicas', href: '/hub/clinicas', icon: 'clinicas' },
-  { slug: 'academy', label: 'Academy', href: '/hub/academy', icon: 'academy' },
+  { slug: 'clinicas', label: 'Clínicas', href: '/hub/clinica', icon: 'clinicas' },
+  { slug: 'academy', label: 'Academy', href: '/academy/app/panel', icon: 'academy' },
 ];
 
 function renderAppIcon(icon: HubAppItem['icon']) {

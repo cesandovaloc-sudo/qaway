@@ -77,41 +77,41 @@ export default function CatalogsPage() {
               </div>
             </div>
 
-            {/* Content */}
-            {loading ? (
-              <div className="flex items-center justify-center py-20">
-                <Loader2 size={28} className="text-[#0066ff] animate-spin" />
-              </div>
-            ) : error ? (
-              <div className="flex items-center gap-3 p-4 bg-red-50 border border-red-200 rounded-xl mb-6">
-                <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
-                <span className="text-sm text-red-700">{error}</span>
-              </div>
-            ) : filteredCatalogs.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-[#e4e4e7] p-12 text-center shadow-xs">
-                <div className="w-12 h-12 rounded-xl bg-[#f4f4f5] text-[#52525b] grid place-items-center mx-auto mb-3 text-xl">
-                  <FileText size={24} />
+            {/* Content + pie de paginación siempre visible (patrón shared) */}
+            <section className="pxp-table-wrap">
+              {loading ? (
+                <div className="flex items-center justify-center py-20">
+                  <Loader2 size={28} className="text-[#0066ff] animate-spin" />
                 </div>
-                <h3 className="text-lg font-bold text-[#111b2d] mb-1">
-                  {searchTerm ? 'Sin coincidencias' : 'No hay catálogos creados'}
-                </h3>
-                <p className="text-sm text-[#71809e] mb-6 max-w-md mx-auto">
-                  {searchTerm 
-                    ? 'No se encontraron catálogos que coincidan con tu búsqueda.' 
-                    : 'Crea tu primer catálogo para generar enlaces públicos o PDFs descargables.'}
-                </p>
-                {!searchTerm && (
-                  <button
-                    onClick={() => setShowForm(true)}
-                    className="pxp-btn primary"
-                  >
-                    <Plus size={15} /> Crear catálogo
-                  </button>
-                )}
-              </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+              ) : error ? (
+                <div className="flex items-center gap-3 p-4 m-4 bg-red-50 border border-red-200 rounded-xl">
+                  <AlertCircle className="w-5 h-5 text-red-600 shrink-0" />
+                  <span className="text-sm text-red-700">{error}</span>
+                </div>
+              ) : filteredCatalogs.length === 0 ? (
+                <div className="p-8 text-center">
+                  <div className="w-12 h-12 rounded-xl bg-[#f4f4f5] text-[#52525b] grid place-items-center mx-auto mb-3 text-xl">
+                    <FileText size={24} />
+                  </div>
+                  <h3 className="text-lg font-bold text-[#111b2d] mb-1">
+                    {searchTerm ? 'Sin coincidencias' : 'No hay catálogos creados'}
+                  </h3>
+                  <p className="text-sm text-[#71809e] mb-6 max-w-md mx-auto">
+                    {searchTerm
+                      ? 'No se encontraron catálogos que coincidan con tu búsqueda.'
+                      : 'Crea tu primer catálogo para generar enlaces públicos o PDFs descargables.'}
+                  </p>
+                  {!searchTerm && (
+                    <button
+                      onClick={() => setShowForm(true)}
+                      className="pxp-btn primary"
+                    >
+                      <Plus size={15} /> Crear catálogo
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
                   {filteredCatalogs.map(catalog => (
                     <CatalogCard
                       key={catalog.id}
@@ -121,38 +121,52 @@ export default function CatalogsPage() {
                     />
                   ))}
                 </div>
+              )}
 
-                {/* Pagination */}
-                {pagination.total_pages > 1 && (
-                  <div className="flex items-center justify-between pt-4 border-t border-[#e5ebf4]">
-                    <p className="text-sm text-[#71809e]">
-                      Mostrando {filteredCatalogs.length} de {pagination.total} catálogos
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => setPage(pagination.page - 1)}
-                        disabled={pagination.page === 1}
-                        className="pxp-btn"
-                        style={{ height: '32px', padding: '6px 12px', fontSize: '12px' }}
-                      >
-                        Anterior
-                      </button>
-                      <span className="text-sm text-[#34415b] font-medium px-2">
-                        {pagination.page} / {pagination.total_pages}
-                      </span>
-                      <button
-                        onClick={() => setPage(pagination.page + 1)}
-                        disabled={pagination.page === pagination.total_pages}
-                        className="pxp-btn"
-                        style={{ height: '32px', padding: '6px 12px', fontSize: '12px' }}
-                      >
-                        Siguiente
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
+              <div className="pxp-table-footer">
+                <span>
+                  Mostrando {filteredCatalogs.length ? (pagination.page - 1) * pagination.per_page + 1 : 0} a{' '}
+                  {Math.min(pagination.page * pagination.per_page, filteredCatalogs.length)} de{' '}
+                  {pagination.total} catálogos
+                </span>
+                <div className="pxp-footer-spacer" />
+                <span>Filas por página</span>
+                <select
+                  className="pxp-select"
+                  style={{ height: 34, minWidth: 68 }}
+                  value={pagination.per_page}
+                  disabled
+                >
+                  <option value={pagination.per_page}>{pagination.per_page}</option>
+                </select>
+                <div className="pxp-pagination">
+                  <button
+                    type="button"
+                    disabled={pagination.page <= 1}
+                    onClick={() => setPage(Math.max(1, pagination.page - 1))}
+                  >
+                    ‹
+                  </button>
+                  {Array.from({ length: Math.min(Math.max(1, pagination.total_pages), 5) }, (_, i) => i + 1).map(n => (
+                    <button
+                      key={n}
+                      type="button"
+                      className={pagination.page === n ? 'active' : ''}
+                      onClick={() => setPage(n)}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={pagination.page >= Math.max(1, pagination.total_pages)}
+                    onClick={() => setPage(Math.min(Math.max(1, pagination.total_pages), pagination.page + 1))}
+                  >
+                    ›
+                  </button>
+                </div>
+              </div>
+            </section>
 
             {/* Modal Form */}
             {showForm && (

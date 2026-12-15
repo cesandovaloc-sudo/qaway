@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect, useRef } from "react";
+import { WorkspaceShell, ModuleHeader } from "@/shared/shell";
 import {
   Search, Bell, Moon, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
   Plus, FileText, Settings, Clock3, CheckCircle2, CircleDollarSign,
@@ -87,35 +88,28 @@ export default function Liquidaciones() {
   };
   const toggleSetting = (key) => setSettings(s=>({...s,[key]:!s[key]}));
 
-  return <div className="liq-app">
-    <aside className="liq-sidebar">
-      <div className="liq-brand"><div className="liq-logo">◆</div><div><b>Inventi <em>Pro</em></b><small>Inventario & ERP Comercial</small></div></div>
-      <nav className="liq-nav">
-        <div className="liq-nav-item"><ChartNoAxesColumn size={18}/>Resumen</div>
-        <label>LOGÍSTICA</label>
-        <div className="liq-nav-item"><Receipt size={18}/>Productos</div><div className="liq-nav-item"><FileText size={18}/>Categorías</div><div className="liq-nav-item"><Landmark size={18}/>Ubicaciones</div><div className="liq-nav-item"><SlidersHorizontal size={18}/>Movimientos</div>
-        <label>COMERCIAL</label>
-        <div className="liq-nav-item"><UserRound size={18}/>Clientes</div><div className="liq-nav-item"><FileText size={18}/>Cotizaciones</div><div className="liq-nav-item"><CircleDollarSign size={18}/>Ventas</div><div className="liq-nav-item"><Wallet size={18}/>Pedidos</div>
-        <label>COMPRAS</label>
-        <div className="liq-nav-item"><Receipt size={18}/>Compras</div><div className="liq-nav-item"><CircleDollarSign size={18}/>Precios</div><div className="liq-nav-item"><PackageIcon/>Paquetes / Kits</div>
-        <div className="liq-nav-item active"><FileCheck2 size={18}/>Liquidaciones <ChevronUp size={14} className="nav-end"/></div>
-        <div className="liq-subnav">{tabs.map(([key,label,Icon])=><button key={key} className={page===key?"selected":""} onClick={()=>{setPage(key);setShowDetail(false)}}>{label}</button>)}</div>
-        <div className="liq-nav-item"><FileText size={18}/>Catálogos</div>
-        <label>OPERACIONES</label><div className="liq-nav-item"><Receipt size={18}/>Entregas</div><div className="liq-nav-item"><UserRound size={18}/>Usuarios</div><div className="liq-nav-item"><Settings size={18}/>Configuración</div>
-      </nav>
-      <div className="liq-plan"><b>▣　Plan Profesional</b><small>Inventi Pro</small><div className="liq-progress"><i/></div><small>800 de 2,000 productos</small><a>Ver últimos beneficios →</a></div>
-    </aside>
-    <main className="liq-main">
-      <header className="liq-topbar"><div className="liq-global-search"><Search size={20}/><input placeholder="Buscar productos, clientes, ventas, pedidos..."/><kbd>Ctrl</kbd><kbd>K</kbd></div><button className="liq-branch"><Building2 size={17}/> Sede Lima <ChevronDown size={15}/></button><button className="liq-top-icon"><Bell size={20}/><i/></button><button className="liq-top-icon"><Moon size={20}/></button><div className="liq-user"><span>S</span><div><b>S Admin</b><small>Administrador</small></div><ChevronDown size={15}/></div></header>
-      <div className="liq-content">
-        <div className="liq-breadcrumb">Liquidaciones <span>›</span> {tabs.find(t=>t[0]===page)?.[1]}</div>
+  return <WorkspaceShell capsule={false}>
+    <ModuleHeader
+      title="Liquidaciones"
+      description="Gestiona liquidaciones de proveedores, comisiones y pagos de servicios."
+      icon={<FileCheck2 size={20} strokeWidth={1.8} />}
+      actions={
+        <div className="flex flex-wrap gap-2">
+          {tabs.map(([key,label])=>(
+            <button key={key} type="button" className={page===key?"btn primary":"btn"} onClick={()=>{setPage(key);setShowDetail(false)}}>{label}</button>
+          ))}
+        </div>
+      }
+    />
+    <div className="liq-app" style={{minHeight:"auto",display:"block"}}>
+      <div className="liq-content" style={{padding:0}}>
         {page==="list" && <ListPage {...{rows,filtered,pageRows,search,setSearch,statusFilter,setStatusFilter,typeFilter,setTypeFilter,methodFilter,setMethodFilter,currentPage,setCurrentPage,selected,setSelected,showDetail,setShowDetail,paid,pending,setPage}} />}
         {page==="new" && <NewPage {...{form,setForm,items,setItems,total,updateItem,saveLiquidation,setPage}} />}
         {page==="history" && <HistoryPage {...{rows,search,setSearch,statusFilter,setStatusFilter,methodFilter,setMethodFilter,selected,setSelected,setShowDetail}} />}
         {page==="config" && <ConfigPage {...{configTab,setConfigTab,settings,setSettings,toggleSetting,setPage}} />}
       </div>
-    </main>
-  </div>;
+    </div>
+  </WorkspaceShell>;
 }
 
 function PackageIcon(){return <Receipt size={18}/>}

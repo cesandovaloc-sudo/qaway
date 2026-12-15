@@ -106,6 +106,7 @@ export function buildUnifiedAcademyShell({
     ? [
         { to: '/academy/app/admin', label: 'Resumen', icon: LayoutDashboard },
         { to: '/academy/app/admin/cursos', label: 'Gestión de Cursos', icon: BookOpen },
+        { to: '/academy/app/admin/docentes', label: 'Docentes', icon: Users },
       ]
     : []
 

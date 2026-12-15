@@ -236,23 +236,23 @@ export default function ExploreCourses() {
       {/* Layout 2 columnas: Panel lateral de Filtros + Catálogo */}
       <div className="grid gap-6 lg:grid-cols-[240px_1fr] lg:items-start">
         {/* Panel lateral izquierdo de Filtros (fijo al hacer scroll del canvas) */}
-        <aside className={`card p-4 space-y-5 lg:sticky lg:top-[78px] lg:max-h-[calc(100vh-100px)] lg:overflow-y-auto hide-scrollbar ${mobileFiltersOpen ? 'block' : 'hidden lg:block'}`}>
-          <div className="flex items-center gap-2 border-b border-surface-100 pb-3">
-            <Filter className="h-4 w-4 text-primary-600" />
+        <aside className={`card p-4 space-y-4 lg:sticky lg:top-[78px] lg:max-h-[calc(100vh-100px)] lg:overflow-y-auto hide-scrollbar ${mobileFiltersOpen ? 'block' : 'hidden lg:block'}`}>
+          <div className="flex items-center gap-2 border-b border-[#e2e8f0] pb-3">
+            <Filter className="h-4 w-4 text-[#0066ff]" />
             <h2 className="card-title">Filtros</h2>
           </div>
 
           {/* Categoría */}
           {categoryStats.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-surface-700">Categoría</p>
-              <div className="space-y-1.5">
+            <div className="space-y-1.5">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#19283b]">Categoría</p>
+              <div className="space-y-0.5">
                 {categoryStats.map(([name, count]) => {
                   const checked = selectedCategories.includes(name)
                   return (
                     <label
                       key={name}
-                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm text-surface-700 hover:bg-surface-50 cursor-pointer"
+                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-sm text-[#334155] hover:bg-[#f8fafc] cursor-pointer"
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
                         <input
@@ -266,14 +266,14 @@ export default function ExploreCourses() {
                           className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
                             checked
                               ? 'border-[#0066ff] bg-[#0066ff] text-white'
-                              : 'border-surface-300 bg-white'
+                              : 'border-[#94a3b8] bg-white'
                           }`}
                         >
                           {checked && <Check className="h-3 w-3 stroke-[2.5]" />}
                         </span>
-                        <span className={`truncate ${checked ? 'font-semibold text-surface-900' : ''}`}>{name}</span>
+                        <span className={`truncate ${checked ? 'font-semibold text-[#19283b]' : ''}`}>{name}</span>
                       </span>
-                      <span className="text-xs text-surface-400 tabular-nums">({count})</span>
+                      <span className="text-xs text-[#94a3b8] tabular-nums">({count})</span>
                     </label>
                   )
                 })}
@@ -283,15 +283,15 @@ export default function ExploreCourses() {
 
           {/* Nivel */}
           {levelStats.length > 0 && (
-            <div className="space-y-2 border-t border-surface-100 pt-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-surface-700">Nivel</p>
-              <div className="space-y-1.5">
+            <div className="space-y-1.5 border-t border-[#e2e8f0] pt-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#19283b]">Nivel</p>
+              <div className="space-y-0.5">
                 {levelStats.map(([lvl, count]) => {
                   const checked = selectedLevels.includes(lvl)
                   return (
                     <label
                       key={lvl}
-                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm text-surface-700 hover:bg-surface-50 cursor-pointer"
+                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-sm text-[#334155] hover:bg-[#f8fafc] cursor-pointer"
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
                         <input
@@ -305,14 +305,14 @@ export default function ExploreCourses() {
                           className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
                             checked
                               ? 'border-[#0066ff] bg-[#0066ff] text-white'
-                              : 'border-surface-300 bg-white'
+                              : 'border-[#94a3b8] bg-white'
                           }`}
                         >
                           {checked && <Check className="h-3 w-3 stroke-[2.5]" />}
                         </span>
-                        <span className={`truncate ${checked ? 'font-semibold text-surface-900' : ''}`}>{lvl}</span>
+                        <span className={`truncate ${checked ? 'font-semibold text-[#19283b]' : ''}`}>{lvl}</span>
                       </span>
-                      <span className="text-xs text-surface-400 tabular-nums">({count})</span>
+                      <span className="text-xs text-[#94a3b8] tabular-nums">({count})</span>
                     </label>
                   )
                 })}
@@ -321,15 +321,15 @@ export default function ExploreCourses() {
           )}
 
           {/* Duración */}
-          <div className="space-y-2 border-t border-surface-100 pt-4">
-            <p className="text-xs font-bold uppercase tracking-wider text-surface-700">Duración</p>
-            <div className="space-y-1.5">
+          <div className="space-y-1.5 border-t border-[#e2e8f0] pt-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#19283b]">Duración</p>
+            <div className="space-y-0.5">
               {durationStats.map((d) => {
                 const checked = selectedDurations.includes(d.id)
                 return (
                   <label
                     key={d.id}
-                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm text-surface-700 hover:bg-surface-50 cursor-pointer"
+                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-sm text-[#334155] hover:bg-[#f8fafc] cursor-pointer"
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
                       <input
@@ -343,14 +343,14 @@ export default function ExploreCourses() {
                         className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
                           checked
                             ? 'border-[#0066ff] bg-[#0066ff] text-white'
-                            : 'border-surface-300 bg-white'
+                            : 'border-[#94a3b8] bg-white'
                         }`}
                       >
                         {checked && <Check className="h-3 w-3 stroke-[2.5]" />}
                       </span>
-                      <span className={`truncate ${checked ? 'font-semibold text-surface-900' : ''}`}>{d.label}</span>
+                      <span className={`truncate ${checked ? 'font-semibold text-[#19283b]' : ''}`}>{d.label}</span>
                     </span>
-                    <span className="text-xs text-surface-400 tabular-nums">({d.count})</span>
+                    <span className="text-xs text-[#94a3b8] tabular-nums">({d.count})</span>
                   </label>
                 )
               })}

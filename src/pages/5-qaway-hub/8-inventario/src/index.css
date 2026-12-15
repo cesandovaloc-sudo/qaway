@@ -1,4 +1,5 @@
 
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 @import "./shared/styles/workspace.css";
 @import "./shared/styles/panel-system.css";
 
@@ -51,6 +52,40 @@
   font-family: var(--font-body);
   background: var(--color-surface);
   color: var(--color-ink);
+  min-height: 100dvh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: normal;
+}
+
+.qaway-inventario-root button,
+.qaway-inventario-root input,
+.qaway-inventario-root select,
+.qaway-inventario-root textarea {
+  font: inherit;
+}
+
+/* Contrato tipográfico GP para los paneles internos. Los escaparates públicos
+   conservan su identidad visual y no heredan esta normalización. */
+.qaway-inventario-root:not(:has(.storefront-shell)) .hub-shell,
+.qaway-inventario-root:not(:has(.storefront-shell)) .hub-shell *,
+.qaway-inventario-root:not(:has(.storefront-shell)) [data-module],
+.qaway-inventario-root:not(:has(.storefront-shell)) [data-module] * {
+  font-family: var(--font-body);
+}
+
+.qaway-inventario-root .text-\[10px\],
+.qaway-inventario-root .text-\[11px\] {
+  font-size: 12px;
+}
+
+.qaway-inventario-root .font-mono {
+  font-family: var(--font-body);
 }
 
 

@@ -50,7 +50,7 @@ async function loadTeachers(tenantId: string | null): Promise<TeacherRow[]> {
   const teacherIds = (memberships || []).map((m) => m.user_id)
   if (!teacherIds.length) return []
   const [usersRes, coursesRes] = await Promise.all([
-    supabase.from('core_users').select('id, full_name').in('id', teacherIds),
+    supabase.from('core_users').select('id, full_name, email').in('id', teacherIds),
     supabase.from('acad_courses').select('id, instructor_id, status, enrollments:acad_enrollments(id)').eq('tenant_id', tenantId).in('instructor_id', teacherIds),
   ])
   if (usersRes.error) throw usersRes.error
@@ -68,6 +68,7 @@ async function loadTeachers(tenantId: string | null): Promise<TeacherRow[]> {
         return {
           id: membership.user_id,
           full_name: profile?.full_name || null,
+          email: profile?.email || null,
           role: membership.role === 'admin' ? 'admin' : 'teacher',
           totalCourses,
           activeCourses,
@@ -85,6 +86,26 @@ export default function Teachers() {
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState('')
   const [updating, setUpdating] = useState<string | null>(null)
+  const [resetting, setResetting] = useState<string | null>(null)
+  const [creds, setCreds] = useState<{ label: string; email?: string | null; password: string } | null>(null)
+  const [copiedCreds, setCopiedCreds] = useState(false)
+
+  const handleCopyCredentials = async (c: { label: string; email?: string | null; password: string }) => {
+    const loginUrl = `${window.location.origin}/login?redirect=/academy/app/panel`
+    const message = [
+      `Hola ${c.label},`,
+      '',
+      'Se han generado tus credenciales provisionales para ingresar a Qaway Academy:',
+      ...(c.email ? [`• Usuario / Correo: ${c.email}`] : []),
+      `• Contraseña temporal: ${c.password}`,
+      `• Enlace de acceso: ${loginUrl}`,
+      '',
+      'Por seguridad, al ingresar se te pedirá cambiar tu contraseña.',
+    ].join('\n')
+    await navigator.clipboard?.writeText(message)
+    setCopiedCreds(true)
+    window.setTimeout(() => setCopiedCreds(false), 2500)
+  }
 
   const { data: teachers, loading, refetch } = useData(() => loadTeachers(tenantId), [tenantId])
 
@@ -112,6 +133,25 @@ export default function Teachers() {
       alert('Error al cambiar rol: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
       setUpdating(null)
+    }
+  }
+
+  async function handleResetPassword(userId: string, userName: string | null, userEmail?: string | null) {
+    if (!window.confirm(`¿Restablecer la contraseña de ${userName || userId}? Se generará una contraseña provisional y se cerrarán sus sesiones activas.`)) return
+    setResetting(userId)
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-provision-user', {
+        body: { action: 'reset_password', user_id: userId },
+      })
+      if (error || data?.error) {
+        alert('No se pudo restablecer: ' + (data?.error || error?.message))
+        return
+      }
+      setCreds({ label: userName || userId, email: userEmail, password: data.provisional_password })
+    } catch (err) {
+      alert('No se pudo restablecer: ' + (err instanceof Error ? err.message : String(err)))
+    } finally {
+      setResetting(null)
     }
   }
 
@@ -167,6 +207,20 @@ export default function Teachers() {
         </div>
       </div>
 
+      {creds && (
+        <div className="mb-4 flex flex-col gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Credenciales provisionales — cópialas ahora, no se mostrarán de nuevo</p>
+            <p className="mt-1 font-mono text-sm font-bold text-surface-900">{creds.label} · {creds.password}</p>
+            <p className="mt-0.5 text-xs text-surface-500">Entrégalas por un canal distinto al correo y pide que la cambien al ingresar.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => handleCopyCredentials(creds)} className="inline-flex h-9 items-center gap-2 rounded-xl border border-emerald-300 bg-white px-4 text-xs font-bold text-emerald-700 transition hover:border-emerald-400">{copiedCreds ? 'Mensaje copiado' : 'Copiar mensaje'}</button>
+            <button type="button" onClick={() => setCreds(null)} className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-300 bg-white text-surface-500 transition hover:text-surface-900" aria-label="Cerrar credenciales">×</button>
+          </div>
+        </div>
+      )}
+
       <div className="card overflow-hidden">
         <div className="border-b border-surface-100 p-4">
           <input
@@ -194,6 +248,7 @@ export default function Teachers() {
                     <th className="text-center px-6 py-4 font-medium">Alumnos</th>
                     <th className="text-left px-6 py-4 font-medium">Registro</th>
                     <th className="text-center px-6 py-4 font-medium">Cambiar rol</th>
+                    <th className="text-center px-6 py-4 font-medium">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-surface-100">
@@ -236,6 +291,15 @@ export default function Teachers() {
                         {updating === t.id && (
                           <span className="ml-2 text-xs text-surface-400">guardando...</span>
                         )}
+                      </td>
+                      <td className="px-6 py-4 text-center">
+                        <button
+                          className="btn-ghost text-xs"
+                          disabled={resetting === t.id}
+                          onClick={() => handleResetPassword(t.id, t.full_name, (t as { email?: string | null }).email)}
+                        >
+                          {resetting === t.id ? 'reseteando...' : 'Resetear clave'}
+                        </button>
                       </td>
                     </tr>
                   ))}

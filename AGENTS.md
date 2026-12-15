@@ -24,6 +24,7 @@
 * Si notas que la ejecución de una acción te esta teniendo en acción infinita, bucle, paralizada, o no hay resultados; paraliza e informa
 * No malgastes tokens en comandos sin sentido. Siempre procura optimizar.
 * No ejecutes comandos innecesarios que ocasionen consumo excesivo de tokens, ni tiempo innecesario de ejecución.
+* Evita usar `send_message` entre subagentes; deja que cada subagente devuelva su resultado al cerrar su turno para no disparar el diálogo de confirmación del IDE.
 
 ## ⚙️ Ejecución directa vs. Aprobación ("Aplica")
 

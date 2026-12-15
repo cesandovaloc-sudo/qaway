@@ -10,30 +10,13 @@ import AuthLinkHandler from '@/router/AuthLinkHandler'
 import HubAccessGuard from './HubAccessGuard'
 import InicioPage from '@/pages/1-inicio/InicioPage.jsx'
 // InicioPage se deja estático: RootIndexRoute lo renderiza directamente.
-const InicioPageV3 = lazy(() => import('@/pages/1-inicio/InicioPageV3.jsx'))
 import AuthShell from '@/pages/auth/AuthShell'
 import LoginPage from '@/pages/auth/LoginPage'
 import UpdatePasswordPage from '@/pages/auth/UpdatePasswordPage'
 import RegisterPage from '@/pages/auth/RegisterPage'
 // Páginas secundarias: se descargan solo al abrir su ruta. Antes engordaban
 // el índice aunque el usuario entrara directo a /hub/gestor_proyectos.
-const EstudioModule = () => import('@/pages/2-estudio')
-const EstudioPage = lazy(() => EstudioModule().then((m) => ({ default: m.EstudioPage })))
-const EstudioLayout = lazy(() => EstudioModule().then((m) => ({ default: m.EstudioLayout })))
-const BrandingDigitalPage = lazy(() => EstudioModule().then((m) => ({ default: m.BrandingDigitalPage })))
-const ContenidoVisualPage = lazy(() => EstudioModule().then((m) => ({ default: m.ContenidoVisualPage })))
-const PresenciaProfesionalPage = lazy(() => EstudioModule().then((m) => ({ default: m.PresenciaProfesionalPage })))
-const EstudioEstrategiaDigitalPage = lazy(() => EstudioModule().then((m) => ({ default: m.EstrategiaDigitalPage })))
-const ConsultoriaPage = lazy(() => EstudioModule().then((m) => ({ default: m.ConsultoriaPage })))
 const SistemasDigitalesPage = lazy(() => import('@/pages/3-sistemas-digitales/SistemasDigitalesPage'))
-const AutomatizacionPage = lazy(() => import('@/pages/3-sistemas-digitales/1-automatizacion').then((m) => ({ default: m.AutomatizacionPage })))
-const CanalesDigitalesPage = lazy(() => import('@/pages/3-sistemas-digitales/2-canales-digitales').then((m) => ({ default: m.CanalesDigitalesPage })))
-const WebsYLandingsPage = lazy(() => import('@/pages/3-sistemas-digitales/3-webs-y-landings').then((m) => ({ default: m.WebsYLandingsPage })))
-const CRMDatosDashboardsPage = lazy(() => import('@/pages/3-sistemas-digitales/4-crm-datos-dashboards').then((m) => ({ default: m.CRMDatosDashboardsPage })))
-const AgentesIAPage = lazy(() => import('@/pages/3-sistemas-digitales/5-agentes-ia').then((m) => ({ default: m.AgentesIAPage })))
-const HerramientasInternasPage = lazy(() => import('@/pages/3-sistemas-digitales/6-herramientas-internas').then((m) => ({ default: m.HerramientasInternasPage })))
-const SistemasEstrategiaDigitalPage = lazy(() => import('@/pages/3-sistemas-digitales/7-estrategia-digital').then((m) => ({ default: m.EstrategiaDigitalPage })))
-const RecursosPage = lazy(() => import('@/pages/6-recursos/RecursosPage'))
 const BlogPage = lazy(() => import('@/pages/7-blog/BlogPage'))
 const ArticleDetailPage = lazy(() => import('@/pages/7-blog/ArticleDetailPage'))
 import NotFoundPage from '@/pages/NotFoundPage'
@@ -87,11 +70,7 @@ const QawayTiendaApp = lazy(() => import('@/pages/5-qaway-hub/9-qaway-tienda/src
 const CreadorActasAppPage = lazy(() => import('@/pages/5-qaway-hub/13-Creador Actas/src/CreadorActasAppPage'))
 const CreativeStudioReactAppPage = lazy(() => import('@/pages/5-qaway-hub/7-creador de Contenido/qaway-creative-studio-react/qaway-creative-studio-react/src/CreativeStudioReactAppPage'))
 
-// Recursos y Landings secundarias
-const EbookDigitalPage = lazy(() => import('@/pages/6-recursos/EbookDigitalPage'))
-const RecursoVisorPage = lazy(() => import('@/pages/6-recursos/RecursoVisorPage'))
-const PrimerosFlujosIAPage = lazy(() => import('@/pages/6-recursos/1-primeros-flujos IA/PrimerosFlujosIAPage'))
-const OptimizadorImagenesWebpPage = lazy(() => import('@/pages/6-recursos/2-optimizador-imagenes-webp/OptimizadorImagenesWebpPage'))
+// Landings secundarias
 const LandingsPage = lazy(() => import('@/pages/8-landings/LandingsPage'))
 const SistemaContenidosNotionLandingPage = lazy(() => import('@/pages/8-landings/1-sistema-contenido-notion/SistemaContenidosNotionLandingPage'))
 const IdentidadVisualLandingPage = lazy(() => import('@/pages/8-landings/2-identidad-visual/IdentidadVisualLandingPage'))
@@ -107,9 +86,6 @@ const InventarioLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/in
 const DesarrolloWebV2Page = lazy(() => import('@/pages/14-web-v2/landings/desarrollo-web/DesarrolloWebV2Page.jsx'))
 const AcademyV2Page = lazy(() => import('@/pages/14-web-v2/academy/AcademyV2Page.jsx'))
 const GestorProyectosLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/gestor-proyectos/GestorProyectosLandingV2Page.jsx'))
-const BriefBrandingPage = lazy(() => import('@/pages/10-briefs/BriefBrandingPage.jsx'))
-// RutasPage se usa directo en <Route> (sin RouteSuspense): se deja estático.
-import RutasPage from '@/pages/12-rutas/RutasPage.jsx'
 const BibliotecaPage = lazy(() => import('@/pages/5-qaway-hub/y-herramientas-publicas/biblioteca/BibliotecaPage.jsx'))
 // Capturador de Previews: app local scoped (todo su CSS bajo `.cap-v1`).
 // El router solo importa su punto de entrada; no conoce sus internos.
@@ -122,19 +98,8 @@ const HubOnboardingPage = lazy(() => import('@/pages/5-qaway-hub/y-Alta_y_acceso
 // Perfil de empresa con la carátula de UpdatePasswordPage: se carga solo al abrirlo.
 const CompletarPerfilPage = lazy(() => import('@/pages/auth/CompletarPerfilPage.jsx'))
 
-// Suite de Formularios & Tests Interactivos (10-briefs/1- Formularios)
-const FormulariosShowcasePage = lazy(() => import('@/pages/10-briefs/1- Formularios/FormulariosShowcasePage.jsx'))
-const DiagnosticoSplitStudio = lazy(() => import('@/pages/10-briefs/1- Formularios/1-DiagnosticoSplitStudio.jsx'))
-const AsistenteConversacionalHub = lazy(() => import('@/pages/10-briefs/1- Formularios/2-AsistenteConversacionalHub.jsx'))
-const TypeformFluidExperience = lazy(() => import('@/pages/10-briefs/1- Formularios/3-TypeformFluidExperience.jsx'))
-const TrelloInteractiveBoardForm = lazy(() => import('@/pages/10-briefs/1- Formularios/4-TrelloInteractiveBoardForm.jsx'))
-const NotionInteractiveWorkspaceForm = lazy(() => import('@/pages/10-briefs/1- Formularios/5-NotionInteractiveWorkspaceForm.jsx'))
-const AirbnbWizardCardDeck = lazy(() => import('@/pages/10-briefs/1- Formularios/6-AirbnbWizardCardDeck.jsx'))
-const TestPreparacionDigital = lazy(() => import('@/pages/10-briefs/1- Formularios/7-TestPreparacionDigital.jsx'))
-
 // Proyectos (portada estática + subproyectos aislados por ruta con lazy loading para que sus CSS/tipografías no se filtren al inicio)
 const ProyectosPage = lazy(() => import('@/pages/11-Proyectos/ProyectosPage.jsx'))
-const ProyectosPageV2 = lazy(() => import('@/pages/11-Proyectos/ProyectosPageV2.jsx'))
 const TemplateDemo = lazy(() => import('@/pages/11-Proyectos/2-Sistemas-digitales/3-Webs-y-landings/TemplateDemo'))
 const HorizontePage = lazy(() => import('@/pages/11-Proyectos/2-Sistemas-digitales/3-Webs-y-landings/5-horizonte/HorizontePage'))
 const HorizontePageReal = lazy(() => import('@/pages/11-Proyectos/2-Sistemas-digitales/3-Webs-y-landings/5-horizonte/HorizontePageReal'))
@@ -441,10 +406,6 @@ export default function AppRouter() {
         <Route
           path="/v2/landings/gestor-proyectos"
           element={<RouteSuspense fallback={<GestorRouteLoading />}><GestorProyectosLandingV2Page /></RouteSuspense>}
-        />
-        <Route
-          path="/inicio-v3"
-          element={renderPublicPathRoute('inicio', '/inicio-v3', <InicioPageV3 />)}
         />
         <Route
           path="/proyectos/panaderia-josue"
@@ -900,62 +861,9 @@ export default function AppRouter() {
           element={renderRoute('hub', <HubAccessGuard><ThemeStudioPreviewPage /></HubAccessGuard>)}
         />
 
-          <Route path="estudio" element={renderRoute('estudio', <EstudioLayout />)}>
-            <Route index element={<EstudioPage />} />
-            <Route path="branding-digital" element={<BrandingDigitalPage />} />
-            <Route path="contenido-visual" element={<ContenidoVisualPage />} />
-            <Route path="presencia-profesional" element={<PresenciaProfesionalPage />} />
-            <Route path="estrategia-digital" element={<EstudioEstrategiaDigitalPage />} />
-            <Route path="consultoria" element={<ConsultoriaPage />} />
-          </Route>
-
-          <Route path="brief" element={renderRoute('brief', <BriefBrandingPage />)} />
-          <Route path="formularios" element={<FormulariosShowcasePage />} />
-          <Route path="formularios/diagnostico-split" element={<DiagnosticoSplitStudio />} />
-          <Route path="formularios/asistente-conversacional" element={<AsistenteConversacionalHub />} />
-          <Route path="formularios/typeform-fluid" element={<TypeformFluidExperience />} />
-          <Route path="formularios/trello-board" element={<TrelloInteractiveBoardForm />} />
-          <Route path="formularios/notion-workspace" element={<NotionInteractiveWorkspaceForm />} />
-          <Route path="formularios/airbnb-card-deck" element={<AirbnbWizardCardDeck />} />
-          <Route path="formularios/test-preparacion-digital" element={<TestPreparacionDigital />} />
-          <Route path="formularios/diagnostico-gamificado" element={<TestPreparacionDigital />} />
-          <Route path="diagnostico" element={<DiagnosticoSplitStudio />} />
-          <Route path="proyectos-v2" element={renderRoute('proyectos', <ProyectosPageV2 />)} />
           <Route path="proyectos/horizonte" element={renderRoute('proyectos', <HorizontePage />)} />
           <Route path="proyectos/horizonte-real" element={renderRoute('proyectos', <HorizontePageReal />)} />
           <Route path="proyectos/horizonte-backup" element={renderRoute('proyectos', <HorizonteBackupPage />)} />
-
-          {/* El indice /sistemas-digitales ya es azul y vive top-level (fuera de
-              <Layout />). Sus 7 subpaginas siguen en naranja heredado y por eso
-              permanecen aqui dentro, con el Layout clasico. */}
-          <Route
-            path="sistemas-digitales/automatizacion"
-            element={renderRoute('sistemasDigitales', <AutomatizacionPage />)}
-          />
-          <Route
-            path="sistemas-digitales/canales-digitales"
-            element={renderRoute('sistemasDigitales', <CanalesDigitalesPage />)}
-          />
-          <Route
-            path="sistemas-digitales/webs-y-landings"
-            element={renderRoute('sistemasDigitales', <WebsYLandingsPage />)}
-          />
-          <Route
-            path="sistemas-digitales/crm-datos-dashboards"
-            element={renderRoute('sistemasDigitales', <CRMDatosDashboardsPage />)}
-          />
-          <Route
-            path="sistemas-digitales/agentes-ia"
-            element={renderRoute('sistemasDigitales', <AgentesIAPage />)}
-          />
-          <Route
-            path="sistemas-digitales/herramientas-internas"
-            element={renderRoute('sistemasDigitales', <HerramientasInternasPage />)}
-          />
-          <Route
-            path="sistemas-digitales/estrategia-digital"
-            element={renderRoute('sistemasDigitales', <SistemasEstrategiaDigitalPage />)}
-          />
 
           <Route path="ops-ia" element={<Navigate to="/sistemas-digitales" replace />} />
           <Route
@@ -972,34 +880,14 @@ export default function AppRouter() {
           <Route path="admin" element={<Navigate to="/academy/app/admin" replace />} />
           <Route path="admin/*" element={<AdminCanonicalRedirect />} />
 
-          <Route path="recursos" element={renderPublicPathRoute('recursos', '/recursos', <RecursosPage />)} />
-          <Route path="recursos/:category" element={<PublicPathRoute routeKey="recursos" fallback="/recursos"><RecursosPage /></PublicPathRoute>} />
-          <Route
-            path="recursos/primeros-flujos-ia"
-            element={renderPublicPathRoute('recursos', '/recursos/primeros-flujos-ia', <PrimerosFlujosIAPage />)}
-          />
           <Route
             path="recursos/optimizador-webp"
             element={<Navigate to="/hub/optimizador-webp" replace />}
-          />
-          <Route
-            path="recursos/optimizador-imagenes-webp"
-            element={renderPublicPathRoute('recursos', '/recursos/optimizador-imagenes-webp', <OptimizadorImagenesWebpPage />)}
-          />
-          <Route
-            path="recursos/ebooks/google-calendar-dominado"
-            element={renderPublicPathRoute('recursos', '/recursos/ebooks/google-calendar-dominado', <EbookDigitalPage />)}
-          />
-          <Route
-            path="recursos/:resourceType/:id"
-            element={<PublicPathRoute routeKey="recursos" fallback="/recursos"><RecursoVisorPage /></PublicPathRoute>}
           />
           {/* Blog ya es azul y vive top-level: indice y detalle traen su propio
               navbar/footer. */}
 
           <Route path="landings" element={renderPublicPathRoute('landings', '/landings', <LandingsPage />)} />
-
-          <Route path="rutas" element={<RutasPage />} />
         </Route>
 
         {/* Auth: /login y /registrarse comparten el mismo layout de marca

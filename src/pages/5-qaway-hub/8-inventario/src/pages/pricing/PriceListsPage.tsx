@@ -1,5 +1,6 @@
 import WorkspaceShell from '@/shared/shell/WorkspaceShell'
 import ModuleHeader from '@/shared/shell/ModuleHeader'
+import ModuleFooter from '@/shared/shell/ModuleFooter'
 import { useState } from 'react'
 import { Plus, Tag, Loader2, Search } from 'lucide-react'
 import { usePriceLists } from '@/hooks/usePriceLists'
@@ -51,10 +52,10 @@ export default function PriceListsPage() {
   )
 
   return (
-    <WorkspaceShell capsule={false}>
+    <WorkspaceShell capsule footer={<ModuleFooter visibleStart={filteredLists.length > 0 ? 1 : 0} visibleEnd={filteredLists.length} total={filteredLists.length} label="listas de precios" />}>
       <ModuleHeader
         title="Listas de precios"
-        description="{lists.length} lista{lists.length !== 1 ? 's' : ''} configurada{lists.length !== 1 ? 's' : ''} para tus tarifas comerciales."
+        description={`${lists.length} lista${lists.length !== 1 ? 's' : ''} configurada${lists.length !== 1 ? 's' : ''} para tus tarifas comerciales.`}
         icon={<Tag size={20} strokeWidth={1.8} />}
         actions={
           <>

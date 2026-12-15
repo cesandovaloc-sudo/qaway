@@ -118,10 +118,12 @@ function getGreeting() {
 }
 
 export default function StudentPanel() {
-  const { user, profile } = useAuth()
+  const { user, profile, isPlatformAdmin } = useAuth()
   const { tenantId } = useTenant()
   const [activeTab, setActiveTab] = useState('en-curso')
   const [searchQuery, setSearchQuery] = useState('')
+  const [viewTab, setViewTab] = useState<'aprendizaje' | 'preview'>('aprendizaje')
+  const isStaff = profile?.role === 'admin' || profile?.role === 'teacher' || isPlatformAdmin
 
   // Inscripciones, progreso y certificados en paralelo. El progreso global no
   // depende de conocer los IDs de curso, así que ya no espera a las
@@ -136,18 +138,46 @@ export default function StudentPanel() {
         }
       }
 
-      const [enrollments, progressMap, certificates] = await Promise.all([
+      const [enrollments, progressMap, certificates, publishedCourses] = await Promise.all([
         getEnrollments(user.id).catch(() => [] as Enrollment[]),
         getStudentProgressOverview(user.id).catch(() => ({} as Record<string, CourseProgress>)),
         getCertificates(user.id).catch(() => [] as Certificate[]),
+        isStaff
+          ? getCourses({ status: 'published' }).catch(() => [] as Course[])
+          : Promise.resolve([] as Course[]),
       ])
 
-      return { enrollments, progressMap, certificates }
+      return { enrollments, progressMap, certificates, publishedCourses }
     },
-    [user?.id, tenantId]
+    [user?.id, tenantId, isStaff]
   )
 
-  const enrollments = dashboard?.enrollments || []
+  const isTeacherOnly = profile?.role !== 'admin' && !isPlatformAdmin
+
+  const previewCourses = useMemo(
+    () =>
+      isTeacherOnly
+        ? (dashboard?.publishedCourses || []).filter((c) => c.instructor_id === user?.id)
+        : dashboard?.publishedCourses || [],
+    [dashboard?.publishedCourses, isTeacherOnly, user?.id]
+  )
+
+  const previewEnrollments: Enrollment[] = useMemo(
+    () =>
+      previewCourses.map((c) => ({
+        id: `preview-${c.id}`,
+        student_id: user?.id || '',
+        course_id: c.id,
+        status: 'active',
+        enrolled_at: c.created_at || new Date().toISOString(),
+        completed_at: null,
+        course: c,
+      })),
+    [previewCourses, user?.id]
+  )
+
+  const enrollments =
+    isStaff && viewTab === 'preview' ? previewEnrollments : dashboard?.enrollments || []
   const progressMap = dashboard?.progressMap || {}
   const certificates = dashboard?.certificates || []
   const hasEnrollments = enrollments.length > 0
@@ -220,16 +250,21 @@ export default function StudentPanel() {
     [tenantId]
   )
 
+  const showEmptyStaffLearning = isStaff && viewTab === 'aprendizaje' && !hasEnrollments
+
+  const catalogForPreview = isStaff && viewTab === 'preview' ? previewCourses : publishedCourses
+
   const categoryDistribution = useMemo(() => {
+    if (showEmptyStaffLearning) return []
     const groups = new Map<string, number>()
-    for (const c of publishedCourses || []) {
+    for (const c of catalogForPreview || []) {
       const cat = c.category?.trim() || 'Ruta General'
       groups.set(cat, (groups.get(cat) || 0) + 1)
     }
     return Array.from(groups.entries())
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count)
-  }, [publishedCourses])
+  }, [catalogForPreview, showEmptyStaffLearning])
 
   const maxCategoryCount = useMemo(() => {
     return Math.max(1, ...categoryDistribution.map((c) => c.count))
@@ -241,10 +276,11 @@ export default function StudentPanel() {
   )
 
   const latestCourses = useMemo(() => {
-    return [...(publishedCourses || [])]
+    if (showEmptyStaffLearning) return []
+    return [...(catalogForPreview || [])]
       .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime())
       .slice(0, 3)
-  }, [publishedCourses])
+  }, [catalogForPreview, showEmptyStaffLearning])
 
   const totalEnrolledAll = (enrollments || []).length
   const completedCoursesCount = useMemo(
@@ -278,6 +314,25 @@ export default function StudentPanel() {
     <div className="space-y-6">
       {/* ===== BANNER SUPERIOR DE BIENVENIDA ===== */}
       <section className="relative overflow-hidden rounded-[10px] border border-primary-200/80 bg-[#dbeafe] p-6">
+        {isStaff && (
+          <div
+            className="absolute bottom-4 right-4 z-20 flex items-center gap-1 rounded-xl border border-primary-200/70 bg-white/90 p-1 shadow-xs backdrop-blur-sm"
+            role="tablist"
+          >
+            <TabButton
+              active={viewTab === 'aprendizaje'}
+              onClick={() => setViewTab('aprendizaje')}
+              icon={BookOpen}
+              label="Mi aprendizaje"
+            />
+            <TabButton
+              active={viewTab === 'preview'}
+              onClick={() => setViewTab('preview')}
+              icon={Rocket}
+              label="Vista previa"
+            />
+          </div>
+        )}
         <img
           src="/assets/pages/4-academy/banner-mis-cursos.jpg"
           alt=""
@@ -315,7 +370,6 @@ export default function StudentPanel() {
       </section>
 
       {/* ===== 4 KPI CARDS REALES ===== */}
-      {hasEnrollments && (
         <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <div className="card p-4 flex items-center gap-3.5">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
@@ -362,10 +416,8 @@ export default function StudentPanel() {
             </div>
           </div>
         </section>
-      )}
 
       {/* ===== BLOQUE 2x2 ALINEADO: CONTINÚA + META (MISMA ALTURA) / RUTAS + NOVEDADES (MISMO EJE Y) ===== */}
-      {hasEnrollments && (
         <section className="grid gap-5 lg:grid-cols-[minmax(0,66fr)_minmax(0,34fr)] lg:items-stretch">
           {/* Fila 1 Izquierda: Continúa aprendiendo */}
           {nextStepCourse ? (
@@ -426,8 +478,10 @@ export default function StudentPanel() {
             </div>
           ) : (
             <div className="card p-5 flex flex-col justify-center h-full">
-              <h2 className="card-title">Continúa aprendiendo</h2>
-              <p className="card-subtitle mt-1">Explora un curso activo para retomar tu progreso.</p>
+              <>
+                <h2 className="card-title">Continúa aprendiendo</h2>
+                <p className="card-subtitle mt-1">Explora un curso activo para retomar tu progreso.</p>
+              </>
             </div>
           )}
 
@@ -495,8 +549,7 @@ export default function StudentPanel() {
           </div>
 
           {/* Fila 2 Izquierda: Rutas recomendadas + gráfico de distribución por especialidad */}
-          {recommendedPaths.length > 0 ? (
-            <div className="card p-5 flex flex-col gap-4 h-full min-w-0">
+          <div className="card p-5 flex flex-col gap-4 h-full min-w-0">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Layers className="h-4 w-4 text-primary-600" />
@@ -514,7 +567,7 @@ export default function StudentPanel() {
               <div className="rounded-xl border border-surface-200 bg-surface-50/70 p-4 space-y-3">
                 <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#19283b]">
                   <span>Distribución por especialidad</span>
-                  <span className="text-primary-600">{(publishedCourses || []).length} cursos totales</span>
+                  <span className="text-primary-600">{showEmptyStaffLearning ? 0 : (catalogForPreview || []).length} cursos totales</span>
                 </div>
                 <div className="space-y-2.5">
                   {categoryDistribution.slice(0, 3).map((cat) => {
@@ -585,39 +638,37 @@ export default function StudentPanel() {
                 ))}
               </div>
             </div>
-          ) : (
-            <div />
-          )}
 
           {/* Fila 2 Derecha: Novedades (mismo eje Y que Rutas recomendadas) */}
-          {latestCourses.length > 0 && (
-            <div className="card p-5 space-y-3 h-full min-w-0">
+          <div className="card p-5 space-y-3 h-full min-w-0">
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
                   <Megaphone className="h-4 w-4" />
                 </div>
                 <h2 className="card-title">Novedades</h2>
               </div>
-              <ul className="space-y-2.5">
-                {latestCourses.map((c) => (
-                  <li key={c.id}>
-                    <Link
-                      to={`/academy/app/panel/explorar/${c.slug}`}
-                      className="flex items-start gap-2.5 rounded-lg p-1.5 -mx-1.5 hover:bg-surface-50 transition-colors"
-                    >
-                      <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary-600 shrink-0" />
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-semibold text-surface-900 truncate">{c.title}</p>
-                        <p className="text-xs text-surface-500">{c.category || 'Qaway Academy'}</p>
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              {latestCourses.length > 0 ? (
+                <ul className="space-y-2.5">
+                  {latestCourses.map((c) => (
+                    <li key={c.id}>
+                      <Link
+                        to={`/academy/app/panel/explorar/${c.slug}`}
+                        className="flex items-start gap-2.5 rounded-lg p-1.5 -mx-1.5 hover:bg-surface-50 transition-colors"
+                      >
+                        <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-primary-600 shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-[13px] font-semibold text-surface-900 truncate">{c.title}</p>
+                          <p className="text-xs text-surface-500">{c.category || 'Qaway Academy'}</p>
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-surface-500">Sin novedades recientes.</p>
+              )}
             </div>
-          )}
         </section>
-      )}
 
       {/* ===== BUSCADOR + TABS + LISTADO ESTILIZADO DE CURSOS (CONSERVADO) ===== */}
       {hasEnrollments && (
@@ -754,7 +805,7 @@ export default function StudentPanel() {
                 )
               })}
             </div>
-          ) : (
+          ) : isStaff ? null : (
             <EmptyState
               icon={ClipboardList}
               title="No tienes cursos"
@@ -827,7 +878,7 @@ export default function StudentPanel() {
                 )
               })}
             </div>
-          ) : (
+          ) : isStaff ? null : (
             <EmptyState
               icon={BookOpen}
               title="No tienes cursos en progreso"
@@ -883,7 +934,7 @@ export default function StudentPanel() {
                 )
               })}
             </div>
-          ) : (
+          ) : isStaff ? null : (
             <EmptyState
               icon={GraduationCap}
               title="Aún no has completado ningún curso"
@@ -942,7 +993,7 @@ export default function StudentPanel() {
                 </div>
               ))}
             </div>
-          ) : totalCompleted > 0 ? (
+          ) : totalCompleted > 0 ? (isStaff ? null : (
             <EmptyState
               icon={Award}
               title="Certificados en proceso"
@@ -950,7 +1001,7 @@ export default function StudentPanel() {
               actionLabel="Ir a completados"
               actionTo="/academy/app/panel/certificados"
             />
-          ) : (
+          )) : (isStaff ? null : (
             <EmptyState
               icon={Award}
               title="Sin certificados aún"
@@ -958,12 +1009,12 @@ export default function StudentPanel() {
               actionLabel="Explorar Cursos"
               actionTo="/academy/app/cursos"
             />
-          )}
+          ))}
         </>
       )}
 
       {/* ===== GLOBAL EMPTY STATE (no enrollments at all) ===== */}
-      {!hasEnrollments && !loading && (
+      {!hasEnrollments && !loading && !isStaff && (
         <div className="card p-12 text-center">
           <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 mb-5">
             <Rocket className="h-8 w-8" />

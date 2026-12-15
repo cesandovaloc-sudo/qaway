@@ -42,12 +42,12 @@ export default function AppLayout() {
     >
       <Sidebar collapsed={collapsed} />
       <div
-        className="flex flex-col h-dvh min-h-0 transition-all duration-300"
+        className="flex flex-col h-dvh min-h-0 min-w-0 overflow-hidden transition-all duration-300"
         style={{ marginLeft: collapsed ? 72 : 256 }}
       >
         <Header collapsed={collapsed} onToggleSidebar={() => setCollapsed((c) => !c)} />
-        <main className="flex-1 min-h-0 overflow-y-auto transition-colors duration-200">
-          <div className="inv-workspace min-h-full">
+        <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col transition-colors duration-200">
+          <div className="flex-1 w-full min-w-0 flex flex-col">
             <Suspense
               fallback={
                 <div className="flex items-center justify-center py-20">

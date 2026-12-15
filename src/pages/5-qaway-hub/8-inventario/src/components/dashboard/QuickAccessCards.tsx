@@ -82,18 +82,18 @@ export function QuickAccessCards() {
   }
 
   return (
-    <section className="space-y-3">
+    <section className="inv-quick-access">
       {/* Header con título y acceso a Tienda Pública */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-brand/10 border border-brand/20">
+      <div className="inv-quick-access__header">
+        <div className="inv-quick-access__title-wrap">
+          <div className="inv-quick-access__icon">
             <Sparkles size={16} className="text-brand" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold text-ink tracking-wide uppercase">
+            <h2 className="inv-quick-access__title">
               Accesos Rápidos Prioritarios
             </h2>
-            <p className="text-xs text-muted">
+            <p className="inv-quick-access__subtitle">
               Páginas clave a revisar para la operación de tu negocio
             </p>
           </div>
@@ -103,41 +103,41 @@ export function QuickAccessCards() {
       </div>
 
       {/* Grid de 4 tarjetas ergonómicas */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="inv-quick-access__grid">
         {quickAccessItems.map((item) => {
           const Icon = item.icon
           return (
             <Link
               key={item.id}
               to={getHref(item.href)}
-              className="group relative flex flex-col justify-between p-[14px_16px] bg-white border border-[#e4e4e7] rounded-[12px] shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:-translate-y-0.5 hover:shadow-[0_10px_25px_rgba(0,0,0,0.06)] transition-all duration-200 ease-out overflow-hidden"
+              className="inv-quick-access__card"
             >
               <div>
                 {/* Cabecera de la tarjeta: Icono y Badge */}
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <div
-                    className="w-7 h-7 rounded-[8px] bg-[#f4f4f5] text-[#52525b] grid place-items-center flex-shrink-0 group-hover:text-[#0066ff] transition-colors"
+                    className="inv-quick-access__card-icon"
                   >
                     <Icon size={15} strokeWidth={2} />
                   </div>
                   <span
-                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${item.badgeColor}`}
+                    className="inv-quick-access__badge"
                   >
                     {item.badge}
                   </span>
                 </div>
 
                 {/* Título y descripción ergonómica */}
-                <h3 className="text-[14.5px] font-bold text-[#0f172a] group-hover:text-[#0066ff] transition-colors duration-200 line-clamp-1">
+                <h3 className="inv-quick-access__card-title">
                   {item.title}
                 </h3>
-                <p className="text-[12px] text-[#71809e] mt-1 leading-relaxed line-clamp-2">
+                <p className="inv-quick-access__card-copy">
                   {item.subtitle}
                 </p>
               </div>
 
               {/* Pie con llamada a la acción */}
-              <div className="mt-3 pt-2.5 border-t border-[#f1f5f9] flex items-center justify-between text-[11px] font-semibold text-[#71717a] group-hover:text-[#0066ff] transition-colors">
+              <div className="inv-quick-access__card-action">
                 <span>Ingresar ahora</span>
                 <ArrowRight
                   size={13}

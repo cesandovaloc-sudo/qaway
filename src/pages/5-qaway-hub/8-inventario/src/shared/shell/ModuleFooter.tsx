@@ -22,7 +22,7 @@ export default function ModuleFooter({
   return (
     <footer className="footer">
       <span>
-        Mostrando {visibleStart}–{visibleEnd} de {total} {label}
+        Mostrando {visibleStart} a {visibleEnd} de {total} {label}
       </span>
       {actions ? <div className="inv-footer-actions">{actions}</div> : null}
     </footer>

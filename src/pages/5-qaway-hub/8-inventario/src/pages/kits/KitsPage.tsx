@@ -1,5 +1,5 @@
-import KitsModuleLiteral from '@/modules/kits/views/KitsModuleLiteral.jsx'
+import KitsModule from '@/modules/kits/views/KitsModule.jsx'
 
 export default function KitsPage() {
-  return <KitsModuleLiteral />
+  return <KitsModule />
 }

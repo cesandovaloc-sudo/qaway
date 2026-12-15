@@ -34,8 +34,7 @@ export async function getCourses({ category, level, search, status = 'published'
     .from('acad_courses')
     .select(`
        id, tenant_id, title, slug, description, short_description, category, level,
-      duration, price, is_free, image_url, status, featured, free_preview_lessons, created_at,
-      instructor:instructor_id (id, full_name, avatar_url)
+      duration, price, is_free, image_url, status, featured, free_preview_lessons, created_at
     `)
     .eq('status', status)
 
@@ -197,7 +196,6 @@ export function getCourseBySlug(slug: string): Promise<Course> {
           id, title, slug, description, short_description, category, level,
           duration, price, is_free, image_url, status, featured, free_preview_lessons,
           what_you_learn, requirements, target_audience,
-          instructor:instructor_id (id, full_name, avatar_url),
           modules:acad_modules (
             id, title, description, sort_order,
             lessons:acad_lessons (

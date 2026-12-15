@@ -9,14 +9,12 @@ import {
   Package,
   TrendingUp,
   AlertTriangle,
-  Users,
   FileText,
   Zap,
   Loader2,
   RefreshCw,
   LayoutDashboard,
   ShoppingCart,
-  TrendingDown,
   Plus,
   ChevronDown,
   Boxes,
@@ -30,12 +28,7 @@ import {
   X,
 } from 'lucide-react'
 import { useDashboard } from '@/hooks/useDashboard'
-import { StatCard } from '@/components/dashboard/StatCard'
 import { QuickAccessCards } from '@/components/dashboard/QuickAccessCards'
-import { RecentActivity } from '@/components/dashboard/RecentActivity'
-import { TopProducts } from '@/components/dashboard/TopProducts'
-import { SalesChartsSection } from '@/components/dashboard/SalesCharts'
-import { CollapsibleSection } from '@/components/dashboard/CollapsibleSection'
 
 export default function DashboardPage() {
   const navigate = useNavigate()
@@ -46,11 +39,7 @@ export default function DashboardPage() {
   const {
     stats,
     recentActivity,
-    topProducts,
-    lowStockProducts,
     salesData,
-    categoryData,
-    trendData,
     loading,
     error,
     refresh,
@@ -104,7 +93,7 @@ export default function DashboardPage() {
   // Error state
   if (error) {
     return (
-      <WorkspaceShell capsule={false} footer={<footer className="footer"><span>Resumen de inventario y operación comercial</span><span /></footer>}>
+      <WorkspaceShell capsule={false}>
         <ModuleHeader
           title="Resumen"
           description="Estado actual de tu inventario y operación comercial en tiempo real."
@@ -145,7 +134,7 @@ export default function DashboardPage() {
   ]
 
   return (
-    <WorkspaceShell capsule={false} footer={<footer className="footer"><span>Resumen de inventario y operación comercial</span><span /></footer>}>
+    <WorkspaceShell capsule={false}>
       <ModuleHeader
         title="Resumen"
         description="Estado actual de tu inventario y operación comercial en tiempo real."
@@ -262,8 +251,8 @@ export default function DashboardPage() {
                     {recentActivity.slice(0, 6).map((activity) => {
                       const ActivityIcon = activity.type === 'product' ? Package : activity.type === 'quotation' ? FileText : activity.type === 'campaign' ? Zap : RefreshCw
                       return (
-                        <div key={activity.id} className="flex items-start gap-3 text-xs p-2 rounded-xl hover:bg-zinc-50 transition-colors">
-                          <span className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-orange-50 text-orange-500"><ActivityIcon size={13} className="w-3.5 h-3.5" /></span>
+                        <div key={activity.id} className="inv-recent-activity__item">
+                          <span className="inv-recent-activity__icon"><ActivityIcon size={16} strokeWidth={2} /></span>
                           <div className="flex-1 min-w-0"><p className="font-bold text-zinc-900 truncate">{activity.title}</p><p className="text-zinc-500 text-[11px] truncate mt-0.5">{activity.description}</p></div>
                           <span className="text-[10px] font-medium text-zinc-400 whitespace-nowrap bg-zinc-100 px-2 py-0.5 rounded-full">{formatActivityTime(activity.timestamp)}</span>
                         </div>
@@ -282,73 +271,6 @@ export default function DashboardPage() {
             <div style={{ marginBottom: "20px" }}>
               <QuickAccessCards />
             </div>
-
-            {/* ═══════════════════════════════════════════════════════════════ */}
-            {/* SECCIONES DESPLEGABLES DE AUDITORÍA DETALLADA                   */}
-            {/* ═══════════════════════════════════════════════════════════════ */}
-            <div style={{ display: "grid", gap: "14px", marginBottom: "22px" }}>
-              {stats && (
-                <CollapsibleSection id="ventas-caja" title="Ventas y Flujo de Caja" defaultOpen={false}>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <StatCard label="Ventas Hoy" value={stats.salesToday} icon={TrendingUp} color="text-brand" />
-                    <StatCard label="Esta Semana" value={stats.salesWeek} icon={TrendingUp} color="text-green-400" />
-                    <StatCard label="Este Mes" value={stats.salesMonth} icon={TrendingUp} color="text-brand" />
-                    <StatCard label="Por Cobrar" value={stats.pendingPayments} icon={FileText} color="text-yellow-400" />
-                  </div>
-                </CollapsibleSection>
-              )}
-
-              {stats && (
-                <CollapsibleSection id="inventario" title="Inventario" defaultOpen={false}>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <StatCard label="Productos" value={stats.totalProducts} icon={Package} color="text-brand" />
-                    <StatCard label="Valor inventario" value={formatCurrency(stats.inventoryValue)} icon={TrendingUp} color="text-green-400" />
-                    <StatCard label="Stock bajo" value={stats.lowStockCount} icon={AlertTriangle} color="text-yellow-400" />
-                    <StatCard label="Sin stock" value={stats.outOfStockCount} icon={TrendingDown} color="text-red-400" />
-                  </div>
-                </CollapsibleSection>
-              )}
-
-              {stats && (
-                <CollapsibleSection id="comercial" title="Comercial" defaultOpen={false}>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <StatCard label="Clientes" value={stats.totalCustomers} icon={Users} color="text-purple-400" />
-                    <StatCard label="Cotizaciones pendientes" value={stats.pendingQuotations} icon={FileText} color="text-blue-400" />
-                    <StatCard label="Campañas activas" value={stats.activeCampaigns} icon={Zap} color="text-orange-400" />
-                    <StatCard label="Compras mes" value={formatCurrency(stats.purchasesMonth)} icon={ShoppingCart} color="text-cyan-400" />
-                  </div>
-                </CollapsibleSection>
-              )}
-
-              {salesData.length > 0 && (
-                <CollapsibleSection id="graficos" title="Análisis de ventas" defaultOpen={false}>
-                  <SalesChartsSection
-                    salesData={salesData}
-                    categoryData={categoryData}
-                    trendData={trendData}
-                  />
-                </CollapsibleSection>
-              )}
-            </div>
-
-            {/* ═══════════════════════════════════════════════════════════════ */}
-            {/* CONTENIDO: ACTIVIDAD + TOP PRODUCTOS (componentes reales)       */}
-            {/* ═══════════════════════════════════════════════════════════════ */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6" style={{ marginBottom: "22px" }}>
-              <RecentActivity activities={recentActivity} />
-              <TopProducts products={topProducts} title="Productos más valiosos" />
-            </div>
-
-            {/* Alerta stock bajo (data real) */}
-            {lowStockProducts.length > 0 && (
-              <section style={{ marginBottom: "22px" }}>
-                <TopProducts
-                  products={lowStockProducts}
-                  title="Productos con stock bajo"
-                  showLowStock
-                />
-              </section>
-            )}
 
             {/* Empty state si no hay productos */}
             {stats && stats.totalProducts === 0 && (

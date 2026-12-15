@@ -1,5 +1,5 @@
-import PurchasesPanelLiteral from '@/modules/compras-panel/views/PurchasesPanelLiteral.jsx'
+import PurchasesPanel from '@/modules/compras-panel/views/PurchasesPanel.jsx'
 
 export default function ComprasPanelPage() {
-  return <PurchasesPanelLiteral />
+  return <PurchasesPanel />
 }

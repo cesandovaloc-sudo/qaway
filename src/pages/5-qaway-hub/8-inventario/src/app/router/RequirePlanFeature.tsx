@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { Loader2, Shield } from 'lucide-react'
 import { supabase } from '@/config/supabase'
 import { useAuth } from '@/context/AuthContext'
+import { WorkspaceShell } from '@/shared/shell'
 
 export type PlanFeature =
   | 'products'
@@ -105,19 +106,21 @@ export default function RequirePlanFeature({ feature, children }: {
 
   if (!allowed) {
     return (
-      <div className="flex-1 min-h-[calc(100vh-12rem)] flex items-center justify-center p-6">
-        <div className="w-full max-w-md border border-zinc-200/90 rounded-2xl bg-white p-8 sm:p-10 text-center shadow-xs">
-          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-zinc-100 text-zinc-700 border border-zinc-200/60 mb-5">
-            <Shield size={24} strokeWidth={1.8} />
+      <WorkspaceShell capsule={false}>
+        <div className="flex-1 flex items-center justify-center p-6">
+          <div className="w-full max-w-md border border-zinc-200/90 rounded-2xl bg-white p-8 sm:p-10 text-center shadow-xs">
+            <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-zinc-100 text-zinc-700 border border-zinc-200/60 mb-5">
+              <Shield size={24} strokeWidth={1.8} />
+            </div>
+            <h2 className="text-base sm:text-lg font-bold text-zinc-900 tracking-tight">
+              Funcionalidad no incluida en tu plan
+            </h2>
+            <p className="mt-2 text-sm text-zinc-500 leading-relaxed max-w-sm mx-auto">
+              Tu plan actual no tiene habilitado este módulo. Solicita a tu administrador actualizar la suscripción para acceder.
+            </p>
           </div>
-          <h2 className="text-base sm:text-lg font-bold text-zinc-900 tracking-tight">
-            Funcionalidad no incluida en tu plan
-          </h2>
-          <p className="mt-2 text-sm text-zinc-500 leading-relaxed max-w-sm mx-auto">
-            Tu plan actual no tiene habilitado este módulo. Solicita a tu administrador actualizar la suscripción para acceder.
-          </p>
         </div>
-      </div>
+      </WorkspaceShell>
     )
   }
 

@@ -6,6 +6,13 @@
 
 .qaway-inventario-root {
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --fs-h1: 24px;
+  --fs-h2: 18px;
+  --fs-h3: 15.5px;
+  --fs-body: 14px;
+  --fs-body-sm: 13px;
+  --fs-meta: 12.5px;
+  --fs-meta-sm: 12px;
 
   /* Tokens base (referencia GP) */
   --bg-canvas: #f4f7fb;
@@ -38,6 +45,29 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Quick access: shared visual contract for the dashboard, not ad-hoc utility styling. */
+.qaway-inventario-root .inv-quick-access { display: grid; gap: 12px; margin-bottom: 20px; }
+.qaway-inventario-root .inv-quick-access__header { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.qaway-inventario-root .inv-quick-access__title-wrap { display: flex; align-items: center; gap: 8px; }
+.qaway-inventario-root .inv-quick-access__icon { display: grid; place-items: center; padding: 6px; border-radius: 8px; color: var(--inv-brand); background: color-mix(in srgb, var(--inv-brand) 10%, transparent); border: 1px solid color-mix(in srgb, var(--inv-brand) 20%, transparent); }
+.qaway-inventario-root .inv-quick-access__title { display: block; visibility: visible; opacity: 1; margin: 0; color: var(--text-main); font-size: 18px; line-height: 1.3; font-weight: 700; letter-spacing: normal; text-transform: none; }
+.qaway-inventario-root .inv-quick-access__subtitle { margin: 2px 0 0; color: var(--text-muted); font-size: 12px; }
+.qaway-inventario-root .inv-quick-access__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.qaway-inventario-root .inv-quick-access__card { display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; min-height: 152px; padding: 14px 16px; color: var(--text-main); background: var(--bg-surface); border: 1px solid var(--border-card); border-radius: 12px; box-shadow: var(--shadow-card); transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.qaway-inventario-root .inv-quick-access__card:hover { transform: translateY(-2px); border-color: var(--border-light); box-shadow: 0 10px 25px rgba(15,23,42,.06); }
+.qaway-inventario-root .inv-quick-access__card-icon { display: grid; place-items: center; width: 28px; height: 28px; color: var(--text-body); background: var(--bg-surface-subtle); border-radius: 8px; }
+.qaway-inventario-root .inv-quick-access__badge { padding: 2px 8px; color: var(--inv-brand); background: color-mix(in srgb, var(--inv-brand) 10%, transparent); border: 1px solid color-mix(in srgb, var(--inv-brand) 20%, transparent); border-radius: 999px; font-size: 11px; font-weight: 600; }
+.qaway-inventario-root .inv-quick-access__card-title { margin: 0; color: var(--text-main); font-size: 14.5px; font-weight: 700; }
+.qaway-inventario-root .inv-quick-access__card-copy { margin: 4px 0 0; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+.qaway-inventario-root .inv-quick-access__card-action { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 10px; color: var(--text-muted); border-top: 1px solid var(--border-light); font-size: 11px; font-weight: 600; }
+@media (max-width: 1023px) { .qaway-inventario-root .inv-quick-access__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 639px) { .qaway-inventario-root .inv-quick-access__grid { grid-template-columns: 1fr; } }
+
+/* Activity icons use the shared blue/neutral system; orange is not part of this shell. */
+.qaway-inventario-root .inv-recent-activity__item { display: flex; align-items: flex-start; gap: 12px; padding: 8px; border-radius: 10px; transition: background-color .2s ease; }
+.qaway-inventario-root .inv-recent-activity__item:hover { background: var(--bg-surface-subtle); }
+.qaway-inventario-root .inv-recent-activity__icon { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; color: var(--inv-brand); background: color-mix(in srgb, var(--inv-brand) 10%, transparent); border: 1px solid color-mix(in srgb, var(--inv-brand) 16%, transparent); border-radius: 8px; }
+
 .qaway-inventario-root *,
 .qaway-inventario-root *::before,
 .qaway-inventario-root *::after { box-sizing: border-box; }
@@ -61,16 +91,41 @@
   }
 }
 
-/* Contenedor único de módulo (WorkspaceShell) */
+/* Wrapper de módulo y contenedor único (WorkspaceShell) */
+.qaway-inventario-root main > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 100%;
+  min-width: 0;
+}
+.qaway-inventario-root [data-module] {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.qaway-inventario-root [data-module] > div:not(.inv-workspace):not(.inv-subnav) {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
 .qaway-inventario-root .inv-workspace {
   width: 100%;
   max-width: 1800px;
+  min-width: 0;
   margin: 0 auto;
-  padding: 16px 24px 20px;
+  padding: 16px 24px 16px;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .qaway-inventario-root .inv-workspace.is-fullscreen {
   max-width: none;
-  padding: 16px 20px;
+  padding: 16px 20px 16px;
 }
 
 /* Cápsula */
@@ -82,11 +137,45 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
 }
 .qaway-inventario-root .inv-capsule-body {
   padding: 20px;
   flex: 1 1 auto;
   min-width: 0;
+}
+
+/* Legacy panels remain inside the shared visual contract. */
+.qaway-inventario-root .cot-app,
+.qaway-inventario-root .cot-app *,
+.qaway-inventario-root .products-app,
+.qaway-inventario-root .products-app *,
+.qaway-inventario-root .kits-app,
+.qaway-inventario-root .kits-app * {
+  font-family: var(--font-sans) !important;
+}
+
+/* Escala única GP para módulos heredados que todavía traen utilidades o
+   estilos locales. Se limita al panel y evita afectar la tienda pública. */
+.qaway-inventario-root [data-module] h1 { font-size: var(--fs-h1); line-height: 1.25; }
+.qaway-inventario-root [data-module] h2 { font-size: var(--fs-h2); line-height: 1.3; }
+.qaway-inventario-root [data-module] h3 { font-size: var(--fs-h3); line-height: 1.35; }
+.qaway-inventario-root [data-module] p,
+.qaway-inventario-root [data-module] label,
+.qaway-inventario-root [data-module] input,
+.qaway-inventario-root [data-module] select,
+.qaway-inventario-root [data-module] textarea { font-size: var(--fs-body-sm); }
+.qaway-inventario-root [data-module] th { font-size: var(--fs-meta); }
+.qaway-inventario-root [data-module] td { font-size: var(--fs-body-sm); }
+
+.qaway-inventario-root .cot-app {
+  min-height: 0 !important;
+  height: auto !important;
+  width: 100% !important;
+  background: transparent !important;
+  color: var(--text-main) !important;
 }
 
 /* Header de módulo (estilo GP) */
@@ -250,8 +339,13 @@
   background: #f8fafc;
 }
 
-/* Footer acoplado a cápsula */
-.qaway-inventario-root .inv-capsule > footer.footer {
+/* Footer oficial compartido (patrón GP: anclado al fondo del workspace con margin-top: auto) */
+.qaway-inventario-root .inv-capsule > footer.footer,
+.qaway-inventario-root .inv-workspace > footer.footer {
+  flex-shrink: 0;
+  margin-top: auto;
+  position: relative;
+  z-index: 25;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -262,6 +356,13 @@
   background: #f8fafc;
   font-size: 12.5px;
   color: var(--text-muted);
+}
+.qaway-inventario-root .inv-workspace > footer.footer {
+  margin-top: auto;
+  padding: 12px 20px;
+  border: 1px solid var(--border-card);
+  border-radius: var(--radius-card);
+  background: #ffffff;
 }
 
 /* Estados vacíos */

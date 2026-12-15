@@ -80,7 +80,7 @@ export const productDetailService = {
     let location = undefined
     if (product.location_id) {
       const { data } = await supabase
-        .from('inventory_locations')
+        .from('inv_locations')
         .select('*')
         .eq('id', product.location_id)
         .single()

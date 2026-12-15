@@ -1,5 +1,5 @@
-import QuotationsPanelLiteral from '@/modules/cotizaciones/views/QuotationsPanelLiteral.jsx'
+import QuotationsPanel from '@/modules/cotizaciones/views/QuotationsPanel.jsx'
 
 export default function QuotationsPage() {
-  return <QuotationsPanelLiteral />
+  return <QuotationsPanel />
 }

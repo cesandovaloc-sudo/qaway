@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 
 import { productService } from "@/services/productService";
+import { getInventoryLocations } from "@/services/inventoryLocationService";
 import { uploadImageToStorage } from "@/services/aiSuggestionService";
 import { useTenant } from "@/context/TenantContext";
 import { useDismissOnEscapeOrOutside } from "@/hooks/useDismissOnEscapeOrOutside";
@@ -162,7 +163,7 @@ const DEFAULT_PRODUCT_FORM = {
   cost: "",
   wholesale: "",
   minPrice: "",
-  location: "Almacén Principal",
+  location: "",
   unit: "un.",
   brand: "",
   barcode: "",
@@ -747,6 +748,7 @@ export default function ProductosPanel() {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [locationFilter, setLocationFilter] = useState("Todos");
+  const [locations, setLocations] = useState([]);
   const [showExtraFilters, setShowExtraFilters] = useState(false);
   const [showColumnPicker, setShowColumnPicker] = useState(false);
   const [visibleColumns, setVisibleColumns] = useState([
@@ -948,7 +950,8 @@ export default function ProductosPanel() {
             wholesale: Number(p.base_price ? p.base_price * 0.85 : 0),
             minPrice: Number(p.base_price ? p.base_price * 0.75 : 0),
             status: Number(p.stock) === 0 ? "Sin stock" : Number(p.stock) <= (p.min_stock || 10) ? "Stock bajo" : "Disponible",
-            location: "Almacén Principal",
+            locationId: p.location_id || "",
+            location: locations.find(location => location.id === p.location_id)?.name || "Sin ubicación",
             image: "📦",
             imageUrl: p.image_url || p.images?.[0]?.original_url || (typeof p.images?.[0] === 'string' ? p.images[0] : null),
             images: Array.isArray(p.images) ? p.images : [],
@@ -960,10 +963,7 @@ export default function ProductosPanel() {
             dimensions: "—",
             condition: p.condition || 10,
             description: p.description || "",
-            warehouse: [
-              { name: "Almacén Principal", stock: Number(p.stock) || 0, min: Number(p.min_stock) || 0 },
-              { name: "Tienda Sur", stock: 0, min: 0 }
-            ]
+            warehouse: p.location_id ? [{ name: locations.find(location => location.id === p.location_id)?.name || "Sin ubicación", stock: Number(p.stock) || 0, min: Number(p.min_stock) || 0 }] : []
         }));
 
         if (isMounted) setProducts(mapped);
@@ -975,6 +975,14 @@ export default function ProductosPanel() {
       }
     }
     loadSupabaseProducts();
+    return () => { isMounted = false; };
+  }, [activeTenantId, isPlatformAdmin, refreshKey, locations]);
+
+  useEffect(() => {
+    let isMounted = true;
+    getInventoryLocations()
+      .then(data => { if (isMounted) setLocations(data); })
+      .catch(error => { console.warn('[Inventario] Error cargando ubicaciones:', error); if (isMounted) setLocations([]); });
     return () => { isMounted = false; };
   }, [activeTenantId, isPlatformAdmin, refreshKey]);
 
@@ -1023,7 +1031,7 @@ export default function ProductosPanel() {
     const matchesBrand = !brandFilter || (p.brand && p.brand.toLowerCase().includes(brandFilter.toLowerCase()));
     const matchesMinPrice = !minPrice || p.price >= Number(minPrice);
     const matchesMaxPrice = !maxPrice || p.price <= Number(maxPrice);
-    const matchesLoc = locationFilter === "Todos" || p.location === locationFilter;
+    const matchesLoc = locationFilter === "Todos" || p.locationId === locationFilter;
     return matchesQ && matchesCat && matchesStock && matchesComm && matchesBrand && matchesMinPrice && matchesMaxPrice && matchesLoc;
   }), [products, query, category, stockFilter, commercialStatus, brandFilter, minPrice, maxPrice, locationFilter]);
 
@@ -1524,7 +1532,6 @@ export default function ProductosPanel() {
             <button
               type="button"
               className="btn"
-              style={{ background: "#1e293b", borderColor: "#1e293b", color: "#fff" }}
               onClick={handleNavigateCapture}
               title="Capturar y digitalizar producto con IA / Cámara"
             >
@@ -1717,12 +1724,12 @@ export default function ProductosPanel() {
                     <label style={{ display: "block", fontSize: "11px", fontWeight: 700, color: "#53627d", marginBottom: "6px", textTransform: "uppercase", letterSpacing: "0.5px" }}>Almacén / Ubicación</label>
                     <div className="pxp-select-wrap" style={{ width: "100%" }} ref={openFilter === "location" ? filterMenuRef : null}>
                       <button type="button" className="pxp-select" style={{ width: "100%", maxWidth: "100%", textAlign: "left" }} onClick={() => setOpenFilter(openFilter === "location" ? null : "location")}>
-                        {locationFilter === "Todos" ? "Todos los almacenes" : locationFilter}
+                         {locationFilter === "Todos" ? "Todos los almacenes" : locations.find(location => location.id === locationFilter)?.name || "Ubicación"}
                       </button>
                       <ChevronDown size={14} className="pxp-select-chevron" />
                       {openFilter === "location" && (
                         <div className="pxp-dmenu">
-                          {[{ v: "Todos", l: "Todos los almacenes" }, { v: "Almacén Principal", l: "Almacén Principal" }, { v: "Tienda Sur", l: "Tienda Sur" }, { v: "Tienda Online", l: "Tienda Online" }].map(o => (
+                           {[{ v: "Todos", l: "Todos los almacenes" }, ...locations.map(location => ({ v: location.id, l: location.name }))].map(o => (
                             <button type="button" key={o.v} className={`pxp-dmenu-item ${locationFilter === o.v ? "sel" : ""}`} onClick={() => { setLocationFilter(o.v); setPage(1); setOpenFilter(null); }}>
                               <span className="pxp-dmenu-dot" /> <span>{o.l}</span>
                             </button>

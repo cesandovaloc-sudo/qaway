@@ -7,6 +7,7 @@ import StudentLayout from '@/layouts/StudentLayout'
 import TeacherLayout from '@/layouts/TeacherLayout'
 import AdminLayout from '@/layouts/AdminLayout'
 import { useAuth } from '@/contexts/AuthContext'
+import { hasPendingPasswordChange } from '../../../../components/auth/UpdatePasswordCard'
 
 export type AcademyMode = 'hub' | 'standalone'
 
@@ -41,6 +42,7 @@ const TeacherStudents = lazy(() => import('@/pages/teacher/Students'))
 const AdminDashboard = lazy(() => import('@/pages/admin/Dashboard'))
 const Students = lazy(() => import('@/pages/admin/Students'))
 const Teachers = lazy(() => import('@/pages/admin/Teachers'))
+const AdminTeacherPerformance = lazy(() => import('@/pages/admin/TeacherPerformance'))
 const AdminCourses = lazy(() => import('@/pages/admin/Courses'))
 const CourseNew = lazy(() => import('@/pages/admin/CourseNew'))
 const CourseEdit = lazy(() => import('@/pages/admin/CourseEdit'))
@@ -90,6 +92,14 @@ function StudentLessonGate({ mode }: { mode: AcademyMode }) {
       return <Navigate to={`/login?redirect=${encodeURIComponent(target)}`} replace />
     }
     return <Navigate to="/acceder" replace />
+  }
+
+  if (hasPendingPasswordChange(user)) {
+    const target = `${location.pathname}${location.search}` || '/academy/app/panel'
+    const url = `/update-password?redirect=${encodeURIComponent(target)}`
+    if (mode === 'hub') return <Navigate to={url} replace />
+    window.location.replace(url)
+    return <PageFallback />
   }
 
   if (mode === 'standalone') {
@@ -158,7 +168,7 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
       )}
 
       {/* Alumno */}
-      <Route path="panel" element={<StudentLayout />}>
+      <Route path="panel" element={<StudentLayout mode={mode} />}>
         <Route index element={<StudentPanel />} />
         <Route path="cursos" element={<MyCourses />} />
         <Route path="cursos/:slug" element={<CourseHub />} />
@@ -172,7 +182,7 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
       </Route>
 
       {/* Docente */}
-      <Route path="docente" element={<TeacherLayout />}>
+      <Route path="docente" element={<TeacherLayout mode={mode} />}>
         <Route index element={<TeacherDashboard />} />
         <Route path="cursos" element={<TeacherCourses />} />
         <Route path="cursos/nuevo" element={<CourseNew />} />
@@ -183,10 +193,10 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
       </Route>
 
       {/* Administración */}
-      <Route path="admin" element={<AdminLayout />}>
+      <Route path="admin" element={<AdminLayout mode={mode} />}>
         <Route index element={<AdminDashboard />} />
         <Route path="alumnos" element={<Students />} />
-        <Route path="docentes" element={<Teachers />} />
+        <Route path="docentes" element={<AdminTeacherPerformance />} />
         <Route path="cursos" element={<AdminCourses />} />
         <Route path="cursos/nuevo" element={<CourseNew />} />
         <Route path="cursos/:slug/editar" element={<CourseEdit />} />

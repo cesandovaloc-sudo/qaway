@@ -256,9 +256,9 @@ export default function Header({
   }
 
   return (
-    <header className="hub-chrome h-[72px] shrink-0 bg-[var(--hub-bg)] border-b border-[var(--hub-border)] flex items-center justify-between px-5 lg:px-6 relative z-50 text-[var(--hub-text)]">
+    <header className="hub-chrome h-[72px] shrink-0 min-w-0 bg-[var(--hub-bg)] border-b border-[var(--hub-border)] flex items-center justify-between gap-2 px-4 lg:px-6 relative z-50 text-[var(--hub-text)]">
       {/* Lado izquierdo: hamburguesa + Apps + Selector moderno de Almacén */}
-      <div className="flex items-center gap-2 lg:gap-3 flex-shrink-0">
+      <div className="flex items-center gap-2 lg:gap-3 min-w-0 flex-shrink">
         <button
           onClick={onToggleSidebar}
           aria-label={collapsed ? 'Expandir menú' : 'Contraer menú'}
@@ -533,12 +533,12 @@ export default function Header({
       </div>
 
       {/* Lado derecho: buscador con Ctrl K + campana + perfil Supabase */}
-      <div className="flex items-center gap-3 lg:gap-5 ml-auto">
-        <div className="relative hidden sm:block w-[220px] md:w-[280px] lg:w-[360px]">
+      <div className="flex items-center gap-2 lg:gap-4 ml-auto min-w-0 shrink">
+        <div className="relative hidden xl:block w-[200px] 2xl:w-[280px] shrink">
           <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--hub-dim)]" />
           <input
             type="text"
-            placeholder="Buscar productos, SKU, categorías..."
+            placeholder="Buscar productos, SKU..."
             className="w-full bg-[var(--hub-chip)] border border-[var(--hub-border)] rounded-xl pl-10 pr-16 h-10 text-sm text-[var(--hub-text)] placeholder:text-[var(--hub-faint)] focus:outline-none focus:border-brand/50 focus:bg-[var(--hub-hover)] transition-colors"
           />
           <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none">

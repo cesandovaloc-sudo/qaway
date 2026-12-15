@@ -19,17 +19,21 @@ const WorkspaceShell = forwardRef<HTMLDivElement, WorkspaceShellProps>(
       .filter(Boolean)
       .join(' ')
 
+    // El shell no inventa footers. Cada módulo que necesite el footer oficial
+    // debe acoplar explícitamente `ModuleFooter` mediante la prop `footer`.
+    const resolvedFooter = footer ?? null
+
     return (
       <div ref={ref} id={id} className={rootClasses}>
         {capsule ? (
           <section className="inv-capsule">
             <div className="inv-capsule-body">{children}</div>
-            {footer}
+            {resolvedFooter}
           </section>
         ) : (
           <>
             {children}
-            {footer}
+            {resolvedFooter}
           </>
         )}
       </div>

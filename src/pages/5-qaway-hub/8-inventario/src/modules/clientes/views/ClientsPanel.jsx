@@ -9,6 +9,8 @@ import {
   LayoutDashboard, Boxes, Truck, BadgePercent, NotebookPen, Contact,
   CircleDollarSign, ChevronRight as RightIcon
 } from "lucide-react";
+import WorkspaceShell from "@/shared/shell/WorkspaceShell";
+import ModuleHeader from "@/shared/shell/ModuleHeader";
 import { customerService } from "@/services/customerService";
 import { docTypeOptions, isValidDocNumber, normalizeDocNumber } from "@/utils/fiscal";
 
@@ -87,13 +89,6 @@ const toPayload = (r) => {
 
 function IconButton({ children, onClick, title, className = "" }) {
   return <button title={title} onClick={onClick} className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-blue-950 transition hover:bg-blue-50 ${className}`}>{children}</button>;
-}
-
-function Topbar() {
-  return <header className="flex h-[68px] items-center gap-5 border-b border-slate-200 bg-white px-5 lg:px-6">
-    <div className="relative max-w-[635px] flex-1"><Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-950"/><input className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50/60 pl-10 pr-16 text-sm outline-none focus:border-blue-400" placeholder="Buscar productos, clientes, ventas, compras..."/><span className="absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-500">Ctrl K</span></div>
-    <div className="ml-auto flex items-center gap-5"><button className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm"><Building2 size={17}/> Sede Lima <ChevronDown size={14}/></button><button className="relative text-blue-950"><Bell size={20}/><span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-red-500"/></button><Moon size={20} className="text-blue-950"/><div className="flex items-center gap-2"><div className="grid h-9 w-9 place-items-center rounded-full bg-blue-950 font-semibold text-white">S</div><div className="hidden text-xs sm:block"><div className="font-medium text-slate-900">S Admin</div><div className="mt-1 text-slate-500">Administrador</div></div><ChevronDown size={14}/></div></div>
-  </header>;
 }
 
 function StatCard({ icon: Icon, title, value, sub, tone = "blue", trend }) {
@@ -305,11 +300,20 @@ function handleEscape(event) {
     }
   };
 
-  return <div className="flex min-h-screen bg-slate-50 text-slate-900">
-    <main className="min-w-0 flex-1">
-      <Topbar/>
-      {editing ? <ClientForm client={editing.id?editing:null} onCancel={()=>setEditing(null)} onSave={saveClient}/> : <div className="p-4 lg:p-5">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-4"><div className="grid h-12 w-12 place-items-center rounded-xl bg-blue-50 text-blue-600"><Users size={27}/></div><div><h1 className="text-3xl font-semibold tracking-tight text-slate-950">Clientes</h1><p className="mt-1 text-sm text-slate-500">Gestiona tu base de clientes, consulta su historial de compras y mantén su información actualizada.</p></div></div><button onClick={()=>setEditing({type:"Empresa",doc_type:"SIN_DOC",status:"Activo",country:"Perú",department:"Lima",province:"Lima",category:"Cliente retail",credit:"0.00",paymentTerm:0,discount:0,priceList:"Precio general"})} className="flex h-11 items-center gap-2 rounded-lg bg-blue-600 px-5 text-sm font-medium text-white shadow-sm hover:bg-blue-700"><Plus size={18}/> Nuevo cliente <span className="ml-2 border-l border-blue-400 pl-3"><ChevronDown size={15}/></span></button></div>
+  return <WorkspaceShell capsule={false}>
+      <ModuleHeader
+        title="Clientes"
+        description="Gestiona tu base de clientes, consulta su historial de compras y mantén su información actualizada."
+        icon={<Users size={20} strokeWidth={1.8} />}
+        actions={
+          !editing ? (
+            <button onClick={()=>setEditing({type:"Empresa",doc_type:"SIN_DOC",status:"Activo",country:"Perú",department:"Lima",province:"Lima",category:"Cliente retail",credit:"0.00",paymentTerm:0,discount:0,priceList:"Precio general"})} className="btn primary">
+              <Plus size={15} /> Nuevo cliente
+            </button>
+          ) : null
+        }
+      />
+      {editing ? <ClientForm client={editing.id?editing:null} onCancel={()=>setEditing(null)} onSave={saveClient}/> : <div>
         <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><StatCard icon={Users} title="Total de clientes" value={total} sub={`${newClientCount} registrado(s) en ${new Date().getFullYear()}`}/><StatCard icon={UserRound} title="Clientes activos" value={activeCount} sub={`${total ? Math.round(activeCount/total*100) : 0}% del total`} tone="green"/><StatCard icon={UserRoundX} title="Clientes inactivos" value={Math.max(total-activeCount,0)} sub={`${total ? Math.round((total-activeCount)/total*100) : 0}% del total`} tone="red"/><StatCard icon={Star} title="Clientes frecuentes" value={frequentCount} sub="Con 10 o más cotizaciones" tone="amber"/></div>
         {loadError && <div className="mb-4 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"><span>{loadError}</span><button onClick={()=>load(page,Number(pageSize))} className="ml-auto rounded-lg border border-red-300 px-3 py-1.5">Reintentar</button></div>}
         {loading && <div className="mb-4 rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-500">Cargando clientes desde la base de datos…</div>}
@@ -340,8 +344,7 @@ function handleEscape(event) {
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 text-sm"><span className="text-slate-500">Mostrando {total?(page-1)*Number(pageSize)+1:0} a {Math.min(page*Number(pageSize),total)} de {total} clientes{hiddenByFilter>0&&<span className="ml-2 rounded bg-amber-50 px-2 py-0.5 text-xs text-amber-700">{hiddenByFilter} oculto(s) por el filtro en esta página</span>}</span><div className="flex items-center gap-3"><label className="flex items-center gap-2 whitespace-nowrap">Filas por página <select value={pageSize} onChange={e=>{setPageSize(e.target.value);setPage(1);}} className="h-9 rounded-md border border-slate-200 bg-white px-3"><option>10</option><option>20</option><option>50</option></select></label><div className="flex items-center gap-1"><IconButton title="Anterior" onClick={()=>setPage(p=>Math.max(1,p-1))} className="h-9 w-9"><ChevronLeft size={17}/></IconButton>{Array.from({length:Math.min(pageCount,5)},(_,i)=>startPage+i).map(p=><button key={p} onClick={()=>setPage(p)} className={`h-9 w-9 rounded-lg border text-sm ${page===p?"border-blue-600 bg-blue-600 text-white":"border-slate-200 bg-white"}`}>{p}</button>)}<IconButton title="Siguiente" onClick={()=>setPage(p=>Math.min(pageCount,p+1))} className="h-9 w-9"><ChevronRight size={17}/></IconButton></div></div></div>
         </div>
       </div>}
-    </main>
     {selected && !editing && <ClientDrawer client={selected} onClose={()=>setSelected(null)} onEdit={()=>{setEditing(selected);setSelected(null);}}/>}
     {notice && <div className="fixed bottom-5 right-5 z-50 rounded-lg bg-slate-900 px-5 py-3 text-sm text-white shadow-xl">{notice}</div>}
-  </div>;
+  </WorkspaceShell>;
 }

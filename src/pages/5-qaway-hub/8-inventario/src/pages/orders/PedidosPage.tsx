@@ -1,5 +1,5 @@
-import OrdersPanelLiteral from '@/modules/pedidos/views/OrdersPanelLiteral.jsx'
+import OrdersPanel from '@/modules/pedidos/views/OrdersPanel.jsx'
 
 export default function PedidosPage() {
-  return <OrdersPanelLiteral />
+  return <OrdersPanel />
 }

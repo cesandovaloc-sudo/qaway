@@ -68,7 +68,7 @@ export const cleanupTestData = async (client: SupabaseClient): Promise<void> => 
     ['products', 'name.ilike.%test%,sku.ilike.%TEST%,slug.ilike.%test%'],
     ['customers', 'name.ilike.%test%'],
     ['categories', 'name.ilike.%test%,slug.ilike.%test%'],
-    ['inventory_locations', 'name.ilike.%test%,slug.ilike.%test%'],
+    ['inv_locations', 'name.ilike.%test%,slug.ilike.%test%'],
   ]
 
   for (const [table, filter] of parents) {
@@ -94,7 +94,7 @@ export const createTestCategory = async (client: SupabaseClient, name: string) =
 
 export const createTestLocation = async (client: SupabaseClient, name: string) => {
   const { data, error } = await client
-    .from('inventory_locations')
+    .from('inv_locations')
     .insert({ name, slug: name.toLowerCase().replace(/\s+/g, '-') })
     .select()
     .single()

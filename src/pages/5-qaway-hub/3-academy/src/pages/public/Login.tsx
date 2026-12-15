@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { useAuthGuard } from '@/hooks/useAuthGuard'
 import { isSuperAdmin } from '../../../../../../config/auth'
+import { hasPendingPasswordChange } from '../../../../../../components/auth/UpdatePasswordCard'
 
 export default function Login() {
   const [email, setEmail] = useState('')
@@ -40,6 +41,12 @@ export default function Login() {
       const cleanEmail = email.trim()
       const data = await signIn(cleanEmail, password)
       const userObj = data?.user
+
+      if (userObj && hasPendingPasswordChange(userObj)) {
+        const target = safeRedirect || '/academy/app/panel'
+        window.location.replace(`/update-password?redirect=${encodeURIComponent(target)}`)
+        return
+      }
 
       if (isSuperAdmin(cleanEmail) || (userObj?.email && isSuperAdmin(userObj.email))) {
         navigate(safeRedirect || '/academy/app/admin', { replace: true })

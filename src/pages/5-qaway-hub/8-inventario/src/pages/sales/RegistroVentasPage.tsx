@@ -1,5 +1,5 @@
-import SalesPanelLiteral from '@/modules/registro-ventas/views/SalesPanelLiteral.jsx'
+import SalesPanel from '@/modules/registro-ventas/views/SalesPanel.jsx'
 
 export default function RegistroVentasPage() {
-  return <SalesPanelLiteral />
+  return <SalesPanel />
 }
