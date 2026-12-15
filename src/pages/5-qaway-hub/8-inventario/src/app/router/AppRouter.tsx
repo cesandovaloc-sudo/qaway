@@ -75,7 +75,7 @@ export default function AppRouter() {
           <Route path="sedes" element={<RequirePlanFeature feature="inventory"><RequireModuleReleased moduleKey="sedes"><SedesView /></RequireModuleReleased></RequirePlanFeature>} />
           <Route path="logistica" element={<RequirePlanFeature feature="products"><RequireModuleReleased moduleKey="products"><ProductsView /></RequireModuleReleased></RequirePlanFeature>} />
           <Route path="logistica/:id" element={<RequirePlanFeature feature="products"><RequireModuleReleased moduleKey="products"><ProductDetailPage /></RequireModuleReleased></RequirePlanFeature>} />
-          <Route path="logistica/categorias" element={<RequirePlanFeature feature="products"><RequireModuleReleased moduleKey="categories"><CategoriesView /></RequireModuleReleased></RequirePlanFeature>} />
+          <Route path="logistica/categorias" element={<RequirePlanFeature feature="products"><RequireModuleReleased moduleKey="inv_categories_c"><CategoriesView /></RequireModuleReleased></RequirePlanFeature>} />
           <Route path="logistica/movimientos" element={<RequirePlanFeature feature="movements"><RequireModuleReleased moduleKey="movements"><MovementsView /></RequireModuleReleased></RequirePlanFeature>} />
           <Route path="inventario" element={<RequirePlanFeature feature="inventory"><RequireModuleReleased moduleKey="products"><ProductsView /></RequireModuleReleased></RequirePlanFeature>} />
           <Route path="inventario/:id" element={<RequirePlanFeature feature="inventory"><RequireModuleReleased moduleKey="products"><ProductDetailPage /></RequireModuleReleased></RequirePlanFeature>} />
@@ -90,12 +90,12 @@ export default function AppRouter() {
 
           {/* Comercial */}
           <Route path="clientes" element={<RequirePlanFeature feature="customers"><RequireModuleReleased moduleKey="clientes"><ClientesView /></RequireModuleReleased></RequirePlanFeature>} />
-          <Route path="precios" element={<RequirePlanFeature feature="price_lists"><RequireModuleReleased moduleKey="precios"><PreciosView /></RequireModuleReleased></RequirePlanFeature>} />
-          <Route path="precios/listas" element={<RequirePlanFeature feature="price_lists"><RequireModuleReleased moduleKey="precios"><PreciosView /></RequireModuleReleased></RequirePlanFeature>} />
+          <Route path="precios" element={<RequirePlanFeature feature="inv_price_lists"><RequireModuleReleased moduleKey="precios"><PreciosView /></RequireModuleReleased></RequirePlanFeature>} />
+          <Route path="precios/listas" element={<RequirePlanFeature feature="inv_price_lists"><RequireModuleReleased moduleKey="precios"><PreciosView /></RequireModuleReleased></RequirePlanFeature>} />
           <Route path="precios-panel" element={<RequireModuleReleased moduleKey="precios_panel"><PreciosPanelView /></RequireModuleReleased>} />
           <Route path="paquetes" element={<RequirePlanFeature feature="packages"><RequireModuleReleased moduleKey="paquetes"><PaquetesView /></RequireModuleReleased></RequirePlanFeature>} />
           <Route path="kits" element={<RequireModuleReleased moduleKey="kits"><KitsView /></RequireModuleReleased>} />
-          <Route path="cotizaciones" element={<RequirePlanFeature feature="quotations"><RequireModuleReleased moduleKey="cotizaciones"><CotizacionesView /></RequireModuleReleased></RequirePlanFeature>} />
+          <Route path="cotizaciones" element={<RequirePlanFeature feature="inv_quotations"><RequireModuleReleased moduleKey="cotizaciones"><CotizacionesView /></RequireModuleReleased></RequirePlanFeature>} />
 
           {/* Ventas */}
           <Route element={<RequirePermission permission="can_view_sales" />}>

@@ -1,1 +1,1 @@
-﻿export { default } from '@/pages/CapturePage'
+export { default } from '@/pages/CapturePage'

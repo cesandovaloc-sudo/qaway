@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { ViewSwitcher, type ViewOption } from '@/shared/shell'
 import LiquidacionesMainView from './views/LiquidacionesMainView'
 

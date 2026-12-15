@@ -13,7 +13,7 @@ export interface ProductPricesAdapter {
 export const supabaseProductPriceAdapter: ProductPricesAdapter = {
   async getProductPrices(productId) {
     const { data, error } = await supabase
-      .from('product_prices')
+      .from('inv_product_prices')
       .select('*')
       .eq('product_id', productId)
 
@@ -27,7 +27,7 @@ export const supabaseProductPriceAdapter: ProductPricesAdapter = {
   async setProductPrice(productId, priceListId, price, minQuantity = 1) {
     // Upsert: update if exists, insert if not
     const { data, error } = await supabase
-      .from('product_prices')
+      .from('inv_product_prices')
       .upsert(
         {
           product_id: productId,
@@ -49,7 +49,7 @@ export const supabaseProductPriceAdapter: ProductPricesAdapter = {
 
   async removeProductPrice(productId, priceListId) {
     const { error } = await supabase
-      .from('product_prices')
+      .from('inv_product_prices')
       .delete()
       .eq('product_id', productId)
       .eq('price_list_id', priceListId)
@@ -66,7 +66,7 @@ export const supabaseProductPriceAdapter: ProductPricesAdapter = {
     }))
 
     const { error } = await supabase
-      .from('product_prices')
+      .from('inv_product_prices')
       .upsert(records, { onConflict: 'product_id,price_list_id,min_quantity' })
 
     return !error

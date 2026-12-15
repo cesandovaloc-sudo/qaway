@@ -24,7 +24,7 @@ const defaultPriceLists: Partial<PriceList>[] = [
 export const supabasePriceListAdapter: PriceListsAdapter = {
   async getPriceLists() {
     const { data, error } = await supabase
-      .from('price_lists')
+      .from('inv_price_lists')
       .select('*')
       .order('name')
 
@@ -37,7 +37,7 @@ export const supabasePriceListAdapter: PriceListsAdapter = {
 
   async getPriceListById(id) {
     const { data, error } = await supabase
-      .from('price_lists')
+      .from('inv_price_lists')
       .select('*')
       .eq('id', id)
       .single()
@@ -48,7 +48,7 @@ export const supabasePriceListAdapter: PriceListsAdapter = {
 
   async createPriceList(listData) {
     const { data, error } = await supabase
-      .from('price_lists')
+      .from('inv_price_lists')
       .insert(listData)
       .select()
       .single()
@@ -61,7 +61,7 @@ export const supabasePriceListAdapter: PriceListsAdapter = {
 
   async updatePriceList(id, listData) {
     const { data, error } = await supabase
-      .from('price_lists')
+      .from('inv_price_lists')
       .update(listData)
       .eq('id', id)
       .select()
@@ -75,7 +75,7 @@ export const supabasePriceListAdapter: PriceListsAdapter = {
 
   async deletePriceList(id) {
     const { error } = await supabase
-      .from('price_lists')
+      .from('inv_price_lists')
       .delete()
       .eq('id', id)
 
@@ -84,7 +84,7 @@ export const supabasePriceListAdapter: PriceListsAdapter = {
 
   async toggleActive(id, isActive) {
     const { error } = await supabase
-      .from('price_lists')
+      .from('inv_price_lists')
       .update({ is_active: isActive })
       .eq('id', id)
 

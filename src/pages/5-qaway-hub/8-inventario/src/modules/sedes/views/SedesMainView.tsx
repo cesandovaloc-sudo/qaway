@@ -1,1 +1,1 @@
-﻿export { default } from '@/pages/inventory/SedesPanelPage'
+export { default } from '@/pages/inventory/SedesPanelPage'

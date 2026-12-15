@@ -1,4 +1,4 @@
-﻿import ComprasMainView from './views/ComprasMainView'
+import ComprasMainView from './views/ComprasMainView'
 
 export type ComprasViewMode = 'general'
 

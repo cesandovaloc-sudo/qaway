@@ -229,7 +229,7 @@ async function safeSelectAll<T extends { id: string }>(table: string, ids: strin
 }
 
 export async function fetchSalesReportData(filters: SalesReportFilters = {}, tenantId?: string): Promise<SalesReportData> {
-  let query = supabase.from('sales').select('*').order('created_at', { ascending: true })
+  let query = supabase.from('inv_sales').select('*').order('created_at', { ascending: true })
   if (tenantId) query = query.eq('tenant_id', tenantId)
   if (filters.desde) query = query.gte('created_at', `${filters.desde}T00:00:00`)
   if (filters.hasta) query = query.lte('created_at', `${filters.hasta}T23:59:59.999`)
@@ -242,7 +242,7 @@ export async function fetchSalesReportData(filters: SalesReportFilters = {}, ten
   }
 
   const saleIds = list.map(s => s.id)
-  const { data: rawItems, error: itemsError } = await supabase.from('sale_items').select('*').in('sale_id', saleIds)
+  const { data: rawItems, error: itemsError } = await supabase.from('inv_sale_items').select('*').in('sale_id', saleIds)
   if (itemsError) throw itemsError
   const items = (rawItems ?? []) as SaleItem[]
 
@@ -266,7 +266,7 @@ export async function fetchSalesReportData(filters: SalesReportFilters = {}, ten
   for (const p of productsRaw) products[p.id] = { sku: p.sku, category_id: p.category_id }
 
   const categoryIds = [...new Set(productsRaw.map(p => p.category_id).filter((v): v is string => Boolean(v)))]
-  const categoriesRaw = await safeSelectAll<{ id: string; name: string | null }>('categories', categoryIds, 'id')
+  const categoriesRaw = await safeSelectAll<{ id: string; name: string | null }>('inv_categories_c', categoryIds, 'id')
   const categories: Record<string, string> = {}
   for (const c of categoriesRaw) categories[c.id] = c.name ?? ''
 
@@ -274,7 +274,7 @@ export async function fetchSalesReportData(filters: SalesReportFilters = {}, ten
   let companyName = ''
   let companyAddress = ''
   const { data: settings, error: settingsError } = await supabase
-    .from('business_settings')
+    .from('inv_business_settings')
     .select('razon_social, nombre_comercial, direccion, igv_rate')
     .eq('tenant_id', tenantId || (list[0] as { tenant_id?: string }).tenant_id || '')
     .limit(1)

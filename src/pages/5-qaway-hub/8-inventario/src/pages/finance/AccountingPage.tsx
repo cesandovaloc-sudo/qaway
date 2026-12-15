@@ -87,14 +87,14 @@ export default function AccountingPage() {
     setError(null)
     try {
       const { data: entriesData, error: entriesError } = await supabase
-        .from('accounting_entries')
+        .from('inv_accounting_entries')
         .select('*')
         .order('created_at', { ascending: false })
 
       if (entriesError) throw entriesError
 
       const { data: linesData } = await supabase
-        .from('accounting_entry_lines')
+        .from('inv_accounting_entry_lines')
         .select('*')
         .order('created_at', { ascending: true })
 
@@ -192,7 +192,7 @@ export default function AccountingPage() {
     setSaving(true)
     try {
       const { data: entryData, error: entryError } = await supabase
-        .from('accounting_entries')
+        .from('inv_accounting_entries')
         .insert({
           description: entryDesc.trim(),
           entry_date: entryDate,
@@ -213,7 +213,7 @@ export default function AccountingPage() {
         credit: Number(l.credit) || 0,
       }))
 
-      const { error: linesError } = await supabase.from('accounting_entry_lines').insert(lineInserts)
+      const { error: linesError } = await supabase.from('inv_accounting_entry_lines').insert(lineInserts)
       if (linesError) throw linesError
 
       setShowModal(false)
@@ -228,7 +228,7 @@ export default function AccountingPage() {
 
   async function cancelEntry(id: string) {
     try {
-      await supabase.from('accounting_entries').update({ status: 'cancelled' }).eq('id', id)
+      await supabase.from('inv_accounting_entries').update({ status: 'cancelled' }).eq('id', id)
       loadEntries()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cancelar')

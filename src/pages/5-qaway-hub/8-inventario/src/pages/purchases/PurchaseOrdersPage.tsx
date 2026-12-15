@@ -30,7 +30,7 @@ export default function PurchaseOrdersPage() {
     setError(null)
     try {
       const { data, error: fetchError } = await supabase
-        .from('purchase_orders')
+        .from('inv_purchase_orders')
         .select('*')
         .order('created_at', { ascending: false })
 

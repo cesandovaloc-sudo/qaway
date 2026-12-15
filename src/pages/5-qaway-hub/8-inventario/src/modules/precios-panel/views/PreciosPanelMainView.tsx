@@ -1,1 +1,1 @@
-﻿export { default } from '@/pages/pricing/PreciosPanelPage'
+export { default } from '@/pages/pricing/PreciosPanelPage'

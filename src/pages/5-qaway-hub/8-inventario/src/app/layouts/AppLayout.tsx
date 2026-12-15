@@ -1,4 +1,4 @@
-﻿import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import Sidebar from '@/components/sidebar/Sidebar'

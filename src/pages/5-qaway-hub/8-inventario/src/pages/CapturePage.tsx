@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { resolveAppHref, resolveBasePrefix } from '@/config/routes'
 import { Link, useNavigate } from 'react-router-dom'
 import WorkspaceShell from '@/shared/shell/WorkspaceShell'

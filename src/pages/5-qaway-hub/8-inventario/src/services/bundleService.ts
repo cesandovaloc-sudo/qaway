@@ -21,11 +21,11 @@ export const bundleService = {
     const perPage = params?.per_page || 20
 
     const { count } = await supabase
-      .from('bundles')
+      .from('inv_bundles')
       .select('*', { count: 'exact', head: true })
 
     const { data, error } = await supabase
-      .from('bundles')
+      .from('inv_bundles')
       .select('*')
       .order('created_at', { ascending: false })
       .range((page - 1) * perPage, page * perPage - 1)
@@ -44,7 +44,7 @@ export const bundleService = {
   // Get bundle by ID with items
   async getBundleById(id: string): Promise<Bundle & { items: (BundleItem & { product: Product })[] }> {
     const { data: bundle, error: bundleError } = await supabase
-      .from('bundles')
+      .from('inv_bundles')
       .select('*')
       .eq('id', id)
       .single()
@@ -52,7 +52,7 @@ export const bundleService = {
     if (bundleError) throw bundleError
 
     const { data: items, error: itemsError } = await supabase
-      .from('bundle_items')
+      .from('inv_bundle_items')
       .select('*, product:inv_products(*)')
       .eq('bundle_id', id)
 
@@ -92,7 +92,7 @@ export const bundleService = {
     assertValidModulePayload('paquetes', bundlePayload)
 
     const { data, error } = await supabase
-      .from('bundles')
+      .from('inv_bundles')
       .insert(bundlePayload)
       .select()
       .single()
@@ -108,7 +108,7 @@ export const bundleService = {
         quantity: item.quantity,
       }))
 
-      await supabase.from('bundle_items').insert(bundleItems)
+      await supabase.from('inv_bundle_items').insert(bundleItems)
     }
 
     return data
@@ -118,7 +118,7 @@ export const bundleService = {
   async updateBundle(id: string, updates: Partial<Bundle>): Promise<Bundle> {
     assertValidModulePatch('paquetes', updates)
     const { data, error } = await supabase
-      .from('bundles')
+      .from('inv_bundles')
       .update(updates)
       .eq('id', id)
       .select()
@@ -131,10 +131,10 @@ export const bundleService = {
   // Delete bundle
   async deleteBundle(id: string): Promise<void> {
     // Delete items first
-    await supabase.from('bundle_items').delete().eq('bundle_id', id)
+    await supabase.from('inv_bundle_items').delete().eq('bundle_id', id)
     
     const { error } = await supabase
-      .from('bundles')
+      .from('inv_bundles')
       .delete()
       .eq('id', id)
 
@@ -144,7 +144,7 @@ export const bundleService = {
   // Add item to bundle
   async addItem(bundleId: string, item: Omit<BundleItem, 'id' | 'bundle_id'>): Promise<BundleItem> {
     const { data, error } = await supabase
-      .from('bundle_items')
+      .from('inv_bundle_items')
       .insert({
         bundle_id: bundleId,
         product_id: item.product_id,
@@ -165,7 +165,7 @@ export const bundleService = {
   // Remove item from bundle
   async removeItem(bundleId: string, itemId: string): Promise<void> {
     const { error } = await supabase
-      .from('bundle_items')
+      .from('inv_bundle_items')
       .delete()
       .eq('id', itemId)
 
@@ -178,7 +178,7 @@ export const bundleService = {
   // Update item quantity
   async updateItemQuantity(itemId: string, quantity: number): Promise<void> {
     const { data: item, error: itemError } = await supabase
-      .from('bundle_items')
+      .from('inv_bundle_items')
       .select('bundle_id')
       .eq('id', itemId)
       .single()
@@ -186,7 +186,7 @@ export const bundleService = {
     if (itemError) throw itemError
 
     const { error } = await supabase
-      .from('bundle_items')
+      .from('inv_bundle_items')
       .update({ quantity })
       .eq('id', itemId)
 
@@ -201,7 +201,7 @@ export const bundleService = {
   // Recalculate bundle total price
   async recalculateTotal(bundleId: string): Promise<void> {
     const { data: items } = await supabase
-      .from('bundle_items')
+      .from('inv_bundle_items')
       .select('product_id, quantity')
       .eq('bundle_id', bundleId)
 
@@ -221,7 +221,7 @@ export const bundleService = {
     }
 
     await supabase
-      .from('bundles')
+      .from('inv_bundles')
       .update({ total_individual_price: total })
       .eq('id', bundleId)
   },
@@ -229,7 +229,7 @@ export const bundleService = {
   // Calculate available stock for bundle
   async getAvailableStock(bundleId: string): Promise<number> {
     const { data: items } = await supabase
-      .from('bundle_items')
+      .from('inv_bundle_items')
       .select('product_id, quantity')
       .eq('bundle_id', bundleId)
 

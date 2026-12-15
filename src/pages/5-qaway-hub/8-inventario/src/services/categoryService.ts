@@ -65,7 +65,7 @@ export const categoryService = {
   /** Catálogo de categorías filtrado estrictamente por tenant. */
   async getCategories(tenantId?: string | null): Promise<CategoryRow[]> {
     let query = supabase
-      .from('categories')
+      .from('inv_categories_c')
       .select('id, name, slug, parent_id, icon, sort_order, created_at')
 
     if (tenantId) {
@@ -179,10 +179,10 @@ export const categoryService = {
     if (tenantId) {
       payload.tenant_id = tenantId
     }
-    assertValidModulePayload('categories', payload)
+    assertValidModulePayload('inv_categories_c', payload)
 
     const { data, error } = await supabase
-      .from('categories')
+      .from('inv_categories_c')
       .insert(payload)
       .select('id, name, slug, parent_id, icon, sort_order, created_at')
       .single()
@@ -198,10 +198,10 @@ export const categoryService = {
       patch.name = name
       patch.slug = slugify(name)
     }
-    assertValidModulePatch('categories', patch)
+    assertValidModulePatch('inv_categories_c', patch)
 
     const { data, error } = await supabase
-      .from('categories')
+      .from('inv_categories_c')
       .update(patch)
       .eq('id', id)
       .select('id, name, slug, parent_id, icon, sort_order, created_at')
@@ -212,7 +212,7 @@ export const categoryService = {
   },
 
   async deleteCategory(id: string): Promise<boolean> {
-    const { error } = await supabase.from('categories').delete().eq('id', id)
+    const { error } = await supabase.from('inv_categories_c').delete().eq('id', id)
     if (error) throw error
     return true
   },

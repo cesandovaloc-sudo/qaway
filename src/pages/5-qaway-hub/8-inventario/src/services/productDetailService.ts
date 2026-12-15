@@ -40,26 +40,26 @@ export const productDetailService = {
 
     // Get images
     const { data: images } = await supabase
-      .from('product_images')
+      .from('inv_product_images')
       .select('*')
       .eq('product_id', id)
       .order('sort_order')
 
     // Get variants
     const { data: variants } = await supabase
-      .from('product_variants')
+      .from('inv_product_variants')
       .select('*')
       .eq('product_id', id)
 
     // Get prices with price lists
     const { data: prices } = await supabase
-      .from('product_prices')
+      .from('inv_product_prices')
       .select('*, price_list:price_lists(*)')
       .eq('product_id', id)
 
     // Get recent movements
     const { data: movements } = await supabase
-      .from('inventory_movements')
+      .from('inv_movements')
       .select('*')
       .eq('product_id', id)
       .order('created_at', { ascending: false })
@@ -69,7 +69,7 @@ export const productDetailService = {
     let category = undefined
     if (product.category_id) {
       const { data } = await supabase
-        .from('categories')
+        .from('inv_categories_c')
         .select('*')
         .eq('id', product.category_id)
         .single()
@@ -89,7 +89,7 @@ export const productDetailService = {
 
     // Get bundles containing this product
     const { data: bundleItems } = await supabase
-      .from('bundle_items')
+      .from('inv_bundle_items')
       .select('bundle:bundles(id, name, bundle_price)')
       .eq('product_id', id)
 
@@ -109,7 +109,7 @@ export const productDetailService = {
 
     // Get campaigns containing this product
     const { data: campaignItems } = await supabase
-      .from('liquidation_items')
+      .from('inv_liquidation_items')
       .select('campaign:liquidation_campaigns(id, name), liquidation_price')
       .eq('product_id', id)
 
@@ -168,9 +168,9 @@ export const productDetailService = {
   // Delete product
   async deleteProduct(id: string): Promise<void> {
     // Delete related data
-    await supabase.from('product_images').delete().eq('product_id', id)
-    await supabase.from('product_variants').delete().eq('product_id', id)
-    await supabase.from('product_prices').delete().eq('product_id', id)
+    await supabase.from('inv_product_images').delete().eq('product_id', id)
+    await supabase.from('inv_product_variants').delete().eq('product_id', id)
+    await supabase.from('inv_product_prices').delete().eq('product_id', id)
     
     const { error } = await supabase
       .from('inv_products')
@@ -183,7 +183,7 @@ export const productDetailService = {
   // Add image
   async addImage(image: Omit<ProductImage, 'id' | 'created_at'>): Promise<ProductImage> {
     const { data, error } = await supabase
-      .from('product_images')
+      .from('inv_product_images')
       .insert(image)
       .select()
       .single()
@@ -195,7 +195,7 @@ export const productDetailService = {
   // Delete image
   async deleteImage(imageId: string): Promise<void> {
     const { error } = await supabase
-      .from('product_images')
+      .from('inv_product_images')
       .delete()
       .eq('id', imageId)
 
@@ -206,13 +206,13 @@ export const productDetailService = {
   async setPrimaryImage(productId: string, imageId: string): Promise<void> {
     // Remove primary from all images
     await supabase
-      .from('product_images')
+      .from('inv_product_images')
       .update({ is_primary: false })
       .eq('product_id', productId)
 
     // Set new primary
     const { error } = await supabase
-      .from('product_images')
+      .from('inv_product_images')
       .update({ is_primary: true })
       .eq('id', imageId)
 

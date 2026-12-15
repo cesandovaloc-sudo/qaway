@@ -141,7 +141,7 @@ export const customerService = {
   ): Promise<Record<string, { total: number; purchases: number; lastPurchase: string | null }>> {
     if (!ids.length) return {}
     const { data, error } = await supabase
-      .from('quotations')
+      .from('inv_quotations')
       .select('customer_id, total, created_at, status')
       .in('customer_id', ids)
 
@@ -162,7 +162,7 @@ export const customerService = {
   // Get customer stats
   async getCustomerStats(id: string): Promise<{ totalQuotations: number; totalValue: number }> {
     const { data: quotations } = await supabase
-      .from('quotations')
+      .from('inv_quotations')
       .select('total')
       .eq('customer_id', id)
 

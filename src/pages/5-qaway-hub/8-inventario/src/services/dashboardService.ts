@@ -104,45 +104,45 @@ export const dashboardService = {
     if (tenantId) customersQuery = customersQuery.eq('tenant_id', tenantId)
 
     let quotationsQuery = supabase
-      .from('quotations')
+      .from('inv_quotations')
       .select('id, status, total')
     if (tenantId) quotationsQuery = quotationsQuery.eq('tenant_id', tenantId)
 
     let campaignsQuery = supabase
-      .from('liquidation_campaigns')
+      .from('inv_liquidation_campaigns')
       .select('id, status')
     if (tenantId) campaignsQuery = campaignsQuery.eq('tenant_id', tenantId)
 
     let salesTodayQuery = supabase
-      .from('sales')
+      .from('inv_sales')
       .select('id, total')
       .eq('status', 'active')
       .gte('created_at', todayStart)
     if (tenantId) salesTodayQuery = salesTodayQuery.eq('tenant_id', tenantId)
 
     let salesWeekQuery = supabase
-      .from('sales')
+      .from('inv_sales')
       .select('id, total')
       .eq('status', 'active')
       .gte('created_at', weekStart.toISOString())
     if (tenantId) salesWeekQuery = salesWeekQuery.eq('tenant_id', tenantId)
 
     let salesMonthQuery = supabase
-      .from('sales')
+      .from('inv_sales')
       .select('id, total, payment_status')
       .eq('status', 'active')
       .gte('created_at', monthStart)
     if (tenantId) salesMonthQuery = salesMonthQuery.eq('tenant_id', tenantId)
 
     let pendingPaymentsQuery = supabase
-      .from('sales')
+      .from('inv_sales')
       .select('id, total')
       .eq('status', 'active')
       .in('payment_status', ['deuda', 'parcial'])
     if (tenantId) pendingPaymentsQuery = pendingPaymentsQuery.eq('tenant_id', tenantId)
 
     let purchasesMonthQuery = supabase
-      .from('purchase_orders')
+      .from('inv_purchase_orders')
       .select('id, total')
       .in('status', ['pending', 'approved', 'received'])
       .gte('created_at', monthStart)
@@ -256,7 +256,7 @@ export const dashboardService = {
 
     // Get recent quotations
     let quotationsQuery = supabase
-      .from('quotations')
+      .from('inv_quotations')
       .select('id, status, total, created_at, customer:customers(name)')
       .order('created_at', { ascending: false })
       .limit(5)
@@ -279,7 +279,7 @@ export const dashboardService = {
 
     // Get recent campaigns
     let campaignsQuery = supabase
-      .from('liquidation_campaigns')
+      .from('inv_liquidation_campaigns')
       .select('id, name, status, created_at')
       .order('created_at', { ascending: false })
       .limit(3)
@@ -362,7 +362,7 @@ export const dashboardService = {
     const rangeStart = new Date(now.getFullYear(), now.getMonth() - 5, 1).toISOString()
 
     let query = supabase
-      .from('quotations')
+      .from('inv_quotations')
       .select('id, total, status, created_at')
       .gte('created_at', rangeStart)
     if (tenantId) query = query.eq('tenant_id', tenantId)

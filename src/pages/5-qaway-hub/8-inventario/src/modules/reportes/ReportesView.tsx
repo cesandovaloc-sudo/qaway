@@ -1,4 +1,4 @@
-﻿import ReportesMainView from './views/ReportesMainView'
+import ReportesMainView from './views/ReportesMainView'
 
 export type ReportesViewMode = 'general'
 

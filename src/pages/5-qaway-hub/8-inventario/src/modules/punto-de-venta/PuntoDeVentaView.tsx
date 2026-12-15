@@ -1,4 +1,4 @@
-﻿import PuntoDeVentaMainView from './views/PuntoDeVentaMainView'
+import PuntoDeVentaMainView from './views/PuntoDeVentaMainView'
 
 export type PuntoDeVentaViewMode = 'general'
 

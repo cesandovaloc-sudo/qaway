@@ -1,1 +1,1 @@
-﻿export { default } from '@/pages/quotations/QuotationsPage'
+export { default } from '@/pages/quotations/QuotationsPage'

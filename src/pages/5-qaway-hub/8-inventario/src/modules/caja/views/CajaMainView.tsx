@@ -1,1 +1,1 @@
-﻿export { default } from '@/pages/finance/PettyCashPage'
+export { default } from '@/pages/finance/PettyCashPage'

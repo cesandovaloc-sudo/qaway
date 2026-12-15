@@ -42,7 +42,7 @@ export default function PettyCashPage() {
     setError(null)
     try {
       const { data, error: fetchError } = await supabase
-        .from('petty_cash_movements')
+        .from('inv_petty_cash_movements')
         .select('*')
         .order('created_at', { ascending: false })
 
@@ -80,7 +80,7 @@ export default function PettyCashPage() {
       setFormError(null)
       const userId = (await supabase.auth.getUser()).data.user?.id || null
 
-      const { error: insertError } = await supabase.from('petty_cash_movements').insert({
+      const { error: insertError } = await supabase.from('inv_petty_cash_movements').insert({
         type: formType,
         description: description.trim(),
         amount: parsed,

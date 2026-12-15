@@ -20,11 +20,11 @@ import type { BusinessSettings, Tax, SunatUnit, InvoiceSeries, TaxType } from '@
 import WorkspaceShell from '@/shared/shell/WorkspaceShell'
 import ModuleHeader from '@/shared/shell/ModuleHeader'
 
-type Tab = 'negocio' | 'series' | 'impuestos' | 'unidades'
+type Tab = 'negocio' | 'inv_series' | 'impuestos' | 'unidades'
 
 const tabs: { key: Tab; label: string; icon: typeof Building2 }[] = [
   { key: 'negocio', label: 'Negocio', icon: Building2 },
-  { key: 'series', label: 'Series', icon: FileStack },
+  { key: 'inv_series', label: 'Series', icon: FileStack },
   { key: 'impuestos', label: 'Impuestos', icon: Percent },
   { key: 'unidades', label: 'Unidades', icon: Ruler },
 ]
@@ -105,7 +105,7 @@ export default function SettingsPage() {
       </div>
 
       {tab === 'negocio' && <BusinessTab onError={setError} />}
-      {tab === 'series' && <SeriesTab onError={setError} />}
+      {tab === 'inv_series' && <SeriesTab onError={setError} />}
       {tab === 'impuestos' && <TaxesTab onError={setError} />}
       {tab === 'unidades' && <UnitsTab onError={setError} />}
     </WorkspaceShell>

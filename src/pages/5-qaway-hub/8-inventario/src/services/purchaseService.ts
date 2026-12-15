@@ -72,7 +72,7 @@ export const purchaseService = {
     const page = params?.page || 1
     const perPage = params?.per_page || 20
 
-    let query = supabase.from('purchase_orders').select('*', { count: 'exact' })
+    let query = supabase.from('inv_purchase_orders').select('*', { count: 'exact' })
 
     if (params?.status) {
       query = query.eq('status', params.status)
@@ -100,7 +100,7 @@ export const purchaseService = {
 
   async getOrderById(id: string): Promise<PurchaseOrderWithItems> {
     const { data: order, error: orderError } = await supabase
-      .from('purchase_orders')
+      .from('inv_purchase_orders')
       .select('*')
       .eq('id', id)
       .single()
@@ -108,7 +108,7 @@ export const purchaseService = {
     if (orderError) throw orderError
 
     const { data: items, error: itemsError } = await supabase
-      .from('purchase_order_items')
+      .from('inv_purchase_order_items')
       .select('*')
       .eq('order_id', id)
 
@@ -129,7 +129,7 @@ export const purchaseService = {
 
     // Generar número de orden correlativo
     const { data: lastOrder } = await supabase
-      .from('purchase_orders')
+      .from('inv_purchase_orders')
       .select('order_number')
       .order('created_at', { ascending: false })
       .limit(1)
@@ -159,7 +159,7 @@ export const purchaseService = {
     assertValidModulePayload('ordenes-compra', orderPayload)
 
     const { data: order, error: orderError } = await supabase
-      .from('purchase_orders')
+      .from('inv_purchase_orders')
       .insert(orderPayload)
       .select()
       .single()
@@ -176,7 +176,7 @@ export const purchaseService = {
       total: item.quantity * item.unit_price,
     }))
 
-    const { error: itemsError } = await supabase.from('purchase_order_items').insert(items)
+    const { error: itemsError } = await supabase.from('inv_purchase_order_items').insert(items)
     if (itemsError) throw itemsError
 
     return order
@@ -190,7 +190,7 @@ export const purchaseService = {
     assertValidModulePatch('ordenes-compra', { status })
 
     const { data: order, error } = await supabase
-      .from('purchase_orders')
+      .from('inv_purchase_orders')
       .update({ status, updated_at: new Date().toISOString() })
       .eq('id', id)
       .select()
@@ -205,7 +205,7 @@ export const purchaseService = {
         if (!item.product_id) continue
 
         // Registrar movimiento de entrada
-        await supabase.from('inventory_movements').insert({
+        await supabase.from('inv_movements').insert({
           product_id: item.product_id,
           type: 'entry',
           quantity: item.quantity,
@@ -226,7 +226,7 @@ export const purchaseService = {
   },
 
   async deleteOrder(id: string): Promise<void> {
-    const { error } = await supabase.from('purchase_orders').delete().eq('id', id)
+    const { error } = await supabase.from('inv_purchase_orders').delete().eq('id', id)
     if (error) throw error
   },
 }

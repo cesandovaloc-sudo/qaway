@@ -27,11 +27,11 @@ export const cleanupTestData = async (client: SupabaseClient): Promise<void> => 
   // Resolve parent ids first so fk-only children can be deleted through their
   // foreign key column
   const [quotationsRes, productsRes, bundlesRes, catalogsRes, campaignsRes] = await Promise.all([
-    client.from('quotations').select('id').ilike('notes', '%integration test%'),
+    client.from('inv_quotations').select('id').ilike('notes', '%integration test%'),
     client.from('inv_products').select('id').or('name.ilike.%test%,sku.ilike.%TEST%,slug.ilike.%test%'),
-    client.from('bundles').select('id').ilike('name', '%test%'),
-    client.from('catalogs').select('id').ilike('name', '%test%'),
-    client.from('liquidation_campaigns').select('id').ilike('name', '%test%'),
+    client.from('inv_bundles').select('id').ilike('name', '%test%'),
+    client.from('inv_catalogs').select('id').ilike('name', '%test%'),
+    client.from('inv_liquidation_campaigns').select('id').ilike('name', '%test%'),
   ])
 
   const ids = {
@@ -44,13 +44,13 @@ export const cleanupTestData = async (client: SupabaseClient): Promise<void> => 
 
   // Child tables first (reverse dependency order)
   const children: Array<[string, string, string[]]> = [
-    ['quotation_items', 'quotation_id', ids.quotation],
-    ['liquidation_items', 'campaign_id', ids.campaign],
-    ['catalog_items', 'catalog_id', ids.catalog],
-    ['bundle_items', 'bundle_id', ids.bundle],
-    ['product_prices', 'product_id', ids.product],
-    ['inventory_movements', 'product_id', ids.product],
-    ['product_images', 'product_id', ids.product],
+    ['inv_quotation_items', 'quotation_id', ids.quotation],
+    ['inv_liquidation_items', 'campaign_id', ids.campaign],
+    ['inv_catalog_items', 'catalog_id', ids.catalog],
+    ['inv_bundle_items', 'bundle_id', ids.bundle],
+    ['inv_product_prices', 'product_id', ids.product],
+    ['inv_movements', 'product_id', ids.product],
+    ['inv_product_images', 'product_id', ids.product],
   ]
 
   for (const [table, column, rowIds] of children) {
@@ -60,14 +60,14 @@ export const cleanupTestData = async (client: SupabaseClient): Promise<void> => 
 
   // Parent tables last, filtering only on columns each table actually has
   const parents: Array<[string, string]> = [
-    ['quotations', 'notes.ilike.%integration test%'],
-    ['liquidation_campaigns', 'name.ilike.%test%'],
-    ['catalogs', 'name.ilike.%test%'],
-    ['bundles', 'name.ilike.%test%'],
-    ['price_lists', 'name.ilike.%test%'],
+    ['inv_quotations', 'notes.ilike.%integration test%'],
+    ['inv_liquidation_campaigns', 'name.ilike.%test%'],
+    ['inv_catalogs', 'name.ilike.%test%'],
+    ['inv_bundles', 'name.ilike.%test%'],
+    ['inv_price_lists', 'name.ilike.%test%'],
     ['products', 'name.ilike.%test%,sku.ilike.%TEST%,slug.ilike.%test%'],
     ['customers', 'name.ilike.%test%'],
-    ['categories', 'name.ilike.%test%,slug.ilike.%test%'],
+    ['inv_categories_c', 'name.ilike.%test%,slug.ilike.%test%'],
     ['inv_locations', 'name.ilike.%test%,slug.ilike.%test%'],
   ]
 
@@ -83,7 +83,7 @@ export const cleanupTestData = async (client: SupabaseClient): Promise<void> => 
 // ── Test Data Factories ──
 export const createTestCategory = async (client: SupabaseClient, name: string) => {
   const { data, error } = await client
-    .from('categories')
+    .from('inv_categories_c')
     .insert({ name, slug: name.toLowerCase().replace(/\s+/g, '-') })
     .select()
     .single()

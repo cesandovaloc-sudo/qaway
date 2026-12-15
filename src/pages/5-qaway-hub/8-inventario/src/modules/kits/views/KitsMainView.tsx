@@ -1,1 +1,1 @@
-﻿export { default } from '@/pages/kits/KitsPage'
+export { default } from '@/pages/kits/KitsPage'

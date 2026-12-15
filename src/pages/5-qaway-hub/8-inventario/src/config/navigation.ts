@@ -4,7 +4,7 @@ import { MODULE_ROUTER_PATHS } from './routes'
 export type NavIconKey =
   | 'dashboard'
   | 'products'
-  | 'categories'
+  | 'inv_categories_c'
   | 'movements'
   | 'sedes'
   | 'clientes'
@@ -45,7 +45,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItem[] = [
   { to: MODULE_ROUTER_PATHS.dashboard, label: 'Resumen', iconKey: 'dashboard', end: true, moduleKey: 'dashboard' },
 
   { to: MODULE_ROUTER_PATHS.products, label: 'Productos', iconKey: 'products', section: 'LOGÍSTICA', end: true, moduleKey: 'products' },
-  { to: MODULE_ROUTER_PATHS.categories, label: 'Categorías', iconKey: 'categories', moduleKey: 'categories' },
+  { to: MODULE_ROUTER_PATHS.categories, label: 'Categorías', iconKey: 'inv_categories_c', moduleKey: 'inv_categories_c' },
   { to: MODULE_ROUTER_PATHS.movements, label: 'Movimientos', iconKey: 'movements', moduleKey: 'movements' },
   { to: MODULE_ROUTER_PATHS.sedes, label: 'Sedes', iconKey: 'sedes', moduleKey: 'sedes' },
 

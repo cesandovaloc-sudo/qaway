@@ -51,11 +51,11 @@ export const quotationService = {
     const perPage = params?.per_page || 20
 
     const { count } = await supabase
-      .from('quotations')
+      .from('inv_quotations')
       .select('*', { count: 'exact', head: true })
 
     const { data, error } = await supabase
-      .from('quotations')
+      .from('inv_quotations')
       .select('*, customer:customers(name, company)')
       .order('created_at', { ascending: false })
       .range((page - 1) * perPage, page * perPage - 1)
@@ -74,7 +74,7 @@ export const quotationService = {
   // Get quotation by ID with items
   async getQuotationById(id: string): Promise<QuotationWithItems> {
     const { data: quotation, error: quotationError } = await supabase
-      .from('quotations')
+      .from('inv_quotations')
       .select('*, customer:customers(*)')
       .eq('id', id)
       .single()
@@ -83,7 +83,7 @@ export const quotationService = {
 
     // Get items with products
     const { data: items, error: itemsError } = await supabase
-      .from('quotation_items')
+      .from('inv_quotation_items')
       .select('*, product:inv_products(*)')
       .eq('quotation_id', id)
 
@@ -119,7 +119,7 @@ export const quotationService = {
 
     // Create quotation
     const { data: quotation, error: quotationError } = await supabase
-      .from('quotations')
+      .from('inv_quotations')
       .insert(quotationPayload)
       .select()
       .single()
@@ -138,7 +138,7 @@ export const quotationService = {
         subtotal: item.quantity * item.unit_price - (item.discount || 0),
       }))
 
-      await supabase.from('quotation_items').insert(items)
+      await supabase.from('inv_quotation_items').insert(items)
     }
 
     return quotation
@@ -148,7 +148,7 @@ export const quotationService = {
   async updateQuotation(id: string, updates: Partial<Quotation>): Promise<Quotation> {
     assertValidModulePatch('cotizaciones', updates)
     const { data, error } = await supabase
-      .from('quotations')
+      .from('inv_quotations')
       .update(updates)
       .eq('id', id)
       .select()
@@ -166,10 +166,10 @@ export const quotationService = {
   // Delete quotation
   async deleteQuotation(id: string): Promise<void> {
     // Delete items first
-    await supabase.from('quotation_items').delete().eq('quotation_id', id)
+    await supabase.from('inv_quotation_items').delete().eq('quotation_id', id)
     
     const { error } = await supabase
-      .from('quotations')
+      .from('inv_quotations')
       .delete()
       .eq('id', id)
 
@@ -181,7 +181,7 @@ export const quotationService = {
     const subtotal = item.quantity * item.unit_price - (item.discount || 0)
 
     const { data, error } = await supabase
-      .from('quotation_items')
+      .from('inv_quotation_items')
       .insert({
         quotation_id: quotationId,
         product_id: item.product_id,
@@ -205,7 +205,7 @@ export const quotationService = {
   // Remove item from quotation
   async removeItem(quotationId: string, itemId: string): Promise<void> {
     const { error } = await supabase
-      .from('quotation_items')
+      .from('inv_quotation_items')
       .delete()
       .eq('id', itemId)
 
@@ -218,14 +218,14 @@ export const quotationService = {
   // Recalculate quotation total
   async recalculateTotal(quotationId: string): Promise<void> {
     const { data: items } = await supabase
-      .from('quotation_items')
+      .from('inv_quotation_items')
       .select('subtotal')
       .eq('quotation_id', quotationId)
 
     const subtotal = (items || []).reduce((sum, item) => sum + (item.subtotal || 0), 0)
 
     const { data: quotation } = await supabase
-      .from('quotations')
+      .from('inv_quotations')
       .select('discount')
       .eq('id', quotationId)
       .single()
@@ -234,7 +234,7 @@ export const quotationService = {
     const total = subtotal - discount
 
     await supabase
-      .from('quotations')
+      .from('inv_quotations')
       .update({ subtotal, total })
       .eq('id', quotationId)
   },
@@ -242,7 +242,7 @@ export const quotationService = {
   // Get stats
   async getStats(): Promise<QuotationStats> {
     const { data: quotations } = await supabase
-      .from('quotations')
+      .from('inv_quotations')
       .select('status, total')
 
     if (!quotations) {

@@ -92,7 +92,7 @@ export default function ReportsPage() {
   const loadKardex = useCallback(async () => {
     setLoading(true)
     const { data } = await supabase
-      .from('inventory_movements')
+      .from('inv_movements')
       .select('product_id, type, quantity, created_at, inv_products(name)')
       .gte('created_at', `${dateFrom}T00:00:00`)
       .lte('created_at', `${dateTo}T23:59:59`)
@@ -112,7 +112,7 @@ export default function ReportsPage() {
   const loadProductos = useCallback(async () => {
     setLoading(true)
     const { data: sales } = await supabase
-      .from('sales')
+      .from('inv_sales')
       .select('id')
       .gte('created_at', `${dateFrom}T00:00:00`)
       .lte('created_at', `${dateTo}T23:59:59`)
@@ -125,7 +125,7 @@ export default function ReportsPage() {
     }
 
     const { data: items } = await supabase
-      .from('sale_items')
+      .from('inv_sale_items')
       .select('product_title, quantity, subtotal')
       .in('sale_id', saleIds)
 
@@ -151,7 +151,7 @@ export default function ReportsPage() {
   const loadClientes = useCallback(async () => {
     setLoading(true)
     const { data: sales } = await supabase
-      .from('sales')
+      .from('inv_sales')
       .select('customer_name, total')
       .gte('created_at', `${dateFrom}T00:00:00`)
       .lte('created_at', `${dateTo}T23:59:59`)
@@ -179,7 +179,7 @@ export default function ReportsPage() {
   const loadVentas = useCallback(async () => {
     setLoading(true)
     const { data } = await supabase
-      .from('sales')
+      .from('inv_sales')
       .select('total, payment_status')
       .gte('created_at', `${dateFrom}T00:00:00`)
       .lte('created_at', `${dateTo}T23:59:59`)
@@ -206,7 +206,7 @@ export default function ReportsPage() {
 
   const loadVentasTrend = useCallback(async () => {
     const { data } = await supabase
-      .from('sales')
+      .from('inv_sales')
       .select('total, created_at')
       .gte('created_at', `${dateFrom}T00:00:00`)
       .lte('created_at', `${dateTo}T23:59:59`)
@@ -248,7 +248,7 @@ export default function ReportsPage() {
     try {
       // Cargar asientos contables
       const { data: entries } = await supabase
-        .from('accounting_entries')
+        .from('inv_accounting_entries')
         .select('id, entry_number, description, entry_date, status')
         .gte('entry_date', dateFrom)
         .lte('entry_date', dateTo)
@@ -262,7 +262,7 @@ export default function ReportsPage() {
 
       const entryIds = entries.map(e => e.id)
       const { data: lines } = await supabase
-        .from('accounting_entry_lines')
+        .from('inv_accounting_entry_lines')
         .select('entry_id, account_code, account_name, debit, credit')
         .in('entry_id', entryIds)
 

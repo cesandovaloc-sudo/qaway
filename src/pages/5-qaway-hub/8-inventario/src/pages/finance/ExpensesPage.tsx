@@ -64,7 +64,7 @@ export default function ExpensesPage() {
     setError(null)
     try {
       const { data, error: fetchError } = await supabase
-        .from('expenses')
+        .from('inv_expenses')
         .select('*')
         .order('expense_date', { ascending: false })
 
@@ -102,7 +102,7 @@ export default function ExpensesPage() {
       setFormError(null)
       const userId = (await supabase.auth.getUser()).data.user?.id || null
 
-      const { error: insertError } = await supabase.from('expenses').insert({
+      const { error: insertError } = await supabase.from('inv_expenses').insert({
         description: description.trim(),
         category,
         amount: parsed,

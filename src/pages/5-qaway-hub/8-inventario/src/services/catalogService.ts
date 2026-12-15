@@ -62,11 +62,11 @@ export const catalogService = {
     const perPage = params?.per_page || 20
 
     const { count } = await supabase
-      .from('catalogs')
+      .from('inv_catalogs')
       .select('*', { count: 'exact', head: true })
 
     const { data, error } = await supabase
-      .from('catalogs')
+      .from('inv_catalogs')
       .select('*')
       .order('created_at', { ascending: false })
       .range((page - 1) * perPage, page * perPage - 1)
@@ -85,7 +85,7 @@ export const catalogService = {
   // Get catalog by ID with items
   async getCatalogById(id: string): Promise<CatalogFull> {
     const { data: catalog, error: catalogError } = await supabase
-      .from('catalogs')
+      .from('inv_catalogs')
       .select('*, tenant:tenants(id, name, branding, content)')
       .eq('id', id)
       .single()
@@ -95,7 +95,7 @@ export const catalogService = {
     // Get items with products and bundles
     // C-5: proyección pública explícita — products(*) filtraba cost/stock al storefront
     const { data: items, error: itemsError } = await supabase
-      .from('catalog_items')
+      .from('inv_catalog_items')
       .select(`
         *,
         product:inv_products(id, sku, name, slug, description, category, brand, type, status, condition, unit, base_price, commercial_status, image_url, images, created_at, updated_at),
@@ -110,7 +110,7 @@ export const catalogService = {
     let campaign = undefined
     if (catalog.campaign_id) {
       const { data } = await supabase
-        .from('liquidation_campaigns')
+        .from('inv_liquidation_campaigns')
         .select('*')
         .eq('id', catalog.campaign_id)
         .single()
@@ -127,7 +127,7 @@ export const catalogService = {
   // Get catalog by slug (public)
   async getCatalogBySlug(slug: string): Promise<CatalogFull | null> {
     const { data: catalog, error } = await supabase
-      .from('catalogs')
+      .from('inv_catalogs')
       .select('id, tenant_id')
       .eq('slug', slug)
       .eq('is_public', true)
@@ -160,7 +160,7 @@ export const catalogService = {
     assertValidModulePayload('catalogos', catalogPayload)
 
     const { data, error } = await supabase
-      .from('catalogs')
+      .from('inv_catalogs')
       .insert(catalogPayload)
       .select()
       .single()
@@ -178,7 +178,7 @@ export const catalogService = {
         show_description: item.show_description ?? true,
       }))
 
-      await supabase.from('catalog_items').insert(catalogItems)
+      await supabase.from('inv_catalog_items').insert(catalogItems)
     }
 
     return data
@@ -188,7 +188,7 @@ export const catalogService = {
   async updateCatalog(id: string, updates: Partial<Catalog>): Promise<Catalog> {
     assertValidModulePatch('catalogos', updates)
     const { data, error } = await supabase
-      .from('catalogs')
+      .from('inv_catalogs')
       .update(updates)
       .eq('id', id)
       .select()
@@ -201,10 +201,10 @@ export const catalogService = {
   // Delete catalog
   async deleteCatalog(id: string): Promise<void> {
     // Delete items first
-    await supabase.from('catalog_items').delete().eq('catalog_id', id)
+    await supabase.from('inv_catalog_items').delete().eq('catalog_id', id)
     
     const { error } = await supabase
-      .from('catalogs')
+      .from('inv_catalogs')
       .delete()
       .eq('id', id)
 
@@ -214,7 +214,7 @@ export const catalogService = {
   // Add item to catalog
   async addItem(catalogId: string, item: CatalogItemInput): Promise<CatalogItem> {
     const { data, error } = await supabase
-      .from('catalog_items')
+      .from('inv_catalog_items')
       .insert({
         catalog_id: catalogId,
         product_id: item.product_id,
@@ -233,7 +233,7 @@ export const catalogService = {
   // Remove item from catalog
   async removeItem(catalogId: string, itemId: string): Promise<void> {
     const { error } = await supabase
-      .from('catalog_items')
+      .from('inv_catalog_items')
       .delete()
       .eq('id', itemId)
       .eq('catalog_id', catalogId)
@@ -245,7 +245,7 @@ export const catalogService = {
   async reorderItems(_catalogId: string, itemIds: string[]): Promise<void> {
     const updates = itemIds.map((id, index) => 
       supabase
-        .from('catalog_items')
+        .from('inv_catalog_items')
         .update({ sort_order: index })
         .eq('id', id)
     )
@@ -256,7 +256,7 @@ export const catalogService = {
   // Get catalog stats
   async getCatalogStats(catalogId: string): Promise<CatalogStats> {
     const { data: items } = await supabase
-      .from('catalog_items')
+      .from('inv_catalog_items')
       .select('product_id, bundle_id')
       .eq('catalog_id', catalogId)
 
@@ -289,7 +289,7 @@ export const catalogService = {
     // Get bundle prices
     if (bundleIds.length > 0) {
       const { data: bundles } = await supabase
-        .from('bundles')
+        .from('inv_bundles')
         .select('bundle_price')
         .in('id', bundleIds)
 

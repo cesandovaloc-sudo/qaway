@@ -14,7 +14,7 @@
 export const INVENTORY_MODULE_KEYS = [
   'dashboard',
   'products',
-  'categories',
+  'inv_categories_c',
   'movements',
   'sedes',
   'clientes',
@@ -51,7 +51,7 @@ export type InventoryModuleKey = (typeof INVENTORY_MODULE_KEYS)[number]
 export const TENANT_RELEASED_MODULE_KEYS: InventoryModuleKey[] = [
   'dashboard',
   'products',
-  'categories',
+  'inv_categories_c',
   'pedidos_web',
   'config',
 ]

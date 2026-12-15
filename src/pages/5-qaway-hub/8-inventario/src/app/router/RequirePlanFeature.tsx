@@ -9,11 +9,11 @@ export type PlanFeature =
   | 'products'
   | 'inventory'
   | 'movements'
-  | 'price_lists'
+  | 'inv_price_lists'
   | 'packages'
   | 'promotions'
   | 'customers'
-  | 'quotations'
+  | 'inv_quotations'
   | 'assisted_capture'
 
 export default function RequirePlanFeature({ feature, children }: {

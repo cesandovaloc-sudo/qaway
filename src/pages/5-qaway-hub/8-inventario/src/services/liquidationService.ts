@@ -48,11 +48,11 @@ export const liquidationService = {
     const perPage = params?.per_page || 20
 
     const { count } = await supabase
-      .from('liquidation_campaigns')
+      .from('inv_liquidation_campaigns')
       .select('*', { count: 'exact', head: true })
 
     const { data, error } = await supabase
-      .from('liquidation_campaigns')
+      .from('inv_liquidation_campaigns')
       .select('*')
       .order('created_at', { ascending: false })
       .range((page - 1) * perPage, page * perPage - 1)
@@ -71,7 +71,7 @@ export const liquidationService = {
   // Get active campaigns
   async getActiveCampaigns(): Promise<LiquidationCampaign[]> {
     const { data, error } = await supabase
-      .from('liquidation_campaigns')
+      .from('inv_liquidation_campaigns')
       .select('*')
       .eq('status', 'active')
       .order('created_at', { ascending: false })
@@ -83,7 +83,7 @@ export const liquidationService = {
   // Get campaign by ID with items
   async getCampaignById(id: string): Promise<LiquidationCampaign & { items: (LiquidationItem & { product: Product })[] }> {
     const { data: campaign, error: campaignError } = await supabase
-      .from('liquidation_campaigns')
+      .from('inv_liquidation_campaigns')
       .select('*')
       .eq('id', id)
       .single()
@@ -91,7 +91,7 @@ export const liquidationService = {
     if (campaignError) throw campaignError
 
     const { data: items, error: itemsError } = await supabase
-      .from('liquidation_items')
+      .from('inv_liquidation_items')
       .select('*, product:inv_products(*)')
       .eq('campaign_id', id)
 
@@ -115,7 +115,7 @@ export const liquidationService = {
     assertValidModulePayload('liquidaciones', campaignPayload)
 
     const { data, error } = await supabase
-      .from('liquidation_campaigns')
+      .from('inv_liquidation_campaigns')
       .insert(campaignPayload)
       .select()
       .single()
@@ -132,7 +132,7 @@ export const liquidationService = {
         max_quantity: item.max_quantity,
       }))
 
-      await supabase.from('liquidation_items').insert(liquidationItems)
+      await supabase.from('inv_liquidation_items').insert(liquidationItems)
     }
 
     return data
@@ -142,7 +142,7 @@ export const liquidationService = {
   async updateCampaign(id: string, updates: Partial<LiquidationCampaign>): Promise<LiquidationCampaign> {
     assertValidModulePatch('liquidaciones', updates)
     const { data, error } = await supabase
-      .from('liquidation_campaigns')
+      .from('inv_liquidation_campaigns')
       .update(updates)
       .eq('id', id)
       .select()
@@ -160,10 +160,10 @@ export const liquidationService = {
   // Delete campaign
   async deleteCampaign(id: string): Promise<void> {
     // Delete items first
-    await supabase.from('liquidation_items').delete().eq('campaign_id', id)
+    await supabase.from('inv_liquidation_items').delete().eq('campaign_id', id)
     
     const { error } = await supabase
-      .from('liquidation_campaigns')
+      .from('inv_liquidation_campaigns')
       .delete()
       .eq('id', id)
 
@@ -174,7 +174,7 @@ export const liquidationService = {
   async addProduct(campaignId: string, item: LiquidationItemInput): Promise<LiquidationItem> {
     // Check if product already exists in campaign
     const { data: existing } = await supabase
-      .from('liquidation_items')
+      .from('inv_liquidation_items')
       .select('id')
       .eq('campaign_id', campaignId)
       .eq('product_id', item.product_id)
@@ -185,7 +185,7 @@ export const liquidationService = {
     }
 
     const { data, error } = await supabase
-      .from('liquidation_items')
+      .from('inv_liquidation_items')
       .insert({
         campaign_id: campaignId,
         product_id: item.product_id,
@@ -211,7 +211,7 @@ export const liquidationService = {
     }))
 
     const { error } = await supabase
-      .from('liquidation_items')
+      .from('inv_liquidation_items')
       .insert(liquidationItems)
 
     if (error) throw error
@@ -220,7 +220,7 @@ export const liquidationService = {
   // Remove product from campaign
   async removeProduct(campaignId: string, productId: string): Promise<void> {
     const { error } = await supabase
-      .from('liquidation_items')
+      .from('inv_liquidation_items')
       .delete()
       .eq('campaign_id', campaignId)
       .eq('product_id', productId)
@@ -236,7 +236,7 @@ export const liquidationService = {
   ): Promise<void> {
     assertValidModulePatch('liquidaciones', prices)
     const { error } = await supabase
-      .from('liquidation_items')
+      .from('inv_liquidation_items')
       .update(prices)
       .eq('campaign_id', campaignId)
       .eq('product_id', productId)
@@ -247,7 +247,7 @@ export const liquidationService = {
   // Get campaign statistics
   async getCampaignStats(campaignId: string): Promise<CampaignStats> {
     const { data: items } = await supabase
-      .from('liquidation_items')
+      .from('inv_liquidation_items')
       .select('product_id, liquidation_price')
       .eq('campaign_id', campaignId)
 

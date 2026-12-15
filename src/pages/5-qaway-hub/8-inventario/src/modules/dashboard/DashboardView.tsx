@@ -1,4 +1,4 @@
-﻿import DashboardMainView from './views/DashboardMainView'
+import DashboardMainView from './views/DashboardMainView'
 
 export type DashboardViewMode = 'general'
 

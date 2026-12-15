@@ -39,7 +39,7 @@ export interface PricingRulesAdapter {
 export const supabasePricingRulesAdapter: PricingRulesAdapter = {
   async getRules() {
     const { data, error } = await supabase
-      .from('pricing_rules')
+      .from('inv_pricing_rules')
       .select('*')
       .order('priority', { ascending: true })
 
@@ -52,7 +52,7 @@ export const supabasePricingRulesAdapter: PricingRulesAdapter = {
 
   async getRuleById(id) {
     const { data, error } = await supabase
-      .from('pricing_rules')
+      .from('inv_pricing_rules')
       .select('*')
       .eq('id', id)
       .single()
@@ -63,7 +63,7 @@ export const supabasePricingRulesAdapter: PricingRulesAdapter = {
 
   async createRule(ruleData) {
     const { data, error } = await supabase
-      .from('pricing_rules')
+      .from('inv_pricing_rules')
       .insert(ruleData)
       .select()
       .single()
@@ -77,7 +77,7 @@ export const supabasePricingRulesAdapter: PricingRulesAdapter = {
 
   async updateRule(id, ruleData) {
     const { data, error } = await supabase
-      .from('pricing_rules')
+      .from('inv_pricing_rules')
       .update(ruleData)
       .eq('id', id)
       .select()
@@ -89,7 +89,7 @@ export const supabasePricingRulesAdapter: PricingRulesAdapter = {
 
   async deleteRule(id) {
     const { error } = await supabase
-      .from('pricing_rules')
+      .from('inv_pricing_rules')
       .delete()
       .eq('id', id)
     return !error
@@ -97,7 +97,7 @@ export const supabasePricingRulesAdapter: PricingRulesAdapter = {
 
   async toggleActive(id, isActive) {
     const { error } = await supabase
-      .from('pricing_rules')
+      .from('inv_pricing_rules')
       .update({ is_active: isActive })
       .eq('id', id)
     return !error

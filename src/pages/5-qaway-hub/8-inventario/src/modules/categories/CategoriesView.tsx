@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { ViewSwitcher, type ViewOption } from '@/shared/shell'
 import CategoriesMainView from './views/CategoriesMainView'
 
@@ -16,7 +16,7 @@ export default function CategoriesView() {
   const [viewMode, setViewMode] = useState<CategoriesViewMode>('general')
 
   return (
-    <div data-module="categories">
+    <div data-module="inv_categories_c">
       <ViewSwitcher views={VIEWS} activeView={viewMode} onChange={setViewMode} />
       <CategoriesMainView />
     </div>

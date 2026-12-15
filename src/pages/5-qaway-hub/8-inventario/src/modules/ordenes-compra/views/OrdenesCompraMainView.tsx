@@ -1,1 +1,1 @@
-﻿export { default } from '@/pages/purchases/PurchaseOrdersPage'
+export { default } from '@/pages/purchases/PurchaseOrdersPage'

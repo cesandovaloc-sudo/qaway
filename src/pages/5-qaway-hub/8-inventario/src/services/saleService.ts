@@ -48,7 +48,7 @@ export const saleService = {
     const page = params?.page || 1
     const perPage = params?.per_page || 20
 
-    let query = supabase.from('sales').select('*', { count: 'exact' })
+    let query = supabase.from('inv_sales').select('*', { count: 'exact' })
 
     if (params?.payment_status) {
       query = query.eq('payment_status', params.payment_status)
@@ -79,7 +79,7 @@ export const saleService = {
 
   async getSaleById(id: string): Promise<SaleWithRelations> {
     const { data: sale, error: saleError } = await supabase
-      .from('sales')
+      .from('inv_sales')
       .select('*')
       .eq('id', id)
       .single()
@@ -87,14 +87,14 @@ export const saleService = {
     if (saleError) throw saleError
 
     const { data: items, error: itemsError } = await supabase
-      .from('sale_items')
+      .from('inv_sale_items')
       .select('*')
       .eq('sale_id', id)
 
     if (itemsError) throw itemsError
 
     const { data: payments, error: paymentsError } = await supabase
-      .from('sale_payments')
+      .from('inv_sale_payments')
       .select('*')
       .eq('sale_id', id)
       .order('received_at', { ascending: false })
@@ -160,7 +160,7 @@ export const saleService = {
     assertValidModulePayload('ventas', salePayload)
 
     const { data: sale, error: saleError } = await supabase
-      .from('sales')
+      .from('inv_sales')
       .insert(salePayload)
       .select()
       .single()
@@ -178,7 +178,7 @@ export const saleService = {
       unit_sunat: item.unit_sunat || 'NIU',
     }))
 
-    const { error: itemsError } = await supabase.from('sale_items').insert(items)
+    const { error: itemsError } = await supabase.from('inv_sale_items').insert(items)
     if (itemsError) throw itemsError
 
     const amount = input.payment_amount ?? 0
@@ -186,7 +186,7 @@ export const saleService = {
       await this.registerPayment(sale.id, amount, input.payment_method || 'efectivo', 'Pago al registrar la venta')
     } else {
       await supabase
-        .from('sales')
+        .from('inv_sales')
         .update({ payment_status: totals.total > 0 ? 'deuda' : 'pagado' })
         .eq('id', sale.id)
     }
@@ -198,7 +198,7 @@ export const saleService = {
     if (amount <= 0) throw new Error('El monto del pago debe ser mayor a 0')
 
     const { error: paymentError } = await supabase
-      .from('sale_payments')
+      .from('inv_sale_payments')
       .insert({
         sale_id: saleId,
         amount,
@@ -210,7 +210,7 @@ export const saleService = {
     if (paymentError) throw paymentError
 
     const { data: sale } = await supabase
-      .from('sales')
+      .from('inv_sales')
       .select('*')
       .eq('id', saleId)
       .single()
@@ -218,7 +218,7 @@ export const saleService = {
     if (!sale) throw new Error('Venta no encontrada')
 
     const { data: payments } = await supabase
-      .from('sale_payments')
+      .from('inv_sale_payments')
       .select('amount')
       .eq('sale_id', saleId)
 
@@ -227,7 +227,7 @@ export const saleService = {
       paid >= sale.total ? 'pagado' : paid > 0 ? 'parcial' : 'deuda'
 
     const { data: updated } = await supabase
-      .from('sales')
+      .from('inv_sales')
       .update({
         payment_status: paymentStatus,
         paid_at: paymentStatus === 'pagado' ? new Date().toISOString() : null,
@@ -241,7 +241,7 @@ export const saleService = {
 
   async getDebts(customerId?: string): Promise<SaleDebt[]> {
     let query = supabase
-      .from('sales')
+      .from('inv_sales')
       .select('*')
       .eq('status', 'active')
       .in('payment_status', ['deuda', 'parcial'])
@@ -257,7 +257,7 @@ export const saleService = {
     const debts: SaleDebt[] = []
     for (const sale of sales || []) {
       const { data: payments } = await supabase
-        .from('sale_payments')
+        .from('inv_sale_payments')
         .select('amount')
         .eq('sale_id', sale.id)
 
@@ -273,7 +273,7 @@ export const saleService = {
     if (sale.status === 'cancelled') return sale
 
     const { data: updated, error: updateError } = await supabase
-      .from('sales')
+      .from('inv_sales')
       .update({ status: 'cancelled' })
       .eq('id', id)
       .select()
@@ -284,7 +284,7 @@ export const saleService = {
     for (const item of sale.items) {
       if (!item.product_id) continue
 
-      const { error: movError } = await supabase.from('inventory_movements').insert({
+      const { error: movError } = await supabase.from('inv_movements').insert({
         product_id: item.product_id,
         type: 'entry',
         quantity: item.quantity,
