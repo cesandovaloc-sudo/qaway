@@ -40,8 +40,13 @@ const TeacherStudents = lazy(() => import('@/pages/teacher/Students'))
 
 // Administración
 const AdminDashboard = lazy(() => import('@/pages/admin/Dashboard'))
-const Students = lazy(() => import('@/pages/admin/Students'))
-const Teachers = lazy(() => import('@/pages/admin/Teachers'))
+const AdminStudentPerformance = lazy(() =>
+  import('@/pages/admin/TeacherPerformance').then((m) => ({ default: m.AdminStudentPerformance }))
+)
+const AdminStudentDetail = lazy(() =>
+  import('@/pages/admin/TeacherDetail').then((m) => ({ default: m.AdminStudentDetail }))
+)
+const AdminUsers = lazy(() => import('@/pages/admin/Users'))
 const AdminTeacherPerformance = lazy(() => import('@/pages/admin/TeacherPerformance'))
 const AdminTeacherDetail = lazy(() => import('@/pages/admin/TeacherDetail'))
 const AdminCourses = lazy(() => import('@/pages/admin/Courses'))
@@ -196,7 +201,9 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
       {/* Administración */}
       <Route path="admin" element={<AdminLayout mode={mode} />}>
         <Route index element={<AdminDashboard />} />
-        <Route path="alumnos" element={<Students />} />
+        <Route path="alumnos" element={<AdminStudentPerformance />} />
+        <Route path="alumnos/:id" element={<AdminStudentDetail />} />
+        <Route path="usuarios" element={<AdminUsers />} />
         <Route path="docentes" element={<AdminTeacherPerformance />} />
         <Route path="docentes/:id" element={<AdminTeacherDetail />} />
         <Route path="cursos" element={<AdminCourses />} />

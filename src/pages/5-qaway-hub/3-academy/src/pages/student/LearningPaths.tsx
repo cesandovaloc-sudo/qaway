@@ -231,14 +231,8 @@ export default function LearningPaths() {
     <div className="space-y-5">
       {/* Selector superior de rutas + filtro rápido */}
       <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="section-title">Rutas de Aprendizaje</h1>
-            <p className="section-subtitle mt-0.5">
-              Elige una especialidad y avanza paso a paso por sus cursos en orden recomendado.
-            </p>
-          </div>
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-surface-200 bg-white p-1 shrink-0 self-start">
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <div className="inline-flex items-center gap-1.5 rounded-lg border border-surface-200 bg-white p-1 shrink-0">
             {[
               { id: 'all' as const, label: `Todas (${allPaths.length})` },
               { id: 'active' as const, label: 'En progreso' },
@@ -248,7 +242,7 @@ export default function LearningPaths() {
                 key={f.id}
                 type="button"
                 onClick={() => setPathFilter(f.id)}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                className={`rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${
                   pathFilter === f.id
                     ? 'bg-primary-600 text-white'
                     : 'text-surface-600 hover:bg-surface-100 hover:text-surface-900'
@@ -298,7 +292,7 @@ export default function LearningPaths() {
             {/* Banner de ruta */}
             <section className="relative overflow-hidden rounded-[10px] border border-primary-200/80 bg-[#dbeafe] p-6">
               <img
-                src="/assets/pages/4-academy/banner-mis-cursos.jpg"
+                src="/assets/pages/4-academy/banner-mis-cursos.webp"
                 alt=""
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-y-0 right-0 h-full w-full sm:w-2/3 object-cover object-center"
@@ -308,14 +302,14 @@ export default function LearningPaths() {
                 className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#dbeafe] via-[#eff6ff]/92 to-transparent"
               />
               <div className="relative z-10 max-w-xl">
-                <span className="text-xs font-bold tracking-wider text-primary-700 uppercase">
-                  RUTA DE APRENDIZAJE
+                <span className="text-[12px] font-bold tracking-wider text-primary-700 uppercase">
+                  RUTA DE APRENDIZAJE · {selectedPath.name}
                 </span>
-                <h2 className="mt-1 text-[24px] font-extrabold tracking-tight text-surface-900 leading-tight">
-                  {selectedPath.name}
-                </h2>
-                <p className="mt-1.5 text-[13.5px] text-surface-700 leading-relaxed">
-                  Domina {selectedPath.name} a través de {selectedPath.courses.length} curso{selectedPath.courses.length !== 1 ? 's' : ''} estructurado{selectedPath.courses.length !== 1 ? 's' : ''} de forma progresiva.
+                <h1 className="section-title mt-1">
+                  Rutas de Aprendizaje
+                </h1>
+                <p className="section-subtitle mt-1.5 text-surface-700">
+                  Elige una especialidad y avanza paso a paso por sus cursos en orden recomendado. Domina {selectedPath.name} a través de {selectedPath.courses.length} curso{selectedPath.courses.length !== 1 ? 's' : ''}.
                 </p>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   {nextCourseInPath && (

@@ -213,47 +213,26 @@ export default function Certificates() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
         {/* ===== COLUMNA PRINCIPAL IZQUIERDA ===== */}
         <div className="min-w-0 space-y-5">
-          {/* Banner superior estilo Qaway Academy */}
-          <section className="relative overflow-hidden rounded-[12px] border border-primary-200/80 bg-gradient-to-r from-[#eff6ff] via-[#f8faff] to-[#dbeafe] p-6">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="max-w-lg space-y-2">
-                <p className="text-[11px] font-bold uppercase tracking-widest text-primary-600">
-                  QAWAY ACADEMY
-                </p>
-                <h1 className="text-2xl font-extrabold tracking-tight text-[#19283b] sm:text-[26px]">
-                  Certificaciones
-                </h1>
-                <p className="text-sm text-surface-600 leading-relaxed">
-                  Valida tus conocimientos y muestra tu progreso con certificaciones oficiales de Qaway Academy.
-                </p>
-              </div>
-
-              {/* Mini diploma visual decorativo */}
-              <div className="hidden sm:flex shrink-0 items-center justify-center">
-                <div className="relative w-52 rounded-xl border border-primary-200 bg-white p-4 shadow-md">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary-600 text-xs font-extrabold text-white">
-                      Q
-                    </span>
-                    <div className="leading-none">
-                      <span className="block text-xs font-extrabold text-[#19283b]">qaway</span>
-                      <span className="block text-[9px] font-semibold tracking-wider text-surface-400">
-                        ACADEMY
-                      </span>
-                    </div>
-                  </div>
-                  <div className="mt-3 space-y-1.5">
-                    <div className="h-2 w-3/4 rounded-full bg-surface-200" />
-                    <div className="h-2 w-1/2 rounded-full bg-surface-100" />
-                    <div className="h-1.5 w-2/3 rounded-full bg-surface-100" />
-                  </div>
-                  <div className="mt-3 flex justify-end">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-50 text-primary-600 ring-2 ring-primary-100">
-                      <Award className="h-4 w-4" />
-                    </span>
-                  </div>
-                </div>
-              </div>
+          {/* Banner superior homologado Qaway Academy */}
+          <section className="relative overflow-hidden rounded-[10px] border border-primary-200/80 bg-[#dbeafe] p-6">
+            <img
+              src="/assets/pages/4-academy/banner-mis-cursos.webp"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 h-full w-full sm:w-2/3 object-cover object-center"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#dbeafe] via-[#eff6ff]/90 to-transparent"
+            />
+            <div className="relative z-10 max-w-2xl">
+              <span className="text-[12px] font-bold tracking-wider text-primary-600 uppercase">
+                QAWAY ACADEMY
+              </span>
+              <h1 className="section-title mt-1">Certificaciones</h1>
+              <p className="section-subtitle mt-1.5 text-surface-700">
+                Valida tus conocimientos y muestra tu progreso con certificaciones oficiales de Qaway Academy.
+              </p>
             </div>
           </section>
 

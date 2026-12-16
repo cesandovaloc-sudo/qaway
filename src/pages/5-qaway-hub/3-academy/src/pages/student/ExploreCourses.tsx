@@ -200,39 +200,52 @@ export default function ExploreCourses() {
 
   return (
     <div className="space-y-6">
-      {/* Cabecera */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <span className="text-xs font-bold tracking-wider text-primary-600 uppercase">
-            QAWAY ACADEMY
-          </span>
-          <h1 className="section-title mt-1">Explorar Cursos</h1>
-          <p className="section-subtitle mt-1">
-            Descubre cursos prácticos y actualizados para potenciar tus habilidades.
-          </p>
-        </div>
+      {/* Banner superior estándar */}
+      <section className="relative overflow-hidden rounded-[10px] border border-primary-200/80 bg-[#dbeafe] p-6">
+        <img
+          src="/assets/pages/4-academy/banner-mis-cursos.webp"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 h-full w-full sm:w-2/3 object-cover object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#dbeafe] via-[#eff6ff]/90 to-transparent"
+        />
 
-        <div className="flex items-center gap-2.5 w-full lg:w-auto">
-          <div className="relative flex-1 lg:w-80">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-surface-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar cursos, temas o herramientas..."
-              className="h-10 w-full rounded-lg border border-surface-300 bg-white pl-10 pr-3 text-[13px] text-surface-900 placeholder:text-surface-400 focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/15"
-            />
+        <div className="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <span className="text-[12px] font-bold tracking-wider text-primary-600 uppercase">
+              QAWAY ACADEMY
+            </span>
+            <h1 className="section-title mt-1">Explorar Cursos</h1>
+            <p className="section-subtitle mt-1.5 text-surface-700">
+              Descubre cursos prácticos y actualizados para potenciar tus habilidades.
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setMobileFiltersOpen((prev) => !prev)}
-            className="btn-secondary lg:hidden shrink-0"
-          >
-            <Filter className="h-4 w-4" />
-            Filtros
-          </button>
+
+          <div className="flex items-center gap-2.5 w-full lg:w-auto">
+            <div className="relative flex-1 lg:w-80">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-surface-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar cursos, temas o herramientas..."
+                className="h-10 w-full rounded-lg border border-surface-300 bg-white pl-10 pr-3 text-[13px] text-surface-900 placeholder:text-surface-400 focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/15"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen((prev) => !prev)}
+              className="btn-secondary lg:hidden shrink-0"
+            >
+              <Filter className="h-4 w-4" />
+              Filtros
+            </button>
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* Layout 2 columnas: Panel lateral de Filtros + Catálogo */}
       <div className="grid gap-6 lg:grid-cols-[240px_1fr] lg:items-start">

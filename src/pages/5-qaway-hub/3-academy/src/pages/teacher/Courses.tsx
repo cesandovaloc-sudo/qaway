@@ -235,39 +235,33 @@ export default function TeacherCourses() {
 
   return (
     <div className="space-y-6">
-      {/* Banner superior homologado con Mis Cursos (MyCourses.tsx) */}
-      <section className="relative overflow-hidden rounded-[10px] border border-primary-200/80 bg-[#dbeafe] p-6">
-        <img
-          src="/assets/pages/4-academy/banner-mis-cursos.jpg"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 h-full w-full sm:w-2/3 object-cover object-center"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#dbeafe] via-[#eff6ff]/90 to-transparent"
-        />
-
-        <div className="relative z-10 max-w-2xl">
-          <span className="text-xs font-bold tracking-wider text-primary-600 uppercase">
-            QAWAY ACADEMY
-          </span>
-          <h1 className="section-title mt-1">Mis Cursos Docentes</h1>
-          <p className="section-subtitle mt-1.5 text-surface-700">
-            Gestiona, edita y realiza seguimiento de tus cursos.
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Link to="/academy/app/docente/cursos/nuevo" className="btn-primary">
-              <Plus className="h-4 w-4" />
-              Nuevo curso
-            </Link>
-            <Link to="/academy/app/docente/contenido" className="btn-secondary">
-              <FolderOpen className="h-4 w-4" />
-              Panel de contenido
-            </Link>
+      {/* Encabezado operativo limpio estándar */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+            <BookOpen className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-surface-900">
+              Mis Cursos Docentes
+            </h1>
+            <p className="text-sm text-surface-500">
+              Gestiona, edita y realiza seguimiento de tus cursos.
+            </p>
           </div>
         </div>
-      </section>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link to="/academy/app/docente/cursos/nuevo" className="btn-primary text-sm">
+            <Plus className="h-4 w-4" />
+            Nuevo curso
+          </Link>
+          <Link to="/academy/app/docente/contenido" className="btn-secondary text-sm">
+            <FolderOpen className="h-4 w-4" />
+            Panel de contenido
+          </Link>
+        </div>
+      </div>
 
       {/* Barra de filtros, buscador, orden y toggle Grid/Lista */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

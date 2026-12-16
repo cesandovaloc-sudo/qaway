@@ -71,7 +71,17 @@ export async function createCategory({
     .select()
     .single()
 
-  if (error) throw error
+  if (error) {
+    if (error.code === '23505') {
+      const existing = await getCategory(slug)
+      if (existing) {
+        _cachedCategories = null
+        return existing
+      }
+      throw new Error('Ya existe una categoría con ese nombre o slug en esta academia.')
+    }
+    throw error
+  }
   _cachedCategories = null
   return data as Category
 }

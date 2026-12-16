@@ -55,14 +55,14 @@ export default function PlatformAdminTopControls() {
         // al abrir sin término se muestra solo un mínimo inicial (limit 10).
         let query = supabase
           .from('hub_tenant_app_subscriptions')
-          .select('tenant:tenants!inner(id, name, client_code)')
+          .select('tenant:core_tenants!inner(id, name, client_code)')
           .eq('app_id', app.id)
           .eq('status', 'active')
 
         if (term.length >= 2) {
           const clean = term.replace(/[%_,]/g, '')
           query = query
-            .or(`name.ilike.%${clean}%,client_code.ilike.%${clean}%`, { foreignTable: 'tenants' })
+            .or(`name.ilike.%${clean}%,client_code.ilike.%${clean}%`, { foreignTable: 'core_tenants' })
             .limit(20)
         } else {
           query = query.limit(10)

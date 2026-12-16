@@ -172,3 +172,7 @@ pruebas Tenant A/B ni la ruta estudiante E2E sin datos de prueba observables.
   - `supabase/migrations/20261214113200_acad_quizzes_tasks_tenant_rls.sql` (`acad_is_teacher_or_admin()` + escritura multi-tenant en `acad_quizzes`, `acad_quiz_questions`, `acad_tasks`).
 - **Fixes aplicados en código:** `0-panel` (opción `academia` en alta directa de tenant), `AuthContext.tsx`, `useUnifiedAcademyShell.tsx`, `UserMenu.tsx`, `Settings.tsx`, `certificates.ts`, `Teachers.tsx`, `Students.tsx`, `quizzes.ts`, `tasks.ts`, `TaskEditor.tsx`, `TaskSubmitter.tsx`, `CourseManage.tsx` y `LessonV2.tsx`.
 - **Pendientes registrados:** crear bucket Storage `acad_resources` en Supabase Central y validar emisión de certificado + `/academy/verificar/:code` tras completar video al 100%.
+
+## 11. 2026-12-15 — Rendimiento de Academy app y sospechas Supabase (`10-Rendimiento_app_y_supabase/`)
+- **Estado:** Informe entregado para el agente de Supabase; cambios de la ronda sin commit.
+- **Archivo:** `1-Informe_alcances_y_sospechas.md` — alcance de la ronda (bloqueo de Meta Pixel en `/academy/app`, banner a WebP en 6 páginas), mediciones reales sin sesión, causas estructurales pendientes de "aplica" y 12 sospechas fundamentadas en código para verificar en Supabase (RLS, tenant, Storage, datos legados).

@@ -289,7 +289,7 @@ export default function Courses() {
             <div className="relative">
               <div className="overflow-hidden rounded-2xl border border-primary-200/70 bg-white p-2 shadow-lg">
                 <img
-                  src="/assets/pages/4-academy/banner-mis-cursos.jpg"
+                  src="/assets/pages/4-academy/banner-mis-cursos.webp"
                   alt="Plataforma Qaway Academy"
                   className="aspect-[16/10] w-full rounded-xl object-cover"
                 />

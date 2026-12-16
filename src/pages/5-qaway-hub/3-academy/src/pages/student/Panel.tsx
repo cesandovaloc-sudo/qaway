@@ -314,27 +314,8 @@ export default function StudentPanel() {
     <div className="space-y-6">
       {/* ===== BANNER SUPERIOR DE BIENVENIDA ===== */}
       <section className="relative overflow-hidden rounded-[10px] border border-primary-200/80 bg-[#dbeafe] p-6">
-        {isStaff && (
-          <div
-            className="absolute bottom-4 right-4 z-20 flex items-center gap-1 rounded-xl border border-primary-200/70 bg-white/90 p-1 shadow-xs backdrop-blur-sm"
-            role="tablist"
-          >
-            <TabButton
-              active={viewTab === 'aprendizaje'}
-              onClick={() => setViewTab('aprendizaje')}
-              icon={BookOpen}
-              label="Mi aprendizaje"
-            />
-            <TabButton
-              active={viewTab === 'preview'}
-              onClick={() => setViewTab('preview')}
-              icon={Rocket}
-              label="Vista previa"
-            />
-          </div>
-        )}
         <img
-          src="/assets/pages/4-academy/banner-mis-cursos.jpg"
+          src="/assets/pages/4-academy/banner-mis-cursos.webp"
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 right-0 h-full w-full sm:w-2/3 object-cover object-center"

@@ -10,7 +10,6 @@ import {
   ClipboardCheck,
   Clock,
   FileText,
-  GraduationCap,
   LayoutGrid,
   List,
   Pencil,
@@ -381,16 +380,39 @@ export default function TeacherDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Encabezado */}
-      <div className="flex items-center gap-3.5">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-          <GraduationCap className="h-6 w-6" />
+      {/* Banner superior estándar */}
+      <section className="relative overflow-hidden rounded-[10px] border border-primary-200/80 bg-[#dbeafe] p-6">
+        <img
+          src="/assets/pages/4-academy/banner-mis-cursos.webp"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 h-full w-full sm:w-2/3 object-cover object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#dbeafe] via-[#eff6ff]/90 to-transparent"
+        />
+
+        <div className="relative z-10 max-w-2xl">
+          <span className="text-[12px] font-bold tracking-wider text-primary-600 uppercase">
+            QAWAY ACADEMY · DOCENTE
+          </span>
+          <h1 className="section-title mt-1">Panel Docente</h1>
+          <p className="section-subtitle mt-1.5 text-surface-700">
+            Gestiona tus cursos, alumnos y actividades.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Link to="/academy/app/docente/cursos/nuevo" className="btn-primary">
+              <PlusCircle className="h-4 w-4" />
+              Nuevo curso
+            </Link>
+            <Link to="/academy/app/docente/cursos" className="btn-secondary">
+              <BookOpen className="h-4 w-4" />
+              Mis cursos
+            </Link>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-surface-900">Panel docente</h1>
-          <p className="text-sm text-surface-500">Gestiona tus cursos, alumnos y actividades.</p>
-        </div>
-      </div>
+      </section>
 
       {/* 4 KPI Cards */}
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">

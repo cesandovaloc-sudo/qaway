@@ -3,11 +3,15 @@ import {
   Award,
   BookOpen,
   FolderOpen,
+  GraduationCap,
   Home,
   Layers,
   LayoutDashboard,
   LayoutGrid,
   ListChecks,
+  ShieldCheck,
+  Tags,
+  UserCog,
   Users,
   Settings,
 } from 'lucide-react'
@@ -107,7 +111,15 @@ export function buildUnifiedAcademyShell({
     ? [
         { to: '/academy/app/admin', label: 'Resumen', icon: LayoutDashboard },
         { to: '/academy/app/admin/cursos', label: 'Gestión de Cursos', icon: BookOpen },
-        { to: '/academy/app/admin/docentes', label: 'Docentes', icon: Users },
+        { to: '/academy/app/admin/docentes', label: 'Docentes', icon: GraduationCap },
+        { to: '/academy/app/admin/alumnos', label: 'Alumnos', icon: Users },
+        ...(can('manage_users')
+          ? [{ to: '/academy/app/admin/usuarios', label: 'Usuarios', icon: UserCog }]
+          : []),
+        { to: '/academy/app/admin/categorias', label: 'Categorías', icon: Tags },
+        ...(can('manage_roles')
+          ? [{ to: '/academy/app/admin/permisos', label: 'Roles y Permisos', icon: ShieldCheck }]
+          : []),
       ]
     : []
 

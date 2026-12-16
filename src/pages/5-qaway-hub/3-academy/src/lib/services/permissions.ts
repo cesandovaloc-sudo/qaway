@@ -19,19 +19,48 @@ function toDomain(row: RolePermissionDbRow): RolePermissionRow {
   return { role: row.role, action: row.permission_key, allowed: row.enabled }
 }
 
+function isMissingTenantColumnError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const err = error as { code?: string; message?: string }
+  return err.code === '42703' || (Boolean(err.message) && /column .*tenant_id.* does not exist/i.test(err.message || ''))
+}
+
 /**
  * Fetch all role permissions.
  * Returns an array of { role, action, allowed } objects.
+ * Uses `tenant_id` when available in DB; falls back to global schema on 42703.
  */
-export async function getRolePermissions(): Promise<RolePermissionRow[]> {
-  const { data, error } = await supabase
+export async function getRolePermissions(tenantId?: string | null): Promise<RolePermissionRow[]> {
+  let query = supabase
     .from('acad_role_permissions')
     .select('role, permission_key, enabled')
     .order('role', { ascending: true })
     .order('permission_key', { ascending: true })
 
-  if (error) throw error
-  return ((data as RolePermissionDbRow[]) || []).map(toDomain)
+  if (tenantId) {
+    query = query.eq('tenant_id', tenantId)
+  } else {
+    query = query.is('tenant_id', null)
+  }
+
+  const { data, error } = await query
+
+  if (!error) {
+    return ((data as RolePermissionDbRow[]) || []).map(toDomain)
+  }
+
+  if (!isMissingTenantColumnError(error)) {
+    throw error
+  }
+
+  const { data: fallbackData, error: fallbackError } = await supabase
+    .from('acad_role_permissions')
+    .select('role, permission_key, enabled')
+    .order('role', { ascending: true })
+    .order('permission_key', { ascending: true })
+
+  if (fallbackError) throw fallbackError
+  return ((fallbackData as RolePermissionDbRow[]) || []).map(toDomain)
 }
 
 /**
@@ -70,8 +99,32 @@ export async function hasPermission(role: string, action: string): Promise<boole
 
 /**
  * Update a permission for a role.
+ * Uses `tenant_id` when provided and available in DB; falls back to global schema on 42703.
  */
-export async function updatePermission(role: string, action: string, allowed: boolean): Promise<RolePermissionRow | null> {
+export async function updatePermission(
+  role: string,
+  action: string,
+  allowed: boolean,
+  tenantId?: string | null
+): Promise<RolePermissionRow | null> {
+  if (tenantId) {
+    const { data, error } = await supabase
+      .from('acad_role_permissions')
+      .upsert(
+        { role, permission_key: action, enabled: allowed, tenant_id: tenantId },
+        { onConflict: 'tenant_id,role,permission_key' }
+      )
+      .select('role, permission_key, enabled')
+      .single()
+
+    if (!error) {
+      return data ? toDomain(data as RolePermissionDbRow) : null
+    }
+    if (!isMissingTenantColumnError(error)) {
+      throw error
+    }
+  }
+
   const { data, error } = await supabase
     .from('acad_role_permissions')
     .upsert(

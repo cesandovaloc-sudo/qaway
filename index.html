@@ -53,6 +53,8 @@
          ============================================================ -->
     <script>
       (function () {
+        /* La app interna de Academy (/academy/app) no usa Meta Pixel. */
+        if (window.location.pathname.indexOf('/academy/app') === 0) return;
         try {
           if (window.localStorage &&
               window.localStorage.getItem('qaway_cookie_consent') === 'declined') {

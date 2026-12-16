@@ -128,7 +128,7 @@ export default function MyCourses() {
       {/* Banner superior compacto con imagen difuminada y degradado azul de marca */}
       <section className="relative overflow-hidden rounded-[10px] border border-primary-200/80 bg-[#dbeafe] p-6">
         <img
-          src="/assets/pages/4-academy/banner-mis-cursos.jpg"
+          src="/assets/pages/4-academy/banner-mis-cursos.webp"
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 right-0 h-full w-full sm:w-2/3 object-cover object-center"

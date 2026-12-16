@@ -358,7 +358,7 @@ export default function Resources() {
       {/* Banner superior estilo Qaway Academy */}
       <section className="relative overflow-hidden rounded-[12px] border border-primary-200/80 bg-gradient-to-r from-[#eff6ff] via-[#f8faff] to-[#dbeafe] p-6">
         <img
-          src="/assets/pages/4-academy/banner-mis-cursos.jpg"
+          src="/assets/pages/4-academy/banner-mis-cursos.webp"
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute right-0 top-0 h-full w-64 object-cover opacity-35 mask-image-left hidden md:block"

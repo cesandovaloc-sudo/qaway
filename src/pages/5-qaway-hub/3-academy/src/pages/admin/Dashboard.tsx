@@ -96,7 +96,12 @@ async function loadAdminDashboard(
   let coursesQ = supabase.from('acad_courses').select('id, status, tenant_id')
   let enrollQ = supabase.from('acad_enrollments').select('id, enrolled_at, tenant_id')
   let certsQ = supabase.from('acad_certificates').select('id', { count: 'exact', head: true })
-  let progressQ = supabase.from('acad_progress').select('completed, seconds_watched')
+  let progressQ = tenantId
+    ? supabase
+        .from('acad_progress')
+        .select('completed, seconds_watched, lesson:acad_lessons!inner(module:acad_modules!inner(course:acad_courses!inner(tenant_id)))')
+        .eq('lesson.module.course.tenant_id', tenantId)
+    : supabase.from('acad_progress').select('completed, seconds_watched')
   let subsQ = supabase.from('acad_submissions').select('id', { count: 'exact', head: true })
 
   if (tenantId) {
@@ -200,7 +205,7 @@ async function loadAdminDashboard(
   if (appRes.data?.id) {
     let subsTenantsQ = supabase
       .from('hub_tenant_app_subscriptions')
-      .select('status, tenant:tenants!inner(id, name, status)')
+      .select('status, tenant:core_tenants!inner(id, name, status)')
       .eq('app_id', appRes.data.id)
       .eq('status', 'active')
       .limit(10)
@@ -320,32 +325,41 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Encabezado + selector de periodo */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-            <Layers className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-surface-900">
-              Resumen de administración
-            </h1>
-            <p className="text-sm text-surface-500">
-              Visión general de la plataforma, organizaciones, usuarios y actividad.
-            </p>
-          </div>
-        </div>
+      {/* Banner superior estándar + selector de periodo */}
+      <section className="relative overflow-hidden rounded-[10px] border border-primary-200/80 bg-[#dbeafe] p-6">
+        <img
+          src="/assets/pages/4-academy/banner-mis-cursos.webp"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 h-full w-full sm:w-2/3 object-cover object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#dbeafe] via-[#eff6ff]/90 to-transparent"
+        />
 
-        <div className="w-48 shrink-0">
-          <AcademySelect
-            ariaLabel="Periodo"
-            value={rangeDays}
-            options={RANGE_OPTIONS}
-            onChange={setRangeDays}
-            leadingIcon={<Calendar className="h-4 w-4 text-surface-400" />}
-          />
+        <div className="relative z-10 max-w-2xl">
+          <span className="text-[12px] font-bold tracking-wider text-primary-600 uppercase">
+            QAWAY ACADEMY · ADMINISTRACIÓN
+          </span>
+          <h1 className="section-title mt-1">
+            Resumen de administración
+          </h1>
+          <p className="section-subtitle mt-1.5 text-surface-700">
+            Visión general de la plataforma, organizaciones, usuarios y actividad.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Link to="/academy/app/admin/cursos/nuevo" className="btn-primary">
+              <PlusCircle className="h-4 w-4" />
+              Nuevo curso
+            </Link>
+            <Link to="/academy/app/admin/cursos" className="btn-secondary">
+              <BookOpen className="h-4 w-4" />
+              Gestión de cursos
+            </Link>
+          </div>
         </div>
-      </div>
+      </section>
 
       {/* 5 KPI Cards */}
       <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
@@ -371,9 +385,20 @@ export default function AdminDashboard() {
       <section className="grid gap-5 lg:grid-cols-3">
         {/* Gráfica 1: Actividad */}
         <div className="card p-5 space-y-3 min-w-0">
-          <div>
-            <h2 className="text-base font-bold text-surface-900">Actividad de la plataforma</h2>
-            <p className="text-xs text-surface-500">Inscripciones por semana (últimas 4 semanas)</p>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="text-base font-bold text-surface-900">Actividad de la plataforma</h2>
+              <p className="content-meta">Inscripciones por semana (últimas 4 semanas)</p>
+            </div>
+            <div className="w-40 shrink-0">
+              <AcademySelect
+                ariaLabel="Periodo"
+                value={rangeDays}
+                options={RANGE_OPTIONS}
+                onChange={setRangeDays}
+                leadingIcon={<Calendar className="h-4 w-4 text-surface-400" />}
+              />
+            </div>
           </div>
           <div className="h-48 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -639,22 +664,6 @@ export default function AdminDashboard() {
                 )
               })}
             </div>
-          </div>
-
-          <div className="card p-4 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-                <Building2 className="h-4 w-4" />
-              </div>
-              <div>
-                <p className="text-sm font-bold text-surface-900">Estado del sistema</p>
-                <p className="text-xs text-surface-500">Consultas y servicios conectados</p>
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Operativo
-            </span>
           </div>
         </div>
       </section>

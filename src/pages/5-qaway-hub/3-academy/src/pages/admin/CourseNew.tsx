@@ -80,7 +80,7 @@ export default function CourseNew() {
     description: '',
     short_description: '',
     level: 'Principiante',
-    category: 'Desarrollo',
+    category: '',
     image_url: '',
     currency: 'PEN',
     price: '',
@@ -94,7 +94,7 @@ export default function CourseNew() {
   const [creatingCategory, setCreatingCategory] = useState(false)
 
   useEffect(() => {
-    getCategories({ activeOnly: true })
+    getCategories({ activeOnly: true }, true)
       .then((data) => {
         setCategories(data || [])
         if (data?.length > 0) {
@@ -102,7 +102,7 @@ export default function CourseNew() {
         }
       })
       .catch(() => {})
-  }, [])
+  }, [tenantId])
 
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
     const { name, value } = e.target
@@ -155,7 +155,7 @@ export default function CourseNew() {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)/g, '')
       const created = await createCategory({ name: trimmed, slug, tenant_id: tenantId })
-      setCategories((prev) => [...prev, created])
+      setCategories((prev) => (prev.some((c) => c.id === created.id) ? prev : [...prev, created]))
       setForm((prev) => ({ ...prev, category: created.name }))
       setNewCategoryName('')
       setShowNewCategory(false)

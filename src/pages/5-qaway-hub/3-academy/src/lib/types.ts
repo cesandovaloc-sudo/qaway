@@ -207,5 +207,6 @@ export interface Category {
   icon?: string | null
   description?: string | null
   sort_order?: number | null
+  is_active?: boolean | null
   created_at?: string
 }

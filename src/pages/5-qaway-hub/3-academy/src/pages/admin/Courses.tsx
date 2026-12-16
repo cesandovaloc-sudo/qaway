@@ -16,11 +16,13 @@ import {
   Play,
   Plus,
   Search,
+  Users,
 } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useTenant } from '@/contexts/TenantContext'
 import { supabase } from '@/lib/supabase'
 import AcademySelect from '@/components/common/AcademySelect'
+import AcademyViewModeToggle, { type AcademyViewMode } from '@/components/common/AcademyViewModeToggle'
 
 interface AdminCourseRow {
   id: string
@@ -169,6 +171,7 @@ export default function AdminCourses() {
   const [statusTab, setStatusTab] = useState<StatusTab>('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [viewMode, setViewMode] = useState<AcademyViewMode>('table')
   const [page, setPage] = useState(1)
 
   const { data, loading, error } = useData(
@@ -389,11 +392,14 @@ export default function AdminCourses() {
               }}
             />
           </div>
+
+          <AcademyViewModeToggle value={viewMode} onChange={setViewMode} />
         </div>
       </div>
 
-      {/* Tabla de cursos */}
+      {/* Listado de cursos */}
       {paginated.length > 0 ? (
+        viewMode === 'table' ? (
         <div className="card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] border-collapse text-left">
@@ -556,6 +562,258 @@ export default function AdminCourses() {
             </div>
           )}
         </div>
+        ) : viewMode === 'grid' ? (
+          <div className="space-y-4">
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {paginated.map((c) => {
+                const meta = STATUS_META[c.status] || STATUS_META.draft
+                const StatusIcon = meta.Icon
+                return (
+                  <div key={c.id} className="card overflow-hidden flex flex-col">
+                    <div className="relative h-44 w-full overflow-hidden bg-surface-100">
+                      {c.image_url ? (
+                        <img
+                          src={c.image_url}
+                          alt={c.title}
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-surface-400">
+                          <BookOpen className="h-8 w-8" />
+                        </div>
+                      )}
+                      <span className={`absolute top-3 left-3 gap-1 shadow-sm ${meta.cls}`}>
+                        <StatusIcon className="h-3.5 w-3.5" />
+                        {meta.label}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-1 flex-col p-4">
+                      <Link
+                        to={`/academy/app/admin/cursos/${c.slug}/editar`}
+                        className="content-item-title hover:text-primary-600 transition-colors line-clamp-2"
+                      >
+                        {c.title}
+                      </Link>
+
+                      <div className="content-meta mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="inline-flex items-center gap-1">
+                          <Layers className="h-3.5 w-3.5 text-surface-400" />
+                          {c.lessonsCount} lecciones
+                        </span>
+                        {c.duration && (
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3.5 w-3.5 text-surface-400" />
+                            {c.duration}
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1">
+                          <Users className="h-3.5 w-3.5 text-surface-400" />
+                          {c.enrolledCount} inscritos
+                        </span>
+                      </div>
+
+                      <div className="mt-auto pt-4 border-t border-surface-100 flex items-center justify-between gap-2">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-700 text-[12px] font-bold">
+                              {c.organizationInitials}
+                            </span>
+                            <span className="text-[13px] font-medium text-surface-800 truncate">
+                              {c.organizationName}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-100 text-[12px] font-bold text-surface-700">
+                              {c.instructorAvatar ? (
+                                <img
+                                  src={c.instructorAvatar}
+                                  alt={c.instructorName}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <span>{c.instructorName.charAt(0).toUpperCase()}</span>
+                              )}
+                            </div>
+                            <span className="text-[13px] text-surface-600 truncate">
+                              {c.instructorName}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <Link
+                            to={`/academy/cursos/${c.slug}`}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-surface-200 bg-white px-2.5 text-[13px] font-medium text-surface-700 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            Ver
+                          </Link>
+                          <Link
+                            to={`/academy/app/admin/cursos/${c.slug}/editar`}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-surface-200 bg-white px-2.5 text-[13px] font-medium text-surface-700 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Editar
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {totalPages > 1 && (
+              <div className="card flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[13px] text-surface-500">
+                <span>
+                  Mostrando {(safePage - 1) * PAGE_SIZE + 1}–
+                  {Math.min(safePage * PAGE_SIZE, filtered.length)} de {filtered.length} cursos
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={safePage === 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 text-surface-600 hover:bg-surface-50 disabled:opacity-40 cursor-pointer"
+                    aria-label="Página anterior"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <span className="px-2 font-semibold text-surface-700 tabular-nums">
+                    {safePage} / {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safePage === totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 text-surface-600 hover:bg-surface-50 disabled:opacity-40 cursor-pointer"
+                    aria-label="Página siguiente"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="space-y-3">
+              {paginated.map((c) => {
+                const meta = STATUS_META[c.status] || STATUS_META.draft
+                const StatusIcon = meta.Icon
+                return (
+                  <div
+                    key={c.id}
+                    className="card p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+                  >
+                    <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
+                      <div className="w-24 h-16 shrink-0 overflow-hidden rounded-lg bg-surface-100">
+                        {c.image_url ? (
+                          <img
+                            src={c.image_url}
+                            alt={c.title}
+                            className="h-full w-full object-cover"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-surface-400">
+                            <BookOpen className="h-5 w-5" />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            to={`/academy/app/admin/cursos/${c.slug}/editar`}
+                            className="content-item-title hover:text-primary-600 transition-colors line-clamp-1"
+                          >
+                            {c.title}
+                          </Link>
+                          <span className={`gap-1 ${meta.cls}`}>
+                            <StatusIcon className="h-3.5 w-3.5" />
+                            {meta.label}
+                          </span>
+                        </div>
+
+                        <div className="content-meta mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="inline-flex items-center gap-1">
+                            <Layers className="h-3.5 w-3.5 text-surface-400" />
+                            {c.lessonsCount} lecciones
+                          </span>
+                          {c.duration && (
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="h-3.5 w-3.5 text-surface-400" />
+                              {c.duration}
+                            </span>
+                          )}
+                          <span>{c.organizationName}</span>
+                          <span>{c.instructorName}</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Users className="h-3.5 w-3.5 text-surface-400" />
+                            {c.enrolledCount} inscritos
+                          </span>
+                          <span>{timeAgo(c.updated_at || c.created_at)}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2 sm:justify-end">
+                      <Link
+                        to={`/academy/cursos/${c.slug}`}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-medium text-surface-700 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        Ver
+                      </Link>
+                      <Link
+                        to={`/academy/app/admin/cursos/${c.slug}/editar`}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-medium text-surface-700 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Editar
+                      </Link>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {totalPages > 1 && (
+              <div className="card flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-[13px] text-surface-500">
+                <span>
+                  Mostrando {(safePage - 1) * PAGE_SIZE + 1}–
+                  {Math.min(safePage * PAGE_SIZE, filtered.length)} de {filtered.length} cursos
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={safePage === 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 text-surface-600 hover:bg-surface-50 disabled:opacity-40 cursor-pointer"
+                    aria-label="Página anterior"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <span className="px-2 font-semibold text-surface-700 tabular-nums">
+                    {safePage} / {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={safePage === totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 text-surface-600 hover:bg-surface-50 disabled:opacity-40 cursor-pointer"
+                    aria-label="Página siguiente"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )
       ) : (
         <div className="card p-12 text-center text-sm text-surface-500">
           {courses.length === 0

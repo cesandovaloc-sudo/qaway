@@ -43,8 +43,15 @@ export function hasConsent() {
  * `index.html` ya dejó `window.fbq` disponible como cola, así que la llamada
  * no se pierde.
  */
+/** La app interna de Academy (/academy/app) no emite eventos de Meta. */
+function isAcademyApp() {
+  if (typeof window === 'undefined') return false
+  return window.location.pathname.indexOf('/academy/app') === 0
+}
+
 function emit(...args) {
   if (typeof window === 'undefined') return
+  if (isAcademyApp()) return
   if (!hasConsent()) return
   if (typeof window.fbq !== 'function') return
   try {
