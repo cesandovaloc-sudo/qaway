@@ -5,9 +5,10 @@ import { getScopedTenantId } from './tenantScope'
 
 const ENROLLMENTS_TTL = 60_000
 
-export function getEnrollments(studentId: string): Promise<Enrollment[]> {
+export function getEnrollments(studentId: string, tenantId?: string | null): Promise<Enrollment[]> {
+  const scopedTenantId = tenantId !== undefined ? tenantId : getScopedTenantId()
   return getQuery(
-    tenantCacheKey(`enrollments:${studentId}`, getScopedTenantId()),
+    tenantCacheKey(`enrollments:${studentId}`, scopedTenantId),
     async () => {
       const { data, error } = await supabase
         .from('acad_enrollments')
@@ -19,13 +20,10 @@ export function getEnrollments(studentId: string): Promise<Enrollment[]> {
           )
         `)
         .eq('student_id', studentId)
+        .filter('tenant_id', scopedTenantId ? 'eq' : 'is', scopedTenantId)
         .order('enrolled_at', { ascending: false })
 
       if (error) throw error
-      const tenantId = getScopedTenantId()
-      if (tenantId) {
-        return ((data as unknown as Enrollment[]) || []).filter((item) => item.tenant_id === tenantId)
-      }
       return (data as unknown as Enrollment[]) || []
     },
     ENROLLMENTS_TTL,

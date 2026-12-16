@@ -174,5 +174,11 @@ pruebas Tenant A/B ni la ruta estudiante E2E sin datos de prueba observables.
 - **Pendientes registrados:** crear bucket Storage `acad_resources` en Supabase Central y validar emisión de certificado + `/academy/verificar/:code` tras completar video al 100%.
 
 ## 11. 2026-12-15 — Rendimiento de Academy app y sospechas Supabase (`10-Rendimiento_app_y_supabase/`)
-- **Estado:** Informe entregado para el agente de Supabase; cambios de la ronda sin commit.
+- **Estado:** Informe entregado para el agente de Supabase; sospechas `S-01`..`S-12` verificadas en vivo en `11-Cierre_multitenant_modulos_y_rls/`.
 - **Archivo:** `1-Informe_alcances_y_sospechas.md` — alcance de la ronda (bloqueo de Meta Pixel en `/academy/app`, banner a WebP en 6 páginas), mediciones reales sin sesión, causas estructurales pendientes de "aplica" y 12 sospechas fundamentadas en código para verificar en Supabase (RLS, tenant, Storage, datos legados).
+
+## 12. 2026-12-16 — Cierre multi-tenant, módulos Admin/Alumno y migraciones P0 (`11-Cierre_multitenant_modulos_y_rls/`)
+- **Estado:** Implementado y validado (`npx tsc --noEmit` exit 0); migraciones SQL acreditadas en Supabase Central (`qrusdsqgygfolxfrafyd`).
+- **Archivos:**
+  - `1-Diagnostico_y_auditoria_bd.md` — mapa de tablas transversales (`core_*`/`hub_*`) vs Academy (`acad_*`), verificación `S-01`..`S-12` y rastreo de referencias residuales a `jkstekoaiwdjpivkrsil`.
+  - `2-Cambios_y_validacion.md` — resumen de cambios UI/servicios y registro `[EJECUTADO Y VALIDADO]` de las 3 migraciones SQL (RLS `hub_subscriptions`, índice por tenant `acad_categories_tenant_slug_uidx`, y aislamiento P0 `S-02` + bucket privado `acad_resources` `S-07`).

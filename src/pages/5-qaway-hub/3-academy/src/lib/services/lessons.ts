@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import type { CourseProgress } from '@/lib/types'
-import { getQuery } from './queryCache'
+import { getQuery, tenantCacheKey } from './queryCache'
+import { getScopedTenantId } from './tenantScope'
 
 /**
  * El progreso cambia con cada latido del reproductor; se cachea muy poco
@@ -152,8 +153,9 @@ function buildProgress(
  * los IDs de lección, lo que bloqueaba el render.
  */
 export function getCourseProgress(studentId: string, courseId: string): Promise<CourseProgress> {
+  const tenantId = getScopedTenantId()
   return getQuery(
-    `progress:course:${studentId}:${courseId}`,
+    tenantCacheKey(`progress:course:${studentId}:${courseId}`, tenantId),
     async () => {
       const [lessonsRes, progressRes] = await Promise.all([
         supabase
@@ -161,9 +163,10 @@ export function getCourseProgress(studentId: string, courseId: string): Promise<
           .select(`
             id,
             duration,
-            module:module_id!inner (course_id)
+            module:module_id!inner (course_id, course:course_id!inner (tenant_id))
           `)
           .eq('module.course_id', courseId)
+          .filter('module.course.tenant_id', tenantId ? 'eq' : 'is', tenantId)
           .eq('status', 'published'),
         supabase
           .from('acad_progress')
@@ -195,9 +198,10 @@ export function getCoursesProgressBatch(
   if (!studentId || courseIds.length === 0) return Promise.resolve({})
 
   const sortedIds = [...courseIds].sort()
+  const tenantId = getScopedTenantId()
 
   return getQuery(
-    `progress:batch:${studentId}:${sortedIds.join(',')}`,
+    tenantCacheKey(`progress:batch:${studentId}:${sortedIds.join(',')}`, tenantId),
     async () => {
       const [lessonsRes, progressRes] = await Promise.all([
         supabase
@@ -205,10 +209,11 @@ export function getCoursesProgressBatch(
           .select(`
             id,
             duration,
-            module:module_id!inner (course_id)
+            module:module_id!inner (course_id, course:course_id!inner (tenant_id))
           `)
           .in('module.course_id', sortedIds)
-          .eq('status', 'published'),
+          .eq('status', 'published')
+          .filter('module.course.tenant_id', tenantId ? 'eq' : 'is', tenantId),
         supabase
           .from('acad_progress')
           .select('lesson_id, completed, seconds_watched')
@@ -239,8 +244,10 @@ export function getStudentProgressOverview(
 ): Promise<Record<string, CourseProgress>> {
   if (!studentId) return Promise.resolve({})
 
+  const tenantId = getScopedTenantId()
+
   return getQuery(
-    `progress:overview:${studentId}`,
+    tenantCacheKey(`progress:overview:${studentId}`, tenantId),
     async () => {
       const [lessonsRes, progressRes] = await Promise.all([
         supabase
@@ -248,9 +255,10 @@ export function getStudentProgressOverview(
           .select(`
             id,
             duration,
-            module:module_id!inner (course_id)
+            module:module_id!inner (course_id, course:course_id!inner (tenant_id))
           `)
-          .eq('status', 'published'),
+          .eq('status', 'published')
+          .filter('module.course.tenant_id', tenantId ? 'eq' : 'is', tenantId),
         supabase
           .from('acad_progress')
           .select('lesson_id, completed, seconds_watched')

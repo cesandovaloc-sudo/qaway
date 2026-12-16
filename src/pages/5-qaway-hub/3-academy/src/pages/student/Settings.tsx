@@ -406,7 +406,10 @@ export default function Settings() {
     setError('')
     setPhotoSaving(true)
     try {
-      await supabase.storage.from('avatars').remove([`avatars/${user.id}.webp`])
+      const { error: removeError } = await supabase.storage.from('avatars').remove([`avatars/${user.id}.webp`])
+      if (removeError) {
+        throw new Error(`No se pudo eliminar la foto de Storage: ${removeError.message}`)
+      }
       await syncAvatarToDatabases(null)
       setAvatarUrl('')
       setPendingPhoto(null)

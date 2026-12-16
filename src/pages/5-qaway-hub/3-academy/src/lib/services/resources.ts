@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import type { Resource } from '@/lib/types'
 import { getQuery, invalidateQuery } from './queryCache'
+import { getScopedTenantId } from './tenantScope'
 
 const RESOURCES_TTL = 60_000
 
@@ -27,8 +28,9 @@ export interface StudentResource {
  * Used by the global Resources page (/panel/recursos).
  */
 export function getStudentResources(studentId: string): Promise<StudentResource[]> {
+  const tenantId = getScopedTenantId()
   return getQuery(
-    `resources:student:${studentId}`,
+    `resources:student:${studentId}:${tenantId || 'global'}`,
     async () => {
       // First get the student's enrolled course IDs
       const { data: enrollments, error: enrollError } = await supabase
@@ -36,6 +38,7 @@ export function getStudentResources(studentId: string): Promise<StudentResource[
         .select('course_id')
         .eq('student_id', studentId)
         .in('status', ['active', 'completed'])
+        .filter('tenant_id', tenantId ? 'eq' : 'is', tenantId)
 
       if (enrollError) throw enrollError
       if (!enrollments || enrollments.length === 0) return []
@@ -66,15 +69,17 @@ export function getCourseStudentResources(
   studentId: string,
   courseId: string,
 ): Promise<StudentResource[]> {
+  const tenantId = getScopedTenantId()
   return getQuery(
-    `resources:student:${studentId}:${courseId}`,
+    `resources:student:${studentId}:${courseId}:${tenantId || 'global'}`,
     async () => {
-      // Verificación mínima de inscripción activa/completada.
+      // Verificación mínima de inscripción activa/completada en el tenant activo.
       const { data: enrollment, error: enrollError } = await supabase
         .from('acad_enrollments')
         .select('id')
         .eq('student_id', studentId)
         .eq('course_id', courseId)
+        .filter('tenant_id', tenantId ? 'eq' : 'is', tenantId)
         .in('status', ['active', 'completed'])
         .maybeSingle()
 
@@ -99,8 +104,9 @@ export function getCourseStudentResources(
  * Used by the Lesson page tab.
  */
 export function getLessonResources(lessonId: string): Promise<StudentResource[]> {
+  const tenantId = getScopedTenantId()
   return getQuery(
-    `resources:lesson:${lessonId}`,
+    `resources:lesson:${lessonId}:${tenantId || 'global'}`,
     async () => {
       const { data, error } = await supabase
         .from('acad_resources')

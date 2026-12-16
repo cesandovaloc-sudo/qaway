@@ -14,20 +14,23 @@ export interface CourseFilters {
 
 let _cachedCourses: Course[] | null = null
 let _coursesCacheTime = 0
-let _cachedCoursesTenantId: string | null = null
+let _cachedCoursesKey: string | null = null
 const COURSES_CACHE_TTL = 5 * 60 * 1000 // 5 minutos de vigencia en memoria
 
 export function getCachedCoursesSync(): Course[] | null {
+  const expectedKey = `${getScopedTenantId() ?? 'global'}:published`
+  if (_cachedCoursesKey !== expectedKey) return null
   return _cachedCourses
 }
 
 export async function getCourses({ category, level, search, status = 'published' }: CourseFilters = {}, forceRefresh = false) {
   const tenantId = getScopedTenantId()
-  const isDefaultQuery = !category && !level && !search && status === 'published'
+  const isDefaultQuery = !category && !level && !search
+  const cacheKey = `${tenantId ?? 'global'}:${status}`
 
   // Retornar de inmediato si la consulta por defecto ya esta en cache de memoria fresco
-  if (isDefaultQuery && !forceRefresh && _cachedCoursesTenantId === tenantId && _cachedCourses && (Date.now() - _coursesCacheTime < COURSES_CACHE_TTL)) {
-    return _cachedCourses
+  if (isDefaultQuery && !forceRefresh && _cachedCoursesKey === cacheKey && _cachedCourses && (Date.now() - _coursesCacheTime < COURSES_CACHE_TTL)) {
+  return _cachedCourses
   }
 
   let query = supabase
@@ -49,7 +52,7 @@ export async function getCourses({ category, level, search, status = 'published'
 
   const { data, error } = await query
   if (error) {
-    if (_cachedCourses) return _cachedCourses
+    // error propagates below
     throw error
   }
 
@@ -57,7 +60,7 @@ export async function getCourses({ category, level, search, status = 'published'
   if (isDefaultQuery) {
     _cachedCourses = courses
     _coursesCacheTime = Date.now()
-    _cachedCoursesTenantId = tenantId
+    _cachedCoursesKey = cacheKey
   }
   return courses
 }

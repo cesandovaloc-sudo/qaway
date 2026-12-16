@@ -102,7 +102,15 @@ async function loadAdminDashboard(
         .select('completed, seconds_watched, lesson:acad_lessons!inner(module:acad_modules!inner(course:acad_courses!inner(tenant_id)))')
         .eq('lesson.module.course.tenant_id', tenantId)
     : supabase.from('acad_progress').select('completed, seconds_watched')
-  let subsQ = supabase.from('acad_submissions').select('id', { count: 'exact', head: true })
+  let subsQ = tenantId
+    ? supabase
+        .from('acad_submissions')
+        .select(
+          'id, task:acad_tasks!inner(lesson:acad_lessons!inner(module:acad_modules!inner(course:acad_courses!inner(tenant_id))))',
+          { count: 'exact', head: true },
+        )
+        .eq('task.lesson.module.course.tenant_id', tenantId)
+    : supabase.from('acad_submissions').select('id', { count: 'exact', head: true })
 
   if (tenantId) {
     coursesQ = coursesQ.eq('tenant_id', tenantId)
@@ -119,7 +127,7 @@ async function loadAdminDashboard(
         .select('user_id, role')
         .eq('tenant_id', tenantId)
         .eq('status', 'active')
-    : supabase.from('acad_profiles').select('id, role')
+    : supabase.from('core_users').select('id, role, is_platform_admin, tenant_id')
 
   const appPromise = supabase
     .from('hub_app_catalog_c')
@@ -169,17 +177,21 @@ async function loadAdminDashboard(
   }))
 
   // Roles breakdown
-  const userRows = (usersRes.data || []) as { role: string | null }[]
+  const userRows = (usersRes.data || []) as { role: string | null; is_platform_admin?: boolean | null }[]
   const totalUsers = userRows.length
   let students = 0
   let teachers = 0
   let admins = 0
   let others = 0
   for (const u of userRows) {
-    const r = u.role || 'student'
+    if (u.is_platform_admin) {
+      admins += 1
+      continue
+    }
+    const r = (u.role || 'student').toLowerCase()
     if (r === 'student' || r === 'viewer') students += 1
-    else if (r === 'teacher' || r === 'editor') teachers += 1
-    else if (r === 'admin') admins += 1
+    else if (r === 'teacher' || r === 'editor' || r === 'instructor') teachers += 1
+    else if (r === 'admin' || r === 'superadmin' || r === 'owner') admins += 1
     else others += 1
   }
   const roleTotal = Math.max(1, totalUsers)
