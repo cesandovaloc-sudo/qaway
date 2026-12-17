@@ -1,4 +1,4 @@
-﻿import { lazy, useEffect, useState } from 'react'
+import { lazy, useEffect, useState } from 'react'
 import { RouteSuspense, RouteLoading } from './RouteSuspense'
 import { GestorRouteLoading } from './GestorRouteLoading'
 import { getSupabaseClient } from '@/pages/5-qaway-hub/14-blog/services/supabaseClient'
@@ -712,7 +712,7 @@ export default function AppRouter() {
           />
           <Route
             path="hub/creative-studio"
-            element={renderRoute('hub', <CreativeStudioPage />)}
+            element={renderRoute('hub', <HubAccessGuard><CreativeStudioPage /></HubAccessGuard>)}
           />
           <Route
             path="academy/app/*"
@@ -823,10 +823,6 @@ export default function AppRouter() {
             path="/hub/gestor-proyectos"
             element={<Navigate to="/hub/gestor_proyectos" replace />}
           />
-          <Route
-            path="hub/optimizador-webp"
-            element={renderPublicPathRoute('hub', '/hub/optimizador-webp', <OptimizadorWebpHubPage />)}
-          />
         <Route
           path="hub/descargador-ig"
           element={renderRoute('hub', <HubAccessGuard><InstagramExtractorPage /></HubAccessGuard>)}
@@ -857,7 +853,7 @@ export default function AppRouter() {
 
           <Route
             path="recursos/optimizador-webp"
-            element={<Navigate to="/hub/optimizador-webp" replace />}
+            element={renderRoute('recursos', <OptimizadorWebpHubPage />)}
           />
           {/* Blog ya es azul y vive top-level: indice y detalle traen su propio
               navbar/footer. */}
