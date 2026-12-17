@@ -44,3 +44,19 @@ Migración: `supabase/migrations/20261217110000_acad_security_and_redundancy_fix
   - `acad_staff_members` tras limpiar fila huérfana: `staff / active: 5`, `teacher / active: 10`.
   - `acad_role_permissions_tenant_role_perm_key`: `UNIQUE NULLS NOT DISTINCT (tenant_id, role, permission_key)`.
   - `tsc --noEmit` en `3-academy`: exit code `0`.
+
+---
+
+## 4. Tercera pasada — **[EJECUTADO Y VALIDADO — 2026-12-17]**
+
+Migración: `supabase/migrations/20261217120000_fix_role_guard_supabase_auth_admin.sql`.
+
+- Se agrega `'supabase_auth_admin'` a `session_user IN ('postgres', 'supabase_admin', 'supabase_auth_admin')` dentro de `v_uid IS NULL AND ...` en `public.core_tenant_memberships_role_guard()` y `public.acad_profiles_guard()`, conservando intacto el resto del cuerpo de ambas funciones.
+- **Estado:** Ejecutada en Supabase Central (`qrusdsqgygfolxfrafyd`) vía `apply_migration` (`{"success":true}`) y verificada con `pg_get_functiondef(...)`.
+- **Limpieza:** Se eliminaron los 3 registros huérfanos del intento fallido de `Trento` (`32502424-f4e1-47bb-9aef-2c8fc400c1ae`).
+- **Prueba negativa `42501` (transacción con `ROLLBACK` bajo `SET LOCAL ROLE authenticated`):**
+  - Usuario `student` (`afca6239-473a-4cb6-905c-b9ed7171b536`, `alumno1.e2e@academia-e2e-qaway.qaway.local`):
+    - `UPDATE public.acad_profiles SET role = 'admin'` → **`42501`** (`acad_profiles: no puedes cambiar tu propio rol ni roles fuera de tu tenant`).
+    - `UPDATE public.core_tenant_memberships SET role = 'admin'` → bloqueado por RLS (`0` filas afectadas).
+  - Usuario `tenant_admin` (no `platform_admin`, tenant `ac163520-ed4a-41ce-a7c8-6cf7fbb9fd0c`):
+    - `UPDATE public.core_tenant_memberships SET role = 'admin'` sobre `afca6239-473a-4cb6-905c-b9ed7171b536` → **`42501`** (`core_tenant_memberships: solo platform_admin o service_role puede asignar o revocar role=admin`).

@@ -896,6 +896,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
     setNewCompanyError('')
 
     const cleanName = newCompanyForm.name.trim()
+    const cleanAdminName = newCompanyForm.fullName.trim()
     const cleanDni = newCompanyForm.dni.trim()
     const cleanEmail = newCompanyForm.email.trim()
     const baseSlug = (newCompanyForm.slug.trim() || slugifyCompanyName(cleanName)).replace(/-+$/g, '')
@@ -909,6 +910,10 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
       return
     }
     if (newCompanyForm.withPassword) {
+      if (cleanAdminName.length < 2) {
+        setNewCompanyError('Ingresa el nombre del administrador (mín. 2 caracteres).')
+        return
+      }
       if (!/^\d{8}$/.test(cleanDni)) {
         setNewCompanyError('Ingresa un DNI válido de 8 dígitos.')
         return
@@ -916,6 +921,36 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
       if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
         setNewCompanyError('El correo ingresado no es válido.')
         return
+      }
+    }
+
+    const rollbackCompanyCreation = async (
+      tenantId: string,
+      appId?: string | null,
+      inviteEmail?: string | null
+    ) => {
+      try {
+        if (inviteEmail) {
+          await supabase
+            .from('core_user_invites')
+            .delete()
+            .eq('tenant_id', tenantId)
+            .eq('email', inviteEmail)
+            .is('accepted_at', null)
+        }
+        if (appId) {
+          await supabase
+            .from('hub_tenant_app_subscriptions')
+            .delete()
+            .eq('tenant_id', tenantId)
+            .eq('app_id', appId)
+        }
+        await supabase
+          .from('core_tenants')
+          .delete()
+          .eq('id', tenantId)
+      } catch {
+        // Nunca ocultar el error original de aprovisionamiento o suscripción
       }
     }
 
@@ -959,7 +994,10 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
         .eq('slug', 'academia')
         .maybeSingle()
 
-      if (catErr) throw new Error(catErr.message)
+      if (catErr) {
+        await rollbackCompanyCreation(tenantData.id)
+        throw new Error(catErr.message)
+      }
 
       if (catalogApp?.id) {
         const { error: subErr } = await supabase
@@ -976,7 +1014,10 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
             },
             { onConflict: 'tenant_id,app_id' }
           )
-        if (subErr) throw new Error(subErr.message)
+        if (subErr) {
+          await rollbackCompanyCreation(tenantData.id, catalogApp.id)
+          throw new Error(subErr.message)
+        }
       }
 
       const effectiveSlug = tenantData.slug || finalSlug
@@ -986,9 +1027,9 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
       if (newCompanyForm.withPassword) {
         effectiveEmail = cleanEmail
           ? cleanEmail.toLowerCase()
-          : `${cleanDni}@${effectiveSlug}.qaway.local`
+          : `${cleanDni}@${effectiveSlug}.local`
         initialPassword = cleanDni
-        const adminFullName = newCompanyForm.fullName.trim() || `Admin ${cleanDni}`
+        const adminFullName = cleanAdminName
 
         const { data: provData, error: provErr } = await supabase.functions.invoke('admin-provision-user', {
           body: {
@@ -1004,7 +1045,12 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
         })
 
         if (provErr || provData?.error) {
-          throw new Error(provData?.error || provErr?.message || 'Empresa creada, pero falló el alta del administrador.')
+          await rollbackCompanyCreation(tenantData.id, catalogApp?.id, effectiveEmail)
+          throw new Error(
+            provData?.error ||
+              provErr?.message ||
+              'No se pudo aprovisionar el administrador; se revirtió el alta de la empresa.'
+          )
         }
       }
 
@@ -1697,7 +1743,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                       <label className="block text-sm font-medium text-surface-700 mb-1">
-                        Nombre de la empresa
+                        Nombre de la empresa *
                       </label>
                       <input
                         type="text"
@@ -1717,7 +1763,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-surface-700 mb-1">
-                        Slug
+                        Slug *
                       </label>
                       <input
                         type="text"
@@ -1731,7 +1777,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                             slugEdited: raw.length > 0,
                           }))
                         }}
-                        className="input-field font-mono text-xs"
+                        className="input-field"
                         placeholder="ej-instituto-qaway"
                       />
                     </div>
@@ -1751,7 +1797,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                         ]}
                       />
                     </div>
-                    <div className="flex items-end pb-2">
+                    <div className="flex items-center sm:pt-6">
                       <label className="inline-flex items-center gap-2 text-sm font-medium text-surface-700 cursor-pointer select-none">
                         <input
                           type="checkbox"
@@ -1761,7 +1807,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                           }
                           className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500"
                         />
-                        <span>Alta con contraseña (crear admin inicial)</span>
+                        <span>Alta con contraseña</span>
                       </label>
                     </div>
                   </div>
@@ -1770,8 +1816,23 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                     <>
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                          <label className="block text-sm font-medium text-surface-700 mb-1">
-                            DNI del administrador (8 dígitos)
+                          <label className="block text-sm font-medium text-surface-700 mb-1 whitespace-nowrap">
+                            Nombre del administrador *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={newCompanyForm.fullName}
+                            onChange={(e) =>
+                              setNewCompanyForm((prev) => ({ ...prev, fullName: e.target.value }))
+                            }
+                            className="input-field"
+                            placeholder="Ej. María López"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-surface-700 mb-1 whitespace-nowrap">
+                            DNI del administrador *
                           </label>
                           <input
                             type="text"
@@ -1786,21 +1847,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                               }))
                             }
                             className="input-field"
-                            placeholder="Ej. 71234567"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-surface-700 mb-1">
-                            Nombre del administrador <span className="text-surface-400 font-normal">(opcional)</span>
-                          </label>
-                          <input
-                            type="text"
-                            value={newCompanyForm.fullName}
-                            onChange={(e) =>
-                              setNewCompanyForm((prev) => ({ ...prev, fullName: e.target.value }))
-                            }
-                            className="input-field"
-                            placeholder="Ej. María López (por defecto Admin <DNI>)"
+                            placeholder="Ej. 71234568"
                           />
                         </div>
                       </div>
@@ -1816,8 +1863,11 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                             setNewCompanyForm((prev) => ({ ...prev, email: e.target.value }))
                           }
                           className="input-field"
-                          placeholder="Si queda vacío, se genera <dni>@<slug>.qaway.local"
+                          placeholder="correo@empresa.com"
                         />
+                        <p className="mt-1.5 text-xs text-surface-500">
+                          Si queda vacío se generará {(newCompanyForm.dni || '<dni>')}@{(newCompanyForm.slug || '<slug>')}.local · La contraseña inicial será el DNI.
+                        </p>
                       </div>
                     </>
                   )}
