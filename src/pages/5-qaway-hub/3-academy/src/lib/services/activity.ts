@@ -41,6 +41,7 @@ export async function getRecentActivity(
   limit = 10,
   tenantId?: string | null,
 ): Promise<RecentActivityItem[]> {
+  const safeLimit = Math.max(1, Math.min(10, Math.trunc(limit) || 10))
   let logsQuery = supabase
     .from('acad_activity_logs')
     .select(`
@@ -48,7 +49,7 @@ export async function getRecentActivity(
       user:user_id (id, full_name, avatar_url)
     `)
     .order('created_at', { ascending: false })
-    .limit(limit)
+    .limit(safeLimit)
 
   if (tenantId) {
     logsQuery = logsQuery.eq('tenant_id', tenantId)
@@ -72,14 +73,14 @@ export async function getRecentActivity(
     .from('acad_courses')
     .select('id, title, status, instructor_id, created_at')
     .order('created_at', { ascending: false })
-    .limit(limit)
+    .limit(safeLimit)
   if (tenantId) coursesQ = coursesQ.eq('tenant_id', tenantId)
 
   let enrollmentsQ = supabase
     .from('acad_enrollments')
     .select('id, student_id, course_id, enrolled_at')
     .order('enrolled_at', { ascending: false })
-    .limit(limit)
+    .limit(safeLimit)
   if (tenantId) enrollmentsQ = enrollmentsQ.eq('tenant_id', tenantId)
 
   let submissionsQ = supabase
@@ -88,7 +89,7 @@ export async function getRecentActivity(
       'id, student_id, submitted_at, task:acad_tasks!inner(title, lesson:acad_lessons!inner(module:acad_modules!inner(course:acad_courses!inner(tenant_id))))',
     )
     .order('submitted_at', { ascending: false })
-    .limit(limit)
+    .limit(safeLimit)
   if (tenantId) submissionsQ = submissionsQ.eq('task.lesson.module.course.tenant_id', tenantId)
 
   const [coursesRes, enrollmentsRes, submissionsRes] = await Promise.all([
@@ -166,7 +167,7 @@ export async function getRecentActivity(
 
   return fallbackEvents
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-    .slice(0, limit)
+    .slice(0, safeLimit)
 }
 
 export async function getCourseActivity(courseId: string, limit = 20) {

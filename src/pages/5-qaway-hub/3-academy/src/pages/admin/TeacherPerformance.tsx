@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Award,
   BookOpen,
+  Building2,
   Calendar,
   Check,
   CheckCircle2,
@@ -20,6 +21,7 @@ import {
 import { useData } from '@/hooks/useData'
 import { useTenant } from '@/contexts/TenantContext'
 import { supabase } from '@/lib/supabase'
+import { getAppIdCacheado } from '../../../../../../config/appCatalogCache'
 import { academyRoutes } from '@/lib/routes'
 import AcademySelect from '@/components/common/AcademySelect'
 import AcademyViewModeToggle, { type AcademyViewMode } from '@/components/common/AcademyViewModeToggle'
@@ -47,6 +49,7 @@ interface TeacherRow {
   email: string | null
   avatar_url: string | null
   role: string
+  tenantName: string | null
   created_at: string
   courses: TeacherCourseItem[]
   totalCourses: number
@@ -72,6 +75,7 @@ interface StudentRow {
   email: string | null
   avatar_url: string | null
   role: string
+  tenantName: string | null
   created_at: string
   courses: StudentCourseItem[]
   totalCourses: number
@@ -79,6 +83,62 @@ interface StudentRow {
   avgProgressPct: number
   lastActivity: string | null
   statusKind: 'active' | 'completed' | 'no_courses'
+}
+
+interface AcademyCompanyOption {
+  id: string
+  name: string
+  slug: string | null
+}
+
+async function fetchActiveAcademyCompanies(): Promise<AcademyCompanyOption[]> {
+  const { data: app, error: appErr } = await getAppIdCacheado('academia', supabase)
+  if (appErr) throw appErr
+  if (!app?.id) return []
+
+  const { data, error } = await supabase
+    .from('hub_tenant_app_subscriptions')
+    .select('tenant:core_tenants!inner(id, name, slug)')
+    .eq('app_id', app.id)
+    .eq('status', 'active')
+    .limit(200)
+
+  if (error) throw error
+
+  return (data || [])
+    .map((row) => {
+      const t = Array.isArray(row.tenant) ? row.tenant[0] : row.tenant
+      if (!t?.id) return null
+      return { id: t.id, name: t.name, slug: t.slug ?? null }
+    })
+    .filter((t): t is AcademyCompanyOption => Boolean(t))
+    .sort((a, b) => a.name.localeCompare(b.name, 'es'))
+}
+
+function useActiveAcademyCompanies(enabled: boolean) {
+  const [companies, setCompanies] = useState<AcademyCompanyOption[]>([])
+  const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    if (!enabled || companies.length > 0) return
+    let cancelled = false
+    setLoading(true)
+    fetchActiveAcademyCompanies()
+      .then((list) => {
+        if (!cancelled) setCompanies(list)
+      })
+      .catch((err) => {
+        console.error('Error cargando empresas activas de Academy:', err)
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [enabled, companies.length])
+
+  return { companies, loading }
 }
 
 function formatDate(iso: string | null) {
@@ -99,9 +159,22 @@ function maxIsoDate(...dates: Array<string | null | undefined>): string | null {
   return best
 }
 
+async function fetchTenantNamesMap(tenantIds: string[]): Promise<Map<string, string>> {
+  const map = new Map<string, string>()
+  const unique = [...new Set(tenantIds.filter(Boolean))]
+  if (unique.length === 0) return map
+  const { data, error } = await supabase.from('core_tenants').select('id, name').in('id', unique)
+  if (error) throw error
+  for (const t of data || []) {
+    if (t.id) map.set(t.id, t.name)
+  }
+  return map
+}
+
 async function loadTeachersPerformance(tenantId: string | null) {
   let teacherIds: string[] = []
   const membershipByUser = new Map<string, { role: string; created_at: string }>()
+  const tenantIdByUser = new Map<string, string>()
   const staffTeacherIds = new Set<string>()
 
   if (tenantId) {
@@ -141,25 +214,39 @@ async function loadTeachersPerformance(tenantId: string | null) {
     }
     teacherIds = [...membershipByUser.keys()]
   } else {
-    const [globalCoursesRes, globalUsersRes, globalStaffRes] = await Promise.all([
-      supabase.from('acad_courses').select('instructor_id').is('tenant_id', null),
+    const [globalCoursesRes, globalUsersRes, globalStaffRes, globalMembershipsRes] = await Promise.all([
+      supabase.from('acad_courses').select('instructor_id, tenant_id'),
       supabase
         .from('core_users')
-        .select('id, role, created_at')
-        .is('tenant_id', null)
+        .select('id, role, tenant_id, created_at')
         .in('role', ['admin', 'editor']),
       supabase
         .from('acad_staff_members')
-        .select('user_id, created_at')
-        .is('tenant_id', null)
+        .select('user_id, tenant_id, created_at')
         .eq('funcion', 'teacher')
         .eq('status', 'active'),
+      supabase
+        .from('core_tenant_memberships')
+        .select('user_id, tenant_id, role, created_at')
+        .eq('status', 'active')
+        .in('role', ['admin', 'editor']),
     ])
     if (globalCoursesRes.error) throw globalCoursesRes.error
     if (globalUsersRes.error) throw globalUsersRes.error
 
     for (const u of globalUsersRes.data || []) {
       membershipByUser.set(u.id, { role: u.role || 'editor', created_at: u.created_at })
+      if (u.tenant_id) tenantIdByUser.set(u.id, u.tenant_id)
+    }
+    for (const m of !globalMembershipsRes.error ? globalMembershipsRes.data || [] : []) {
+      if (m.user_id) {
+        if (!membershipByUser.has(m.user_id)) {
+          membershipByUser.set(m.user_id, { role: m.role, created_at: m.created_at })
+        }
+        if (m.tenant_id && !tenantIdByUser.has(m.user_id)) {
+          tenantIdByUser.set(m.user_id, m.tenant_id)
+        }
+      }
     }
     for (const s of !globalStaffRes.error ? globalStaffRes.data || [] : []) {
       if (s.user_id) {
@@ -167,11 +254,19 @@ async function loadTeachersPerformance(tenantId: string | null) {
         if (!membershipByUser.has(s.user_id)) {
           membershipByUser.set(s.user_id, { role: 'editor', created_at: s.created_at || new Date().toISOString() })
         }
+        if (s.tenant_id && !tenantIdByUser.has(s.user_id)) {
+          tenantIdByUser.set(s.user_id, s.tenant_id)
+        }
       }
     }
     for (const c of globalCoursesRes.data || []) {
-      if (c.instructor_id && !membershipByUser.has(c.instructor_id)) {
-        membershipByUser.set(c.instructor_id, { role: 'editor', created_at: new Date().toISOString() })
+      if (c.instructor_id) {
+        if (!membershipByUser.has(c.instructor_id)) {
+          membershipByUser.set(c.instructor_id, { role: 'editor', created_at: new Date().toISOString() })
+        }
+        if (c.tenant_id && !tenantIdByUser.has(c.instructor_id)) {
+          tenantIdByUser.set(c.instructor_id, c.tenant_id)
+        }
       }
     }
     teacherIds = [...membershipByUser.keys()]
@@ -186,12 +281,12 @@ async function loadTeachersPerformance(tenantId: string | null) {
     .select('id, title, slug, status, instructor_id, updated_at, enrollments:acad_enrollments(id)')
     .in('instructor_id', teacherIds)
 
-  coursesQuery = tenantId
-    ? coursesQuery.eq('tenant_id', tenantId)
-    : coursesQuery.is('tenant_id', null)
+  if (tenantId) {
+    coursesQuery = coursesQuery.eq('tenant_id', tenantId)
+  }
 
   const [usersRes, acadRes, coursesRes] = await Promise.all([
-    supabase.from('core_users').select('id, full_name, email, avatar_url, created_at').in('id', teacherIds),
+    supabase.from('core_users').select('id, full_name, email, avatar_url, tenant_id, created_at').in('id', teacherIds),
     supabase.from('acad_profiles').select('id, role').in('id', teacherIds),
     coursesQuery,
   ])
@@ -238,6 +333,14 @@ async function loadTeachersPerformance(tenantId: string | null) {
     return acad?.role === 'teacher'
   })
 
+  const tenantNameById = !tenantId
+    ? await fetchTenantNamesMap(
+        filteredTeacherIds
+          .map((id) => usersById.get(id)?.tenant_id || tenantIdByUser.get(id) || '')
+          .filter(Boolean)
+      )
+    : new Map<string, string>()
+
   const teachers: TeacherRow[] = filteredTeacherIds.map((id) => {
     const m = membershipByUser.get(id)
     const u = usersById.get(id)
@@ -253,12 +356,20 @@ async function loadTeachersPerformance(tenantId: string | null) {
     const statusKind: TeacherRow['statusKind'] =
       pub > 0 ? 'active' : list.length > 0 ? 'draft' : 'no_courses'
 
+    const resolvedTenantId = u?.tenant_id || tenantIdByUser.get(id) || null
+    const tenantName = !tenantId
+      ? resolvedTenantId
+        ? tenantNameById.get(resolvedTenantId) || 'Empresa'
+        : 'Global'
+      : null
+
     return {
       id,
       full_name: u?.full_name || null,
       email: u?.email || null,
       avatar_url: u?.avatar_url || null,
       role: m?.role === 'admin' ? 'Administrador' : 'Docente',
+      tenantName,
       created_at: m?.created_at || u?.created_at || new Date().toISOString(),
       courses: list,
       totalCourses: list.length,
@@ -277,6 +388,7 @@ interface EnrollmentDbRow {
   id: string
   student_id: string
   course_id: string
+  tenant_id?: string | null
   status: string
   enrolled_at: string | null
   completed_at: string | null
@@ -327,26 +439,26 @@ async function loadStudentsPerformance(tenantId: string | null) {
       (e) => e.student_id && !staffIdSet.has(e.student_id) && studentIdSet.has(e.student_id)
     )
 
-    return buildStudentRows([...studentIdSet], enrollments, membershipCreatedByUser)
+    return buildStudentRows([...studentIdSet], enrollments, membershipCreatedByUser, tenantId)
   } else {
     const [enrollmentsRes, globalUsersRes] = await Promise.all([
       supabase
         .from('acad_enrollments')
-        .select('id, student_id, course_id, status, enrolled_at, completed_at')
-        .is('tenant_id', null)
+        .select('id, student_id, course_id, tenant_id, status, enrolled_at, completed_at')
         .in('status', ['active', 'completed']),
       supabase
         .from('core_users')
-        .select('id, role, created_at')
-        .is('tenant_id', null),
+        .select('id, role, tenant_id, created_at'),
     ])
 
     if (enrollmentsRes.error) throw enrollmentsRes.error
     if (globalUsersRes.error) throw globalUsersRes.error
 
     const staffIdSet = new Set<string>()
+    const tenantIdByUser = new Map<string, string>()
     for (const u of globalUsersRes.data || []) {
       membershipCreatedByUser.set(u.id, u.created_at)
+      if (u.tenant_id) tenantIdByUser.set(u.id, u.tenant_id)
       if (!u.role || u.role === 'viewer' || u.role === 'student') {
         studentIdSet.add(u.id)
       } else if (u.role === 'admin' || u.role === 'editor' || u.role === 'support' || u.role === 'teacher') {
@@ -358,17 +470,24 @@ async function loadStudentsPerformance(tenantId: string | null) {
       (e) => e.student_id && !staffIdSet.has(e.student_id)
     )
     for (const e of enrollments) {
-      if (e.student_id) studentIdSet.add(e.student_id)
+      if (e.student_id) {
+        studentIdSet.add(e.student_id)
+        if (e.tenant_id && !tenantIdByUser.has(e.student_id)) {
+          tenantIdByUser.set(e.student_id, e.tenant_id)
+        }
+      }
     }
 
-    return buildStudentRows([...studentIdSet], enrollments, membershipCreatedByUser)
+    return buildStudentRows([...studentIdSet], enrollments, membershipCreatedByUser, tenantId, tenantIdByUser)
   }
 }
 
 async function buildStudentRows(
   studentIds: string[],
   enrollments: EnrollmentDbRow[],
-  membershipCreatedByUser: Map<string, string>
+  membershipCreatedByUser: Map<string, string>,
+  tenantId: string | null,
+  tenantIdByUser: Map<string, string> = new Map()
 ) {
   if (!studentIds.length) {
     return {
@@ -384,7 +503,7 @@ async function buildStudentRows(
   const [usersRes, acadRes, coursesRes, progressRes] = await Promise.all([
     supabase
       .from('core_users')
-      .select('id, full_name, email, avatar_url, last_active_at, created_at')
+      .select('id, full_name, email, avatar_url, tenant_id, last_active_at, created_at')
       .in('id', studentIds),
     supabase
       .from('acad_profiles')
@@ -446,6 +565,14 @@ async function buildStudentRows(
   let totalEnrollments = 0
   let sumAllStudentAvg = 0
   let studentsWithCoursesCount = 0
+
+  const tenantNameById = !tenantId
+    ? await fetchTenantNamesMap(
+        studentIds
+          .map((id) => usersById.get(id)?.tenant_id || tenantIdByUser.get(id) || '')
+          .filter(Boolean)
+      )
+    : new Map<string, string>()
 
   const students: StudentRow[] = studentIds.map((id) => {
     const u = usersById.get(id)
@@ -523,12 +650,20 @@ async function buildStudentRows(
           ? 'completed'
           : 'active'
 
+    const resolvedTenantId = u?.tenant_id || tenantIdByUser.get(id) || null
+    const tenantName = !tenantId
+      ? resolvedTenantId
+        ? tenantNameById.get(resolvedTenantId) || 'Empresa'
+        : 'Global'
+      : null
+
     return {
       id,
       full_name: u?.full_name || null,
       email: u?.email || null,
       avatar_url: u?.avatar_url || null,
       role: acad?.role || 'student',
+      tenantName,
       created_at: membershipCreatedByUser.get(id) || u?.created_at || new Date().toISOString(),
       courses: courseItems,
       totalCourses,
@@ -584,6 +719,7 @@ function TeacherPerformanceView() {
   const [page, setPage] = useState(1)
 
   const [showCreateModal, setShowCreateModal] = useState(false)
+  const [selectedTenantId, setSelectedTenantId] = useState('')
   const [createForm, setCreateForm] = useState({
     full_name: '',
     email: '',
@@ -596,9 +732,14 @@ function TeacherPerformanceView() {
   const [creds, setCreds] = useState<{ label: string; email?: string | null; password: string } | null>(null)
   const [copiedCreds, setCopiedCreds] = useState(false)
 
+  const { companies: activeCompanies, loading: loadingCompanies } = useActiveAcademyCompanies(
+    !tenantId && showCreateModal
+  )
+
   useEffect(() => {
     if (searchParams.get('nuevo') === '1') {
       setCreateError('')
+      setSelectedTenantId('')
       setShowCreateModal(true)
       const nextParams = new URLSearchParams(searchParams)
       nextParams.delete('nuevo')
@@ -607,7 +748,10 @@ function TeacherPerformanceView() {
   }, [searchParams, setSearchParams])
 
   const activeTenantSlug = useMemo(() => {
-    const raw = tenant?.name || 'qaway'
+    const selectedCompany = !tenantId
+      ? activeCompanies.find((c) => c.id === selectedTenantId)
+      : null
+    const raw = tenant?.name || selectedCompany?.slug || selectedCompany?.name || 'qaway'
     return (
       raw
         .normalize('NFD')
@@ -616,7 +760,7 @@ function TeacherPerformanceView() {
         .replace(/[^a-z0-9-]+/g, '-')
         .replace(/^-+|-+$/g, '') || 'qaway'
     )
-  }, [tenant?.name])
+  }, [tenant?.name, tenantId, activeCompanies, selectedTenantId])
 
   const { data, loading, error, refetch } = useData(
     () => loadTeachersPerformance(tenantId),
@@ -646,6 +790,7 @@ function TeacherPerformanceView() {
       return (
         (t.full_name || '').toLowerCase().includes(q) ||
         (t.email || '').toLowerCase().includes(q) ||
+        (t.tenantName || '').toLowerCase().includes(q) ||
         t.courses.some((c) => c.title.toLowerCase().includes(q))
       )
     })
@@ -689,14 +834,15 @@ function TeacherPerformanceView() {
     setCreating(true)
     setCreateError('')
     try {
-      if (!tenantId) throw new Error('Selecciona una empresa activa para crear docentes')
+      const chosenTenantId = tenantId || selectedTenantId
+      if (!chosenTenantId) throw new Error('Selecciona una empresa activa para crear docentes')
       const fullName = createForm.full_name.trim()
       const { data: fnData, error: fnError } = await supabase.functions.invoke('admin-provision-user', {
         body: {
           action: 'create',
           email: resolvedEmail,
           password: createForm.password,
-          tenant_id: tenantId,
+          tenant_id: chosenTenantId,
           role: 'editor',
           app_slugs: ['academia'],
           full_name: fullName || null,
@@ -719,7 +865,7 @@ function TeacherPerformanceView() {
             .upsert(
               {
                 user_id: fnData.user_id,
-                tenant_id: tenantId,
+                tenant_id: chosenTenantId,
                 funcion: 'teacher',
                 status: 'active',
               },
@@ -734,6 +880,7 @@ function TeacherPerformanceView() {
         password: fnData?.provisional_password || createForm.password,
       })
       setShowCreateModal(false)
+      setSelectedTenantId('')
       setCreateForm({
         full_name: '',
         email: '',
@@ -817,6 +964,7 @@ function TeacherPerformanceView() {
             type="button"
             onClick={() => {
               setCreateError('')
+              setSelectedTenantId('')
               setShowCreateModal(true)
             }}
             className="btn-primary text-sm cursor-pointer"
@@ -980,6 +1128,12 @@ function TeacherPerformanceView() {
                     <div className="min-w-0">
                       <p className="content-item-title truncate">{t.full_name || 'Sin nombre'}</p>
                       <p className="content-meta truncate">{t.email || '—'}</p>
+                      {!tenantId && t.tenantName && (
+                        <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-medium text-surface-600 border border-surface-200">
+                          <Building2 className="h-3 w-3 text-surface-400" />
+                          {t.tenantName}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <span
@@ -1052,6 +1206,12 @@ function TeacherPerformanceView() {
                       </span>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 content-meta">
+                      {!tenantId && t.tenantName && (
+                        <span className="inline-flex items-center gap-1 font-medium text-surface-700">
+                          <Building2 className="h-3.5 w-3.5 text-surface-400" />
+                          {t.tenantName}
+                        </span>
+                      )}
                       <span className="inline-flex items-center gap-1">
                         <BookOpen className="h-3.5 w-3.5 text-surface-400" />
                         {t.totalCourses} cursos ({t.publishedCourses} publicados)
@@ -1086,6 +1246,7 @@ function TeacherPerformanceView() {
             <thead>
               <tr className="border-b border-surface-200 uppercase tracking-wider">
                 <th className="py-3 pl-4 pr-3">Docente</th>
+                {!tenantId && <th className="py-3 px-3">Empresa</th>}
                 <th className="py-3 px-3">Cursos</th>
                 <th className="py-3 px-3">Publicación</th>
                 <th className="py-3 px-3">Alumnos</th>
@@ -1096,7 +1257,7 @@ function TeacherPerformanceView() {
             <tbody className="divide-y divide-surface-100">
               {paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-surface-500">
+                  <td colSpan={tenantId ? 6 : 7} className="px-6 py-12 text-center text-surface-500">
                     No hay docentes que coincidan con los filtros seleccionados.
                   </td>
                 </tr>
@@ -1116,6 +1277,14 @@ function TeacherPerformanceView() {
                         </div>
                       </div>
                     </td>
+                    {!tenantId && (
+                      <td className="py-3.5 px-3">
+                        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-surface-700">
+                          <Building2 className="h-3.5 w-3.5 text-surface-400 shrink-0" />
+                          <span className="truncate max-w-[180px]">{t.tenantName || 'Global'}</span>
+                        </span>
+                      </td>
+                    )}
                     <td className="py-3.5 px-3">
                       {t.totalCourses} {t.totalCourses === 1 ? 'curso' : 'cursos'}
                       <span className="ml-1.5 content-meta">({t.publishedCourses} pub.)</span>
@@ -1198,6 +1367,27 @@ function TeacherPerformanceView() {
               <div className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{createError}</div>
             )}
             <form onSubmit={handleCreateTeacher} className="space-y-4">
+              {!tenantId && (
+                <div>
+                  <label className="block text-sm font-medium text-surface-700 mb-1">Empresa</label>
+                  <select
+                    required
+                    value={selectedTenantId}
+                    onChange={(e) => setSelectedTenantId(e.target.value)}
+                    disabled={loadingCompanies}
+                    className="input-field"
+                  >
+                    <option value="">
+                      {loadingCompanies ? 'Cargando empresas...' : 'Selecciona una empresa...'}
+                    </option>
+                    {activeCompanies.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div>
                 <label className="block text-sm font-medium text-surface-700 mb-1">Nombre completo</label>
                 <input
@@ -1299,15 +1489,21 @@ function StudentPerformanceView() {
   const [page, setPage] = useState(1)
 
   const [showCreateModal, setShowCreateModal] = useState(false)
+  const [selectedTenantId, setSelectedTenantId] = useState('')
   const [createForm, setCreateForm] = useState({ full_name: '', email: '', password: '' })
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState('')
   const [creds, setCreds] = useState<{ label: string; email?: string | null; password: string } | null>(null)
   const [copiedCreds, setCopiedCreds] = useState(false)
 
+  const { companies: activeCompanies, loading: loadingCompanies } = useActiveAcademyCompanies(
+    !tenantId && showCreateModal
+  )
+
   useEffect(() => {
     if (searchParams.get('nuevo') === '1') {
       setCreateError('')
+      setSelectedTenantId('')
       setShowCreateModal(true)
       const nextParams = new URLSearchParams(searchParams)
       nextParams.delete('nuevo')
@@ -1346,6 +1542,7 @@ function StudentPerformanceView() {
       return (
         (s.full_name || '').toLowerCase().includes(q) ||
         (s.email || '').toLowerCase().includes(q) ||
+        (s.tenantName || '').toLowerCase().includes(q) ||
         s.courses.some((c) => c.title.toLowerCase().includes(q))
       )
     })
@@ -1381,7 +1578,8 @@ function StudentPerformanceView() {
     setCreating(true)
     setCreateError('')
     try {
-      if (!tenantId) throw new Error('Selecciona una empresa activa para crear alumnos')
+      const chosenTenantId = tenantId || selectedTenantId
+      if (!chosenTenantId) throw new Error('Selecciona una empresa activa para crear alumnos')
       const email = createForm.email.trim()
       const fullName = createForm.full_name.trim()
       const { data: fnData, error: fnError } = await supabase.functions.invoke('admin-provision-user', {
@@ -1389,7 +1587,7 @@ function StudentPerformanceView() {
           action: 'create',
           email,
           password: createForm.password,
-          tenant_id: tenantId,
+          tenant_id: chosenTenantId,
           role: 'viewer',
           app_slugs: ['academia'],
           full_name: fullName || null,
@@ -1407,6 +1605,7 @@ function StudentPerformanceView() {
         password: fnData?.provisional_password || createForm.password,
       })
       setShowCreateModal(false)
+      setSelectedTenantId('')
       setCreateForm({ full_name: '', email: '', password: '' })
       refetch()
     } catch (err) {
@@ -1483,6 +1682,7 @@ function StudentPerformanceView() {
             type="button"
             onClick={() => {
               setCreateError('')
+              setSelectedTenantId('')
               setShowCreateModal(true)
             }}
             className="btn-primary text-sm cursor-pointer"
@@ -1644,6 +1844,12 @@ function StudentPerformanceView() {
                     <div className="min-w-0">
                       <p className="content-item-title truncate">{s.full_name || 'Sin nombre'}</p>
                       <p className="content-meta truncate">{s.email || '—'}</p>
+                      {!tenantId && s.tenantName && (
+                        <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-medium text-surface-600 border border-surface-200">
+                          <Building2 className="h-3 w-3 text-surface-400" />
+                          {s.tenantName}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <span className={`absolute top-4 right-4 ${s.completedCourses > 0 ? 'badge-success' : 'badge-primary'}`}>
@@ -1712,6 +1918,12 @@ function StudentPerformanceView() {
                       </span>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 content-meta">
+                      {!tenantId && s.tenantName && (
+                        <span className="inline-flex items-center gap-1 font-medium text-surface-700">
+                          <Building2 className="h-3.5 w-3.5 text-surface-400" />
+                          {s.tenantName}
+                        </span>
+                      )}
                       <span className="inline-flex items-center gap-1">
                         <BookOpen className="h-3.5 w-3.5 text-surface-400" />
                         {s.totalCourses} cursos
@@ -1750,6 +1962,7 @@ function StudentPerformanceView() {
             <thead>
               <tr className="border-b border-surface-200 uppercase tracking-wider">
                 <th className="py-3 pl-4 pr-3">Alumno</th>
+                {!tenantId && <th className="py-3 px-3">Empresa</th>}
                 <th className="py-3 px-3">Cursos</th>
                 <th className="py-3 px-3">Progreso</th>
                 <th className="py-3 px-3">Completados</th>
@@ -1760,7 +1973,7 @@ function StudentPerformanceView() {
             <tbody className="divide-y divide-surface-100">
               {paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-surface-500">
+                  <td colSpan={tenantId ? 6 : 7} className="px-6 py-12 text-center text-surface-500">
                     No hay alumnos que coincidan con los filtros seleccionados.
                   </td>
                 </tr>
@@ -1780,6 +1993,14 @@ function StudentPerformanceView() {
                         </div>
                       </div>
                     </td>
+                    {!tenantId && (
+                      <td className="py-3.5 px-3">
+                        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-surface-700">
+                          <Building2 className="h-3.5 w-3.5 text-surface-400 shrink-0" />
+                          <span className="truncate max-w-[180px]">{s.tenantName || 'Global'}</span>
+                        </span>
+                      </td>
+                    )}
                     <td className="py-3.5 px-3">
                       {s.totalCourses} {s.totalCourses === 1 ? 'curso' : 'cursos'}
                     </td>
@@ -1861,6 +2082,27 @@ function StudentPerformanceView() {
               <div className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{createError}</div>
             )}
             <form onSubmit={handleCreateStudent} className="space-y-4">
+              {!tenantId && (
+                <div>
+                  <label className="block text-sm font-medium text-surface-700 mb-1">Empresa</label>
+                  <select
+                    required
+                    value={selectedTenantId}
+                    onChange={(e) => setSelectedTenantId(e.target.value)}
+                    disabled={loadingCompanies}
+                    className="input-field"
+                  >
+                    <option value="">
+                      {loadingCompanies ? 'Cargando empresas...' : 'Selecciona una empresa...'}
+                    </option>
+                    {activeCompanies.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div>
                 <label className="block text-sm font-medium text-surface-700 mb-1">Nombre completo</label>
                 <input

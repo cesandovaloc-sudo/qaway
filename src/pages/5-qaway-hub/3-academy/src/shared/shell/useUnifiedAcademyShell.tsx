@@ -32,6 +32,7 @@ interface BuildUnifiedShellParams {
   // Capa real de permisos (acad_role_permissions). Si no se pasa, se infiere por rol.
   permissions?: Record<string, boolean> | null
   isPlatformAdmin?: boolean
+  tenantId?: string | null
 }
 
 export function buildUnifiedAcademyShell({
@@ -42,6 +43,7 @@ export function buildUnifiedAcademyShell({
   extraHeaderNode,
   permissions,
   isPlatformAdmin: platformAdminOverride,
+  tenantId,
 }: BuildUnifiedShellParams) {
   const isSuper = Boolean(user?.email && isPlatformUser(user.email))
   const role = profile?.role || 'student'
@@ -113,7 +115,7 @@ export function buildUnifiedAcademyShell({
         { to: '/academy/app/admin', label: 'Resumen', icon: LayoutDashboard },
         { to: '/academy/app/admin/cursos', label: 'Gestión de Cursos', icon: BookOpen },
         { to: '/academy/app/admin/categorias', label: 'Categorías', icon: Tags },
-        ...(isPlatformAdmin
+        ...(isPlatformAdmin && !tenantId
           ? [{ to: '/academy/app/admin/empresas', label: 'Empresas', icon: Building2 }]
           : []),
         ...(can('manage_users')

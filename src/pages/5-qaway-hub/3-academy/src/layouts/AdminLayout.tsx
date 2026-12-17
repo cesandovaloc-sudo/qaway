@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
+import { useTenant } from '@/contexts/TenantContext'
 import { hasPendingPasswordChange } from '../../../../../components/auth/UpdatePasswordCard'
 import { useAcademyPermissions } from '@/hooks/useAcademyPermissions'
 import AcademyShell from '@/shared/shell/AcademyShell'
@@ -11,6 +12,7 @@ const ALLOWED_ROLES = ['admin', 'support']
 export default function AdminLayout({ mode = 'hub' }: { mode?: 'hub' | 'standalone' }) {
   const isHub = mode === 'hub'
   const { user, profile, loading, signOut, isPlatformAdmin } = useAuth()
+  const { tenantId } = useTenant()
   const { permissions } = useAcademyPermissions()
 
   const pending = !!user && hasPendingPasswordChange(user)
@@ -61,6 +63,7 @@ export default function AdminLayout({ mode = 'hub' }: { mode?: 'hub' | 'standalo
     profile: effectiveProfile,
     permissions,
     isPlatformAdmin,
+    tenantId,
   })
 
   return (

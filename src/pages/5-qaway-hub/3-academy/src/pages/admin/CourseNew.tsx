@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type ChangeEvent, type FormEvent } from 'react'
+import { useState, useEffect, useMemo, useRef, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import {
   ArrowRight,
@@ -13,9 +13,9 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTenant } from '@/contexts/TenantContext'
-import { createCourse, getCategories, createCategory, logActivity } from '@/lib/services'
+import { createCourse, getCategories, getActiveAcademyTenants, createCategory, logActivity } from '@/lib/services'
 import { supabase } from '@/lib/supabase'
-import type { Category } from '@/lib/types'
+import type { AcademyTenant, Category } from '@/lib/types'
 import AcademySelect from '@/components/common/AcademySelect'
 
 const STATUS_MAP: Record<string, string> = {
@@ -79,6 +79,9 @@ export default function CourseNew() {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const [categories, setCategories] = useState<Category[]>([])
+  const [selectedTenantId, setSelectedTenantId] = useState('')
+  const [tenants, setTenants] = useState<AcademyTenant[]>([])
+  const effectiveTenantId = tenantId || selectedTenantId
   const [form, setForm] = useState({
     title: '',
     slug: '',
@@ -107,15 +110,42 @@ export default function CourseNew() {
   }, [coverPreviewUrl])
 
   useEffect(() => {
-    getCategories({ activeOnly: true }, true)
+    getCategories({ activeOnly: true, includeAllTenants: !tenantId }, true)
       .then((data) => {
         setCategories(data || [])
-        if (data?.length > 0) {
-          setForm((prev) => (prev.category ? prev : { ...prev, category: data[0].name }))
-        }
       })
       .catch(() => {})
   }, [tenantId])
+
+  useEffect(() => {
+    if (tenantId) {
+      setSelectedTenantId('')
+      return
+    }
+    let active = true
+    getActiveAcademyTenants()
+      .then((list) => {
+        if (active) setTenants(list)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [tenantId])
+
+  const visibleCategories = useMemo(() => {
+    if (tenantId) return categories
+    return categories.filter(
+      (c) => !c.tenant_id || (effectiveTenantId ? c.tenant_id === effectiveTenantId : false),
+    )
+  }, [categories, tenantId, effectiveTenantId])
+
+  useEffect(() => {
+    setForm((prev) => {
+      if (visibleCategories.some((c) => c.name === prev.category)) return prev
+      return { ...prev, category: visibleCategories[0]?.name || '' }
+    })
+  }, [visibleCategories])
 
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
     const { name, value } = e.target
@@ -163,7 +193,7 @@ export default function CourseNew() {
         return localPreview
       })
 
-      const fileName = `${tenantId || 'global'}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`
+      const fileName = `${effectiveTenantId || 'global'}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`
       const { error: uploadErr } = await supabase.storage
         .from('acad_covers')
         .upload(fileName, webpBlob, { contentType: 'image/webp', upsert: false })
@@ -200,7 +230,7 @@ export default function CourseNew() {
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)/g, '')
-      const created = await createCategory({ name: trimmed, slug, tenant_id: tenantId })
+      const created = await createCategory({ name: trimmed, slug, tenant_id: effectiveTenantId || null })
       setCategories((prev) => (prev.some((c) => c.id === created.id) ? prev : [...prev, created]))
       setForm((prev) => ({ ...prev, category: created.name }))
       setNewCategoryName('')
@@ -221,6 +251,10 @@ export default function CourseNew() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (!user?.id) return
+    if (!effectiveTenantId) {
+      setError('Selecciona una empresa para crear el curso.')
+      return
+    }
 
     setSaving(true)
     setError('')
@@ -245,7 +279,7 @@ export default function CourseNew() {
         price: price !== null && !isNaN(price) ? price : null,
         is_free: isFree,
         status: STATUS_MAP[form.status] || 'draft',
-        tenant_id: tenantId,
+        tenant_id: effectiveTenantId,
       })
       void logActivity(
         user.id,
@@ -253,7 +287,7 @@ export default function CourseNew() {
         'course',
         created.id,
         { status: created.status },
-        created.tenant_id ?? tenantId ?? null,
+        created.tenant_id ?? effectiveTenantId,
       ).catch(() => {})
       navigate(returnPath)
     } catch (err: unknown) {
@@ -263,7 +297,7 @@ export default function CourseNew() {
     }
   }
 
-  const categoryOptions = categories
+  const categoryOptions = visibleCategories
     .map((c) => ({ value: c.name, label: c.name }))
     .sort((a, b) => a.label.localeCompare(b.label, 'es'))
 
@@ -333,6 +367,30 @@ export default function CourseNew() {
           </div>
 
           <div className="space-y-4">
+            {!tenantId && (
+              <div>
+                <label className="mb-1.5 block text-[13px] font-semibold text-[#19283b]">
+                  Empresa <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={selectedTenantId}
+                  onChange={(e) => {
+                    setError('')
+                    setSelectedTenantId(e.target.value)
+                  }}
+                  required
+                  className="input-field w-full !text-[13px]"
+                >
+                  <option value="">Selecciona una empresa...</option>
+                  {tenants.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div>
               <label className="mb-1.5 block text-[13px] font-semibold text-[#19283b]">
                 Título del curso <span className="text-red-500">*</span>
@@ -639,7 +697,7 @@ export default function CourseNew() {
         </Link>
         <button
           type="submit"
-          disabled={saving || !form.title.trim() || !form.description.trim()}
+          disabled={saving || !effectiveTenantId || !form.title.trim() || !form.description.trim()}
           className="btn-primary text-sm inline-flex items-center gap-2 disabled:opacity-50"
         >
           {saving ? 'Guardando...' : 'Crear y continuar'}

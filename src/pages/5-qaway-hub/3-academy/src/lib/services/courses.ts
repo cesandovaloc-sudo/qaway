@@ -222,7 +222,7 @@ export function getCourseBySlug(slug: string): Promise<Course> {
 }
 
 export async function createCourse(data: Partial<Course>) {
-  const tenantId = getScopedTenantId()
+  const tenantId = data.tenant_id || getScopedTenantId()
   if (!tenantId) throw new Error('No hay una empresa activa para crear el curso')
   const { data: course, error } = await supabase
     .from('acad_courses')

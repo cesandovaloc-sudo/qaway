@@ -202,6 +202,8 @@ export interface Notification {
 
 export interface Category {
   id: string
+  tenant_id?: string | null
+  tenant_name?: string
   name: string
   slug?: string | null
   icon?: string | null

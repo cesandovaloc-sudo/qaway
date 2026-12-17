@@ -17,8 +17,8 @@ import {
 import { useData } from '@/hooks/useData'
 import { useTenant } from '@/contexts/TenantContext'
 import { supabase } from '@/lib/supabase'
-import { getCategories, createCategory, updateCategory, deleteCategory } from '@/lib/services'
-import type { Category } from '@/lib/types'
+import { getCategories, getActiveAcademyTenants, createCategory, updateCategory, deleteCategory } from '@/lib/services'
+import type { AcademyTenant, Category } from '@/lib/types'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 import AcademyViewModeToggle, { type AcademyViewMode } from '@/components/common/AcademyViewModeToggle'
 import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
@@ -52,13 +52,13 @@ export default function AdminCategories() {
   const { tenantId } = useTenant()
   const [searchParams, setSearchParams] = useSearchParams()
   const { data, loading, error, refetch } = useData<CategoriesPayload>(async () => {
-    let coursesQuery = supabase.from('acad_courses').select('id, category')
-    coursesQuery = tenantId
-      ? coursesQuery.eq('tenant_id', tenantId)
-      : coursesQuery.is('tenant_id', null)
+    let coursesQuery = supabase.from('acad_courses').select('id, category, tenant_id')
+    if (tenantId) {
+      coursesQuery = coursesQuery.eq('tenant_id', tenantId)
+    }
 
     const [categories, coursesRes] = await Promise.all([
-      getCategories(),
+      getCategories({ includeAllTenants: !tenantId }),
       coursesQuery,
     ])
 
@@ -68,7 +68,9 @@ export default function AdminCategories() {
     for (const row of coursesRes.data || []) {
       const key = typeof row.category === 'string' ? row.category.trim().toLowerCase() : ''
       if (key) {
-        counts[key] = (counts[key] || 0) + 1
+        const scope = row.tenant_id ?? 'global'
+        const scopedKey = `${scope}::${key}`
+        counts[scopedKey] = (counts[scopedKey] || 0) + 1
       }
     }
 
@@ -89,6 +91,8 @@ export default function AdminCategories() {
     description: string
     sort_order: number
   }>({ name: '', slug: '', description: '', sort_order: 0 })
+  const [modalTenantId, setModalTenantId] = useState<string>('')
+  const [tenants, setTenants] = useState<AcademyTenant[]>([])
   const [saving, setSaving] = useState(false)
   const [togglingId, setTogglingId] = useState<string | null>(null)
   const [formError, setFormError] = useState('')
@@ -104,10 +108,11 @@ export default function AdminCategories() {
   const [dialogLoading, setDialogLoading] = useState(false)
 
   function getCourseCount(cat: Category): number {
-    const byName = coursesCountByCategory[cat.name.trim().toLowerCase()] || 0
+    const scope = cat.tenant_id ?? 'global'
+    const byName = coursesCountByCategory[`${scope}::${cat.name.trim().toLowerCase()}`] || 0
     if (byName > 0) return byName
     if (cat.slug) {
-      return coursesCountByCategory[cat.slug.trim().toLowerCase()] || 0
+      return coursesCountByCategory[`${scope}::${cat.slug.trim().toLowerCase()}`] || 0
     }
     return 0
   }
@@ -119,8 +124,9 @@ export default function AdminCategories() {
     for (const cat of categories) {
       if (cat.is_active !== false) active += 1
       else inactive += 1
-      const byName = coursesCountByCategory[cat.name.trim().toLowerCase()] || 0
-      const bySlug = cat.slug ? coursesCountByCategory[cat.slug.trim().toLowerCase()] || 0 : 0
+      const scope = cat.tenant_id ?? 'global'
+      const byName = coursesCountByCategory[`${scope}::${cat.name.trim().toLowerCase()}`] || 0
+      const bySlug = cat.slug ? coursesCountByCategory[`${scope}::${cat.slug.trim().toLowerCase()}`] || 0 : 0
       if (byName > 0 || bySlug > 0) withCourses += 1
     }
     return {
@@ -149,9 +155,23 @@ export default function AdminCategories() {
 
   function resetForm() {
     setForm({ name: '', slug: '', description: '', sort_order: 0 })
+    setModalTenantId('')
     setEditingId(null)
     setFormError('')
   }
+
+  useEffect(() => {
+    if (tenantId || !showFormModal || editingId || tenants.length > 0) return
+    let active = true
+    getActiveAcademyTenants()
+      .then((list) => {
+        if (active) setTenants(list)
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [tenantId, showFormModal, editingId, tenants.length])
 
   function handleOpenCreate() {
     resetForm()
@@ -223,7 +243,7 @@ export default function AdminCategories() {
           slug: form.slug.trim(),
           description: form.description.trim(),
           sort_order: Number(form.sort_order) || 0,
-          tenant_id: tenantId,
+          tenant_id: tenantId ?? (modalTenantId || null),
         })
       }
       resetForm()
@@ -407,6 +427,7 @@ export default function AdminCategories() {
                 <tr className="border-b border-surface-200 bg-surface-50 text-xs font-bold uppercase tracking-wider text-surface-500">
                   <th className="py-3.5 pl-5 pr-3 w-20 text-center">Orden</th>
                   <th className="py-3.5 px-4">Categoría</th>
+                  {!tenantId && <th className="py-3.5 px-4">Empresa</th>}
                   <th className="py-3.5 px-4">Slug</th>
                   <th className="py-3.5 px-4 text-center">Cursos</th>
                   <th className="py-3.5 px-4 text-center">Estado</th>
@@ -416,7 +437,7 @@ export default function AdminCategories() {
               <tbody className="divide-y divide-surface-100">
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-5 py-12 text-center text-sm text-surface-500">
+                    <td colSpan={tenantId ? 6 : 7} className="px-5 py-12 text-center text-sm text-surface-500">
                       {search.trim() || statusFilter !== 'all'
                         ? 'No se encontraron categorías que coincidan con el filtro seleccionado.'
                         : 'No hay categorías registradas todavía.'}
@@ -449,6 +470,20 @@ export default function AdminCategories() {
                           </div>
                         </div>
                       </td>
+
+                      {!tenantId && (
+                        <td className="py-3.5 px-4">
+                          <span
+                            className={
+                              cat.tenant_id
+                                ? 'inline-flex items-center rounded-md bg-primary-50 px-2.5 py-0.5 text-xs font-medium text-primary-700'
+                                : 'inline-flex items-center rounded-md bg-surface-100 px-2.5 py-0.5 text-xs font-medium text-surface-700'
+                            }
+                          >
+                            {cat.tenant_name || (cat.tenant_id ? 'Empresa' : 'Global')}
+                          </span>
+                        </td>
+                      )}
 
                       <td className="py-3.5 px-4">
                         <span className="inline-flex items-center rounded-md bg-surface-100 px-2.5 py-0.5 text-[13px] text-surface-600">
@@ -555,6 +590,19 @@ export default function AdminCategories() {
                   {cat.description && (
                     <p className="text-[13px] text-surface-600 line-clamp-2">{cat.description}</p>
                   )}
+                  {!tenantId && (
+                    <div>
+                      <span
+                        className={
+                          cat.tenant_id
+                            ? 'inline-flex items-center rounded-md bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700'
+                            : 'inline-flex items-center rounded-md bg-surface-100 px-2 py-0.5 text-xs font-medium text-surface-700'
+                        }
+                      >
+                        {cat.tenant_name || (cat.tenant_id ? 'Empresa' : 'Global')}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between border-t border-surface-100 pt-3">
@@ -627,6 +675,7 @@ export default function AdminCategories() {
                     <p className="content-item-title truncate">{cat.name}</p>
                     <p className="content-meta truncate">
                       {cat.slug || '—'} · {courseCount} {courseCount === 1 ? 'curso' : 'cursos'}
+                      {!tenantId && ` · ${cat.tenant_name || (cat.tenant_id ? 'Empresa' : 'Global')}`}
                     </p>
                   </div>
                 </div>
@@ -711,6 +760,24 @@ export default function AdminCategories() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              {!tenantId && !editingId && (
+                <div>
+                  <label className="block text-sm font-medium text-surface-700 mb-1">Empresa</label>
+                  <select
+                    value={modalTenantId}
+                    onChange={(e) => setModalTenantId(e.target.value)}
+                    className="input-field"
+                  >
+                    <option value="">Global (toda la plataforma)</option>
+                    {tenants.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div>
                 <label className="block text-sm font-medium text-surface-700 mb-1">Nombre *</label>
                 <input

@@ -529,6 +529,11 @@
   background: #94a3b8;
 }
 
+.academy-app-root .academy-scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
 /* Degradado lateral usado por banners con imagen decorativa (Resources, etc.) */
 .academy-app-root .mask-image-left {
   -webkit-mask-image: linear-gradient(to right, transparent, black 45%);

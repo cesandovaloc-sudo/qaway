@@ -32,6 +32,7 @@ import AcademyAvatar, { type AcademyAvatarTone } from '@/components/common/Acade
 import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
 
 const PAGE_SIZE = 10
+const TENANTS_PAGE_SIZE = 20
 
 const PLAN_LABELS: Record<string, string> = {
   basico: 'Básico',
@@ -89,6 +90,8 @@ interface UserRow {
   role: string
   status: 'active' | 'suspended'
   created_at: string | null
+  tenant_id?: string | null
+  tenant_name?: string | null
 }
 
 interface TenantSummaryRow {
@@ -105,6 +108,24 @@ interface TenantSummaryRow {
   adminName?: string | null
   adminEmail?: string | null
   adminStatus?: 'active' | 'suspended'
+}
+
+interface TenantsPageResult {
+  rows: TenantSummaryRow[]
+  totalCount: number
+  kpis: {
+    total: number
+    active: number
+    inactive: number
+    users: number
+    courses: number
+  }
+}
+
+const EMPTY_TENANTS_RESULT: TenantsPageResult = {
+  rows: [],
+  totalCount: 0,
+  kpis: { total: 0, active: 0, inactive: 0, users: 0, courses: 0 },
 }
 
 const ROLE_OPTIONS = [
@@ -155,9 +176,9 @@ function mapRoleToMembership(newRole: string): 'admin' | 'viewer' | 'editor' {
   return 'editor'
 }
 
-async function fetchAcademyTenants(): Promise<TenantSummaryRow[]> {
+async function fetchAcademyTenantOptions(): Promise<{ value: string; label: string; slug?: string | null }[]> {
   return getQuery(
-    tenantCacheKey('academy-tenants-v2', 'global'),
+    tenantCacheKey('academy-tenants-v2:options', 'global'),
     async () => {
       const { data: app, error: appErr } = await getAppIdCacheado('academia', supabase)
       if (appErr) throw appErr
@@ -165,14 +186,106 @@ async function fetchAcademyTenants(): Promise<TenantSummaryRow[]> {
 
       const { data, error } = await supabase
         .from('hub_tenant_app_subscriptions')
-        .select('status, plan, tenant:core_tenants!inner(id, name, slug, status, branding)')
+        .select('tenant:core_tenants!inner(id, name, slug)')
         .eq('app_id', app.id)
         .eq('status', 'active')
+        .order('name', { referencedTable: 'core_tenants', ascending: true })
         .limit(200)
 
       if (error) throw error
 
-      const list = (data || [])
+      return (data || [])
+        .map((row) => {
+          const t = Array.isArray(row.tenant) ? row.tenant[0] : row.tenant
+          if (!t) return null
+          return { value: t.id, label: t.name, slug: t.slug ?? null }
+        })
+        .filter((t): t is { value: string; label: string; slug: string | null } => Boolean(t))
+        .sort((a, b) => a.label.localeCompare(b.label, 'es'))
+    },
+    30_000
+  )
+}
+
+async function fetchAcademyTenantsKpis(appId: string) {
+  return getQuery(
+    tenantCacheKey('academy-tenants-v2:kpis', 'global'),
+    async () => {
+      const [totalRes, activeRes, usersRes, coursesRes] = await Promise.all([
+        supabase
+          .from('hub_tenant_app_subscriptions')
+          .select('id', { count: 'exact', head: true })
+          .eq('app_id', appId)
+          .eq('status', 'active'),
+        supabase
+          .from('hub_tenant_app_subscriptions')
+          .select('id, tenant:core_tenants!inner(id)', { count: 'exact', head: true })
+          .eq('app_id', appId)
+          .eq('status', 'active')
+          .eq('core_tenants.status', 'active'),
+        supabase
+          .from('core_tenant_memberships')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'active'),
+        supabase
+          .from('acad_courses')
+          .select('id', { count: 'exact', head: true }),
+      ])
+      const total = totalRes.count || 0
+      const active = activeRes.count || 0
+      return {
+        total,
+        active,
+        inactive: Math.max(0, total - active),
+        users: usersRes.count || 0,
+        courses: coursesRes.count || 0,
+      }
+    },
+    30_000
+  )
+}
+
+async function fetchAcademyTenants(params: {
+  page: number
+  pageSize?: number
+  search?: string
+  statusFilter?: 'all' | 'active' | 'suspended'
+}): Promise<TenantsPageResult> {
+  const { page, pageSize = TENANTS_PAGE_SIZE, search = '', statusFilter = 'all' } = params
+  const cleanQ = search.trim().replace(/[,%()]/g, '')
+  return getQuery(
+    tenantCacheKey(`academy-tenants-v2:${page}:${statusFilter}:${cleanQ}`, 'global'),
+    async () => {
+      const { data: app, error: appErr } = await getAppIdCacheado('academia', supabase)
+      if (appErr) throw appErr
+      if (!app?.id) return EMPTY_TENANTS_RESULT
+
+      let query = supabase
+        .from('hub_tenant_app_subscriptions')
+        .select('status, plan, tenant:core_tenants!inner(id, name, slug, status, branding)', { count: 'exact' })
+        .eq('app_id', app.id)
+        .eq('status', 'active')
+
+      if (cleanQ) {
+        query = query.or(`name.ilike.%${cleanQ}%,slug.ilike.%${cleanQ}%`, { referencedTable: 'core_tenants' })
+      }
+      if (statusFilter === 'active') {
+        query = query.eq('core_tenants.status', 'active')
+      } else if (statusFilter === 'suspended') {
+        query = query.neq('core_tenants.status', 'active')
+      }
+
+      const from = (page - 1) * pageSize
+      const to = page * pageSize - 1
+      const [pageRes, kpis] = await Promise.all([
+        query.order('name', { referencedTable: 'core_tenants', ascending: true }).range(from, to),
+        fetchAcademyTenantsKpis(app.id),
+      ])
+
+      if (pageRes.error) throw pageRes.error
+      const totalCount = pageRes.count || 0
+
+      const list = (pageRes.data || [])
         .map((row) => {
           const t = Array.isArray(row.tenant) ? row.tenant[0] : row.tenant
           if (!t) return null
@@ -189,9 +302,10 @@ async function fetchAcademyTenants(): Promise<TenantSummaryRow[]> {
           }
         })
         .filter((t): t is Omit<TenantSummaryRow, 'usersCount' | 'coursesCount'> => Boolean(t))
-        .sort((a, b) => a.name.localeCompare(b.name, 'es'))
 
-      if (list.length === 0) return []
+      if (list.length === 0) {
+        return { rows: [], totalCount, kpis }
+      }
       const tIds = list.map((t) => t.id)
       const [memRes, coursesRes] = await Promise.all([
         supabase
@@ -240,7 +354,7 @@ async function fetchAcademyTenants(): Promise<TenantSummaryRow[]> {
         if (c.tenant_id) cCounts[c.tenant_id] = (cCounts[c.tenant_id] || 0) + 1
       }
 
-      return list.map((t) => {
+      const rows = list.map((t) => {
         const adm = adminByTenant[t.id]
         return {
           ...t,
@@ -252,6 +366,8 @@ async function fetchAcademyTenants(): Promise<TenantSummaryRow[]> {
           adminStatus: adm?.status || 'active',
         }
       })
+
+      return { rows, totalCount, kpis }
     },
     30_000
   )
@@ -329,40 +445,104 @@ async function loadUsers(tenantId: string | null): Promise<UserRow[]> {
           role,
           status: (m.status === 'suspended' ? 'suspended' : 'active') as 'active' | 'suspended',
           created_at: m.created_at || central?.created_at || acad?.created_at || null,
+          tenant_id: tenantId,
+          tenant_name: null,
         }
       })
       .filter((u) => u.role !== 'student')
   }
 
-  // Vista global (tenantId === null): personal global
-  const { data: globalUsers, error: usersErr } = await supabase
-    .from('core_users')
-    .select('id, full_name, email, avatar_url, role, created_at')
-    .is('tenant_id', null)
-    .limit(500)
+  // Vista global (tenantId === null): personal de todos los tenants + globales
+  const [memRes, globalUsersRes, appRes] = await Promise.all([
+    supabase
+      .from('core_tenant_memberships')
+      .select('tenant_id, user_id, role, status, created_at')
+      .in('role', ['admin', 'editor'])
+      .order('created_at', { ascending: false })
+      .limit(300),
+    supabase
+      .from('core_users')
+      .select('id, full_name, email, avatar_url, role, created_at')
+      .is('tenant_id', null)
+      .limit(100),
+    getAppIdCacheado('academia', supabase),
+  ])
 
-  if (usersErr) throw usersErr
-  const ids = (globalUsers || []).map((u) => u.id)
-  if (!ids.length) return []
+  if (memRes.error) throw memRes.error
+  if (globalUsersRes.error) throw globalUsersRes.error
 
-  const [acadById, staffRes] = await Promise.all([
-    fetchAcadProfiles(ids),
+  const memRows = memRes.data || []
+  const globalRows = globalUsersRes.data || []
+  const allUserIds = [...new Set([...memRows.map((m) => m.user_id), ...globalRows.map((u) => u.id)].filter(Boolean))]
+  if (!allUserIds.length) return []
+
+  const tenantIds = [...new Set(memRows.map((m) => m.tenant_id).filter(Boolean))]
+
+  const [usersRes, acadById, tenantsRes, staffRes, appRolesRes] = await Promise.all([
+    supabase
+      .from('core_users')
+      .select('id, full_name, email, avatar_url, role, created_at')
+      .in('id', allUserIds)
+      .limit(400),
+    fetchAcadProfiles(allUserIds),
+    tenantIds.length > 0
+      ? supabase.from('core_tenants').select('id, name').in('id', tenantIds).limit(200)
+      : Promise.resolve({ data: [] as { id: string; name: string }[], error: null }),
     supabase
       .from('acad_staff_members')
       .select('user_id, tenant_id, funcion, status')
-      .is('tenant_id', null)
-      .in('user_id', ids)
-      .limit(500),
+      .in('user_id', allUserIds)
+      .limit(400),
+    appRes.data?.id
+      ? supabase
+          .from('core_user_app_roles')
+          .select('user_id, tenant_id, role')
+          .eq('app_id', appRes.data.id)
+          .in('user_id', allUserIds)
+          .limit(400)
+      : Promise.resolve({ data: [] as { user_id: string; tenant_id: string; role: string }[], error: null }),
   ])
 
-  const staffByUserId = new Map(
-    (!staffRes.error ? staffRes.data || [] : []).map((s) => [s.user_id, s])
+  if (usersRes.error) throw usersRes.error
+
+  const usersById = new Map((usersRes.data || []).map((u) => [u.id, u]))
+  const tenantNameById = new Map((tenantsRes.data || []).map((t) => [t.id, t.name]))
+  const staffByKey = new Map(
+    (!staffRes.error ? staffRes.data || [] : []).map((s) => [`${s.user_id}:${s.tenant_id ?? 'global'}`, s])
+  )
+  const appRoleByKey = new Map(
+    (!appRolesRes.error ? appRolesRes.data || [] : []).map((r) => [`${r.user_id}:${r.tenant_id ?? 'global'}`, r.role])
   )
 
-  return (globalUsers || [])
+  const membershipUserIds = new Set<string>()
+  const tenantStaff: UserRow[] = memRows
+    .map((m) => {
+      membershipUserIds.add(m.user_id)
+      const central = usersById.get(m.user_id)
+      const acad = acadById.get(m.user_id)
+      const key = `${m.user_id}:${m.tenant_id}`
+      const appRole = appRoleByKey.get(key) ?? null
+      const staff = staffByKey.get(key) ?? null
+      const role = resolveDisplayRole(m.role, acad?.role, central?.role, appRole, staff)
+      return {
+        id: m.user_id,
+        full_name: central?.full_name || null,
+        email: central?.email || null,
+        avatar_url: central?.avatar_url || null,
+        role,
+        status: (m.status === 'suspended' ? 'suspended' : 'active') as 'active' | 'suspended',
+        created_at: m.created_at || central?.created_at || acad?.created_at || null,
+        tenant_id: m.tenant_id,
+        tenant_name: tenantNameById.get(m.tenant_id) || 'Empresa',
+      }
+    })
+    .filter((u) => u.role !== 'student')
+
+  const pureGlobalStaff: UserRow[] = globalRows
+    .filter((u) => !membershipUserIds.has(u.id))
     .map((u) => {
       const acad = acadById.get(u.id)
-      const staff = staffByUserId.get(u.id) ?? null
+      const staff = staffByKey.get(`${u.id}:global`) ?? null
       const role = resolveDisplayRole(u.role, acad?.role, u.role, null, staff)
       return {
         id: u.id,
@@ -372,9 +552,13 @@ async function loadUsers(tenantId: string | null): Promise<UserRow[]> {
         role,
         status: 'active' as const,
         created_at: u.created_at || acad?.created_at || null,
+        tenant_id: null,
+        tenant_name: 'Global',
       }
     })
     .filter((u) => u.role !== 'student')
+
+  return [...tenantStaff, ...pureGlobalStaff]
 }
 
 function roleToAvatarTone(role: string): AcademyAvatarTone {
@@ -425,6 +609,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
   const [tenantOptions, setTenantOptions] = useState<{ value: string; label: string; slug?: string | null }[]>([])
   const [tenantsLoaded, setTenantsLoaded] = useState(false)
   const [showCreateModal, setShowCreateModal] = useState(false)
+  const [modalTenantId, setModalTenantId] = useState('')
   const [createForm, setCreateForm] = useState({
     full_name: '',
     email: '',
@@ -472,8 +657,9 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
   const effectiveTenantId =
     !isGlobalTenantsView && isPlatformAdmin && !tenantId ? selectedTenantId || null : tenantId
   const activeTenantSlug = useMemo(() => {
+    const resolvedTenantId = modalTenantId || effectiveTenantId
     const raw =
-      tenantOptions.find((t) => t.value === effectiveTenantId)?.slug ||
+      tenantOptions.find((t) => t.value === resolvedTenantId)?.slug ||
       tenant?.name ||
       'qaway'
     return raw
@@ -482,7 +668,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
       .toLowerCase()
       .replace(/[^a-z0-9-]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'qaway'
-  }, [tenant?.name, tenantOptions, effectiveTenantId])
+  }, [tenant?.name, tenantOptions, effectiveTenantId, modalTenantId])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -495,6 +681,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
   useEffect(() => {
     if (searchParams.get('nuevo') === '1' && !isGlobalTenantsView) {
       setCreateError('')
+      setModalTenantId('')
       setCreateForm((prev) => ({
         ...prev,
         role: 'editor',
@@ -519,16 +706,30 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
     if (tenantsLoaded) return
     setTenantsLoaded(true)
     try {
-      const list = await fetchAcademyTenants()
-      setTenantOptions(list.map((t) => ({ value: t.id, label: t.name, slug: t.slug })))
+      const list = await fetchAcademyTenantOptions()
+      setTenantOptions(list)
     } catch {
       setTenantsLoaded(false)
     }
   }, [tenantsLoaded])
 
+  useEffect(() => {
+    if (showCreateModal && !effectiveTenantId) {
+      void ensureTenantsLoaded()
+    }
+  }, [showCreateModal, effectiveTenantId, ensureTenantsLoaded])
+
   const { data: globalTenants, loading: loadingTenants, refetch: refetchTenants } = useData(
-    () => (isGlobalTenantsView ? fetchAcademyTenants() : Promise.resolve([])),
-    [isGlobalTenantsView]
+    () =>
+      isGlobalTenantsView
+        ? fetchAcademyTenants({
+            page,
+            pageSize: TENANTS_PAGE_SIZE,
+            search: debouncedSearch,
+            statusFilter,
+          })
+        : Promise.resolve(EMPTY_TENANTS_RESULT),
+    [isGlobalTenantsView, page, debouncedSearch, statusFilter]
   )
 
   const { data: users, loading, error, refetch } = useData(
@@ -569,7 +770,8 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
       const matchSearch =
         !q ||
         (s.full_name || '').toLowerCase().includes(q) ||
-        (s.email || '').toLowerCase().includes(q)
+        (s.email || '').toLowerCase().includes(q) ||
+        (s.tenant_name || '').toLowerCase().includes(q)
       const matchRole = roleFilter === 'all' || s.role === roleFilter
       const matchStatus = statusFilter === 'all' || s.status === statusFilter
       return matchSearch && matchRole && matchStatus
@@ -667,7 +869,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
           if (memErr) throw memErr
 
           setDialogState((prev) => ({ ...prev, open: false }))
-          if (targetTenantId) {
+          if (isGlobalTenantsView) {
             invalidateQuery(tenantCacheKey('academy-tenants-v2', 'global'))
             refetchTenants()
           } else {
@@ -836,7 +1038,8 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
     setCreating(true)
     setCreateError('')
     try {
-      if (!effectiveTenantId) throw new Error('Selecciona una empresa activa para crear usuarios')
+      const targetTenantId = modalTenantId || effectiveTenantId
+      if (!targetTenantId) throw new Error('Selecciona una empresa para crear usuarios')
       if (createForm.role === 'admin' && !isPlatformAdmin) {
         throw new Error('Solo un administrador de plataforma puede crear administradores')
       }
@@ -849,7 +1052,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
           action: 'create',
           email,
           password: createForm.password,
-          tenant_id: effectiveTenantId,
+          tenant_id: targetTenantId,
           role: membershipRole,
           app_slugs: ['academia'],
           full_name: fullName || null,
@@ -874,7 +1077,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
             .upsert(
               {
                 user_id: fnData.user_id,
-                tenant_id: effectiveTenantId,
+                tenant_id: targetTenantId,
                 funcion: staffFuncion,
                 status: 'active',
               },
@@ -889,6 +1092,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
         password: fnData?.provisional_password || createForm.password,
       })
       setShowCreateModal(false)
+      setModalTenantId('')
       setCreateForm({
         full_name: '',
         email: '',
@@ -956,25 +1160,17 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
   ) : null
 
   if (isGlobalTenantsView) {
-    const tenantsList = globalTenants || []
-    const q = debouncedSearch.toLowerCase().trim()
-    const activeTenants = tenantsList.filter((t) => (t.sub_status || t.status) === 'active').length
-    const inactiveTenants = tenantsList.length - activeTenants
-    const totalTenantUsers = tenantsList.reduce((acc, t) => acc + t.usersCount, 0)
-    const totalTenantCourses = tenantsList.reduce((acc, t) => acc + t.coursesCount, 0)
-
-    const filteredTenants = tenantsList.filter((t) => {
-      const matchSearch =
-        !q ||
-        t.name.toLowerCase().includes(q) ||
-        (t.slug || '').toLowerCase().includes(q)
-      const isAct = (t.sub_status || t.status) === 'active'
-      const matchStatus =
-        statusFilter === 'all' ||
-        (statusFilter === 'active' && isAct) ||
-        (statusFilter === 'suspended' && !isAct)
-      return matchSearch && matchStatus
-    })
+    const tenantsData = globalTenants || EMPTY_TENANTS_RESULT
+    const filteredTenants = tenantsData.rows
+    const totalTenantsCount = tenantsData.totalCount
+    const totalTenantPages = Math.max(1, Math.ceil(totalTenantsCount / TENANTS_PAGE_SIZE))
+    const {
+      total: totalTenantsKpi,
+      active: activeTenants,
+      inactive: inactiveTenants,
+      users: totalTenantUsers,
+      courses: totalTenantCourses,
+    } = tenantsData.kpis
 
     const selectTenant = (t: TenantSummaryRow) => {
       try {
@@ -1103,7 +1299,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
           <AcademyKpiCard
             icon={<Building2 className="h-5 w-5" />}
             iconClassName="bg-primary-50 text-primary-600"
-            value={tenantsList.length}
+            value={totalTenantsKpi}
             label="Empresas"
           />
           <AcademyKpiCard
@@ -1132,7 +1328,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2" role="tablist">
             {[
-              { id: 'all' as const, label: 'Todos', count: tenantsList.length },
+              { id: 'all' as const, label: 'Todos', count: totalTenantsKpi },
               { id: 'active' as const, label: 'Activas', count: activeTenants },
               { id: 'suspended' as const, label: 'Inactivas', count: inactiveTenants },
             ].map((tab) => {
@@ -1143,7 +1339,10 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  onClick={() => setStatusFilter(tab.id)}
+                  onClick={() => {
+                    setStatusFilter(tab.id)
+                    setPage(1)
+                  }}
                   className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
                     active
                       ? 'bg-primary-600 text-white shadow-xs'
@@ -1192,7 +1391,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                 </thead>
                 <tbody className="divide-y divide-surface-100">
                   {filteredTenants.map((t) => {
-                    const st = formatStatus(t.sub_status || t.status)
+                    const st = formatStatus(t.status || t.sub_status)
                     return (
                       <tr key={t.id} className="hover:bg-surface-50/70 transition-colors">
                         <td className="px-5 py-3.5">
@@ -1231,7 +1430,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
         ) : viewMode === 'grid' ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredTenants.map((t) => {
-              const st = formatStatus(t.sub_status || t.status)
+              const st = formatStatus(t.status || t.sub_status)
               return (
                 <div key={t.id} className="card p-5 flex flex-col justify-between gap-4">
                   <div className="flex items-start justify-between gap-3">
@@ -1268,7 +1467,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
         ) : (
           <div className="card divide-y divide-surface-100">
             {filteredTenants.map((t) => {
-              const st = formatStatus(t.sub_status || t.status)
+              const st = formatStatus(t.status || t.sub_status)
               return (
                 <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-surface-50/70">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -1287,6 +1486,33 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                 </div>
               )
             })}
+          </div>
+        )}
+
+        {totalTenantsCount > TENANTS_PAGE_SIZE && (
+          <div className="card flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm text-surface-500">
+            <span>
+              Mostrando {Math.min((page - 1) * TENANTS_PAGE_SIZE + 1, totalTenantsCount)}–
+              {Math.min(page * TENANTS_PAGE_SIZE, totalTenantsCount)} de {totalTenantsCount} · Página {page} de {totalTenantPages}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page === 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="btn-secondary text-sm px-3 py-1.5 disabled:opacity-50 cursor-pointer"
+              >
+                Anterior
+              </button>
+              <button
+                type="button"
+                disabled={page >= totalTenantPages}
+                onClick={() => setPage((p) => Math.min(totalTenantPages, p + 1))}
+                className="btn-secondary text-sm px-3 py-1.5 disabled:opacity-50 cursor-pointer"
+              >
+                Siguiente
+              </button>
+            </div>
           </div>
         )}
 
@@ -1641,6 +1867,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
             type="button"
             onClick={() => {
               setCreateError('')
+              setModalTenantId('')
               setCreateForm((prev) => ({
                 ...prev,
                 role: 'editor',
@@ -1694,7 +1921,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
 
       {!isGlobalTenantsView && isPlatformAdmin && !tenantId && !selectedTenantId && (
         <div className="rounded-xl border border-primary-100 bg-primary-50/70 px-4 py-3 text-sm text-surface-700">
-          Estás en vista Global. Selecciona una empresa en el filtro superior para crear personal o suspender accesos.
+          Estás en vista Global: se muestra el personal de todas las empresas. Al crear un usuario podrás elegir su empresa.
         </div>
       )}
 
@@ -1778,13 +2005,12 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
           {embedded && (
             <button
               type="button"
-              disabled={!effectiveTenantId}
-              data-tooltip={!effectiveTenantId ? 'Selecciona una empresa para crear usuarios' : undefined}
               onClick={() => {
                 setCreateError('')
+                setModalTenantId('')
                 setShowCreateModal(true)
               }}
-              className="btn-primary text-sm shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="btn-primary text-sm shrink-0 cursor-pointer"
             >
               <Plus className="h-4 w-4" />
               Nuevo Usuario
@@ -1802,7 +2028,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((s) => (
-              <div key={s.id} className="card acad-kpi-card overflow-hidden flex flex-col justify-between">
+              <div key={`${s.id}-${s.tenant_id || 'global'}`} className="card acad-kpi-card overflow-hidden flex flex-col justify-between">
                 <div className="relative bg-gradient-to-br from-primary-50/80 via-surface-50 to-white border-b border-surface-100 p-5">
                   <div className="flex items-center gap-3.5 pr-20">
                     <UserAvatar
@@ -1825,6 +2051,14 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                     <span className="content-meta">Rol</span>
                     <span className={ROLE_COLOR[s.role] || 'badge-primary'}>{ROLE_LABEL[s.role] || s.role}</span>
                   </div>
+                  {!effectiveTenantId && (
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <span className="content-meta">Empresa</span>
+                      <span className="badge bg-surface-100 text-surface-700 border border-surface-200 truncate max-w-[180px]">
+                        {s.tenant_name || 'Global'}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between border-t border-surface-100 pt-3">
                     <span className="content-meta">
                       {s.created_at ? new Date(s.created_at).toLocaleDateString('es-PE') : '—'}
@@ -1851,8 +2085,8 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                       </button>
                       <button
                         type="button"
-                        disabled={togglingStatus === s.id || !effectiveTenantId}
-                        onClick={() => handleToggleStatus(s.id, s.full_name, s.status)}
+                        disabled={togglingStatus === s.id || (!effectiveTenantId && !s.tenant_id)}
+                        onClick={() => handleToggleStatus(s.id, s.full_name, s.status, s.tenant_id || undefined)}
                         data-tooltip={s.status === 'suspended' ? 'Habilitar acceso' : 'Deshabilitar acceso'}
                         aria-label={s.status === 'suspended' ? 'Habilitar acceso' : 'Deshabilitar acceso'}
                         className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer disabled:opacity-50 ${
@@ -1873,7 +2107,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
       ) : viewMode === 'list' ? (
         <div className="card divide-y divide-surface-100">
           {filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((s) => (
-            <div key={s.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 hover:bg-surface-50/70">
+            <div key={`${s.id}-${s.tenant_id || 'global'}`} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 hover:bg-surface-50/70">
               <div className="flex items-center gap-3.5 min-w-0 flex-1">
                 <UserAvatar
                   name={s.full_name || s.email}
@@ -1885,6 +2119,11 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="content-item-title truncate">{s.full_name || '—'}</p>
                     <span className={ROLE_COLOR[s.role] || 'badge-primary'}>{ROLE_LABEL[s.role] || s.role}</span>
+                    {!effectiveTenantId && (
+                      <span className="badge bg-surface-100 text-surface-700 border border-surface-200">
+                        {s.tenant_name || 'Global'}
+                      </span>
+                    )}
                     <span className={s.status === 'suspended' ? 'badge-danger' : 'badge-success'}>
                       {s.status === 'suspended' ? 'Suspendido' : 'Activo'}
                     </span>
@@ -1916,8 +2155,8 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                 </button>
                 <button
                   type="button"
-                  disabled={togglingStatus === s.id || !effectiveTenantId}
-                  onClick={() => handleToggleStatus(s.id, s.full_name, s.status)}
+                  disabled={togglingStatus === s.id || (!effectiveTenantId && !s.tenant_id)}
+                  onClick={() => handleToggleStatus(s.id, s.full_name, s.status, s.tenant_id || undefined)}
                   data-tooltip={s.status === 'suspended' ? 'Habilitar acceso' : 'Deshabilitar acceso'}
                   aria-label={s.status === 'suspended' ? 'Habilitar acceso' : 'Deshabilitar acceso'}
                   className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer disabled:opacity-50 ${
@@ -1941,6 +2180,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
             <thead className="border-b border-surface-200 uppercase tracking-wider">
               <tr>
                 <th className="text-left px-5 py-3.5">Personal</th>
+                {!effectiveTenantId && <th className="text-left px-4 py-3.5">Empresa</th>}
                 <th className="text-center px-4 py-3.5">Rol</th>
                 <th className="text-left px-4 py-3.5">Registro</th>
                 <th className="text-right px-5 py-3.5">Acciones</th>
@@ -1948,7 +2188,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
             </thead>
             <tbody className="divide-y divide-surface-100">
               {filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((s) => (
-                <tr key={s.id} className="hover:bg-surface-50/70 transition-colors">
+                <tr key={`${s.id}-${s.tenant_id || 'global'}`} className="hover:bg-surface-50/70 transition-colors">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
                       <AcademyAvatar
@@ -1968,6 +2208,13 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                       </div>
                     </div>
                   </td>
+                  {!effectiveTenantId && (
+                    <td className="px-4 py-3.5 whitespace-nowrap">
+                      <span className="badge bg-surface-100 text-surface-700 border border-surface-200">
+                        {s.tenant_name || 'Global'}
+                      </span>
+                    </td>
+                  )}
                   <td className="px-4 py-3.5 text-center whitespace-nowrap">
                     <span className={ROLE_COLOR[s.role] || 'badge-primary'}>
                       {ROLE_LABEL[s.role] || s.role}
@@ -1999,11 +2246,11 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                       </button>
                       <button
                         type="button"
-                        disabled={togglingStatus === s.id || !effectiveTenantId}
-                        onClick={() => handleToggleStatus(s.id, s.full_name, s.status)}
+                        disabled={togglingStatus === s.id || (!effectiveTenantId && !s.tenant_id)}
+                        onClick={() => handleToggleStatus(s.id, s.full_name, s.status, s.tenant_id || undefined)}
                         data-tooltip={
-                          !effectiveTenantId
-                            ? 'Selecciona una empresa activa'
+                          !effectiveTenantId && !s.tenant_id
+                            ? 'Usuario global sin empresa asignada'
                             : s.status === 'suspended'
                               ? 'Habilitar acceso'
                               : 'Deshabilitar acceso'
@@ -2073,6 +2320,24 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
               <div className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{createError}</div>
             )}
             <form onSubmit={handleCreateUser} className="space-y-4">
+              {!effectiveTenantId && (
+                <div>
+                  <label className="block text-sm font-medium text-surface-700 mb-1">Empresa</label>
+                  <select
+                    required
+                    value={modalTenantId}
+                    onChange={(e) => setModalTenantId(e.target.value)}
+                    className="input-field"
+                  >
+                    <option value="">Selecciona una empresa...</option>
+                    {tenantOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div>
                 <label className="block text-sm font-medium text-surface-700 mb-1">Nombre completo</label>
                 <input

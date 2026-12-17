@@ -11,8 +11,8 @@ import {
   Layers,
   Play,
   PlusCircle,
-  ShieldCheck,
   Tags,
+  UserCheck,
   UserPlus,
   Users,
   Zap,
@@ -60,6 +60,13 @@ interface TenantSummaryRow {
   status: string
 }
 
+interface TenantCourseRow {
+  id: string
+  title: string
+  status: string
+  enrollmentsCount: number
+}
+
 interface AdminDashboardData {
   totalUsers: number
   publishedCourses: number
@@ -72,6 +79,7 @@ interface AdminDashboardData {
   totalSubmissions: number
   learningHours: number
   organizations: TenantSummaryRow[]
+  tenantCourses: TenantCourseRow[]
 }
 
 interface CategoryOption {
@@ -233,19 +241,19 @@ async function loadAdminCategories(tenantId: string | null): Promise<CategoryOpt
   }))
 }
 
-async function loadAdminDashboard(
+async function loadAdminBase(
   tenantId: string | null,
-  rangeDays: string,
-  categoryId: string,
-  courseStatus: string,
-  categories: CategoryOption[] = []
-): Promise<AdminDashboardData> {
-  const cutoffIso =
-    rangeDays === 'all'
-      ? null
-      : new Date(Date.now() - Number(rangeDays) * 86_400_000).toISOString()
-
-  let coursesQ = supabase.from('acad_courses').select('id, status, category, tenant_id')
+): Promise<{
+  courses: { id: string; title: string | null; status: string | null; category: string | null; tenant_id: string | null; created_at: string | null }[]
+  totalUsers: number
+  roleSlices: RoleSlice[]
+  organizations: TenantSummaryRow[]
+  organizationsCount: number
+}> {
+  let coursesQ = supabase
+    .from('acad_courses')
+    .select('id, title, status, category, tenant_id, created_at')
+    .order('created_at', { ascending: false })
   if (tenantId) {
     coursesQ = coursesQ.eq('tenant_id', tenantId)
   }
@@ -272,109 +280,24 @@ async function loadAdminDashboard(
 
   if (coursesRes.error) throw coursesRes.error
 
-  const coursesData = coursesRes.data || []
-  const hasCourseFilter = categoryId !== 'all' || courseStatus !== 'all'
+  const coursesData = (coursesRes.data || []) as {
+    id: string
+    title: string | null
+    status: string | null
+    category: string | null
+    tenant_id: string | null
+    created_at: string | null
+  }[]
 
-  const selectedCat =
-    categoryId === 'all' ? null : categories.find((c) => c.id === categoryId) || null
-  const catTargets = selectedCat
-    ? new Set([
-        selectedCat.id.toLowerCase(),
-        selectedCat.slug.trim().toLowerCase(),
-        selectedCat.name.trim().toLowerCase(),
-      ])
-    : categoryId !== 'all'
-      ? new Set([categoryId.trim().toLowerCase()])
-      : null
-
-  const matchingCourses = coursesData.filter((c) => {
-    if (catTargets) {
-      const courseCat = typeof c.category === 'string' ? c.category.trim().toLowerCase() : ''
-      if (!courseCat || !catTargets.has(courseCat)) return false
-    }
-    if (courseStatus !== 'all') {
-      if (courseStatus === 'in_review') {
-        if (c.status !== 'in_review' && c.status !== 'review') {
-          return false
-        }
-      } else if (c.status !== courseStatus) {
-        return false
-      }
-    }
-    return true
-  })
-
-  const matchingCourseIds = matchingCourses.map((c) => c.id)
-  const publishedCourses = matchingCourses.filter((c) => c.status === 'published').length
-
-  let enrollmentsData: { id: string; enrolled_at: string | null; tenant_id: string | null }[] = []
-  let certificatesCount = 0
-  let progressRows: { completed: boolean; seconds_watched: number }[] = []
-  let totalSubmissions = 0
-
-  if (!hasCourseFilter || matchingCourseIds.length > 0) {
-    let enrollQ = supabase.from('acad_enrollments').select('id, enrolled_at, tenant_id')
-    let certsQ = supabase.from('acad_certificates').select('id', { count: 'exact', head: true })
-    let progressQ =
-      tenantId || hasCourseFilter
-        ? supabase
-            .from('acad_progress')
-            .select('completed, seconds_watched, lesson:acad_lessons!inner(module:acad_modules!inner(course_id, course:acad_courses!inner(tenant_id)))')
-        : supabase.from('acad_progress').select('completed, seconds_watched')
-    let subsQ =
-      tenantId || hasCourseFilter
-        ? supabase
-            .from('acad_submissions')
-            .select(
-              'id, task:acad_tasks!inner(lesson:acad_lessons!inner(module:acad_modules!inner(course_id, course:acad_courses!inner(tenant_id))))',
-              { count: 'exact', head: true },
-            )
-        : supabase.from('acad_submissions').select('id', { count: 'exact', head: true })
-
-    if (tenantId) {
-      enrollQ = enrollQ.eq('tenant_id', tenantId)
-      certsQ = certsQ.eq('tenant_id', tenantId)
-      progressQ = progressQ.eq('lesson.module.course.tenant_id', tenantId)
-      subsQ = subsQ.eq('task.lesson.module.course.tenant_id', tenantId)
-    }
-    if (hasCourseFilter) {
-      enrollQ = enrollQ.in('course_id', matchingCourseIds)
-      certsQ = certsQ.in('course_id', matchingCourseIds)
-      progressQ = progressQ.in('lesson.module.course_id', matchingCourseIds)
-      subsQ = subsQ.in('task.lesson.module.course_id', matchingCourseIds)
-    }
-    if (cutoffIso) {
-      enrollQ = enrollQ.gte('enrolled_at', cutoffIso)
-      certsQ = certsQ.gte('issued_at', cutoffIso)
-      progressQ = progressQ.gte('updated_at', cutoffIso)
-      subsQ = subsQ.gte('submitted_at', cutoffIso)
-    }
-
-    const [enrollRes, certsRes, progressRes, subsRes] = await Promise.all([
-      enrollQ,
-      certsQ,
-      progressQ,
-      subsQ,
-    ])
-
-    if (enrollRes.error) throw enrollRes.error
-    enrollmentsData = enrollRes.data || []
-    certificatesCount = certsRes.count || 0
-    progressRows = (progressRes.data || []) as { completed: boolean; seconds_watched: number }[]
-    totalSubmissions = subsRes.count || 0
-  }
-
-  const weeklySeries = buildWeeklySeries(enrollmentsData, rangeDays)
-
-  // Roles breakdown
   const userRows = (usersRes.data || []) as { role: string | null; is_platform_admin?: boolean | null }[]
   const totalUsers = userRows.length
+
   let students = 0
   let teachers = 0
   let admins = 0
   let others = 0
   for (const u of userRows) {
-    if (u.is_platform_admin) {
+    if (!tenantId && u.is_platform_admin) {
       admins += 1
       continue
     }
@@ -392,15 +315,6 @@ async function loadAdminDashboard(
     { name: 'Soporte / Otros', value: others, color: '#94a3b8', pct: Math.round((others / roleTotal) * 100) },
   ]
 
-  // Platform usage
-  let completedLessons = 0
-  let totalSeconds = 0
-  for (const p of progressRows) {
-    if (p.completed) completedLessons += 1
-    totalSeconds += p.seconds_watched || 0
-  }
-
-  // Organizations subscribed to academia
   let organizations: TenantSummaryRow[] = []
   let organizationsCount = 0
   if (appRes.data?.id) {
@@ -454,20 +368,169 @@ async function loadAdminDashboard(
     }
   }
 
+  return { courses: coursesData, totalUsers, roleSlices, organizations, organizationsCount }
+}
+
+async function loadAdminMetrics(
+  tenantId: string | null,
+  rangeDays: string,
+  categoryId: string,
+  courseStatus: string,
+  coursesData: { id: string; title: string | null; status: string | null; category: string | null; tenant_id: string | null; created_at: string | null }[],
+  categories: CategoryOption[] = []
+): Promise<{
+  publishedCourses: number
+  totalEnrollments: number
+  certificatesCount: number
+  weeklySeries: WeeklyPoint[]
+  completedLessons: number
+  totalSubmissions: number
+  learningHours: number
+  tenantCourses: TenantCourseRow[]
+}> {
+  const cutoffIso =
+    rangeDays === 'all'
+      ? null
+      : new Date(Date.now() - Number(rangeDays) * 86_400_000).toISOString()
+
+  const hasCourseFilter = categoryId !== 'all' || courseStatus !== 'all'
+
+  const selectedCat =
+    categoryId === 'all' ? null : categories.find((c) => c.id === categoryId) || null
+  const catTargets = selectedCat
+    ? new Set([
+        selectedCat.id.toLowerCase(),
+        selectedCat.slug.trim().toLowerCase(),
+        selectedCat.name.trim().toLowerCase(),
+      ])
+    : categoryId !== 'all'
+      ? new Set([categoryId.trim().toLowerCase()])
+      : null
+
+  const matchingCourses = (coursesData || []).filter((c) => {
+    if (catTargets) {
+      const courseCat = typeof c.category === 'string' ? c.category.trim().toLowerCase() : ''
+      if (!courseCat || !catTargets.has(courseCat)) return false
+    }
+    if (courseStatus !== 'all') {
+      if (courseStatus === 'in_review') {
+        if (c.status !== 'in_review' && c.status !== 'review') {
+          return false
+        }
+      } else if (c.status !== courseStatus) {
+        return false
+      }
+    }
+    return true
+  })
+
+  const matchingCourseIds = matchingCourses.map((c) => c.id)
+  const publishedCourses = matchingCourses.filter((c) => c.status === 'published').length
+  const recentTenantCourses = tenantId ? matchingCourses.slice(0, 8) : []
+  const recentTenantCourseIds = recentTenantCourses.map((c) => c.id)
+
+  let enrollmentsData: { enrolled_at: string | null }[] = []
+  let certificatesCount = 0
+  let progressRows: { completed: boolean; seconds_watched: number }[] = []
+  let totalSubmissions = 0
+  let tenantCourseEnrollCounts: Record<string, number> = {}
+
+  if (!hasCourseFilter || matchingCourseIds.length > 0) {
+    let enrollQ = supabase.from('acad_enrollments').select('enrolled_at')
+    let certsQ = supabase.from('acad_certificates').select('id', { count: 'exact', head: true })
+    let progressQ =
+      tenantId || hasCourseFilter
+        ? supabase
+            .from('acad_progress')
+            .select('completed, seconds_watched, lesson:acad_lessons!inner(module:acad_modules!inner(course_id, course:acad_courses!inner(tenant_id)))')
+        : supabase.from('acad_progress').select('completed, seconds_watched')
+    let subsQ =
+      tenantId || hasCourseFilter
+        ? supabase
+            .from('acad_submissions')
+            .select(
+              'id, task:acad_tasks!inner(lesson:acad_lessons!inner(module:acad_modules!inner(course_id, course:acad_courses!inner(tenant_id))))',
+              { count: 'exact', head: true },
+            )
+        : supabase.from('acad_submissions').select('id', { count: 'exact', head: true })
+
+    if (tenantId) {
+      enrollQ = enrollQ.eq('tenant_id', tenantId)
+      certsQ = certsQ.eq('tenant_id', tenantId)
+      progressQ = progressQ.eq('lesson.module.course.tenant_id', tenantId)
+      subsQ = subsQ.eq('task.lesson.module.course.tenant_id', tenantId)
+    }
+    if (hasCourseFilter) {
+      enrollQ = enrollQ.in('course_id', matchingCourseIds)
+      certsQ = certsQ.in('course_id', matchingCourseIds)
+      progressQ = progressQ.in('lesson.module.course_id', matchingCourseIds)
+      subsQ = subsQ.in('task.lesson.module.course_id', matchingCourseIds)
+    }
+    if (cutoffIso) {
+      enrollQ = enrollQ.gte('enrolled_at', cutoffIso)
+      certsQ = certsQ.gte('issued_at', cutoffIso)
+      progressQ = progressQ.gte('updated_at', cutoffIso)
+      subsQ = subsQ.gte('submitted_at', cutoffIso)
+    }
+
+    const tenantCourseEnrollPromise =
+      tenantId && recentTenantCourseIds.length > 0
+        ? supabase
+            .from('acad_enrollments')
+            .select('course_id')
+            .eq('tenant_id', tenantId)
+            .in('course_id', recentTenantCourseIds)
+        : Promise.resolve({ data: [] as { course_id: string }[], error: null })
+
+    const [enrollRes, certsRes, progressRes, subsRes, tenantCourseEnrollRes] = await Promise.all([
+      enrollQ,
+      certsQ,
+      progressQ,
+      subsQ,
+      tenantCourseEnrollPromise,
+    ])
+
+    if (enrollRes.error) throw enrollRes.error
+    enrollmentsData = (enrollRes.data || []) as { enrolled_at: string | null }[]
+    certificatesCount = certsRes.count || 0
+    progressRows = (progressRes.data || []) as { completed: boolean; seconds_watched: number }[]
+    totalSubmissions = subsRes.count || 0
+
+    for (const row of tenantCourseEnrollRes.data || []) {
+      if (row.course_id) {
+        tenantCourseEnrollCounts[row.course_id] = (tenantCourseEnrollCounts[row.course_id] || 0) + 1
+      }
+    }
+  }
+
+  const tenantCourses: TenantCourseRow[] = recentTenantCourses.map((c) => ({
+    id: c.id,
+    title: c.title || 'Curso sin título',
+    status: c.status || 'draft',
+    enrollmentsCount: tenantCourseEnrollCounts[c.id] || 0,
+  }))
+
+  const weeklySeries = buildWeeklySeries(enrollmentsData, rangeDays)
+
+  let completedLessons = 0
+  let totalSeconds = 0
+  for (const p of progressRows) {
+    if (p.completed) completedLessons += 1
+    totalSeconds += p.seconds_watched || 0
+  }
+
   return {
-    totalUsers,
     publishedCourses,
     totalEnrollments: enrollmentsData.length,
-    organizationsCount,
     certificatesCount,
     weeklySeries,
-    roleSlices,
     completedLessons,
     totalSubmissions,
     learningHours: Math.round(totalSeconds / 3600),
-    organizations,
+    tenantCourses,
   }
 }
+
 
 function timeAgo(dateStr: string | null | undefined) {
   if (!dateStr) return ''
@@ -505,12 +568,52 @@ export default function AdminDashboard() {
     [categories]
   )
 
-  const { data, loading, error } = useData(
-    () => loadAdminDashboard(tenantId, rangeDays, categoryId, courseStatus, categories),
-    [tenantId, rangeDays, categoryId, courseStatus, categories.length]
+  const [metricsRefreshing, setMetricsRefreshing] = useState(false)
+
+  const {
+    data: baseData,
+    loading: baseLoading,
+    error: baseError,
+  } = useData(() => loadAdminBase(tenantId), [tenantId])
+
+  const {
+    data: metricsData,
+    loading: metricsLoading,
+    error: metricsError,
+  } = useData(
+    async () => {
+      setMetricsRefreshing(true)
+      try {
+        if (!baseData) return null
+        return await loadAdminMetrics(tenantId, rangeDays, categoryId, courseStatus, baseData.courses, categories)
+      } finally {
+        setMetricsRefreshing(false)
+      }
+    },
+    [tenantId, rangeDays, categoryId, courseStatus, baseData, categories.length]
   )
+
+  const data: AdminDashboardData | null =
+    baseData && metricsData
+      ? {
+          totalUsers: baseData.totalUsers,
+          publishedCourses: metricsData.publishedCourses,
+          totalEnrollments: metricsData.totalEnrollments,
+          organizationsCount: baseData.organizationsCount,
+          certificatesCount: metricsData.certificatesCount,
+          weeklySeries: metricsData.weeklySeries,
+          roleSlices: baseData.roleSlices,
+          completedLessons: metricsData.completedLessons,
+          totalSubmissions: metricsData.totalSubmissions,
+          learningHours: metricsData.learningHours,
+          organizations: baseData.organizations,
+          tenantCourses: metricsData.tenantCourses,
+        }
+      : null
+  const loading = baseLoading || metricsLoading || !data
+  const error = baseError || metricsError
   const { data: activities, loading: activityLoading } = useData(
-    () => getRecentActivity(6, tenantId),
+    () => getRecentActivity(10, tenantId),
     [tenantId]
   )
 
@@ -535,11 +638,15 @@ export default function AdminDashboard() {
     )
   }
 
+  const isGlobalPlatformView = isPlatformAdmin && !tenantId
+
   const kpiCards = [
     { label: 'Total de usuarios', value: data.totalUsers, Icon: Users, cls: 'bg-primary-50 text-primary-600' },
     { label: 'Cursos publicados', value: data.publishedCourses, Icon: BookOpen, cls: 'bg-sky-50 text-sky-600' },
     { label: 'Inscripciones', value: data.totalEnrollments, Icon: GraduationCap, cls: 'bg-indigo-50 text-indigo-600' },
-    { label: 'Empresas', value: data.organizationsCount, Icon: Layers, cls: 'bg-violet-50 text-violet-600' },
+    isGlobalPlatformView
+      ? { label: 'Empresas', value: data.organizationsCount, Icon: Layers, cls: 'bg-violet-50 text-violet-600' }
+      : { label: 'Docentes / Editores', value: data.roleSlices[1]?.value ?? 0, Icon: UserCheck, cls: 'bg-violet-50 text-violet-600' },
     { label: 'Certificaciones emitidas', value: data.certificatesCount, Icon: Award, cls: 'bg-amber-50 text-amber-600' },
   ]
 
@@ -566,7 +673,9 @@ export default function AdminDashboard() {
             Resumen de administración
           </h1>
           <p className="section-subtitle mt-1.5 text-surface-700">
-            Visión general de la plataforma, empresas, usuarios y actividad.
+            {isGlobalPlatformView
+              ? 'Visión general de la plataforma, empresas, usuarios y actividad.'
+              : 'Visión general de cursos, alumnos, docentes y actividad de la empresa.'}
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Link to="/academy/app/admin/cursos/nuevo" className="btn-primary">
@@ -608,8 +717,13 @@ export default function AdminDashboard() {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setRangeDays(pill.value)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                disabled={metricsRefreshing}
+                onClick={() => {
+                  if (!metricsRefreshing) setRangeDays(pill.value)
+                }}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                  metricsRefreshing ? 'opacity-60 cursor-wait' : 'cursor-pointer'
+                } ${
                   active
                     ? 'bg-primary-600 text-white shadow-xs'
                     : 'border border-surface-200 bg-white text-surface-600 hover:bg-surface-100 hover:text-surface-900'
@@ -620,6 +734,10 @@ export default function AdminDashboard() {
             )
           })}
         </div>
+
+        {metricsRefreshing && (
+          <span className="text-xs text-surface-500">Actualizando…</span>
+        )}
 
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="w-52 shrink-0">
@@ -794,14 +912,20 @@ export default function AdminDashboard() {
 
       {/* Bloque inferior: Organizaciones + Actividad reciente + Accesos rápidos */}
       <section className="grid gap-5 lg:grid-cols-[minmax(0,44fr)_minmax(0,30fr)_minmax(0,26fr)]">
-        {/* Organizaciones (solo lectura) */}
+        {/* Organizaciones (vista global) o Cursos de la empresa (tenantId activo) */}
         <div className="card p-5 space-y-4 min-w-0 h-full flex flex-col justify-start">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-surface-900">Empresas</h2>
-              <p className="text-xs text-surface-500">Empresas con suscripción activa a Academy</p>
+              <h2 className="text-base font-bold text-surface-900">
+                {isGlobalPlatformView ? 'Empresas' : 'Cursos de la empresa'}
+              </h2>
+              <p className="text-xs text-surface-500">
+                {isGlobalPlatformView
+                  ? 'Empresas con suscripción activa a Academy'
+                  : 'Cursos recientes y total de inscritos'}
+              </p>
             </div>
-            {isPlatformAdmin && !tenantId && (
+            {isGlobalPlatformView ? (
               <button
                 type="button"
                 onClick={() => setConfirmHubOpen(true)}
@@ -809,50 +933,109 @@ export default function AdminDashboard() {
               >
                 Gestionar en Hub →
               </button>
+            ) : (
+              <Link
+                to="/academy/app/admin/cursos"
+                className="text-xs font-semibold text-primary-600 hover:text-primary-700 shrink-0"
+              >
+                Ver cursos →
+              </Link>
             )}
           </div>
 
-          {data.organizations.length > 0 ? (
-            <div className="overflow-x-auto">
+          {isGlobalPlatformView ? (
+            data.organizations.length > 0 ? (
+              <div className="overflow-x-auto overflow-y-auto max-h-[228px] pr-1 academy-scroll-thin">
+                <table className="w-full border-collapse text-left">
+                  <thead className="sticky top-0 z-10 bg-white">
+                    <tr className="border-b border-surface-200 uppercase">
+                      <th className="py-2 pr-2">Empresa</th>
+                      <th className="py-2 px-2 text-center">Usuarios</th>
+                      <th className="py-2 px-2 text-center">Cursos</th>
+                      <th className="py-2 pl-2 text-right">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-surface-100">
+                    {data.organizations.map((org) => (
+                      <tr key={org.id}>
+                        <td className="py-2.5 pr-2">
+                          <div className="flex items-center gap-2.5">
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-50 font-bold text-primary-700">
+                              {org.initials}
+                            </span>
+                            <span className="content-item-title truncate">{org.name}</span>
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-2 text-center tabular-nums">
+                          {org.usersCount}
+                        </td>
+                        <td className="py-2.5 px-2 text-center tabular-nums">
+                          {org.coursesCount}
+                        </td>
+                        <td className="py-2.5 pl-2 text-right">
+                          <span className={org.status === 'active' ? 'badge-success' : 'badge-warning'}>
+                            {org.status === 'active' ? 'Activo' : org.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-surface-200 p-6 text-center text-xs text-surface-400">
+                No hay empresas suscritas a Academy en esta vista.
+              </div>
+            )
+          ) : data.tenantCourses.length > 0 ? (
+            <div className="overflow-x-auto overflow-y-auto max-h-[228px] pr-1 academy-scroll-thin">
               <table className="w-full border-collapse text-left">
-                <thead>
+                <thead className="sticky top-0 z-10 bg-white">
                   <tr className="border-b border-surface-200 uppercase">
-                    <th className="py-2 pr-2">Empresa</th>
-                    <th className="py-2 px-2 text-center">Usuarios</th>
-                    <th className="py-2 px-2 text-center">Cursos</th>
+                    <th className="py-2 pr-2">Curso</th>
+                    <th className="py-2 px-2 text-center">Inscritos</th>
                     <th className="py-2 pl-2 text-right">Estado</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-surface-100">
-                  {data.organizations.map((org) => (
-                    <tr key={org.id}>
-                      <td className="py-2.5 pr-2">
-                        <div className="flex items-center gap-2.5">
-                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-50 font-bold text-primary-700">
-                            {org.initials}
+                  {data.tenantCourses.map((course) => {
+                    const isPublished = course.status === 'published'
+                    const statusLabel = isPublished
+                      ? 'Publicado'
+                      : course.status === 'draft'
+                        ? 'Borrador'
+                        : course.status === 'in_review' || course.status === 'review'
+                          ? 'En edición'
+                          : course.status === 'archived'
+                            ? 'Archivado'
+                            : course.status
+                    return (
+                      <tr key={course.id}>
+                        <td className="py-2.5 pr-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-700">
+                              <BookOpen className="h-3.5 w-3.5" />
+                            </span>
+                            <span className="content-item-title truncate">{course.title}</span>
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-2 text-center tabular-nums">
+                          {course.enrollmentsCount}
+                        </td>
+                        <td className="py-2.5 pl-2 text-right">
+                          <span className={isPublished ? 'badge-success' : 'badge-warning'}>
+                            {statusLabel}
                           </span>
-                          <span className="content-item-title truncate">{org.name}</span>
-                        </div>
-                      </td>
-                      <td className="py-2.5 px-2 text-center tabular-nums">
-                        {org.usersCount}
-                      </td>
-                      <td className="py-2.5 px-2 text-center tabular-nums">
-                        {org.coursesCount}
-                      </td>
-                      <td className="py-2.5 pl-2 text-right">
-                        <span className={org.status === 'active' ? 'badge-success' : 'badge-warning'}>
-                          {org.status === 'active' ? 'Activo' : org.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-surface-200 p-6 text-center text-xs text-surface-400">
-              No hay empresas suscritas a Academy en esta vista.
+              No hay cursos registrados en esta empresa.
             </div>
           )}
         </div>
@@ -864,21 +1047,27 @@ export default function AdminDashboard() {
               <Activity className="h-4 w-4 text-primary-600" />
               <h2 className="text-base font-bold text-surface-900">Actividad reciente</h2>
             </div>
+            <Link
+              to="/academy/app/admin/cursos"
+              className="text-xs font-semibold text-primary-600 hover:text-primary-700 shrink-0"
+            >
+              Ver cursos →
+            </Link>
           </div>
 
           {activityLoading ? (
             <div className="py-6 text-center text-xs text-surface-400">Cargando...</div>
           ) : activities && activities.length > 0 ? (
-            <div className="divide-y divide-surface-100">
+            <div className="divide-y divide-surface-100 max-h-[216px] overflow-y-auto pr-1 academy-scroll-thin">
               {activities.map((act) => (
                 <div key={act.id} className="flex items-start justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-surface-900 truncate">{act.action}</p>
-                    <p className="text-[11px] text-surface-500 truncate">
+                    <p className="text-xs text-surface-500 truncate">
                       {(Array.isArray(act.user) ? act.user[0]?.full_name : act.user?.full_name) || 'Sistema'}
                     </p>
                   </div>
-                  <span className="shrink-0 text-[11px] text-surface-400">{timeAgo(act.created_at)}</span>
+                  <span className="shrink-0 text-xs text-surface-400">{timeAgo(act.created_at)}</span>
                 </div>
               ))}
             </div>
@@ -898,9 +1087,9 @@ export default function AdminDashboard() {
           <div className="grid grid-cols-3 gap-2">
             {[
               { to: '/academy/app/admin/cursos/nuevo', label: '+ Nuevo curso', Icon: PlusCircle },
-              isPlatformAdmin && !tenantId
-                ? { to: '/academy/app/admin/empresas?nueva_empresa=1', label: '+ Nueva empresa', Icon: Building2 }
-                : { to: '/academy/app/admin/permisos', label: 'Roles y permisos', Icon: ShieldCheck },
+              ...(isPlatformAdmin
+                ? [{ to: '/academy/app/admin/empresas?nueva_empresa=1', label: '+ Nueva empresa', Icon: Building2 }]
+                : []),
               { to: '/academy/app/admin/alumnos?nuevo=1', label: '+ Nuevo estudiante', Icon: UserPlus },
               { to: '/academy/app/admin/docentes?nuevo=1', label: '+ Nuevo docente', Icon: GraduationCap },
               { to: '/academy/app/admin/usuarios?nuevo=1', label: '+ Nuevo personal', Icon: Users },
