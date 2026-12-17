@@ -321,7 +321,9 @@ function HubPageContent() {
       : NEUTRAL_CARD_GRADIENT
     const hasPreview = Boolean(route.preview)
     const hasDirectAccess = isLoggedIn && (isPlatformAdmin || (route.appSlug && activeAppSlugs.has(route.appSlug)))
-    const targetPath = hasDirectAccess ? route.path : (route.landingPath || route.path)
+    // TODO(deuda-inmediata): activar landingPath cuando las landings comerciales estén listas
+    // const targetPath = hasDirectAccess ? route.path : (route.landingPath || route.path)
+    const targetPath = route.path
     const ctaLabel = hasDirectAccess ? 'Abrir panel' : 'Explorar'
 
     if (layout === 'showcase') {

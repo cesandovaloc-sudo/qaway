@@ -28,3 +28,8 @@
 - `npx tsc --noEmit` (raíz): **OK (exit code 0, sin errores)**.
 - `.\node_modules\.bin\tsc.cmd --noEmit -p src/pages/5-qaway-hub/3-academy/tsconfig.json`: **OK (exit code 0, sin errores)**.
 - `git grep -n "/v2" src/router/AppRouter.jsx src/pages/14-web-v2/config/routes.js src/pages/11-Proyectos/ProyectosPage.jsx src/components/layout/Navbar.jsx`: **OK** — cero rutas `/v2` restantes (únicamente la ruta estática `/landings/jessica-ramirez/v2`).
+
+## Deuda inmediata — Enrutamiento de tarjetas del Hub hacia Landings
+
+- En [HubPage.jsx](file:///c:/LEO/EMPRESAS/QAWAY%20LAB/1-QawayLab-Digital/1-qawaylab-web/src/pages/5-qaway-hub/HubPage.jsx), las tarjetas de `/hub` apuntan temporalmente de forma directa a `route.path` (`/hub/...`, `/academy/app/panel`) mediante `const targetPath = route.path`.
+- Se conservan las propiedades `landingPath` en los objetos de `routes` y la lógica previa comentada con `// TODO(deuda-inmediata): activar landingPath cuando las landings comerciales estén listas` hasta que se terminen y aprueben las landings comerciales de cada app (`Inventario`, `Gestor de Proyectos`, `Academy`, etc.).
