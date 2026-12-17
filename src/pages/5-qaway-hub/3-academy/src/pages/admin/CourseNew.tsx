@@ -372,22 +372,19 @@ export default function CourseNew() {
                 <label className="mb-1.5 block text-[13px] font-semibold text-[#19283b]">
                   Empresa <span className="text-red-500">*</span>
                 </label>
-                <select
+                <AcademySelect
+                  ariaLabel="Empresa del curso"
+                  searchable
+                  searchPlaceholder="Buscar empresa..."
+                  emptyMessage="No hay empresas activas"
+                  placeholder="Selecciona una empresa..."
                   value={selectedTenantId}
-                  onChange={(e) => {
+                  onChange={(val) => {
                     setError('')
-                    setSelectedTenantId(e.target.value)
+                    setSelectedTenantId(val)
                   }}
-                  required
-                  className="input-field w-full !text-[13px]"
-                >
-                  <option value="">Selecciona una empresa...</option>
-                  {tenants.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
+                  options={tenants.map((t) => ({ value: t.id, label: t.name }))}
+                />
               </div>
             )}
 

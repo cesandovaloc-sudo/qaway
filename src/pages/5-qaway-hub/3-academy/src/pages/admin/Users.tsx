@@ -638,6 +638,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
   const [createdCompanyResult, setCreatedCompanyResult] = useState<{
     tenantName: string
     slug: string
+    adminName: string
     email: string | null
     password: string | null
     withPassword: boolean
@@ -1057,6 +1058,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
       setCreatedCompanyResult({
         tenantName: tenantData.name,
         slug: effectiveSlug,
+        adminName: cleanAdminName,
         email: effectiveEmail,
         password: initialPassword,
         withPassword: newCompanyForm.withPassword,
@@ -1618,35 +1620,33 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                     <div className="text-sm text-emerald-900">
                       <p className="font-bold">Empresa "{createdCompanyResult.tenantName}" creada y activada</p>
                       <p className="mt-0.5 text-xs text-emerald-700">
-                        Slug: <span className="font-mono font-semibold">{createdCompanyResult.slug}</span> · Estado: Activo
+                        Slug: <span className="font-semibold">{createdCompanyResult.slug}</span> · Estado: Activo
                       </p>
                     </div>
                   </div>
 
-                  {createdCompanyResult.withPassword && createdCompanyResult.email && createdCompanyResult.password ? (
-                    <div className="rounded-xl border border-surface-200 bg-surface-50 p-4 space-y-2.5">
-                      <p className="text-xs font-bold uppercase tracking-wider text-surface-500">
-                        Credenciales de acceso (Admin)
-                      </p>
-                      <div className="text-sm text-surface-800 space-y-1.5">
-                        <p>
-                          Correo:{' '}
-                          <span className="font-mono font-semibold text-surface-900">
-                            {createdCompanyResult.email}
-                          </span>
-                        </p>
+                  {createdCompanyResult.withPassword && createdCompanyResult.email && createdCompanyResult.password ? (() => {
+                    const companyCredentialsMessage = [
+                      `Hola ${createdCompanyResult.adminName},`,
+                      '',
+                      'Se han generado tus credenciales provisionales para ingresar a Qaway Academy:',
+                      `* Usuario / Correo: ${createdCompanyResult.email}`,
+                      `* Contraseña temporal: ${createdCompanyResult.password}`,
+                      `* Enlace de acceso: ${window.location.origin}/login?redirect=/academy/app/admin`,
+                      '',
+                      'Por seguridad, al ingresar se te pedirá cambiar tu contraseña.',
+                    ].join('\n')
+
+                    return (
+                      <div className="rounded-xl border border-surface-200 bg-surface-50 p-4 space-y-3">
                         <div className="flex items-center justify-between gap-2">
-                          <p>
-                            Contraseña inicial:{' '}
-                            <span className="font-mono font-bold text-surface-900">
-                              {createdCompanyResult.password}
-                            </span>
+                          <p className="text-xs font-bold uppercase tracking-wider text-surface-500">
+                            Credenciales de acceso (Admin)
                           </p>
                           <button
                             type="button"
                             onClick={() => {
-                              const text = `Correo: ${createdCompanyResult.email}\nContraseña inicial: ${createdCompanyResult.password}`
-                              navigator.clipboard?.writeText(text)
+                              navigator.clipboard?.writeText(companyCredentialsMessage)
                               setCopiedCompanyCreds(true)
                               window.setTimeout(() => setCopiedCompanyCreds(false), 2000)
                             }}
@@ -1665,12 +1665,12 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                             )}
                           </button>
                         </div>
-                        <p className="content-meta">
-                          Al ingresar por primera vez, el sistema le pedirá cambiar su contraseña.
-                        </p>
+                        <div className="rounded-lg border border-surface-200 bg-white p-3.5 text-sm text-surface-800 whitespace-pre-wrap leading-relaxed break-words">
+                          {companyCredentialsMessage}
+                        </div>
                       </div>
-                    </div>
-                  ) : (
+                    )
+                  })() : (
                     <div className="rounded-xl border border-surface-200 bg-surface-50 p-4 text-xs text-surface-600">
                       Empresa creada sin administrador inicial. Puedes asignar usuarios desde la pestaña Personal.
                     </div>
@@ -1695,7 +1695,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                       <div key={linkItem.key} className="flex items-center justify-between gap-2 rounded-lg border border-surface-100 bg-surface-50 px-3 py-2">
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-surface-700">{linkItem.label}</p>
-                          <p className="truncate font-mono text-xs text-surface-500">{linkItem.url}</p>
+                          <p className="truncate text-xs text-surface-500">{linkItem.url}</p>
                         </div>
                         <button
                           type="button"
@@ -2373,19 +2373,16 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
               {!effectiveTenantId && (
                 <div>
                   <label className="block text-sm font-medium text-surface-700 mb-1">Empresa</label>
-                  <select
-                    required
+                  <AcademySelect
+                    ariaLabel="Empresa del usuario"
+                    searchable
+                    searchPlaceholder="Buscar empresa..."
+                    emptyMessage="No hay empresas activas"
+                    placeholder="Selecciona una empresa..."
                     value={modalTenantId}
-                    onChange={(e) => setModalTenantId(e.target.value)}
-                    className="input-field"
-                  >
-                    <option value="">Selecciona una empresa...</option>
-                    {tenantOptions.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setModalTenantId(val)}
+                    options={tenantOptions}
+                  />
                 </div>
               )}
               <div>

@@ -20,6 +20,7 @@ import { supabase } from '@/lib/supabase'
 import { getCategories, getActiveAcademyTenants, createCategory, updateCategory, deleteCategory } from '@/lib/services'
 import type { AcademyTenant, Category } from '@/lib/types'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
+import AcademySelect from '@/components/common/AcademySelect'
 import AcademyViewModeToggle, { type AcademyViewMode } from '@/components/common/AcademyViewModeToggle'
 import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
 
@@ -763,18 +764,18 @@ export default function AdminCategories() {
               {!tenantId && !editingId && (
                 <div>
                   <label className="block text-sm font-medium text-surface-700 mb-1">Empresa</label>
-                  <select
+                  <AcademySelect
+                    ariaLabel="Empresa de la categoría"
+                    searchable
+                    searchPlaceholder="Buscar empresa..."
                     value={modalTenantId}
-                    onChange={(e) => setModalTenantId(e.target.value)}
-                    className="input-field"
-                  >
-                    <option value="">Global (toda la plataforma)</option>
-                    {tenants.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setModalTenantId(val)}
+                    placeholder="Global (toda la plataforma)"
+                    options={[
+                      { value: '', label: 'Global (toda la plataforma)' },
+                      ...tenants.map((t) => ({ value: t.id, label: t.name })),
+                    ]}
+                  />
                 </div>
               )}
 

@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { useData } from '@/hooks/useData'
 import { useTenant } from '@/contexts/TenantContext'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
+import AcademySelect from '@/components/common/AcademySelect'
 import AcademyAvatar from '@/components/common/AcademyAvatar'
 
 interface DialogState {
@@ -339,18 +340,18 @@ export default function Teachers() {
                         {t.created_at ? new Date(t.created_at).toLocaleDateString('es-ES') : '—'}
                       </td>
                       <td className="px-6 py-4 text-center">
-                        <select
-                          value={t.role || ''}
-                          disabled={updating === t.id}
-                          onChange={(e) => handleRoleChange(t.id, t.full_name, t.role, e.target.value)}
-                          className={`input-field w-auto py-1.5 ${updating === t.id ? 'opacity-50' : ''}`}
-                        >
-                          {ROLE_OPTIONS.map(opt => (
-                            <option key={opt.value} value={opt.value}>{opt.label}</option>
-                          ))}
-                        </select>
+                        <div className="mx-auto w-36 text-left">
+                          <AcademySelect
+                            ariaLabel={`Rol de ${t.full_name || 'docente'}`}
+                            placeholder="Seleccionar rol"
+                            value={t.role || ''}
+                            disabled={updating === t.id}
+                            onChange={(val) => handleRoleChange(t.id, t.full_name, t.role, val)}
+                            options={ROLE_OPTIONS}
+                          />
+                        </div>
                         {updating === t.id && (
-                          <span className="ml-2 content-meta">guardando...</span>
+                          <span className="mt-1 inline-block content-meta">guardando...</span>
                         )}
                       </td>
                       <td className="px-6 py-4 text-center">

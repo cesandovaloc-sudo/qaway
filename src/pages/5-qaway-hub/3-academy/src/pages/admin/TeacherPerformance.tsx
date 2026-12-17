@@ -1370,22 +1370,17 @@ function TeacherPerformanceView() {
               {!tenantId && (
                 <div>
                   <label className="block text-sm font-medium text-surface-700 mb-1">Empresa</label>
-                  <select
-                    required
-                    value={selectedTenantId}
-                    onChange={(e) => setSelectedTenantId(e.target.value)}
+                  <AcademySelect
+                    ariaLabel="Empresa del docente"
+                    searchable
+                    searchPlaceholder="Buscar empresa..."
+                    emptyMessage="No hay empresas activas"
+                    placeholder={loadingCompanies ? 'Cargando empresas...' : 'Selecciona una empresa...'}
                     disabled={loadingCompanies}
-                    className="input-field"
-                  >
-                    <option value="">
-                      {loadingCompanies ? 'Cargando empresas...' : 'Selecciona una empresa...'}
-                    </option>
-                    {activeCompanies.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    value={selectedTenantId}
+                    onChange={(val) => setSelectedTenantId(val)}
+                    options={activeCompanies.map((c) => ({ value: c.id, label: c.name }))}
+                  />
                 </div>
               )}
               <div>
@@ -2085,22 +2080,17 @@ function StudentPerformanceView() {
               {!tenantId && (
                 <div>
                   <label className="block text-sm font-medium text-surface-700 mb-1">Empresa</label>
-                  <select
-                    required
-                    value={selectedTenantId}
-                    onChange={(e) => setSelectedTenantId(e.target.value)}
+                  <AcademySelect
+                    ariaLabel="Empresa del alumno"
+                    searchable
+                    searchPlaceholder="Buscar empresa..."
+                    emptyMessage="No hay empresas activas"
+                    placeholder={loadingCompanies ? 'Cargando empresas...' : 'Selecciona una empresa...'}
                     disabled={loadingCompanies}
-                    className="input-field"
-                  >
-                    <option value="">
-                      {loadingCompanies ? 'Cargando empresas...' : 'Selecciona una empresa...'}
-                    </option>
-                    {activeCompanies.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    value={selectedTenantId}
+                    onChange={(val) => setSelectedTenantId(val)}
+                    options={activeCompanies.map((c) => ({ value: c.id, label: c.name }))}
+                  />
                 </div>
               )}
               <div>

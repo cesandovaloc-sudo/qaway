@@ -5,6 +5,7 @@ import { getCourseBySlug, updateCourse, getCategories } from '@/lib/services'
 import { getLessonResources, type StudentResource } from '@/lib/services/resources'
 import type { Course, Category, Resource } from '@/lib/types'
 import { TeacherPreviewProvider } from '@/contexts/TeacherPreviewContext'
+import AcademySelect from '@/components/common/AcademySelect'
 import CourseManage from '@/pages/teacher/CourseManage'
 
 const STATUS_OPTIONS = [
@@ -257,24 +258,31 @@ export default function CourseEdit() {
 
             <div>
               <label className="label-field">Categoría</label>
-              <select name="category" value={form.category} onChange={handleChange} className="input-field">
-                <option value="">Seleccionar</option>
-                {categories.length > 0 ? categories.map(cat => (
-                  <option key={cat.id} value={cat.name}>{cat.name}</option>
-                )) : (
-                  <option value="" disabled>Aún no hay categorías</option>
-                )}
-              </select>
+              <AcademySelect
+                ariaLabel="Categoría del curso"
+                searchable={categories.length > 6}
+                searchPlaceholder="Buscar categoría..."
+                emptyMessage="Aún no hay categorías"
+                placeholder="Seleccionar"
+                value={form.category}
+                onChange={(val) => setForm((prev) => ({ ...prev, category: val }))}
+                options={categories.map((cat) => ({ value: cat.name, label: cat.name }))}
+              />
             </div>
 
             <div>
               <label className="label-field">Nivel</label>
-              <select name="level" value={form.level} onChange={handleChange} className="input-field">
-                <option value="">Seleccionar</option>
-                <option value="Principiante">Principiante</option>
-                <option value="Intermedio">Intermedio</option>
-                <option value="Avanzado">Avanzado</option>
-              </select>
+              <AcademySelect
+                ariaLabel="Nivel del curso"
+                placeholder="Seleccionar"
+                value={form.level}
+                onChange={(val) => setForm((prev) => ({ ...prev, level: val }))}
+                options={[
+                  { value: 'Principiante', label: 'Principiante' },
+                  { value: 'Intermedio', label: 'Intermedio' },
+                  { value: 'Avanzado', label: 'Avanzado' },
+                ]}
+              />
             </div>
 
             <div>
@@ -289,11 +297,13 @@ export default function CourseEdit() {
 
             <div>
               <label className="label-field">Estado</label>
-              <select name="status" value={form.status} onChange={handleChange} className="input-field">
-                {STATUS_OPTIONS.map(opt => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </select>
+              <AcademySelect
+                ariaLabel="Estado del curso"
+                placeholder="Seleccionar"
+                value={form.status}
+                onChange={(val) => setForm((prev) => ({ ...prev, status: val }))}
+                options={STATUS_OPTIONS}
+              />
             </div>
 
             <div className="flex items-center gap-3">
