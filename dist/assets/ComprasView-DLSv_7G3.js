@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-BdxMnOeJ.js";import{t}from"./PurchaseOrdersPage-DlZ4KAqS.js";var n=t,r=e();function i(){return(0,r.jsx)(`div`,{"data-module":`compras`,children:(0,r.jsx)(n,{})})}export{i as default};

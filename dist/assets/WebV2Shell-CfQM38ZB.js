@@ -1,0 +1,1 @@
+import"./rolldown-runtime-C0FnF6B9.js";import{t as e}from"./react-C21x__mS.js";import{t}from"./jsx-runtime-BdxMnOeJ.js";e();var n=t();function r({children:e,className:t=``}){return(0,n.jsx)(`div`,{className:`qw-v2 ${t}`.trim(),children:e})}export{r as t};

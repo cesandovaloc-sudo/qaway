@@ -1,0 +1,4 @@
+import{t as e}from"./supabase-CMlXKHKl.js";import{i as t,o as n,t as r}from"./tenantScope-BvwvmHBN.js";var i=6e4;function a(a){return t(n(`certificates:${a}`,r()),async()=>{let{data:t,error:n}=await e.from(`acad_certificates`).select(`
+          id, tenant_id, certificate_url, issued_at,
+          course:acad_courses (id, tenant_id, title, slug, duration, instructor:instructor_id (full_name))
+        `).eq(`student_id`,a).filter(`tenant_id`,r()?`eq`:`is`,r()).order(`issued_at`,{ascending:!1});if(n)throw n;return t||[]},i)}async function o(t){let{data:n,error:r}=await e.rpc(`acad_verify_certificate`,{p_code:t}).maybeSingle();if(r)throw r;return n||{valid:!1}}export{o as n,a as t};
