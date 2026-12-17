@@ -27,6 +27,7 @@ No se dejan archivos sueltos en la raíz de `docs/`.
 | 5 | `docs/17-Rediseno_Web_V2/` | Rediseño Web v2: tokens azules encapsulados (`.qw-v2`) y migración de la web pública naranja → azul | **EN CURSO 2026-12-10** — v2 aislada y validada; migración por página en ejecución |
 | 6 | `docs/19-Qaway_Visual_Docs/` | MVP local de instructivos visuales (Playwright + Jinja2 + python-docx + FFmpeg) | **[VALIDADO] 2026-12-13** — 5 pasos reales, HTML/PDF/DOCX/MP4 e incremental comprobados |
 | 7 | `src/pages/5-qaway-hub/16-Creador de Isntructivos/docs/1-Integracion_React_motor/` | Panel React de Qaway Visual Docs conectado al motor local (`/hub/visual-docs`) | **[VALIDADO] 2026-12-13** — 7 vistas, ejecución real, DOCX/MP4/capturas reales e incremental comprobado |
+| 8 | `docs/24-Endurecimiento_seguridad_core_tenants_y_logos/` | Endurecimiento `core_tenants` (trigger columnas sensibles) + RLS `storage.objects` logos | **[EJECUTADO Y VALIDADO] 2026-12-17** — migracion `20261217180000_core_tenants_and_logos_rls_hardening.sql`; pendiente acad_covers, acad_resources, products |
 
 ## Documentación de páginas web
 
