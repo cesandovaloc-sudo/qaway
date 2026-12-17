@@ -362,14 +362,12 @@ export default function Settings() {
       ...(user.user_metadata || {}),
       avatar_url: nextAvatarUrl,
     }
-    const [authRes, usersRes, acadRes] = await Promise.all([
+    const [authRes, usersRes] = await Promise.all([
       supabase.auth.updateUser({ data: nextMeta }),
       supabase.from('core_users').update({ avatar_url: nextAvatarUrl }).eq('id', user.id),
-      supabase.from('acad_profiles').update({ avatar_url: nextAvatarUrl }).eq('id', user.id),
     ])
     if (authRes.error) throw authRes.error
     if (usersRes.error) throw usersRes.error
-    if (acadRes.error) throw acadRes.error
   }
 
   async function processAvatarFile(file: File) {
@@ -472,7 +470,7 @@ export default function Settings() {
       const [authRes, usersRes, acadRes] = await Promise.all([
         supabase.auth.updateUser({ data: nextMeta }),
         supabase.from('core_users').update({ full_name: cleanName, phone: formattedPhone }).eq('id', user.id),
-        supabase.from('acad_profiles').update({ full_name: cleanName, bio: cleanBio }).eq('id', user.id),
+        supabase.from('acad_profiles').update({ bio: cleanBio }).eq('id', user.id),
       ])
 
       if (authRes.error) throw authRes.error

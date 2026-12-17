@@ -211,3 +211,10 @@ pruebas Tenant A/B ni la ruta estudiante E2E sin datos de prueba observables.
   - `supabase/migrations/20261217090000_acad_profiles_cargo_separation.sql` — agrega `cargo text NOT NULL DEFAULT 'student'` + `acad_profiles_cargo_check` (`student` | `teacher` | `staff`), backfill desde `role`, actualización de `acad_profiles_guard()` contra auto-escalamiento de `cargo` y `COMMENT ON COLUMN public.acad_profiles.cargo`.
 - **Archivos:**
   - `1-Cambios_y_validacion.md` — detalle de la migración y resultados literales de verificación en Postgres (`admin/staff: 2`, `student/student: 2`, `teacher/teacher: 2`).
+
+## 16. 2026-12-17 — Arquitectura `acad_staff_members` y permisos por empresa (`16-Arquitectura_staff_members_y_permisos/`)
+- **Estado:** Migración SQL ejecutada y validada en Supabase Central (`qrusdsqgygfolxfrafyd`) + integración completa en código (`tsc --noEmit` exit code `0`).
+- **Migración acreditada (`[EJECUTADO Y VALIDADO — 2026-12-17]`):**
+  - `supabase/migrations/20261217100000_acad_staff_members_and_permissions.sql` — tabla `public.acad_staff_members`, RLS, triggers, corrección de `s.admin@qawaylab.com` (`admin/staff`) y backfill inicial (`staff/active: 5`, `teacher/active: 11`, antes de limpiar la fila huérfana; estado final en la migración siguiente: `teacher/active: 10`).
+  - `supabase/migrations/20261217110000_acad_security_and_redundancy_fixes.sql` (`[EJECUTADO Y VALIDADO — 2026-12-17]`) — corrige `acad_profiles_guard` / `core_tenant_memberships_role_guard` (`session_user`), RLS de `acad_role_permissions`, FK a `core_users`, limpieza de fila huérfana (`teacher/active: 10`), migración de vistas legacy a `core_*` y limpieza de columnas redundantes en `acad_profiles` (`id, role, bio, created_at, updated_at`).
+- **Código actualizado:** `permissions.ts` (merge global/tenant y `select-then-update/insert` sin `42P10`), `useAcademyPermissions.ts` (caché con `tenantId`), `AuthContext.tsx` + `types.ts`, `Users.tsx` y `TeacherPerformance.tsx`.

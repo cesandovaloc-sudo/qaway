@@ -30,12 +30,6 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
 const GRANULAR_EDITOR_ROLES = new Set(['teacher', 'editor', 'support'])
 
-function deriveCargo(role: string | null | undefined): 'student' | 'teacher' | 'staff' {
-  if (role === 'teacher') return 'teacher'
-  if (role === 'admin' || role === 'editor' || role === 'support') return 'staff'
-  return 'student'
-}
-
 function resolveRole(params: {
   platformAdmin: boolean
   tenantId: string | null
@@ -144,7 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const [acadRes, centralRes, membershipRes, appRes] = await Promise.all([
           supabase
             .from('acad_profiles')
-            .select('id, email, full_name, avatar_url, bio, role, cargo, created_at, updated_at')
+            .select('id, bio, role, created_at, updated_at')
             .eq('id', userId)
             .maybeSingle()
             .overrideTypes<Profile, { merge: false }>(),
@@ -194,30 +188,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           } satisfies Profile
         }
 
-        // Auto-aprovisiona acad_profiles para usuarios ya autenticados en Supabase Central
+        // Auto-aprovisiona acad_profiles (solo rol y bio; identidad vive en core_users)
         const derivedRole: Profile['role'] = resolvedRole ?? 'student'
-        const derivedCargo = deriveCargo(derivedRole)
-        const newProfilePayload = {
-          id: userId,
-          email: centralUser?.email || emailToCheck,
-          full_name:
-            centralUser?.full_name ||
-            (emailToCheck ? emailToCheck.split('@')[0] : 'Usuario Qaway'),
-          avatar_url: centralUser?.avatar_url ?? null,
-          role: derivedRole,
-          cargo: derivedCargo,
-        }
+        const displayName =
+          centralUser?.full_name ||
+          (emailToCheck ? emailToCheck.split('@')[0] : 'Usuario Qaway')
 
         const { data: created } = await supabase
           .from('acad_profiles')
-          .upsert(newProfilePayload, { onConflict: 'id' })
-          .select('id, email, full_name, avatar_url, bio, role, cargo, created_at, updated_at')
+          .insert({ id: userId })
+          .select('id, bio, role, created_at, updated_at')
           .maybeSingle()
           .overrideTypes<Profile, { merge: false }>()
 
         return created
-          ? ({ ...created, role: derivedRole } satisfies Profile)
-          : { ...newProfilePayload, created_at: new Date().toISOString() }
+          ? ({
+              ...created,
+              email: centralUser?.email || emailToCheck,
+              full_name: displayName,
+              avatar_url: centralUser?.avatar_url ?? null,
+              phone: centralUser?.phone ?? null,
+              role: derivedRole,
+            } satisfies Profile)
+          : {
+              id: userId,
+              email: centralUser?.email || emailToCheck,
+              full_name: displayName,
+              avatar_url: centralUser?.avatar_url ?? null,
+              phone: centralUser?.phone ?? null,
+              role: derivedRole,
+              created_at: new Date().toISOString(),
+            }
       })
 
       setProfile(resolved)

@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
+import { useTenant } from '@/contexts/TenantContext'
 import { getLessonTasks, submitTask, type TaskItem, type Submission } from '@/lib/services/tasks'
+import { logActivity } from '@/lib/services/activity'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 
 interface TaskSubmitterProps {
@@ -17,6 +19,7 @@ const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
 
 export default function TaskSubmitter({ lessonId }: TaskSubmitterProps) {
   const { user } = useAuth()
+  const { tenantId } = useTenant()
   const [tasks, setTasks] = useState<TaskItem[]>([])
   const [submissions, setSubmissions] = useState<Record<string, Submission>>({})
   const [notesByTask, setNotesByTask] = useState<Record<string, string>>({})
@@ -69,6 +72,15 @@ export default function TaskSubmitter({ lessonId }: TaskSubmitterProps) {
     setSubmittingId(taskId)
     try {
       const created = await submitTask(taskId, user.id, { file_url: fileUrl, notes })
+      const taskTitle = tasks.find((t) => t.id === taskId)?.title
+      void logActivity(
+        user.id,
+        taskTitle ? `Tarea entregada: ${taskTitle}` : 'Tarea entregada',
+        'submission',
+        created.id,
+        { task_id: taskId },
+        tenantId ?? null,
+      ).catch(() => {})
       setSubmissions((prev) => ({ ...prev, [taskId]: created }))
       setNotesByTask((prev) => ({ ...prev, [taskId]: '' }))
       setUrlByTask((prev) => ({ ...prev, [taskId]: '' }))

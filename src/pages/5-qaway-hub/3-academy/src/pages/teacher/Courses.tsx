@@ -390,7 +390,7 @@ export default function TeacherCourses() {
       {/* Listado de cursos */}
       {filtered.length > 0 ? (
         viewMode === 'grid' ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 acad-courses-grid">
             {filtered.map((course) => {
               const meta = STATUS_META[course.status] || STATUS_META.draft
               const StatusIcon = meta.Icon

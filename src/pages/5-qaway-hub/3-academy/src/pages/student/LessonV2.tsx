@@ -362,17 +362,19 @@ export default function LessonV2() {
   if (accessError || accessDenied) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center px-6">
-        <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <AlertTriangle className="mx-auto mb-4 h-10 w-10 text-amber-500" aria-hidden="true" />
-          <h1 className="text-xl font-semibold text-slate-900">
+        <div className="max-w-md rounded-2xl border border-surface-200 bg-white p-8 text-center shadow-sm">
+          <span className="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
+            <AlertTriangle className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <h1 className="text-xl font-semibold text-surface-900">
             {accessError ? 'No pudimos comprobar tu acceso' : 'Este curso no está disponible para tu cuenta'}
           </h1>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-surface-600">
             {accessError
               ? 'Inténtalo de nuevo en unos momentos. No mostraremos el contenido hasta validar tu inscripción.'
               : 'Inscríbete o completa tu compra para acceder a las lecciones.'}
           </p>
-          <Link to={slug ? `/academy/app/cursos/${slug}` : '/academy/app/cursos'} className="mt-6 inline-flex rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white">
+          <Link to={slug ? `/academy/app/cursos/${slug}` : '/academy/app/cursos'} className="mt-6 inline-flex rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-700">
             Volver al curso
           </Link>
         </div>
@@ -586,12 +588,12 @@ export default function LessonV2() {
 
                     {playerError && (
                       <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-black/85 px-6 text-center text-white">
-                        <AlertTriangle className="h-8 w-8 text-amber-400" />
+                        <AlertTriangle className="h-8 w-8 text-red-400" />
                         <p className="mt-3 max-w-sm text-sm text-white/85">{playerError}</p>
                         <button
                           type="button"
                           onClick={retry}
-                          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#0066ff] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#0052cc]"
+                          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-primary-700"
                         >
                           <RefreshCw className="h-3.5 w-3.5" />
                           Reintentar

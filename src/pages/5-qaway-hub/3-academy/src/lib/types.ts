@@ -7,7 +7,6 @@ export interface Profile {
   avatar_url?: string | null
   phone?: string | null
   role?: 'student' | 'teacher' | 'admin' | 'support' | null
-  cargo?: 'student' | 'teacher' | 'staff' | string | null
   bio?: string | null
   headline?: string | null
   created_at?: string

@@ -712,3 +712,9 @@
   font-size: 12px;
   color: var(--text-muted);
 }
+
+@media (min-width: 1700px) {
+  .academy-app-root .acad-courses-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

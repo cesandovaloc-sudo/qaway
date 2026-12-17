@@ -208,7 +208,8 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
         <Route index element={<AdminDashboard />} />
         <Route path="alumnos" element={<AdminStudentPerformance />} />
         <Route path="alumnos/:id" element={<AdminStudentDetail />} />
-        <Route path="usuarios" element={<AdminUsers />} />
+        <Route path="empresas" element={<AdminUsers mode="empresas" />} />
+        <Route path="usuarios" element={<AdminUsers mode="personal" />} />
         <Route path="usuarios/:id" element={<AdminUserDetail />} />
         <Route path="docentes" element={<AdminTeacherPerformance />} />
         <Route path="docentes/:id" element={<AdminTeacherDetail />} />

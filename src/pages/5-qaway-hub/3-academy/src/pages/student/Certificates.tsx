@@ -754,7 +754,7 @@ export default function Certificates() {
             )}
 
             {verifyResult.status === 'invalid' && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
                 No se encontró un certificado con el código <strong>{verifyResult.code}</strong>.
               </div>
             )}

@@ -151,10 +151,10 @@ export default function VerifyCertificate() {
       )}
 
       {state.status === 'invalid' && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/60 px-6 py-8 text-center">
-          <AlertTriangle className="mx-auto h-8 w-8 text-amber-500" />
-          <p className="mt-3 text-sm font-bold text-[#19283b]">No encontramos un certificado con ese código</p>
-          <p className="mt-1 text-xs text-surface-500">
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-6 py-8 text-center">
+          <AlertTriangle className="mx-auto h-8 w-8 text-red-600" />
+          <p className="mt-3 text-sm font-bold text-surface-900">No encontramos un certificado con ese código</p>
+          <p className="mt-1 text-xs text-surface-600">
             Revisa que el código esté completo, por ejemplo <span className="font-mono">QWY-1A2B3C4D</span>.
           </p>
         </div>

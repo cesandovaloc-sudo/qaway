@@ -34,8 +34,8 @@ export async function getCategories({ activeOnly = false } = {}, forceRefresh = 
     .select('*')
     .order('sort_order', { ascending: true })
 
-  // Incluye categorías globales (tenant_id IS NULL) junto a las propias del tenant
-  query = tenantId ? query.or(`tenant_id.eq.${tenantId},tenant_id.is.null`) : query.is('tenant_id', null)
+  // Aislamiento estricto por empresa: cada empresa ve y gestiona únicamente sus propias categorías
+  query = tenantId ? query.eq('tenant_id', tenantId) : query.is('tenant_id', null)
 
   if (activeOnly) query = query.eq('is_active', true)
 
@@ -57,9 +57,9 @@ export async function getCategory(slug: string): Promise<Category | null> {
     .select('*')
     .eq('slug', slug)
   const tenantId = getScopedTenantId()
-  query = tenantId ? query.or(`tenant_id.eq.${tenantId},tenant_id.is.null`) : query.is('tenant_id', null)
+  // Aislamiento estricto por empresa: cada empresa ve y gestiona únicamente sus propias categorías
+  query = tenantId ? query.eq('tenant_id', tenantId) : query.is('tenant_id', null)
   const { data, error } = await query
-    .order('tenant_id', { ascending: false, nullsFirst: false })
     .limit(1)
     .maybeSingle()
 

@@ -18,7 +18,6 @@ import {
 } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import type { Profile } from '@/lib/types'
-import { useTenant } from '@/contexts/TenantContext'
 import PlatformAdminTopControls from '@/components/common/PlatformAdminTopControls'
 import AcademyViewControls, { resolveAcademyViewMode } from '@/components/common/AcademyViewControls'
 import { isSuperAdmin as isPlatformUser } from '../../../../../../config/auth'
@@ -44,7 +43,6 @@ export function buildUnifiedAcademyShell({
   permissions,
   isPlatformAdmin: platformAdminOverride,
 }: BuildUnifiedShellParams) {
-  const { tenantId } = useTenant()
   const isSuper = Boolean(user?.email && isPlatformUser(user.email))
   const role = profile?.role || 'student'
   const isPlatformAdmin = platformAdminOverride ?? isSuper
@@ -115,8 +113,11 @@ export function buildUnifiedAcademyShell({
         { to: '/academy/app/admin', label: 'Resumen', icon: LayoutDashboard },
         { to: '/academy/app/admin/cursos', label: 'Gestión de Cursos', icon: BookOpen },
         { to: '/academy/app/admin/categorias', label: 'Categorías', icon: Tags },
+        ...(isPlatformAdmin
+          ? [{ to: '/academy/app/admin/empresas', label: 'Empresas', icon: Building2 }]
+          : []),
         ...(can('manage_users')
-          ? [{ to: '/academy/app/admin/usuarios', label: isPlatformAdmin && !tenantId ? 'Empresas' : 'Personal', icon: isPlatformAdmin && !tenantId ? Building2 : UserCog }]
+          ? [{ to: '/academy/app/admin/usuarios', label: 'Personal', icon: UserCog }]
           : []),
         { to: '/academy/app/admin/docentes', label: 'Docentes', icon: GraduationCap },
         { to: '/academy/app/admin/alumnos', label: 'Estudiantes', icon: Users },
@@ -169,6 +170,7 @@ export function buildUnifiedAcademyShell({
       <AcademyViewControls
         isAdminOrSupport={isAdminOrSupport}
         isTeacherOrEditor={isTeacherOrEditor}
+        isPlatformAdmin={isPlatformAdmin}
       />
       {isPlatformAdmin && <PlatformAdminTopControls />}
       {extraHeaderNode}

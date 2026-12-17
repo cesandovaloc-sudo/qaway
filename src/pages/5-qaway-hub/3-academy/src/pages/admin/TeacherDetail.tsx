@@ -40,6 +40,7 @@ import { supabase } from '@/lib/supabase'
 import { academyRoutes } from '@/lib/routes'
 import AcademySelect from '@/components/common/AcademySelect'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
+import AcademyAvatar from '@/components/common/AcademyAvatar'
 import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
 import { getPermissionsForRole, updatePermission } from '@/lib/services/permissions'
 import { adminEnrollStudent } from '@/lib/services/enrollments'
@@ -355,7 +356,7 @@ async function loadPersonDetail(
 
   const acadPromise = supabase
     .from('acad_profiles')
-    .select('id, full_name, email, avatar_url, bio, role, created_at, updated_at')
+    .select('id, bio, role, created_at, updated_at')
     .eq('id', userId)
     .maybeSingle()
 
@@ -466,10 +467,10 @@ async function loadPersonDetail(
 
     return {
       id: userId,
-      full_name: coreUser?.full_name || acadProfile?.full_name || null,
+      full_name: coreUser?.full_name || null,
       last_name: coreUser?.last_name || null,
-      email: coreUser?.email || acadProfile?.email || null,
-      avatar_url: coreUser?.avatar_url || acadProfile?.avatar_url || null,
+      email: coreUser?.email || null,
+      avatar_url: coreUser?.avatar_url || null,
       phone: coreUser?.phone || null,
       bio: acadProfile?.bio || null,
       membershipRole,
@@ -715,10 +716,10 @@ async function loadPersonDetail(
 
   return {
     id: userId,
-    full_name: coreUser?.full_name || acadProfile?.full_name || null,
+    full_name: coreUser?.full_name || null,
     last_name: coreUser?.last_name || null,
-    email: coreUser?.email || acadProfile?.email || null,
-    avatar_url: coreUser?.avatar_url || acadProfile?.avatar_url || null,
+    email: coreUser?.email || null,
+    avatar_url: coreUser?.avatar_url || null,
     phone: coreUser?.phone || null,
     bio: acadProfile?.bio || null,
     membershipRole,
@@ -998,10 +999,7 @@ export function PersonDetailView({ mode = 'teacher' }: { mode?: PersonDetailMode
           .eq('id', person.id),
         supabase
           .from('acad_profiles')
-          .update({
-            full_name: nextFullName,
-            bio: editForm.bio.trim() || null,
-          })
+          .update({ bio: editForm.bio.trim() || null })
           .eq('id', person.id),
       ])
       if (userUpd.error) throw userUpd.error
@@ -1211,17 +1209,11 @@ export function PersonDetailView({ mode = 'teacher' }: { mode?: PersonDetailMode
       <div className="card p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-50 text-2xl font-bold text-primary-700">
-              {person.avatar_url ? (
-                <img
-                  src={person.avatar_url}
-                  alt={person.full_name || entityPluralTitle}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                (person.full_name || person.email || '?').charAt(0).toUpperCase()
-              )}
-            </div>
+            <AcademyAvatar
+              src={person.avatar_url}
+              name={person.full_name || person.email || entityPluralTitle}
+              size="2xl"
+            />
             <div className="min-w-0 space-y-1.5">
               <h2 className="text-xl font-bold tracking-tight text-surface-900 truncate">
                 {person.full_name || 'Sin nombre'}

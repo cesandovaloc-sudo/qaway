@@ -28,6 +28,7 @@ import { academyRoutes } from '@/lib/routes'
 import AcademySelect from '@/components/common/AcademySelect'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 import AcademyViewModeToggle, { type AcademyViewMode } from '@/components/common/AcademyViewModeToggle'
+import AcademyAvatar, { type AcademyAvatarTone } from '@/components/common/AcademyAvatar'
 import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
 
 const PAGE_SIZE = 10
@@ -35,9 +36,32 @@ const PAGE_SIZE = 10
 const PLAN_LABELS: Record<string, string> = {
   basico: 'Básico',
   basic: 'Básico',
+  intermedio: 'Intermedio',
   pro: 'Pro',
+  premium: 'Premium',
   enterprise: 'Empresarial',
   empresarial: 'Empresarial',
+}
+
+function slugifyCompanyName(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+const INITIAL_NEW_COMPANY_FORM = {
+  name: '',
+  slug: '',
+  slugEdited: false,
+  plan: 'basico',
+  withPassword: true,
+  dni: '',
+  fullName: '',
+  email: '',
 }
 
 const TENANT_STATUS_LABELS: Record<string, { label: string; badge: string }> = {
@@ -63,7 +87,6 @@ interface UserRow {
   email: string | null
   avatar_url: string | null
   role: string
-  cargo: string | null
   status: 'active' | 'suspended'
   created_at: string | null
 }
@@ -72,6 +95,7 @@ interface TenantSummaryRow {
   id: string
   name: string
   slug: string | null
+  logoUrl: string | null
   status: string | null
   plan_code: string | null
   sub_status: string | null
@@ -141,7 +165,7 @@ async function fetchAcademyTenants(): Promise<TenantSummaryRow[]> {
 
       const { data, error } = await supabase
         .from('hub_tenant_app_subscriptions')
-        .select('status, plan, tenant:core_tenants!inner(id, name, slug, status)')
+        .select('status, plan, tenant:core_tenants!inner(id, name, slug, status, branding)')
         .eq('app_id', app.id)
         .eq('status', 'active')
         .limit(200)
@@ -152,10 +176,13 @@ async function fetchAcademyTenants(): Promise<TenantSummaryRow[]> {
         .map((row) => {
           const t = Array.isArray(row.tenant) ? row.tenant[0] : row.tenant
           if (!t) return null
+          const branding = (t as { branding?: { logo_url?: string | null; logo?: string | null } | null }).branding
+          const logoUrl = branding?.logo_url || branding?.logo || null
           return {
             id: t.id,
             name: t.name,
             slug: t.slug ?? null,
+            logoUrl,
             status: t.status ?? null,
             plan_code: row.plan ?? null,
             sub_status: row.status ?? null,
@@ -232,22 +259,15 @@ async function fetchAcademyTenants(): Promise<TenantSummaryRow[]> {
 
 async function fetchAcadProfiles(ids: string[]) {
   if (!ids.length) {
-    return new Map<string, { id: string; full_name: string | null; role: string | null; cargo?: string | null; created_at: string | null }>()
+    return new Map<string, { id: string; role: string | null; created_at: string | null }>()
   }
   const res = await supabase
     .from('acad_profiles')
-    .select('id, full_name, role, cargo, created_at')
+    .select('id, role, created_at')
     .in('id', ids)
     .limit(500)
-  if (!res.error) {
-    return new Map((res.data || []).map((p) => [p.id, p]))
-  }
-  const fallback = await supabase
-    .from('acad_profiles')
-    .select('id, full_name, role, created_at')
-    .in('id', ids)
-    .limit(500)
-  return new Map((fallback.data || []).map((p) => [p.id, { ...p, cargo: null }]))
+  if (res.error) return new Map()
+  return new Map((res.data || []).map((p) => [p.id, p]))
 }
 
 async function loadUsers(tenantId: string | null): Promise<UserRow[]> {
@@ -303,11 +323,10 @@ async function loadUsers(tenantId: string | null): Promise<UserRow[]> {
         const role = resolveDisplayRole(m.role, acad?.role, central?.role, appRole, staff)
         return {
           id: m.user_id,
-          full_name: central?.full_name || acad?.full_name || null,
+          full_name: central?.full_name || null,
           email: central?.email || null,
           avatar_url: central?.avatar_url || null,
           role,
-          cargo: staff?.funcion ?? acad?.cargo ?? null,
           status: (m.status === 'suspended' ? 'suspended' : 'active') as 'active' | 'suspended',
           created_at: m.created_at || central?.created_at || acad?.created_at || null,
         }
@@ -347,16 +366,23 @@ async function loadUsers(tenantId: string | null): Promise<UserRow[]> {
       const role = resolveDisplayRole(u.role, acad?.role, u.role, null, staff)
       return {
         id: u.id,
-        full_name: u.full_name || acad?.full_name || null,
+        full_name: u.full_name || null,
         email: u.email || null,
         avatar_url: u.avatar_url || null,
         role,
-        cargo: staff?.funcion ?? acad?.cargo ?? null,
         status: 'active' as const,
         created_at: u.created_at || acad?.created_at || null,
       }
     })
     .filter((u) => u.role !== 'student')
+}
+
+function roleToAvatarTone(role: string): AcademyAvatarTone {
+  if (role === 'admin') return 'rose'
+  if (role === 'teacher') return 'amber'
+  if (role === 'editor') return 'primary'
+  if (role === 'support') return 'surface'
+  return 'emerald'
 }
 
 function UserAvatar({
@@ -370,39 +396,24 @@ function UserAvatar({
   role: string
   sizeClass?: string
 }) {
-  const [imgError, setImgError] = useState(false)
-  if (avatarUrl && !imgError) {
-    return (
-      <img
-        src={avatarUrl}
-        alt={name || 'Avatar'}
-        onError={() => setImgError(true)}
-        className={`${sizeClass} shrink-0 rounded-full object-cover ring-2 ring-white shadow-xs`}
-      />
-    )
-  }
-  const colorClass =
-    role === 'admin'
-      ? 'badge-danger'
-      : role === 'teacher'
-        ? 'badge-warning'
-        : role === 'editor'
-          ? 'badge-primary'
-          : role === 'support'
-            ? 'bg-slate-100 text-surface-600'
-            : 'badge-success'
-  return (
-    <div className={`flex ${sizeClass} shrink-0 items-center justify-center rounded-full font-semibold ${colorClass}`}>
-      {(name || '?').charAt(0).toUpperCase()}
-    </div>
-  )
+  const size = sizeClass.includes('h-9')
+    ? 'md'
+    : sizeClass.includes('h-12') || sizeClass.includes('h-14')
+      ? 'xl'
+      : 'lg'
+  return <AcademyAvatar src={avatarUrl} name={name} size={size} tone={roleToAvatarTone(role)} />
 }
 
-export default function Users() {
-  return <UsersManagementView />
+export interface UsersProps {
+  embedded?: boolean
+  mode?: 'auto' | 'empresas' | 'personal'
 }
 
-export function UsersManagementView({ embedded = false }: { embedded?: boolean }) {
+export default function Users({ mode }: { mode?: 'auto' | 'empresas' | 'personal' }) {
+  return <UsersManagementView mode={mode} />
+}
+
+export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersProps) {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
@@ -436,27 +447,30 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
   })
   const [dialogLoading, setDialogLoading] = useState(false)
   const [showNewCompanyModal, setShowNewCompanyModal] = useState(false)
-  const [newCompanyForm, setNewCompanyForm] = useState({
-    name: '',
-    plan: 'basico',
-    dni: '',
-    fullName: '',
-    email: '',
-  })
+  const [newCompanyForm, setNewCompanyForm] = useState(INITIAL_NEW_COMPANY_FORM)
   const [creatingCompany, setCreatingCompany] = useState(false)
   const [newCompanyError, setNewCompanyError] = useState('')
   const [createdCompanyResult, setCreatedCompanyResult] = useState<{
     tenantName: string
     slug: string
-    email: string
-    password: string
+    email: string | null
+    password: string | null
+    withPassword: boolean
   } | null>(null)
   const [copiedCompanyCreds, setCopiedCompanyCreds] = useState(false)
+  const [copiedCompanyLink, setCopiedCompanyLink] = useState<string | null>(null)
 
   const { tenant, tenantId, isPlatformAdmin } = useTenant()
   const [searchParams, setSearchParams] = useSearchParams()
-  const isGlobalTenantsView = !embedded && isPlatformAdmin && !tenantId
-  const effectiveTenantId = embedded && isPlatformAdmin && !tenantId ? selectedTenantId || null : tenantId
+  const isGlobalTenantsView = embedded
+    ? false
+    : mode === 'empresas'
+      ? isPlatformAdmin
+      : mode === 'personal'
+        ? false
+        : isPlatformAdmin && !tenantId
+  const effectiveTenantId =
+    !isGlobalTenantsView && isPlatformAdmin && !tenantId ? selectedTenantId || null : tenantId
   const activeTenantSlug = useMemo(() => {
     const raw =
       tenantOptions.find((t) => t.value === effectiveTenantId)?.slug ||
@@ -493,7 +507,7 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
       setNewCompanyError('')
       setCreatedCompanyResult(null)
       setCopiedCompanyCreds(false)
-      setNewCompanyForm({ name: '', plan: 'basico', dni: '', fullName: '', email: '' })
+      setNewCompanyForm(INITIAL_NEW_COMPANY_FORM)
       setShowNewCompanyModal(true)
       const nextParams = new URLSearchParams(searchParams)
       nextParams.delete('nueva_empresa')
@@ -682,24 +696,25 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
     const cleanName = newCompanyForm.name.trim()
     const cleanDni = newCompanyForm.dni.trim()
     const cleanEmail = newCompanyForm.email.trim()
-    const baseSlug = cleanName
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
+    const baseSlug = (newCompanyForm.slug.trim() || slugifyCompanyName(cleanName)).replace(/-+$/g, '')
 
     if (cleanName.length < 2 || !baseSlug) {
       setNewCompanyError('Ingresa el nombre de la empresa (mín. 2 caracteres).')
       return
     }
-    if (!/^\d{8}$/.test(cleanDni)) {
-      setNewCompanyError('Ingresa un DNI válido de 8 dígitos.')
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(baseSlug)) {
+      setNewCompanyError('El slug debe contener solo letras minúsculas, números y guiones medios.')
       return
     }
-    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setNewCompanyError('El correo ingresado no es válido.')
-      return
+    if (newCompanyForm.withPassword) {
+      if (!/^\d{8}$/.test(cleanDni)) {
+        setNewCompanyError('Ingresa un DNI válido de 8 dígitos.')
+        return
+      }
+      if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        setNewCompanyError('El correo ingresado no es válido.')
+        return
+      }
     }
 
     setCreatingCompany(true)
@@ -763,33 +778,40 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
       }
 
       const effectiveSlug = tenantData.slug || finalSlug
-      const effectiveEmail = cleanEmail
-        ? cleanEmail.toLowerCase()
-        : `${cleanDni}@${effectiveSlug}.qaway.local`
-      const adminFullName = newCompanyForm.fullName.trim() || `Admin ${cleanDni}`
+      let effectiveEmail: string | null = null
+      let initialPassword: string | null = null
 
-      const { data: provData, error: provErr } = await supabase.functions.invoke('admin-provision-user', {
-        body: {
-          action: 'create',
-          email: effectiveEmail,
-          tenant_id: tenantData.id,
-          role: 'admin',
-          app_slugs: ['academia'],
-          full_name: adminFullName,
-          password: cleanDni,
-          must_change_password: true,
-        },
-      })
+      if (newCompanyForm.withPassword) {
+        effectiveEmail = cleanEmail
+          ? cleanEmail.toLowerCase()
+          : `${cleanDni}@${effectiveSlug}.qaway.local`
+        initialPassword = cleanDni
+        const adminFullName = newCompanyForm.fullName.trim() || `Admin ${cleanDni}`
 
-      if (provErr || provData?.error) {
-        throw new Error(provData?.error || provErr?.message || 'Empresa creada, pero falló el alta del administrador.')
+        const { data: provData, error: provErr } = await supabase.functions.invoke('admin-provision-user', {
+          body: {
+            action: 'create',
+            email: effectiveEmail,
+            tenant_id: tenantData.id,
+            role: 'admin',
+            app_slugs: ['academia'],
+            full_name: adminFullName,
+            password: cleanDni,
+            must_change_password: true,
+          },
+        })
+
+        if (provErr || provData?.error) {
+          throw new Error(provData?.error || provErr?.message || 'Empresa creada, pero falló el alta del administrador.')
+        }
       }
 
       setCreatedCompanyResult({
         tenantName: tenantData.name,
         slug: effectiveSlug,
         email: effectiveEmail,
-        password: cleanDni,
+        password: initialPassword,
+        withPassword: newCompanyForm.withPassword,
       })
       invalidateQuery(tenantCacheKey('academy-tenants-v2', 'global'))
       refetchTenants()
@@ -845,7 +867,7 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
         await Promise.all([
           supabase
             .from('acad_profiles')
-            .update({ role: createForm.role, cargo: 'staff' })
+            .update({ role: createForm.role })
             .eq('id', fnData.user_id),
           supabase
             .from('acad_staff_members')
@@ -856,7 +878,7 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
                 funcion: staffFuncion,
                 status: 'active',
               },
-              { onConflict: 'user_id,tenant_id', ignoreDuplicates: true }
+              { onConflict: 'user_id,tenant_id,funcion', ignoreDuplicates: true }
             ),
         ])
       }
@@ -1066,7 +1088,7 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
               setNewCompanyError('')
               setCreatedCompanyResult(null)
               setCopiedCompanyCreds(false)
-              setNewCompanyForm({ name: '', plan: 'basico', dni: '', fullName: '', email: '' })
+              setNewCompanyForm(INITIAL_NEW_COMPANY_FORM)
               setShowNewCompanyModal(true)
             }}
             className="btn-primary text-sm shrink-0 cursor-pointer"
@@ -1171,14 +1193,11 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
                 <tbody className="divide-y divide-surface-100">
                   {filteredTenants.map((t) => {
                     const st = formatStatus(t.sub_status || t.status)
-                    const initials = t.name.split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase()
                     return (
                       <tr key={t.id} className="hover:bg-surface-50/70 transition-colors">
                         <td className="px-5 py-3.5">
                           <div className="flex items-center gap-3">
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-xs font-bold text-primary-700">
-                              {initials || 'EM'}
-                            </span>
+                            <AcademyAvatar src={t.logoUrl} name={t.name} size="md" fallback="EM" />
                             <div className="min-w-0">
                               <p className="content-item-title truncate">{t.name}</p>
                               {t.slug && <p className="content-meta truncate">{t.slug}</p>}
@@ -1213,14 +1232,11 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredTenants.map((t) => {
               const st = formatStatus(t.sub_status || t.status)
-              const initials = t.name.split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase()
               return (
                 <div key={t.id} className="card p-5 flex flex-col justify-between gap-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-sm font-bold text-primary-700">
-                        {initials || 'EM'}
-                      </span>
+                      <AcademyAvatar src={t.logoUrl} name={t.name} size="lg" fallback="EM" />
                       <div className="min-w-0">
                         <p className="content-item-title truncate">{t.name}</p>
                         {t.slug && <p className="content-meta truncate">{t.slug}</p>}
@@ -1255,11 +1271,14 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
               const st = formatStatus(t.sub_status || t.status)
               return (
                 <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-surface-50/70">
-                  <div className="min-w-0 flex-1">
-                    <p className="content-item-title truncate">{t.name}</p>
-                    <p className="content-meta">
-                      {t.usersCount} usuarios · {t.coursesCount} cursos · Plan {formatPlan(t.plan_code)}
-                    </p>
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <AcademyAvatar src={t.logoUrl} name={t.name} size="lg" fallback="EM" />
+                    <div className="min-w-0 flex-1">
+                      <p className="content-item-title truncate">{t.name}</p>
+                      <p className="content-meta">
+                        {t.usersCount} usuarios · {t.coursesCount} cursos · Plan {formatPlan(t.plan_code)}
+                      </p>
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className={st.badge}>{st.label}</span>
@@ -1332,35 +1351,90 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-surface-200 bg-surface-50 p-4 space-y-2.5">
-                    <p className="text-xs font-bold uppercase tracking-wider text-surface-500">
-                      Credenciales de acceso (Admin)
-                    </p>
-                    <div className="text-sm text-surface-800 space-y-1.5">
-                      <p>
-                        Correo:{' '}
-                        <span className="font-mono font-semibold text-surface-900">
-                          {createdCompanyResult.email}
-                        </span>
+                  {createdCompanyResult.withPassword && createdCompanyResult.email && createdCompanyResult.password ? (
+                    <div className="rounded-xl border border-surface-200 bg-surface-50 p-4 space-y-2.5">
+                      <p className="text-xs font-bold uppercase tracking-wider text-surface-500">
+                        Credenciales de acceso (Admin)
                       </p>
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="text-sm text-surface-800 space-y-1.5">
                         <p>
-                          Contraseña inicial:{' '}
-                          <span className="font-mono font-bold text-surface-900">
-                            {createdCompanyResult.password}
+                          Correo:{' '}
+                          <span className="font-mono font-semibold text-surface-900">
+                            {createdCompanyResult.email}
                           </span>
                         </p>
+                        <div className="flex items-center justify-between gap-2">
+                          <p>
+                            Contraseña inicial:{' '}
+                            <span className="font-mono font-bold text-surface-900">
+                              {createdCompanyResult.password}
+                            </span>
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const text = `Correo: ${createdCompanyResult.email}\nContraseña inicial: ${createdCompanyResult.password}`
+                              navigator.clipboard?.writeText(text)
+                              setCopiedCompanyCreds(true)
+                              window.setTimeout(() => setCopiedCompanyCreds(false), 2000)
+                            }}
+                            className="btn-secondary text-xs px-2.5 py-1 inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            {copiedCompanyCreds ? (
+                              <>
+                                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                Copiado
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3.5 w-3.5" />
+                                Copiar
+                              </>
+                            )}
+                          </button>
+                        </div>
+                        <p className="content-meta">
+                          Al ingresar por primera vez, el sistema le pedirá cambiar su contraseña.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-surface-200 bg-surface-50 p-4 text-xs text-surface-600">
+                      Empresa creada sin administrador inicial. Puedes asignar usuarios desde la pestaña Personal.
+                    </div>
+                  )}
+
+                  <div className="rounded-xl border border-surface-200 bg-white p-4 space-y-2.5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-surface-500">
+                      Links de acceso directo
+                    </p>
+                    {[
+                      {
+                        key: 'app',
+                        label: 'Link App Academy',
+                        url: `${window.location.origin}/login?redirect=/academy/app/admin`,
+                      },
+                      {
+                        key: 'hub',
+                        label: 'Link Panel Hub',
+                        url: `${window.location.origin}/login?redirect=/hub/panel`,
+                      },
+                    ].map((linkItem) => (
+                      <div key={linkItem.key} className="flex items-center justify-between gap-2 rounded-lg border border-surface-100 bg-surface-50 px-3 py-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-surface-700">{linkItem.label}</p>
+                          <p className="truncate font-mono text-xs text-surface-500">{linkItem.url}</p>
+                        </div>
                         <button
                           type="button"
                           onClick={() => {
-                            const text = `Correo: ${createdCompanyResult.email}\nContraseña inicial: ${createdCompanyResult.password}`
-                            navigator.clipboard?.writeText(text)
-                            setCopiedCompanyCreds(true)
-                            window.setTimeout(() => setCopiedCompanyCreds(false), 2000)
+                            navigator.clipboard?.writeText(linkItem.url)
+                            setCopiedCompanyLink(linkItem.key)
+                            window.setTimeout(() => setCopiedCompanyLink(null), 2000)
                           }}
-                          className="btn-secondary text-xs px-2.5 py-1 inline-flex items-center gap-1.5 cursor-pointer"
+                          className="btn-secondary shrink-0 text-xs px-2.5 py-1 inline-flex items-center gap-1.5 cursor-pointer"
                         >
-                          {copiedCompanyCreds ? (
+                          {copiedCompanyLink === linkItem.key ? (
                             <>
                               <Check className="h-3.5 w-3.5 text-emerald-600" />
                               Copiado
@@ -1373,10 +1447,7 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
                           )}
                         </button>
                       </div>
-                      <p className="content-meta">
-                        Al ingresar por primera vez, el sistema le pedirá cambiar su contraseña.
-                      </p>
-                    </div>
+                    ))}
                   </div>
 
                   <div className="flex justify-end pt-2">
@@ -1397,32 +1468,47 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
                     </div>
                   )}
 
-                  <div>
-                    <label className="block text-sm font-medium text-surface-700 mb-1">
-                      Nombre de la empresa
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={newCompanyForm.name}
-                      onChange={(e) => setNewCompanyForm({ ...newCompanyForm, name: e.target.value })}
-                      className="input-field"
-                      placeholder="Ej. Instituto Qaway"
-                    />
-                    {newCompanyForm.name.trim() && (
-                      <p className="mt-1 content-meta">
-                        Slug generado:{' '}
-                        <span className="font-mono font-semibold text-surface-700">
-                          {newCompanyForm.name
-                            .trim()
-                            .toLowerCase()
-                            .normalize('NFD')
-                            .replace(/[\u0300-\u036f]/g, '')
-                            .replace(/[^a-z0-9]+/g, '-')
-                            .replace(/^-+|-+$/g, '') || 'empresa'}
-                        </span>
-                      </p>
-                    )}
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-sm font-medium text-surface-700 mb-1">
+                        Nombre de la empresa
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={newCompanyForm.name}
+                        onChange={(e) => {
+                          const name = e.target.value
+                          setNewCompanyForm((prev) => ({
+                            ...prev,
+                            name,
+                            slug: prev.slugEdited ? prev.slug : slugifyCompanyName(name),
+                          }))
+                        }}
+                        className="input-field"
+                        placeholder="Ej. Instituto Qaway"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-surface-700 mb-1">
+                        Slug
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={newCompanyForm.slug}
+                        onChange={(e) => {
+                          const raw = e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+/, '')
+                          setNewCompanyForm((prev) => ({
+                            ...prev,
+                            slug: raw,
+                            slugEdited: raw.length > 0,
+                          }))
+                        }}
+                        className="input-field font-mono text-xs"
+                        placeholder="ej-instituto-qaway"
+                      />
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1431,61 +1517,84 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
                       <AcademySelect
                         ariaLabel="Plan de la empresa"
                         value={newCompanyForm.plan}
-                        onChange={(val) => setNewCompanyForm({ ...newCompanyForm, plan: val })}
+                        onChange={(val) => setNewCompanyForm((prev) => ({ ...prev, plan: val }))}
                         options={[
                           { value: 'basico', label: 'Básico' },
                           { value: 'intermedio', label: 'Intermedio' },
-                          { value: 'pro', label: 'Pro' },
+                          { value: 'premium', label: 'Premium' },
                         ]}
                       />
                     </div>
-                    <div>
-                      <label className="block text-sm font-medium text-surface-700 mb-1">
-                        DNI del administrador (8 dígitos)
+                    <div className="flex items-end pb-2">
+                      <label className="inline-flex items-center gap-2 text-sm font-medium text-surface-700 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={newCompanyForm.withPassword}
+                          onChange={(e) =>
+                            setNewCompanyForm((prev) => ({ ...prev, withPassword: e.target.checked }))
+                          }
+                          className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500"
+                        />
+                        <span>Alta con contraseña (crear admin inicial)</span>
                       </label>
-                      <input
-                        type="text"
-                        required
-                        inputMode="numeric"
-                        maxLength={8}
-                        value={newCompanyForm.dni}
-                        onChange={(e) =>
-                          setNewCompanyForm({
-                            ...newCompanyForm,
-                            dni: e.target.value.replace(/\D/g, '').slice(0, 8),
-                          })
-                        }
-                        className="input-field"
-                        placeholder="Ej. 71234567"
-                      />
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-surface-700 mb-1">
-                      Nombre del administrador <span className="text-surface-400 font-normal">(opcional)</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={newCompanyForm.fullName}
-                      onChange={(e) => setNewCompanyForm({ ...newCompanyForm, fullName: e.target.value })}
-                      className="input-field"
-                      placeholder="Ej. María López (por defecto Admin <DNI>)"
-                    />
-                  </div>
+                  {newCompanyForm.withPassword && (
+                    <>
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                          <label className="block text-sm font-medium text-surface-700 mb-1">
+                            DNI del administrador (8 dígitos)
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            inputMode="numeric"
+                            maxLength={8}
+                            value={newCompanyForm.dni}
+                            onChange={(e) =>
+                              setNewCompanyForm((prev) => ({
+                                ...prev,
+                                dni: e.target.value.replace(/\D/g, '').slice(0, 8),
+                              }))
+                            }
+                            className="input-field"
+                            placeholder="Ej. 71234567"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-surface-700 mb-1">
+                            Nombre del administrador <span className="text-surface-400 font-normal">(opcional)</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={newCompanyForm.fullName}
+                            onChange={(e) =>
+                              setNewCompanyForm((prev) => ({ ...prev, fullName: e.target.value }))
+                            }
+                            className="input-field"
+                            placeholder="Ej. María López (por defecto Admin <DNI>)"
+                          />
+                        </div>
+                      </div>
 
-                  <div>
-                    <label className="block text-sm font-medium text-surface-700 mb-1">
-                      Correo electrónico <span className="text-surface-400 font-normal">(opcional)</span>
-                    </label>
-                    <input
-                      type="email"
-                      value={newCompanyForm.email}
-                      onChange={(e) => setNewCompanyForm({ ...newCompanyForm, email: e.target.value })}
-                      className="input-field"
-                      placeholder="Si queda vacío, se genera <dni>@<slug>.qaway.local"
-                    />
-                  </div>
+                      <div>
+                        <label className="block text-sm font-medium text-surface-700 mb-1">
+                          Correo electrónico <span className="text-surface-400 font-normal">(opcional)</span>
+                        </label>
+                        <input
+                          type="email"
+                          value={newCompanyForm.email}
+                          onChange={(e) =>
+                            setNewCompanyForm((prev) => ({ ...prev, email: e.target.value }))
+                          }
+                          className="input-field"
+                          placeholder="Si queda vacío, se genera <dni>@<slug>.qaway.local"
+                        />
+                      </div>
+                    </>
+                  )}
 
                   <div className="flex justify-end gap-3 pt-2">
                     <button
@@ -1583,7 +1692,7 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
       {/* Credenciales provisionales */}
       {credsBanner}
 
-      {embedded && isPlatformAdmin && !tenantId && !selectedTenantId && (
+      {!isGlobalTenantsView && isPlatformAdmin && !tenantId && !selectedTenantId && (
         <div className="rounded-xl border border-primary-100 bg-primary-50/70 px-4 py-3 text-sm text-surface-700">
           Estás en vista Global. Selecciona una empresa en el filtro superior para crear personal o suspender accesos.
         </div>
@@ -1632,7 +1741,7 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
               className="h-10 w-full rounded-lg border border-surface-300 bg-white pl-10 pr-3 text-[13px] text-surface-900 placeholder:text-surface-400 focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/15"
             />
           </div>
-          {embedded && isPlatformAdmin && !tenantId && (
+          {!isGlobalTenantsView && isPlatformAdmin && !tenantId && (
             <div className="w-full sm:w-52 shrink-0" onClick={ensureTenantsLoaded}>
               <AcademySelect
                 ariaLabel="Filtrar por empresa"
@@ -1842,21 +1951,12 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
                 <tr key={s.id} className="hover:bg-surface-50/70 transition-colors">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
-                      <div
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-                          s.role === 'admin'
-                            ? 'badge-danger'
-                            : s.role === 'teacher'
-                              ? 'badge-warning'
-                              : s.role === 'editor'
-                                ? 'badge-primary'
-                                : s.role === 'support'
-                                  ? 'bg-slate-100 text-[#475569]'
-                                  : 'badge-success'
-                        }`}
-                      >
-                        {(s.full_name || s.email || '?').charAt(0).toUpperCase()}
-                      </div>
+                      <AcademyAvatar
+                        src={s.avatar_url}
+                        name={s.full_name || s.email || 'Usuario'}
+                        size="md"
+                        tone={roleToAvatarTone(s.role)}
+                      />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <p className="content-item-title truncate">{s.full_name || '—'}</p>

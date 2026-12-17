@@ -5,13 +5,13 @@ import {
   Award,
   BookOpen,
   Building2,
-  Calendar,
   ClipboardCheck,
   Clock,
   GraduationCap,
   Layers,
   Play,
   PlusCircle,
+  ShieldCheck,
   Tags,
   UserPlus,
   Users,
@@ -74,11 +74,28 @@ interface AdminDashboardData {
   organizations: TenantSummaryRow[]
 }
 
-const RANGE_OPTIONS = [
-  { value: '30', label: 'Últimos 30 días' },
+interface CategoryOption {
+  id: string
+  name: string
+  slug: string
+}
+
+const RANGE_PILLS = [
   { value: '7', label: 'Últimos 7 días' },
+  { value: '30', label: 'Últimos 30 días' },
+  { value: '90', label: 'Últimos 90 días' },
   { value: 'all', label: 'Todo el historial' },
 ]
+
+const COURSE_STATUS_OPTIONS = [
+  { value: 'all', label: 'Todos los estados' },
+  { value: 'published', label: 'Publicados' },
+  { value: 'in_review', label: 'En edición' },
+  { value: 'draft', label: 'Borradores' },
+  { value: 'archived', label: 'Archivados' },
+]
+
+const SHORT_MONTHS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
 
 function getInitials(name: string) {
   const parts = name.trim().split(/\s+/)
@@ -86,41 +103,151 @@ function getInitials(name: string) {
   return `${parts[0].charAt(0)}${parts[1].charAt(0)}`.toUpperCase()
 }
 
+function buildWeeklySeries(
+  enrollmentsData: { enrolled_at: string | null }[],
+  rangeDays: string
+): WeeklyPoint[] {
+  const now = new Date()
+
+  if (rangeDays === '7') {
+    const dayCounts = new Map<string, number>()
+    const days: { key: string; label: string }[] = []
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      const label = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`
+      days.push({ key, label })
+      dayCounts.set(key, 0)
+    }
+    for (const e of enrollmentsData) {
+      if (!e.enrolled_at) continue
+      const d = new Date(e.enrolled_at)
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      if (dayCounts.has(key)) {
+        dayCounts.set(key, (dayCounts.get(key) || 0) + 1)
+      }
+    }
+    return days.map((d) => ({ week: d.label, enrollments: dayCounts.get(d.key) || 0 }))
+  }
+
+  if (rangeDays === '30') {
+    const nowMs = now.getTime()
+    const weekBuckets = [0, 0, 0, 0]
+    for (const e of enrollmentsData) {
+      if (!e.enrolled_at) continue
+      const daysAgo = Math.floor((nowMs - new Date(e.enrolled_at).getTime()) / 86_400_000)
+      if (daysAgo >= 0 && daysAgo < 7) weekBuckets[3] += 1
+      else if (daysAgo >= 7 && daysAgo < 14) weekBuckets[2] += 1
+      else if (daysAgo >= 14 && daysAgo < 21) weekBuckets[1] += 1
+      else if (daysAgo >= 21 && daysAgo <= 30) weekBuckets[0] += 1
+    }
+    return weekBuckets.map((count, i) => ({
+      week: `Sem ${i + 1}`,
+      enrollments: count,
+    }))
+  }
+
+  if (rangeDays === '90') {
+    const months: { key: string; label: string }[] = []
+    const monthCounts = new Map<string, number>()
+    for (let i = 2; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+      const label = `${SHORT_MONTHS[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`
+      months.push({ key, label })
+      monthCounts.set(key, 0)
+    }
+    for (const e of enrollmentsData) {
+      if (!e.enrolled_at) continue
+      const d = new Date(e.enrolled_at)
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+      if (monthCounts.has(key)) {
+        monthCounts.set(key, (monthCounts.get(key) || 0) + 1)
+      }
+    }
+    return months.map((m) => ({ week: m.label, enrollments: monthCounts.get(m.key) || 0 }))
+  }
+
+  // 'all': agrupar por mes cronológicamente con al menos 4 puntos
+  const monthCounts = new Map<string, number>()
+  for (const e of enrollmentsData) {
+    if (!e.enrolled_at) continue
+    const d = new Date(e.enrolled_at)
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    monthCounts.set(key, (monthCounts.get(key) || 0) + 1)
+  }
+
+  const sortedKeys = Array.from(monthCounts.keys()).sort()
+  if (sortedKeys.length === 0) {
+    const fallback: WeeklyPoint[] = []
+    for (let i = 3; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+      fallback.push({
+        week: `${SHORT_MONTHS[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`,
+        enrollments: 0,
+      })
+    }
+    return fallback
+  }
+
+  if (sortedKeys.length < 4) {
+    const [firstYear, firstMonth] = sortedKeys[0].split('-').map(Number)
+    let cursor = new Date(firstYear, firstMonth - 1, 1)
+    while (monthCounts.size < 4) {
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1)
+      const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`
+      if (!monthCounts.has(key)) {
+        monthCounts.set(key, 0)
+      }
+    }
+  }
+
+  return Array.from(monthCounts.keys())
+    .sort()
+    .map((key) => {
+      const [y, m] = key.split('-').map(Number)
+      return {
+        week: `${SHORT_MONTHS[m - 1]} ${String(y).slice(-2)}`,
+        enrollments: monthCounts.get(key) || 0,
+      }
+    })
+}
+
+async function loadAdminCategories(tenantId: string | null): Promise<CategoryOption[]> {
+  let query = supabase
+    .from('acad_categories')
+    .select('id, name, slug, sort_order')
+    .eq('is_active', true)
+    .order('sort_order', { ascending: true })
+    .order('name', { ascending: true })
+
+  // Aislamiento estricto por empresa: cada empresa ve y gestiona únicamente sus propias categorías
+  query = tenantId ? query.eq('tenant_id', tenantId) : query.is('tenant_id', null)
+
+  const { data, error } = await query
+  if (error) throw error
+  return (data || []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    slug: c.slug,
+  }))
+}
+
 async function loadAdminDashboard(
   tenantId: string | null,
-  rangeDays: string
+  rangeDays: string,
+  categoryId: string,
+  courseStatus: string,
+  categories: CategoryOption[] = []
 ): Promise<AdminDashboardData> {
   const cutoffIso =
     rangeDays === 'all'
       ? null
       : new Date(Date.now() - Number(rangeDays) * 86_400_000).toISOString()
 
-  let coursesQ = supabase.from('acad_courses').select('id, status, tenant_id')
-  let enrollQ = supabase.from('acad_enrollments').select('id, enrolled_at, tenant_id')
-  let certsQ = supabase.from('acad_certificates').select('id', { count: 'exact', head: true })
-  let progressQ = tenantId
-    ? supabase
-        .from('acad_progress')
-        .select('completed, seconds_watched, lesson:acad_lessons!inner(module:acad_modules!inner(course:acad_courses!inner(tenant_id)))')
-        .eq('lesson.module.course.tenant_id', tenantId)
-    : supabase.from('acad_progress').select('completed, seconds_watched')
-  let subsQ = tenantId
-    ? supabase
-        .from('acad_submissions')
-        .select(
-          'id, task:acad_tasks!inner(lesson:acad_lessons!inner(module:acad_modules!inner(course:acad_courses!inner(tenant_id))))',
-          { count: 'exact', head: true },
-        )
-        .eq('task.lesson.module.course.tenant_id', tenantId)
-    : supabase.from('acad_submissions').select('id', { count: 'exact', head: true })
-
+  let coursesQ = supabase.from('acad_courses').select('id, status, category, tenant_id')
   if (tenantId) {
     coursesQ = coursesQ.eq('tenant_id', tenantId)
-    enrollQ = enrollQ.eq('tenant_id', tenantId)
-    certsQ = certsQ.eq('tenant_id', tenantId)
-  }
-  if (cutoffIso) {
-    enrollQ = enrollQ.gte('enrolled_at', cutoffIso)
   }
 
   const usersPromise = tenantId
@@ -137,46 +264,107 @@ async function loadAdminDashboard(
     .eq('slug', 'academia')
     .maybeSingle()
 
-  const [
-    coursesRes,
-    enrollRes,
-    certsRes,
-    progressRes,
-    subsRes,
-    usersRes,
-    appRes,
-  ] = await Promise.all([
+  const [coursesRes, usersRes, appRes] = await Promise.all([
     coursesQ,
-    enrollQ,
-    certsQ,
-    progressQ,
-    subsQ,
     usersPromise,
     appPromise,
   ])
 
   if (coursesRes.error) throw coursesRes.error
-  if (enrollRes.error) throw enrollRes.error
 
   const coursesData = coursesRes.data || []
-  const publishedCourses = coursesData.filter((c) => c.status === 'published').length
-  const enrollmentsData = enrollRes.data || []
+  const hasCourseFilter = categoryId !== 'all' || courseStatus !== 'all'
 
-  // Weekly series (4 buckets across last 28 days)
-  const now = Date.now()
-  const weekBuckets = [0, 0, 0, 0]
-  for (const e of enrollmentsData) {
-    if (!e.enrolled_at) continue
-    const daysAgo = Math.floor((now - new Date(e.enrolled_at).getTime()) / 86_400_000)
-    if (daysAgo >= 0 && daysAgo < 7) weekBuckets[3] += 1
-    else if (daysAgo >= 7 && daysAgo < 14) weekBuckets[2] += 1
-    else if (daysAgo >= 14 && daysAgo < 21) weekBuckets[1] += 1
-    else if (daysAgo >= 21 && daysAgo < 28) weekBuckets[0] += 1
+  const selectedCat =
+    categoryId === 'all' ? null : categories.find((c) => c.id === categoryId) || null
+  const catTargets = selectedCat
+    ? new Set([
+        selectedCat.id.toLowerCase(),
+        selectedCat.slug.trim().toLowerCase(),
+        selectedCat.name.trim().toLowerCase(),
+      ])
+    : categoryId !== 'all'
+      ? new Set([categoryId.trim().toLowerCase()])
+      : null
+
+  const matchingCourses = coursesData.filter((c) => {
+    if (catTargets) {
+      const courseCat = typeof c.category === 'string' ? c.category.trim().toLowerCase() : ''
+      if (!courseCat || !catTargets.has(courseCat)) return false
+    }
+    if (courseStatus !== 'all') {
+      if (courseStatus === 'in_review') {
+        if (c.status !== 'in_review' && c.status !== 'review') {
+          return false
+        }
+      } else if (c.status !== courseStatus) {
+        return false
+      }
+    }
+    return true
+  })
+
+  const matchingCourseIds = matchingCourses.map((c) => c.id)
+  const publishedCourses = matchingCourses.filter((c) => c.status === 'published').length
+
+  let enrollmentsData: { id: string; enrolled_at: string | null; tenant_id: string | null }[] = []
+  let certificatesCount = 0
+  let progressRows: { completed: boolean; seconds_watched: number }[] = []
+  let totalSubmissions = 0
+
+  if (!hasCourseFilter || matchingCourseIds.length > 0) {
+    let enrollQ = supabase.from('acad_enrollments').select('id, enrolled_at, tenant_id')
+    let certsQ = supabase.from('acad_certificates').select('id', { count: 'exact', head: true })
+    let progressQ =
+      tenantId || hasCourseFilter
+        ? supabase
+            .from('acad_progress')
+            .select('completed, seconds_watched, lesson:acad_lessons!inner(module:acad_modules!inner(course_id, course:acad_courses!inner(tenant_id)))')
+        : supabase.from('acad_progress').select('completed, seconds_watched')
+    let subsQ =
+      tenantId || hasCourseFilter
+        ? supabase
+            .from('acad_submissions')
+            .select(
+              'id, task:acad_tasks!inner(lesson:acad_lessons!inner(module:acad_modules!inner(course_id, course:acad_courses!inner(tenant_id))))',
+              { count: 'exact', head: true },
+            )
+        : supabase.from('acad_submissions').select('id', { count: 'exact', head: true })
+
+    if (tenantId) {
+      enrollQ = enrollQ.eq('tenant_id', tenantId)
+      certsQ = certsQ.eq('tenant_id', tenantId)
+      progressQ = progressQ.eq('lesson.module.course.tenant_id', tenantId)
+      subsQ = subsQ.eq('task.lesson.module.course.tenant_id', tenantId)
+    }
+    if (hasCourseFilter) {
+      enrollQ = enrollQ.in('course_id', matchingCourseIds)
+      certsQ = certsQ.in('course_id', matchingCourseIds)
+      progressQ = progressQ.in('lesson.module.course_id', matchingCourseIds)
+      subsQ = subsQ.in('task.lesson.module.course_id', matchingCourseIds)
+    }
+    if (cutoffIso) {
+      enrollQ = enrollQ.gte('enrolled_at', cutoffIso)
+      certsQ = certsQ.gte('issued_at', cutoffIso)
+      progressQ = progressQ.gte('updated_at', cutoffIso)
+      subsQ = subsQ.gte('submitted_at', cutoffIso)
+    }
+
+    const [enrollRes, certsRes, progressRes, subsRes] = await Promise.all([
+      enrollQ,
+      certsQ,
+      progressQ,
+      subsQ,
+    ])
+
+    if (enrollRes.error) throw enrollRes.error
+    enrollmentsData = enrollRes.data || []
+    certificatesCount = certsRes.count || 0
+    progressRows = (progressRes.data || []) as { completed: boolean; seconds_watched: number }[]
+    totalSubmissions = subsRes.count || 0
   }
-  const weeklySeries: WeeklyPoint[] = weekBuckets.map((count, i) => ({
-    week: `Sem ${i + 1}`,
-    enrollments: count,
-  }))
+
+  const weeklySeries = buildWeeklySeries(enrollmentsData, rangeDays)
 
   // Roles breakdown
   const userRows = (usersRes.data || []) as { role: string | null; is_platform_admin?: boolean | null }[]
@@ -205,7 +393,6 @@ async function loadAdminDashboard(
   ]
 
   // Platform usage
-  const progressRows = (progressRes.data || []) as { completed: boolean; seconds_watched: number }[]
   let completedLessons = 0
   let totalSeconds = 0
   for (const p of progressRows) {
@@ -272,11 +459,11 @@ async function loadAdminDashboard(
     publishedCourses,
     totalEnrollments: enrollmentsData.length,
     organizationsCount,
-    certificatesCount: certsRes.count || 0,
+    certificatesCount,
     weeklySeries,
     roleSlices,
     completedLessons,
-    totalSubmissions: subsRes.count || 0,
+    totalSubmissions,
     learningHours: Math.round(totalSeconds / 3600),
     organizations,
   }
@@ -300,14 +487,30 @@ export default function AdminDashboard() {
   const { isPlatformAdmin } = useAuth()
   const navigate = useNavigate()
   const [rangeDays, setRangeDays] = useState('30')
+  const [categoryId, setCategoryId] = useState('all')
+  const [courseStatus, setCourseStatus] = useState('all')
   const [confirmHubOpen, setConfirmHubOpen] = useState(false)
 
+  const { data: categoriesData } = useData(
+    () => loadAdminCategories(tenantId),
+    [tenantId]
+  )
+  const categories = categoriesData || []
+
+  const categoryOptions = useMemo(
+    () => [
+      { value: 'all', label: 'Todas las categorías' },
+      ...categories.map((c) => ({ value: c.id, label: c.name })),
+    ],
+    [categories]
+  )
+
   const { data, loading, error } = useData(
-    () => loadAdminDashboard(tenantId, rangeDays),
-    [tenantId, rangeDays]
+    () => loadAdminDashboard(tenantId, rangeDays, categoryId, courseStatus, categories),
+    [tenantId, rangeDays, categoryId, courseStatus, categories.length]
   )
   const { data: activities, loading: activityLoading } = useData(
-    () => getRecentActivity(6),
+    () => getRecentActivity(6, tenantId),
     [tenantId]
   )
 
@@ -394,24 +597,59 @@ export default function AdminDashboard() {
         })}
       </section>
 
+      {/* Barra superior de filtros de gestión */}
+      <section className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Periodo de análisis">
+          {RANGE_PILLS.map((pill) => {
+            const active = rangeDays === pill.value
+            return (
+              <button
+                key={pill.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setRangeDays(pill.value)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-primary-600 text-white shadow-xs'
+                    : 'border border-surface-200 bg-white text-surface-600 hover:bg-surface-100 hover:text-surface-900'
+                }`}
+              >
+                {pill.label}
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="w-52 shrink-0">
+            <AcademySelect
+              ariaLabel="Categoría"
+              value={categoryId}
+              options={categoryOptions}
+              onChange={setCategoryId}
+            />
+          </div>
+          <div className="w-48 shrink-0">
+            <AcademySelect
+              ariaLabel="Estado de cursos"
+              value={courseStatus}
+              options={COURSE_STATUS_OPTIONS}
+              onChange={setCourseStatus}
+            />
+          </div>
+        </div>
+      </section>
+
       {/* Bloque analítico central */}
       <section className="grid gap-5 lg:grid-cols-3">
         {/* Gráfica 1: Actividad */}
         <div className="card p-5 space-y-3 min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 className="text-base font-bold text-surface-900">Actividad de la plataforma</h2>
-              <p className="content-meta">Inscripciones por semana (últimas 4 semanas)</p>
-            </div>
-            <div className="w-40 shrink-0">
-              <AcademySelect
-                ariaLabel="Periodo"
-                value={rangeDays}
-                options={RANGE_OPTIONS}
-                onChange={setRangeDays}
-                leadingIcon={<Calendar className="h-4 w-4 text-surface-400" />}
-              />
-            </div>
+          <div>
+            <h2 className="text-base font-bold text-surface-900">Actividad de la plataforma</h2>
+            <p className="content-meta">
+              Inscripciones — {RANGE_PILLS.find((p) => p.value === rangeDays)?.label || 'Últimos 30 días'}
+            </p>
           </div>
           <div className="h-48 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -555,15 +793,15 @@ export default function AdminDashboard() {
       </section>
 
       {/* Bloque inferior: Organizaciones + Actividad reciente + Accesos rápidos */}
-      <section className="grid gap-5 lg:grid-cols-[minmax(0,44fr)_minmax(0,30fr)_minmax(0,26fr)] lg:items-start">
+      <section className="grid gap-5 lg:grid-cols-[minmax(0,44fr)_minmax(0,30fr)_minmax(0,26fr)]">
         {/* Organizaciones (solo lectura) */}
-        <div className="card p-5 space-y-4 min-w-0">
+        <div className="card p-5 space-y-4 min-w-0 h-full flex flex-col justify-start">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-bold text-surface-900">Empresas</h2>
               <p className="text-xs text-surface-500">Empresas con suscripción activa a Academy</p>
             </div>
-            {isPlatformAdmin && (
+            {isPlatformAdmin && !tenantId && (
               <button
                 type="button"
                 onClick={() => setConfirmHubOpen(true)}
@@ -620,7 +858,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Actividad reciente */}
-        <div className="card p-5 space-y-4 min-w-0">
+        <div className="card p-5 space-y-4 min-w-0 h-full flex flex-col justify-start">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-primary-600" />
@@ -637,7 +875,7 @@ export default function AdminDashboard() {
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-surface-900 truncate">{act.action}</p>
                     <p className="text-[11px] text-surface-500 truncate">
-                      {act.user?.[0]?.full_name || 'Sistema'}
+                      {(Array.isArray(act.user) ? act.user[0]?.full_name : act.user?.full_name) || 'Sistema'}
                     </p>
                   </div>
                   <span className="shrink-0 text-[11px] text-surface-400">{timeAgo(act.created_at)}</span>
@@ -651,37 +889,37 @@ export default function AdminDashboard() {
           )}
         </div>
 
-        {/* Accesos rápidos + Estado del sistema */}
-        <div className="space-y-4 min-w-0">
-          <div className="card p-5 space-y-3">
-            <div className="flex items-center gap-2">
-              <Zap className="h-4 w-4 text-primary-600" />
-              <h2 className="text-base font-bold text-surface-900">Accesos rápidos</h2>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { to: '/academy/app/admin/cursos/nuevo', label: '+ Nuevo curso', Icon: PlusCircle },
-                { to: '/academy/app/admin/usuarios?nueva_empresa=1', label: '+ Nueva empresa', Icon: Building2 },
-                { to: '/academy/app/admin/alumnos?nuevo=1', label: '+ Nuevo estudiante', Icon: UserPlus },
-                { to: '/academy/app/admin/docentes?nuevo=1', label: '+ Nuevo docente', Icon: GraduationCap },
-                { to: '/academy/app/admin/usuarios?nuevo=1', label: '+ Nuevo personal', Icon: Users },
-                { to: '/academy/app/admin/categorias?nuevo=1', label: '+ Nueva categoría', Icon: Tags },
-              ].map((item) => {
-                const Icon = item.Icon
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-surface-200 bg-surface-50/70 p-2.5 text-center transition-colors hover:border-primary-200 hover:bg-primary-50/60"
-                  >
-                    <Icon className="h-5 w-5 text-primary-600" />
-                    <span className="text-[11px] font-semibold text-surface-800 leading-tight">
-                      {item.label}
-                    </span>
-                  </Link>
-                )
-              })}
-            </div>
+        {/* Accesos rápidos */}
+        <div className="card p-5 space-y-3 min-w-0 h-full flex flex-col justify-start">
+          <div className="flex items-center gap-2">
+            <Zap className="h-4 w-4 text-primary-600" />
+            <h2 className="text-base font-bold text-surface-900">Accesos rápidos</h2>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { to: '/academy/app/admin/cursos/nuevo', label: '+ Nuevo curso', Icon: PlusCircle },
+              isPlatformAdmin && !tenantId
+                ? { to: '/academy/app/admin/empresas?nueva_empresa=1', label: '+ Nueva empresa', Icon: Building2 }
+                : { to: '/academy/app/admin/permisos', label: 'Roles y permisos', Icon: ShieldCheck },
+              { to: '/academy/app/admin/alumnos?nuevo=1', label: '+ Nuevo estudiante', Icon: UserPlus },
+              { to: '/academy/app/admin/docentes?nuevo=1', label: '+ Nuevo docente', Icon: GraduationCap },
+              { to: '/academy/app/admin/usuarios?nuevo=1', label: '+ Nuevo personal', Icon: Users },
+              { to: '/academy/app/admin/categorias?nuevo=1', label: '+ Nueva categoría', Icon: Tags },
+            ].map((item) => {
+              const Icon = item.Icon
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-surface-200 bg-surface-50/70 p-2.5 text-center transition-colors hover:border-primary-200 hover:bg-primary-50/60"
+                >
+                  <Icon className="h-5 w-5 text-primary-600" />
+                  <span className="text-[11px] font-semibold text-surface-800 leading-tight">
+                    {item.label}
+                  </span>
+                </Link>
+              )
+            })}
           </div>
         </div>
       </section>

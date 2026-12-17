@@ -37,6 +37,9 @@ import {
   deleteModule,
 } from '@/lib/services/courses'
 import { useTeacherPreview } from '@/contexts/TeacherPreviewContext'
+import { useAuth } from '@/contexts/AuthContext'
+import { useTenant } from '@/contexts/TenantContext'
+import { logActivity } from '@/lib/services/activity'
 import {
   MAX_RESOURCE_FILE_BYTES,
   getLessonResources,
@@ -225,6 +228,8 @@ export default function CourseManage() {
   const { slug } = useParams<{ slug: string }>()
   const navigate = useNavigate()
   const { setCourseData } = useTeacherPreview()
+  const { user } = useAuth()
+  const { tenantId } = useTenant()
   const [course, setCourse] = useState<Course | null>(null)
   const [resources, setResources] = useState<Record<string, StudentResource[]>>({})
   const [uploadOpenFor, setUploadOpenFor] = useState<string | null>(null)
@@ -524,6 +529,17 @@ export default function CourseManage() {
         setStatusUpdating(true)
         try {
           await updateCourse(course.id, { status: nextStatus })
+          if (user?.id) {
+            const statusLabel = COURSE_STATUS_META[nextStatus]?.label || nextStatus
+            void logActivity(
+              user.id,
+              `Estado del curso actualizado a ${statusLabel}: ${course.title}`,
+              'course',
+              course.id,
+              { status: nextStatus },
+              course.tenant_id ?? tenantId ?? null,
+            ).catch(() => {})
+          }
           setCourse((prev) => (prev ? { ...prev, status: nextStatus } : prev))
           setSettingsForm((prev) => ({ ...prev, status: nextStatus }))
           setDialogState((prev) => ({ ...prev, open: false }))

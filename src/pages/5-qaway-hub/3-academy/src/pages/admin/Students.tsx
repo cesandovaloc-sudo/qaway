@@ -1,4 +1,4 @@
-﻿import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Check, Copy, Search } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { supabase } from '@/lib/supabase'
@@ -6,6 +6,7 @@ import { useTenant } from '@/contexts/TenantContext'
 import { adminEnrollStudent } from '@/lib/services/enrollments'
 import AcademySelect from '@/components/common/AcademySelect'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
+import AcademyAvatar from '@/components/common/AcademyAvatar'
 
 interface DialogState {
   open: boolean
@@ -37,8 +38,8 @@ async function loadUsers(tenantId: string | null) {
   const ids = (memberships || []).map((row) => row.user_id)
   if (!ids.length) return []
   const [usersRes, acadRes] = await Promise.all([
-    supabase.from('core_users').select('id, full_name, email, created_at').in('id', ids),
-    supabase.from('acad_profiles').select('id, full_name, role, created_at').in('id', ids),
+    supabase.from('core_users').select('id, full_name, email, avatar_url, created_at').in('id', ids),
+    supabase.from('acad_profiles').select('id, role, created_at').in('id', ids),
   ])
   if (usersRes.error) throw usersRes.error
   const usersById = new Map((usersRes.data || []).map((u) => [u.id, u]))
@@ -49,8 +50,9 @@ async function loadUsers(tenantId: string | null) {
     const mappedRole = m.role === 'viewer' ? 'student' : m.role === 'editor' ? 'teacher' : m.role
     return {
       id: m.user_id,
-      full_name: central?.full_name || acad?.full_name || null,
+      full_name: central?.full_name || null,
       email: central?.email || null,
+      avatar_url: central?.avatar_url || null,
       role: mappedRole || acad?.role || 'student',
       created_at: m.created_at || central?.created_at || acad?.created_at,
     }
@@ -327,15 +329,12 @@ export default function Students() {
                 <tr key={s.id} className="hover:bg-[#f8fafc]/80 transition-colors">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
-                      <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
-                        s.role === 'admin' ? 'badge-danger' :
-                        s.role === 'teacher' ? 'badge-warning' :
-                        s.role === 'editor' ? 'badge-primary' :
-                        s.role === 'support' ? 'bg-slate-100 text-[#475569]' :
-                        'badge-success'
-                      }`}>
-                        {(s.full_name || '?').charAt(0).toUpperCase()}
-                      </div>
+                      <AcademyAvatar
+                        src={s.avatar_url}
+                        name={s.full_name || s.email || 'Estudiante'}
+                        size="md"
+                        tone={s.role === 'admin' ? 'rose' : s.role === 'teacher' ? 'amber' : s.role === 'editor' ? 'primary' : s.role === 'support' ? 'surface' : 'emerald'}
+                      />
                       <div className="min-w-0">
                         <p className="content-item-title truncate">{s.full_name || '—'}</p>
                         {s.email && <p className="content-meta truncate">{s.email}</p>}

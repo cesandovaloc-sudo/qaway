@@ -23,6 +23,7 @@ import { supabase } from '@/lib/supabase'
 import { academyRoutes } from '@/lib/routes'
 import AcademySelect from '@/components/common/AcademySelect'
 import AcademyViewModeToggle, { type AcademyViewMode } from '@/components/common/AcademyViewModeToggle'
+import AcademyAvatar from '@/components/common/AcademyAvatar'
 import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
 
 export type PersonPerformanceMode = 'teacher' | 'student'
@@ -191,7 +192,7 @@ async function loadTeachersPerformance(tenantId: string | null) {
 
   const [usersRes, acadRes, coursesRes] = await Promise.all([
     supabase.from('core_users').select('id, full_name, email, avatar_url, created_at').in('id', teacherIds),
-    supabase.from('acad_profiles').select('id, role, cargo').in('id', teacherIds),
+    supabase.from('acad_profiles').select('id, role').in('id', teacherIds),
     coursesQuery,
   ])
 
@@ -231,10 +232,10 @@ async function loadTeachersPerformance(tenantId: string | null) {
     const acad = acadById.get(id)
     const hasCourses = (coursesByInstructor.get(id)?.length ?? 0) > 0
     if (hasCourses || staffTeacherIds.has(id)) return true
-    if (mRole === 'viewer' || acad?.cargo === 'student' || acad?.role === 'student') {
+    if (mRole === 'viewer' || acad?.role === 'student') {
       return false
     }
-    return acad?.cargo === 'teacher' || acad?.role === 'teacher'
+    return acad?.role === 'teacher'
   })
 
   const teachers: TeacherRow[] = filteredTeacherIds.map((id) => {
@@ -387,7 +388,7 @@ async function buildStudentRows(
       .in('id', studentIds),
     supabase
       .from('acad_profiles')
-      .select('id, full_name, email, role')
+      .select('id, role')
       .in('id', studentIds),
     courseIds.length > 0
       ? supabase
@@ -524,8 +525,8 @@ async function buildStudentRows(
 
     return {
       id,
-      full_name: u?.full_name || acad?.full_name || null,
-      email: u?.email || acad?.email || null,
+      full_name: u?.full_name || null,
+      email: u?.email || null,
       avatar_url: u?.avatar_url || null,
       role: acad?.role || 'student',
       created_at: membershipCreatedByUser.get(id) || u?.created_at || new Date().toISOString(),
@@ -561,31 +562,8 @@ function PersonAvatar({
   avatarUrl: string | null | undefined
   sizeClass?: string
 }) {
-  const [imgError, setImgError] = useState(false)
-  const parts = (name || '').trim().split(/\s+/).filter(Boolean)
-  const initialsText =
-    parts.length === 0
-      ? '?'
-      : parts.length === 1
-        ? parts[0].charAt(0).toUpperCase()
-        : `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase()
-  if (avatarUrl && !imgError) {
-    return (
-      <img
-        src={avatarUrl}
-        alt={name || 'Avatar'}
-        onError={() => setImgError(true)}
-        className={`${sizeClass} shrink-0 rounded-full object-cover ring-2 ring-white shadow-xs`}
-      />
-    )
-  }
-  return (
-    <div
-      className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full bg-primary-100 font-bold text-primary-700 ring-2 ring-white shadow-xs`}
-    >
-      {initialsText}
-    </div>
-  )
+  const size = sizeClass.includes('h-9') ? 'md' : sizeClass.includes('h-10') ? 'lg' : 'xl'
+  return <AcademyAvatar src={avatarUrl} name={name} size={size} className="ring-2 ring-white shadow-xs" />
 }
 
 export function PersonPerformanceView({ mode = 'teacher' }: { mode?: PersonPerformanceMode }) {
@@ -731,17 +709,10 @@ function TeacherPerformanceView() {
       }
       if (fnData?.error) throw new Error(fnData.error)
       if (fnData?.user_id) {
-        await supabase
-          .from('acad_profiles')
-          .update({ cargo: 'student' })
-          .eq('id', fnData.user_id)
-      }
-
-      if (fnData?.user_id) {
         await Promise.all([
           supabase
             .from('acad_profiles')
-            .update({ role: 'teacher', cargo: 'teacher' })
+            .update({ role: 'teacher' })
             .eq('id', fnData.user_id),
           supabase
             .from('acad_staff_members')
@@ -752,7 +723,7 @@ function TeacherPerformanceView() {
                 funcion: 'teacher',
                 status: 'active',
               },
-              { onConflict: 'user_id,tenant_id', ignoreDuplicates: true }
+              { onConflict: 'user_id,tenant_id,funcion', ignoreDuplicates: true }
             ),
         ])
       }
@@ -1134,9 +1105,7 @@ function TeacherPerformanceView() {
                   <tr key={t.id} className="bg-white transition-colors hover:bg-surface-50/70">
                     <td className="py-3.5 pl-4 pr-3">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-50 text-sm font-bold text-primary-700">
-                          {(t.full_name || t.email || '?').charAt(0).toUpperCase()}
-                        </div>
+                        <AcademyAvatar src={t.avatar_url} name={t.full_name || t.email || 'Docente'} size="lg" />
                         <div className="min-w-0">
                           <p className="content-item-title truncate">
                             {t.full_name || 'Sin nombre'}
@@ -1432,12 +1401,6 @@ function StudentPerformanceView() {
         throw new Error('Este correo ya pertenece a otra empresa y no puede ser agregado a este tenant.')
       }
       if (fnData?.error) throw new Error(fnData.error)
-      if (fnData?.user_id) {
-        await supabase
-          .from('acad_profiles')
-          .update({ cargo: 'student' })
-          .eq('id', fnData.user_id)
-      }
       setCreds({
         label: fullName || email,
         email,
@@ -1806,17 +1769,7 @@ function StudentPerformanceView() {
                   <tr key={s.id} className="bg-white transition-colors hover:bg-surface-50/70">
                     <td className="py-3.5 pl-4 pr-3">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary-50 text-sm font-bold text-primary-700">
-                          {s.avatar_url ? (
-                            <img
-                              src={s.avatar_url}
-                              alt={s.full_name || 'Alumno'}
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            (s.full_name || s.email || '?').charAt(0).toUpperCase()
-                          )}
-                        </div>
+                        <AcademyAvatar src={s.avatar_url} name={s.full_name || s.email || 'Alumno'} size="lg" />
                         <div className="min-w-0">
                           <p className="content-item-title truncate">
                             {s.full_name || 'Sin nombre'}

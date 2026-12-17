@@ -44,7 +44,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     if (this.state.hasError) {
       return (
         <div className="flex min-h-screen flex-col items-center justify-center bg-surface-50 p-6 text-center">
-          <span className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+          <span className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 text-red-600">
             <AlertTriangle className="h-6 w-6" />
           </span>
           <h1 className="mb-2 text-lg font-bold text-surface-900">Algo salió mal</h1>
@@ -59,7 +59,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="rounded-lg bg-[#0066ff] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#0052cc]"
+            className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-primary-700"
           >
             Recargar página
           </button>

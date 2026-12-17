@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { useData } from '@/hooks/useData'
 import { useTenant } from '@/contexts/TenantContext'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
+import AcademyAvatar from '@/components/common/AcademyAvatar'
 
 interface DialogState {
   open: boolean
@@ -25,6 +26,7 @@ interface TeacherRow {
   id: string
   full_name: string | null
   email?: string | null
+  avatar_url?: string | null
   role: string | null
   totalCourses: number
   activeCourses: number
@@ -62,7 +64,7 @@ async function loadTeachers(tenantId: string | null): Promise<TeacherRow[]> {
   const teacherIds = (memberships || []).map((m) => m.user_id)
   if (!teacherIds.length) return []
   const [usersRes, coursesRes] = await Promise.all([
-    supabase.from('core_users').select('id, full_name, email').in('id', teacherIds),
+    supabase.from('core_users').select('id, full_name, email, avatar_url').in('id', teacherIds),
     supabase.from('acad_courses').select('id, instructor_id, status, enrollments:acad_enrollments(id)').eq('tenant_id', tenantId).in('instructor_id', teacherIds),
   ])
   if (usersRes.error) throw usersRes.error
@@ -81,6 +83,7 @@ async function loadTeachers(tenantId: string | null): Promise<TeacherRow[]> {
           id: membership.user_id,
           full_name: profile?.full_name || null,
           email: profile?.email || null,
+          avatar_url: profile?.avatar_url || null,
           role: membership.role === 'admin' ? 'admin' : 'teacher',
           totalCourses,
           activeCourses,
@@ -313,9 +316,7 @@ export default function Teachers() {
                     <tr key={t.id} className="hover:bg-surface-50 transition-colors">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-100 text-sm font-semibold text-amber-700">
-                            {(t.full_name || '?').charAt(0).toUpperCase()}
-                          </div>
+                          <AcademyAvatar src={t.avatar_url} name={t.full_name || t.email || 'Docente'} size="md" tone="amber" />
                           <div className="min-w-0">
                             <p className="content-item-title truncate">{t.full_name || 'Sin nombre'}</p>
                             {t.email && <p className="content-meta truncate">{t.email}</p>}

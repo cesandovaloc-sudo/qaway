@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTenant } from '@/contexts/TenantContext'
-import { createCourse, getCategories, createCategory } from '@/lib/services'
+import { createCourse, getCategories, createCategory, logActivity } from '@/lib/services'
 import { supabase } from '@/lib/supabase'
 import type { Category } from '@/lib/types'
 import AcademySelect from '@/components/common/AcademySelect'
@@ -229,7 +229,7 @@ export default function CourseNew() {
     const price = isFree ? null : parseFloat(form.price.replace(/[^0-9.]/g, ''))
 
     try {
-      await createCourse({
+      const created = await createCourse({
         title: form.title.trim(),
         slug:
           form.slug ||
@@ -247,6 +247,14 @@ export default function CourseNew() {
         status: STATUS_MAP[form.status] || 'draft',
         tenant_id: tenantId,
       })
+      void logActivity(
+        user.id,
+        `Curso creado: ${created.title}`,
+        'course',
+        created.id,
+        { status: created.status },
+        created.tenant_id ?? tenantId ?? null,
+      ).catch(() => {})
       navigate(returnPath)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al crear el curso')
