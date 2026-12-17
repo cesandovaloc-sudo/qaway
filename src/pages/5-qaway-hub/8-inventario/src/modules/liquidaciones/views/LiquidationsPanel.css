@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-:root{--liq-blue:#174ff5;--liq-ink:#111c54;--liq-muted:#53628e;--liq-border:#dce6fb;--liq-soft:#f3f7ff;--liq-green:#0b9c50}
-*{box-sizing:border-box}
+.liq-app{--liq-blue:#174ff5;--liq-ink:#111c54;--liq-muted:#53628e;--liq-border:#dce6fb;--liq-soft:#f3f7ff;--liq-green:#0b9c50}
+.liq-app,.liq-app *{box-sizing:border-box}
 .liq-app{font-family:Inter,Arial,sans-serif;color:var(--liq-ink);background:#f5f8ff;min-height:100vh;display:flex;font-size:13px}
 .liq-sidebar{width:220px;flex:0 0 220px;background:linear-gradient(180deg,#eaf2ff,#f4f8ff);border-right:1px solid #dce7fb;padding:18px 12px 14px;display:flex;flex-direction:column;min-height:100vh}
 .liq-brand{display:flex;align-items:center;gap:10px;margin:0 5px 24px;color:#08133f}.liq-logo{width:31px;height:31px;background:linear-gradient(135deg,#00d9e7 0 45%,#174ff5 45%);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);color:white;display:grid;place-items:center;font-size:19px}.liq-brand b{font-size:22px;letter-spacing:-1px}.liq-brand em{font-size:11px;font-style:normal;color:#174ff5;background:#dce8ff;border-radius:5px;padding:3px}.liq-brand small{display:block;font-size:10px;margin-top:4px}

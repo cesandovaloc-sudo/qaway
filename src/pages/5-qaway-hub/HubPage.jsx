@@ -42,7 +42,7 @@ const routes = [
   },
   {
     icon: Calendar,
-    title: 'Qaway Agenda & Sistema de Citas',
+    title: 'Agenda & Sistema de Citas',
     description: 'Software de reservas y calendario estilo Calendly: Agendamiento publico, gestion de horarios, recordatorios y panel de control de citas.',
     path: '/hub/agenda',
     appSlug: 'agenda',
@@ -56,7 +56,7 @@ const routes = [
   },
   {
     icon: Package,
-    title: 'Qaway Inventario & ERP Comercial',
+    title: 'Inventario & ERP Comercial',
     description: 'Sistema integral de gestion de productos, stock, almacenes, movimientos Kardex, captura con IA, facturacion y cotizaciones.',
     path: '/hub/inventario',
     appSlug: 'inventario',
@@ -71,7 +71,7 @@ const routes = [
   },
   {
     icon: Star,
-    title: 'Qaway Academy (LMS Cursos & Certificaciones)',
+    title: 'Academy (LMS Cursos & Certificaciones)',
     description: 'Plataforma educativa integral: Catalogo de cursos, reproductor de lecciones, tareas, quizzes, certificados, panel de estudiante y docente.',
     path: '/academy/app/panel',
     appSlug: 'academia',
@@ -86,7 +86,7 @@ const routes = [
   },
   {
     icon: Sparkles,
-    title: 'Qaway Creative Studio · Motor MP4',
+    title: 'Creative Studio · Motor MP4',
     description: 'Estudio audiovisual con maqueta unificada y flujo Remotion 1080x1920 por escenas + audio ElevenLabs.',
     path: '/hub/creative-studio',
     access: 'pro',
@@ -155,7 +155,7 @@ const routes = [
   },
   {
     icon: Layers,
-    title: 'Qaway RAG Hub & Criterios IA',
+    title: 'RAG Hub & Criterios IA',
     description: 'Motor de conocimiento empresarial, indexación documental y evaluación de criterios con IA.',
     path: '/hub/rag',
     access: 'pro',
@@ -168,7 +168,7 @@ const routes = [
   },
   {
     icon: Activity,
-    title: 'Qaway Clínicas & Gestión Médica',
+    title: 'Clínicas & Gestión Médica',
     description: 'Plataforma integral para clínicas: pacientes, historias, agenda médica y operación administrativa.',
     path: '/hub/clinica',
     appSlug: 'clinica',

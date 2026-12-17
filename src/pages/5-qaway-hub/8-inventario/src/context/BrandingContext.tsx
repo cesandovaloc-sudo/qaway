@@ -1,31 +1,31 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react'
+import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from 'react'
 
 export interface BrandingConfig {
   // Colores principales
   primaryColor: string
   secondaryColor: string
   accentColor: string
-  
+
   // Fondo
   backgroundColor: string
   surfaceColor: string
-  
+
   // Texto
   textColor: string
   mutedTextColor: string
-  
+
   // Bordes
   borderRadius: number
   borderWidth: number
-  
+
   // Logo
   logoUrl: string | null
   logoText: string
-  
+
   // Sidebar
   sidebarBg: string
   sidebarText: string
-  
+
   // Header
   headerBg: string
   headerText: string
@@ -63,17 +63,21 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     return saved ? { ...defaultBranding, ...JSON.parse(saved) } : defaultBranding
   })
 
+  const scopeRef = useRef<HTMLDivElement>(null)
+
   useEffect(() => {
     localStorage.setItem('qawaylab-branding', JSON.stringify(branding))
-    
-    // Aplicar variables CSS
-    const root = document.documentElement
-    root.style.setProperty('--brand', branding.primaryColor)
-    root.style.setProperty('--brand-light', branding.secondaryColor)
-    root.style.setProperty('--ink', branding.sidebarBg)
-    root.style.setProperty('--surface', branding.surfaceColor)
-    root.style.setProperty('--bg', branding.backgroundColor)
-    root.style.setProperty('--border-radius', `${branding.borderRadius}px`)
+
+    // Aplicar variables CSS de forma acotada al contenedor del provider
+    // (evita mutar document.documentElement / :root y filtrar a otras apps).
+    const scope = scopeRef.current
+    if (!scope) return
+    scope.style.setProperty('--brand', branding.primaryColor)
+    scope.style.setProperty('--brand-light', branding.secondaryColor)
+    scope.style.setProperty('--ink', branding.sidebarBg)
+    scope.style.setProperty('--surface', branding.surfaceColor)
+    scope.style.setProperty('--bg', branding.backgroundColor)
+    scope.style.setProperty('--border-radius', `${branding.borderRadius}px`)
   }, [branding])
 
   function updateBranding(updates: Partial<BrandingConfig>) {
@@ -87,7 +91,9 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
 
   return (
     <BrandingContext.Provider value={{ branding, updateBranding, resetBranding }}>
-      {children}
+      <div ref={scopeRef} style={{ display: 'contents' }}>
+        {children}
+      </div>
     </BrandingContext.Provider>
   )
 }

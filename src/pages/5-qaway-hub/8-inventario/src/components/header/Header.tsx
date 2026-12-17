@@ -162,9 +162,11 @@ export default function Header({
   // Sincronización del tema con document.documentElement y localStorage (HubPanelPage.jsx:2144-2148)
   useEffect(() => {
     localStorage.setItem('qaway.hubTheme', themeMode)
-    document.documentElement.style.colorScheme = 'light'
-    document.documentElement.setAttribute('data-theme', themeMode)
-    document.documentElement.classList.remove('dark')
+    // Acotado al contenedor de la app (.qaway-inventario-root) en lugar de document.documentElement
+    const scope = (document.querySelector('.qaway-inventario-root') as HTMLElement | null) || document.documentElement
+    scope.style.colorScheme = 'light'
+    scope.setAttribute('data-theme', themeMode)
+    scope.classList.remove('dark')
     window.dispatchEvent(new CustomEvent('qaway-theme-change', { detail: themeMode }))
   }, [themeMode])
 
