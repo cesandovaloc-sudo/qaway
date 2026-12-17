@@ -1,12 +1,13 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Menu, ChevronDown } from 'lucide-react'
-import { WHATSAPP_LINK, navItems } from '@/data/navigation'
+import { WHATSAPP_LINK } from '@/data/navigation'
 import { getAuthUser } from '@/config/auth'
-import { getNavbarLinks } from '@/config/siteVisibility'
+import { isPublicPathAllowed, isRouteEnabled } from '@/config/siteVisibility'
 import { useRecordingMode } from '@/config/recordingMode'
+import { NAV_LINKS, V2_ROUTES } from '@/pages/14-web-v2/config/routes'
 
 const NavbarVariantContext = createContext('light')
 const NavbarSetVariantContext = createContext(() => { })
@@ -35,9 +36,9 @@ const variantStyles = {
     headerScrolled: 'bg-white/95 border-[#20201f]/10 backdrop-blur-md',
     headerInitial: 'bg-white border-transparent',
     link: 'text-[#292927]/80 hover:text-[#292927]',
-    linkActive: 'text-[#fe6612]',
+    linkActive: 'text-[var(--qw2-primary,#0057ff)]',
     logo: 'text-[#20201f]',
-    cta: 'bg-[#fe6612] text-white shadow-[0_14px_36px_rgba(254,102,18,0.22)] hover:bg-[#e05508] rounded-[10px]',
+    cta: 'bg-[var(--qw2-primary,#0057ff)] text-white shadow-[0_14px_36px_rgba(0,87,255,0.22)] hover:bg-[var(--qw2-primary-hover,#0046d5)] rounded-[10px]',
     menuBtn: 'text-[#292927]',
     mobileBg: 'bg-white border-[#20201f]/10',
     mobileLink: 'text-[#292927]',
@@ -46,9 +47,9 @@ const variantStyles = {
     headerScrolled: 'bg-[#111]/95 border-white/10 backdrop-blur-md',
     headerInitial: 'bg-[#111] border-transparent',
     link: 'text-gray-300 hover:text-white',
-    linkActive: 'text-[#fe6612]',
+    linkActive: 'text-[var(--qw2-primary,#0057ff)]',
     logo: 'text-white',
-    cta: 'bg-white text-black shadow-[0_14px_36px_rgba(0,0,0,0.2)] hover:bg-[#fe6612] hover:text-white rounded-[10px]',
+    cta: 'bg-white text-black shadow-[0_14px_36px_rgba(0,0,0,0.2)] hover:bg-[var(--qw2-primary,#0057ff)] hover:text-white rounded-[10px]',
     menuBtn: 'text-white',
     mobileBg: 'bg-[#111] border-white/10',
     mobileLink: 'text-white/72',
@@ -57,9 +58,9 @@ const variantStyles = {
     headerScrolled: 'bg-white/95 border-[#20201f]/10 backdrop-blur-md',
     headerInitial: 'bg-transparent border-transparent',
     link: 'text-[#292927]/80 hover:text-[#292927]',
-    linkActive: 'text-[#fe6612]',
+    linkActive: 'text-[var(--qw2-primary,#0057ff)]',
     logo: 'text-[#20201f]',
-    cta: 'bg-[#fe6612] text-white shadow-[0_14px_36px_rgba(254,102,18,0.22)] hover:bg-[#e05508] rounded-[10px]',
+    cta: 'bg-[var(--qw2-primary,#0057ff)] text-white shadow-[0_14px_36px_rgba(0,87,255,0.22)] hover:bg-[var(--qw2-primary-hover,#0046d5)] rounded-[10px]',
     menuBtn: 'text-[#292927]',
     mobileBg: 'bg-white border-[#20201f]/10',
     mobileLink: 'text-[#292927]',
@@ -68,19 +69,21 @@ const variantStyles = {
     headerScrolled: 'bg-white/95 border-[#20201f]/10 backdrop-blur-md',
     headerInitial: 'bg-white border-[#20201f]/10',
     link: 'text-[#292927]/80 hover:text-[#292927]',
-    linkActive: 'text-[#fe6612]',
+    linkActive: 'text-[var(--qw2-primary,#0057ff)]',
     logo: 'text-[#20201f]',
-    cta: 'bg-[#fe6612] text-white shadow-[0_14px_36px_rgba(254,102,18,0.22)] hover:bg-[#e05508] rounded-[10px]',
+    cta: 'bg-[var(--qw2-primary,#0057ff)] text-white shadow-[0_14px_36px_rgba(0,87,255,0.22)] hover:bg-[var(--qw2-primary-hover,#0046d5)] rounded-[10px]',
     menuBtn: 'text-[#292927]',
     mobileBg: 'bg-white border-[#20201f]/10',
     mobileLink: 'text-[#292927]',
   },
 }
 
-export default function Navbar({ variant: explicitVariant }) {
+const stripQueryAndHash = (path) => (typeof path === 'string' ? path.split(/[?#]/)[0] : '')
+
+export default function Navbar({ variant: explicitVariant, links = NAV_LINKS }) {
   const contextVariant = useContext(NavbarVariantContext)
   const location = useLocation()
-  
+
   // Resolución síncrona inmediata en el primer render frame (evita destello blanco en /proyectos y /hub)
   const isTransparentHero =
     location.pathname === '/proyectos' ||
@@ -103,37 +106,49 @@ export default function Navbar({ variant: explicitVariant }) {
 
   const isProjectDock = variant === 'project-dock'
   const styles = variantStyles[variant] || variantStyles.light
-  
+
   // Sesión para dropdowns (solo visual; la seguridad real es RLS + ProtectedRoute).
   const [logged, setLogged] = useState(() => Boolean(getAuthUser()))
   useEffect(() => {
     const refresh = () => setLogged(Boolean(getAuthUser()))
     refresh()
+    window.addEventListener('qaway-auth-change', refresh)
     window.addEventListener('storage', refresh)
     window.addEventListener('focus', refresh)
     return () => {
+      window.removeEventListener('qaway-auth-change', refresh)
       window.removeEventListener('storage', refresh)
       window.removeEventListener('focus', refresh)
     }
   }, [location.pathname])
 
-  const visibleLinks = getNavbarLinks()
-  const navLinks = visibleLinks.map(vLink => {
-    const sourceItem = navItems.find(item => item.label === vLink.label || item.path === vLink.path)
-    let items = sourceItem?.items || []
-    // Logueado: Acceder/Registrarse se convierten en Mi panel.
-    if (logged && (vLink.key === 'hub' || vLink.key === 'academy')) {
-      const panelPath = vLink.key === 'hub' ? '/hub/panel' : '/academy/app/panel'
-      items = [
-        { label: 'Mi panel', path: panelPath, newTab: vLink.key === 'academy' },
-        ...items.filter(i => !/^(acceder|registrarse)$/i.test(i.label)),
-      ]
-    }
-    return {
-      ...vLink,
-      items,
-    }
-  })
+  const navLinks = useMemo(() => {
+    const visibleLinks = links
+      .filter((link) => {
+        if (link.key && !isRouteEnabled(link.key)) return false
+        return isPublicPathAllowed(stripQueryAndHash(link.path))
+      })
+      .map((link) => {
+        if (!Array.isArray(link.items) || link.items.length === 0) return link
+        const visibleItems = link.items.filter((subItem) =>
+          subItem.external ? true : isPublicPathAllowed(stripQueryAndHash(subItem.path))
+        )
+        return { ...link, items: visibleItems }
+      })
+
+    if (!logged) return visibleLinks
+    return visibleLinks.map((link) => {
+      if (link.key !== 'academy' || !Array.isArray(link.items)) return link
+      return {
+        ...link,
+        items: link.items.map((item) =>
+          item.label === 'Acceder'
+            ? { label: 'Mi panel', path: '/academy/app/panel', newTab: true }
+            : item
+        ),
+      }
+    })
+  }, [links, logged])
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [expandedMobileKey, setExpandedMobileKey] = useState(null)
@@ -142,7 +157,7 @@ export default function Navbar({ variant: explicitVariant }) {
   const menuContainerRef = useRef(null)
   const lastScrollY = useRef(0)
   const isNavigatingRef = useRef(isProjectDock)
-  const { hideBackLinks } = useRecordingMode()
+  useRecordingMode()
 
   useEffect(() => {
     if (isProjectDock) {
@@ -225,11 +240,11 @@ export default function Navbar({ variant: explicitVariant }) {
   const isTransparentInitial = variant === 'transparent' && !scrolled
 
   const logoClass = isTransparentInitial ? 'text-white' : styles.logo
-  const logoAccentClass = isTransparentInitial ? 'text-white' : 'text-[#fe6612]'
+  const logoAccentClass = isTransparentInitial ? 'text-white' : 'text-[var(--qw2-primary,#0057ff)]'
   const linkClass = isTransparentInitial ? 'text-white/85 hover:text-white' : styles.link
   const linkActiveClass = isTransparentInitial ? 'text-white font-bold' : styles.linkActive
-  const activeLineBg = isTransparentInitial ? 'after:bg-white' : 'after:bg-[#fe6612]'
-  const ctaClass = isTransparentInitial ? 'bg-white text-[#fe6612] shadow-[0_12px_28px_rgba(0,0,0,0.14)] hover:bg-zinc-100' : styles.cta
+  const activeLineBg = isTransparentInitial ? 'after:bg-white' : 'after:bg-[var(--qw2-primary,#0057ff)]'
+  const ctaClass = isTransparentInitial ? 'bg-white text-[var(--qw2-primary,#0057ff)] shadow-[0_12px_28px_rgba(0,0,0,0.14)] hover:bg-zinc-100' : styles.cta
   const menuBtnClass = isTransparentInitial ? 'text-white' : styles.menuBtn
 
   const isHeaderShown = isProjectDock ? (scrolled && headerVisible) : headerVisible
@@ -258,26 +273,42 @@ export default function Navbar({ variant: explicitVariant }) {
         ) : (
           <div className="mx-auto flex h-full max-w-[96rem] items-center justify-between px-6 sm:px-10 lg:px-14">
             <div className="flex items-center gap-4 sm:gap-6">
-              <Link to="/" className={`text-xl font-semibold tracking-[-0.055em] transition-colors duration-200 ${logoClass}`}>
+              <Link
+                to={V2_ROUTES.home}
+                aria-label="Ir al inicio de Qaway Lab"
+                className={`text-xl font-semibold tracking-[-0.055em] transition-colors duration-200 ${logoClass}`}
+              >
                 Qaway <span className={`transition-colors duration-200 ${logoAccentClass}`}>Lab</span>
               </Link>
             </div>
 
-            <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 lg:flex xl:gap-10">
+            <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-5 lg:flex xl:gap-7">
               {navLinks.map((link) => (
                 <div key={link.key} className="group relative flex h-full items-center">
                   <Link
                     to={link.path}
-                    className={`relative py-2 text-[10px] font-bold uppercase tracking-widest transition-colors duration-200 after:absolute after:left-1/2 after:-translate-x-1/2 after:w-[calc(100%-0.5rem)] after:-bottom-[28px] after:h-[1.5px] after:origin-center after:scale-x-0 after:transition-transform after:duration-200 ${isActive(link.path)
+                    className={`relative inline-flex items-center gap-1 whitespace-nowrap py-2 text-[10px] font-bold uppercase tracking-widest transition-colors duration-200 after:absolute after:left-1/2 after:-translate-x-1/2 after:w-[calc(100%-0.5rem)] after:-bottom-[28px] after:h-[1.5px] after:origin-center after:scale-x-0 after:transition-transform after:duration-200 ${isActive(link.path)
                         ? `${linkActiveClass} after:scale-x-100 ${activeLineBg}`
                         : `${linkClass} hover:after:scale-x-100 ${activeLineBg}`
                       }`}
                   >
-                    {link.label}
+                    <span>{link.label}</span>
+                    {link.items && link.items.length > 0 && (
+                      <ChevronDown
+                        size={13}
+                        className="transition-transform duration-200 group-hover:rotate-180"
+                      />
+                    )}
                   </Link>
                   {link.items && link.items.length > 0 && (
-                    <div className="absolute left-1/2 top-[calc(100%+12px)] -translate-x-1/2 pt-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-                      <div className={`flex flex-col min-w-[200px] rounded-[10px] p-3 shadow-xl ${styles.mobileBg}`}>
+                    <div className="invisible absolute left-1/2 top-full -translate-x-1/2 pt-1 opacity-0 transition-all duration-200 group-hover:visible group-hover:opacity-100">
+                      <div
+                        className={`flex min-w-[200px] flex-col rounded-[12px] border p-2 shadow-[0_14px_34px_rgba(15,23,42,0.12)] ${
+                          variant === 'dark'
+                            ? 'border-white/10 bg-[#111]'
+                            : 'border-[var(--qw2-border-light,#e2e8f0)] bg-white'
+                        }`}
+                      >
                         {link.items.map(subItem => (
                           subItem.external ? (
                             <a
@@ -346,39 +377,38 @@ export default function Navbar({ variant: explicitVariant }) {
                   return (
                     <div key={link.key} className="border-b border-[#20201f]/10 last:border-b-0">
                       <div className="flex items-center justify-between">
-                        <Link
-                          to={link.path}
-                          onClick={() => {
-                            if (!hasItems) setMenuOpen(false)
-                          }}
-                          className={`block py-3 text-xs font-bold uppercase tracking-[0.14em] flex-1 ${styles.mobileLink}`}
-                        >
-                          {link.label}
-                        </Link>
-                        {hasItems && (
+                        {hasItems ? (
                           <button
                             type="button"
-                            aria-label={isExpanded ? `Colapsar submenú de ${link.label}` : `Expandir submenú de ${link.label}`}
-                            aria-expanded={isExpanded}
                             onClick={() => setExpandedMobileKey(isExpanded ? null : link.key)}
-                            className="p-3 -mr-2 text-zinc-400 hover:text-zinc-900 transition-colors"
+                            aria-expanded={isExpanded}
+                            className={`flex flex-1 items-center justify-between py-3 text-left text-xs font-bold uppercase tracking-[0.14em] ${styles.mobileLink}`}
                           >
+                            <span>{link.label}</span>
                             <ChevronDown
                               size={15}
-                              className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
+                              className={`text-zinc-400 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`}
                             />
                           </button>
+                        ) : (
+                          <Link
+                            to={link.path}
+                            onClick={() => setMenuOpen(false)}
+                            className={`block flex-1 py-3 text-xs font-bold uppercase tracking-[0.14em] ${styles.mobileLink}`}
+                          >
+                            {link.label}
+                          </Link>
                         )}
                       </div>
                       {hasItems && isExpanded && (
-                        <div className="flex flex-col pl-4 pb-2">
+                        <div className="mb-2 flex flex-col gap-0.5 pl-3">
                           {link.items.map(subItem => (
                             subItem.external ? (
                               <a
                                 key={subItem.label}
                                 href={subItem.path}
                                 onClick={() => setMenuOpen(false)}
-                                className={`block py-2 text-[10px] font-bold uppercase tracking-wider opacity-60 hover:opacity-100 ${styles.mobileLink}`}
+                                className={`block border-l-2 border-[var(--qw2-primary,#0057ff)]/25 py-2.5 pl-3 text-xs font-semibold transition-colors ${styles.mobileLink} opacity-80 hover:opacity-100`}
                               >
                                 {subItem.label}
                               </a>
@@ -389,7 +419,11 @@ export default function Navbar({ variant: explicitVariant }) {
                                 target={subItem.newTab ? '_blank' : undefined}
                                 rel={subItem.newTab ? 'noopener noreferrer' : undefined}
                                 onClick={() => setMenuOpen(false)}
-                                className={`block py-2 text-[10px] font-bold uppercase tracking-wider ${isActive(subItem.path) ? styles.linkActive : `opacity-60 hover:opacity-100 ${styles.mobileLink}`}`}
+                                className={`block border-l-2 border-[var(--qw2-primary,#0057ff)]/25 py-2.5 pl-3 text-xs font-semibold transition-colors ${
+                                  isActive(subItem.path)
+                                    ? styles.linkActive
+                                    : `${styles.mobileLink} opacity-80 hover:opacity-100`
+                                }`}
                               >
                                 {subItem.label}
                               </Link>
@@ -404,7 +438,7 @@ export default function Navbar({ variant: explicitVariant }) {
                   href={WHATSAPP_LINK}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 inline-flex justify-center rounded-[6px] bg-[#ff4b0b] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white"
+                  className="mt-4 inline-flex justify-center rounded-[6px] bg-[var(--qw2-primary,#0057ff)] px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white"
                 >
                   Cuentanos tu proyecto
                 </a>

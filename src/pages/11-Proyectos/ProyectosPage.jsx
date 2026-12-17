@@ -103,8 +103,8 @@ const projects = [
 ]
 
 const categories = [
-  { label: 'Webs y Landings', detail: 'Páginas web, landing pages de conversión y tiendas online listas para vender.', path: '/v2/landings/desarrollo-web', cta: 'Ver planes de desarrollo web' },
-  { label: 'Sistemas digitales', detail: 'Automatización, canales, webs, CRM, agentes IA y dashboards.', path: '/v2/sistemas-digitales', cta: 'Ver sistemas digitales' },
+  { label: 'Webs y Landings', detail: 'Páginas web, landing pages de conversión y tiendas online listas para vender.', path: V2_ROUTES.desarrolloWeb, cta: 'Ver planes de desarrollo web' },
+  { label: 'Sistemas digitales', detail: 'Automatización, canales, webs, CRM, agentes IA y dashboards.', path: V2_ROUTES.sistemasDigitales, cta: 'Ver sistemas digitales' },
 ]
 
 function useHeroCarousel() {

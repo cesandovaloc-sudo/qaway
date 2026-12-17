@@ -9,6 +9,7 @@ import {
   Eye,
   GraduationCap,
   KeyRound,
+  MessageCircle,
   Plus,
   Search,
   ShieldCheck,
@@ -30,6 +31,26 @@ import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 import AcademyViewModeToggle, { type AcademyViewMode } from '@/components/common/AcademyViewModeToggle'
 import AcademyAvatar, { type AcademyAvatarTone } from '@/components/common/AcademyAvatar'
 import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
+
+function buildCredentialsMessage(
+  label: string | null | undefined,
+  email: string | null | undefined,
+  password: string,
+  redirectPath: string
+): string {
+  const safeName = label?.trim() || 'Usuario'
+  const loginUrl = `${window.location.origin}/login?redirect=${redirectPath}`
+  return [
+    `Hola ${safeName},`,
+    '',
+    'Se han generado tus credenciales provisionales para ingresar a Qaway Academy:',
+    ...(email ? [`* Usuario / Correo: ${email}`] : []),
+    `* Contraseña temporal: ${password}`,
+    `* Enlace de acceso: ${loginUrl}`,
+    '',
+    'Por seguridad, al ingresar se te pedirá cambiar tu contraseña.',
+  ].join('\n')
+}
 
 const PAGE_SIZE = 10
 const TENANTS_PAGE_SIZE = 20
@@ -780,17 +801,8 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
   }, [staffUsers, debouncedSearch, roleFilter, statusFilter])
 
   const handleCopyCredentials = async (c: { label: string; email?: string | null; password: string }) => {
-    const loginUrl = `${window.location.origin}/login?redirect=/academy/app/panel`
-    const message = [
-      `Hola ${c.label},`,
-      '',
-      'Se han generado tus credenciales provisionales para ingresar a Qaway Academy:',
-      ...(c.email ? [`• Usuario / Correo: ${c.email}`] : []),
-      `• Contraseña temporal: ${c.password}`,
-      `• Enlace de acceso: ${loginUrl}`,
-      '',
-      'Por seguridad, al ingresar se te pedirá cambiar tu contraseña.',
-    ].join('\n')
+    const redirectPath = isGlobalTenantsView ? '/academy/app/admin' : '/academy/app/panel'
+    const message = buildCredentialsMessage(c.label, c.email, c.password, redirectPath)
     await navigator.clipboard?.writeText(message)
     setCopiedCreds(true)
     window.setTimeout(() => setCopiedCreds(false), 2500)
@@ -1173,6 +1185,11 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
     )
   }
 
+  const credsRedirectPath = isGlobalTenantsView ? '/academy/app/admin' : '/academy/app/panel'
+  const credsMessage = creds
+    ? buildCredentialsMessage(creds.label, creds.email, creds.password, credsRedirectPath)
+    : ''
+
   const credsBanner = creds ? (
     <div className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
@@ -1186,15 +1203,24 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
           Al copiar se incluye el saludo, contraseña temporal y enlace de acceso para enviárselo al usuario.
         </p>
       </div>
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex flex-wrap items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={() => handleCopyCredentials(creds)}
-          className="inline-flex h-9 items-center gap-2 rounded-lg border border-emerald-300 bg-white px-3.5 text-[13px] font-semibold text-emerald-700 transition hover:border-emerald-400"
+          className="inline-flex h-9 items-center gap-2 rounded-lg border border-emerald-300 bg-white px-3.5 text-[13px] font-semibold text-emerald-700 transition hover:border-emerald-400 cursor-pointer"
         >
           {copiedCreds ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           {copiedCreds ? 'Mensaje copiado' : 'Copiar mensaje'}
         </button>
+        <a
+          href={`https://wa.me/?text=${encodeURIComponent(credsMessage)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex h-9 items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3.5 text-[13px] font-semibold text-emerald-700 transition hover:bg-emerald-100 hover:border-emerald-400"
+        >
+          <MessageCircle className="h-3.5 w-3.5" />
+          WhatsApp
+        </a>
         <button
           type="button"
           onClick={() => setCreds(null)}
@@ -1626,16 +1652,12 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                   </div>
 
                   {createdCompanyResult.withPassword && createdCompanyResult.email && createdCompanyResult.password ? (() => {
-                    const companyCredentialsMessage = [
-                      `Hola ${createdCompanyResult.adminName},`,
-                      '',
-                      'Se han generado tus credenciales provisionales para ingresar a Qaway Academy:',
-                      `* Usuario / Correo: ${createdCompanyResult.email}`,
-                      `* Contraseña temporal: ${createdCompanyResult.password}`,
-                      `* Enlace de acceso: ${window.location.origin}/login?redirect=/academy/app/admin`,
-                      '',
-                      'Por seguridad, al ingresar se te pedirá cambiar tu contraseña.',
-                    ].join('\n')
+                    const companyCredentialsMessage = buildCredentialsMessage(
+                      createdCompanyResult.adminName?.trim() || 'Administrador',
+                      createdCompanyResult.email,
+                      createdCompanyResult.password,
+                      '/academy/app/admin'
+                    )
 
                     return (
                       <div className="rounded-xl border border-surface-200 bg-surface-50 p-4 space-y-3">
@@ -1643,27 +1665,38 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
                           <p className="text-xs font-bold uppercase tracking-wider text-surface-500">
                             Credenciales de acceso (Admin)
                           </p>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigator.clipboard?.writeText(companyCredentialsMessage)
-                              setCopiedCompanyCreds(true)
-                              window.setTimeout(() => setCopiedCompanyCreds(false), 2000)
-                            }}
-                            className="btn-secondary text-xs px-2.5 py-1 inline-flex items-center gap-1.5 cursor-pointer"
-                          >
-                            {copiedCompanyCreds ? (
-                              <>
-                                <Check className="h-3.5 w-3.5 text-emerald-600" />
-                                Copiado
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3.5 w-3.5" />
-                                Copiar
-                              </>
-                            )}
-                          </button>
+                          <div className="flex items-center gap-2">
+                            <a
+                              href={`https://wa.me/?text=${encodeURIComponent(companyCredentialsMessage)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 hover:border-emerald-400"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5" />
+                              WhatsApp
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(companyCredentialsMessage)
+                                setCopiedCompanyCreds(true)
+                                window.setTimeout(() => setCopiedCompanyCreds(false), 2000)
+                              }}
+                              className="btn-secondary text-xs px-2.5 py-1 inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              {copiedCompanyCreds ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                  Copiado
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3.5 w-3.5" />
+                                  Copiar
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </div>
                         <div className="rounded-lg border border-surface-200 bg-white p-3.5 text-sm text-surface-800 whitespace-pre-wrap leading-relaxed break-words">
                           {companyCredentialsMessage}

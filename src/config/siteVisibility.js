@@ -3,7 +3,7 @@
 export const isPublicSiteMode = SITE_MODE === 'public'
 
 export const ACADEMY_CONFIG = {
-  mode: 'dev_only', // 'dev_only' (pruebas locales) | 'native' (dentro de web) | 'external' (subdominio)
+  mode: 'native', // 'dev_only' (pruebas locales) | 'native' (dentro de web) | 'external' (subdominio)
   externalUrl: 'https://academy.qawaylab.com',
   localUrl: '/academy/app',
 }
@@ -14,7 +14,7 @@ export const routeVisibility = {
   proyectos: true,
   brief: true,
   sistemasDigitales: true,
-  academy: false,
+  academy: true,
   hub: true,
   recursos: false,
   blog: true,
@@ -26,7 +26,8 @@ export const routeVisibility = {
 
 const publicPathAllowList = new Set([
   '/',
-  '/inicio-v3',
+  '/academy',
+  '/academy/app/cursos',
   '/blog',
   '/blog/:category',
   '/blog/articulo/:id',
@@ -36,7 +37,6 @@ const publicPathAllowList = new Set([
   '/checkout',
   '/editor/:id',
   '/editor/new',
-  '/formularios/test-preparacion-digital',
   '/hub',
   '/hub/blog-editor',
   '/hub/blog-editor/editor/:id',
@@ -48,16 +48,17 @@ const publicPathAllowList = new Set([
   '/hub/pagos/checkout',
   '/hub/pagos/purchases',
   '/landings/desarrollo-web',
+  '/landings/gestor-proyectos',
   '/landings/identidad-visual',
   '/landings/inventario',
   '/hub/landings/inventario',
   '/landings/sistema-contenido-notion',
   '/login',
   '/registrarse',
+  '/update-password',
   '/completar-perfil',
   '/onboarding',
   '/onboarding/:paso',
-  '/portal/:slug',
   '/proyectos',
   '/proyectos/aurea-skincare',
   '/proyectos/panaderia-josue',
@@ -65,8 +66,6 @@ const publicPathAllowList = new Set([
   '/proyectos/vallet/propiedad/departamento-miraflores',
   '/proyectos/vallet/propiedades',
   '/purchases',
-  '/recursos',
-  '/recursos/primeros-flujos-ia',
   '/sistemas-digitales',
 ])
 

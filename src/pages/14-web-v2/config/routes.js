@@ -1,6 +1,6 @@
 /**
- * Rutas canónicas y navegación del módulo Web v2 (14-web-v2).
- * Fuente única de verdad para NavbarV2 y enlaces internos.
+ * Rutas canónicas y navegación del sitio público (Qaway Lab).
+ * Fuente única de verdad para Navbar y enlaces internos.
  */
 export const V2_ROUTES = {
   // La home ya es canonica: la web azul vive en "/" desde 2026-12-10.
@@ -15,13 +15,13 @@ export const V2_ROUTES = {
   blog: '/blog',
   // Migrada a ruta canonica el 2026-12-10.
   sistemasDigitales: '/sistemas-digitales',
-  inventario: '/v2/landings/inventario',
-  desarrolloWeb: '/v2/landings/desarrollo-web',
-  gestorProyectos: '/v2/landings/gestor-proyectos',
+  inventario: '/landings/inventario',
+  desarrolloWeb: '/landings/desarrollo-web',
+  gestorProyectos: '/landings/gestor-proyectos',
 }
 
-export const V2_NAV_LINKS = [
-  { key: 'sistemas-digitales', label: 'Sistemas Digitales', path: V2_ROUTES.sistemasDigitales, items: [] },
+export const NAV_LINKS = [
+  { key: 'sistemasDigitales', label: 'Sistemas Digitales', path: V2_ROUTES.sistemasDigitales, items: [] },
   { key: 'proyectos', label: 'Proyectos', path: V2_ROUTES.proyectos, items: [] },
   { key: 'hub', label: 'Qaway Hub', path: V2_ROUTES.hub, items: [] },
   {
@@ -35,3 +35,5 @@ export const V2_NAV_LINKS = [
   },
   { key: 'blog', label: 'Blog', path: V2_ROUTES.blog, items: [] },
 ]
+
+export const V2_NAV_LINKS = NAV_LINKS

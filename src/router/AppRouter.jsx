@@ -81,8 +81,7 @@ const RestauracionFotografica2Page = lazy(() => import('@/pages/8-landings/6-res
 const DesarrolloWebQawayPage = lazy(() => import('@/pages/8-landings/8-desarollo web/DesarrolloWebQawayPage.jsx'))
 const StaticLandingFrame = lazy(() => import('@/pages/8-landings/StaticLandingFrame.jsx'))
 const MondayInventarioLandingPage = lazy(() => import('@/pages/8-landings/0-hub/3-inventario/MondayInventarioLandingPage.jsx'))
-// Web v2 (pruebas locales encapsuladas bajo .qw-v2; no expuestas en siteVisibility.js)
-const InventarioLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/inventario/InventarioLandingV2Page.jsx'))
+// Landings y vistas migradas al sistema visual principal (.qw-v2)
 const DesarrolloWebV2Page = lazy(() => import('@/pages/14-web-v2/landings/desarrollo-web/DesarrolloWebV2Page.jsx'))
 const AcademyV2Page = lazy(() => import('@/pages/14-web-v2/academy/AcademyV2Page.jsx'))
 const GestorProyectosLandingV2Page = lazy(() => import('@/pages/14-web-v2/landings/gestor-proyectos/GestorProyectosLandingV2Page.jsx'))
@@ -211,27 +210,6 @@ function AdminCanonicalRedirect() {
   return <Navigate to={`/academy/app/admin/${subpath}${location.search}`} replace />
 }
 
-/** Alias heredados de la web v2 para el blog, ya con ruta canonica. */
-function V2BlogArticleRedirect() {
-  const { id } = useParams()
-  const location = useLocation()
-  return <Navigate to={`/blog/articulo/${id}${location.search}`} replace />
-}
-
-function V2BlogCategoryRedirect() {
-  const { category } = useParams()
-  const location = useLocation()
-  return <Navigate to={`/blog/${category}${location.search}`} replace />
-}
-
-/** Alias heredado de /v2/academy/app/* hacia la ruta canonica /academy/app/*. */
-function V2AcademyAppRedirect() {
-  const location = useLocation()
-  const rest = location.pathname.replace(/^\/v2\/academy\/app\/?/, '')
-  const target = rest ? `/academy/app/${rest}` : '/academy/app'
-  return <Navigate to={`${target}${location.search}`} replace />
-}
-
 function RootIndexRoute() {
   if (typeof window !== 'undefined' && window.location.hash) {
     const hash = window.location.hash
@@ -287,7 +265,7 @@ export default function AppRouter() {
         />
         <Route
           path="/landings/desarrollo-web"
-          element={renderPublicPathRoute('landings', '/landings/desarrollo-web', <DesarrolloWebQawayPage />)}
+          element={renderPublicPathRoute('landings', '/landings/desarrollo-web', <DesarrolloWebV2Page />, <GestorRouteLoading />)}
         />
         <Route
           path="/landings/desarrollo-web-superpower"
@@ -307,7 +285,11 @@ export default function AppRouter() {
         />
         <Route
           path="/landings/inventario"
-          element={<RouteSuspense><MondayInventarioLandingPage /></RouteSuspense>}
+          element={renderPublicPathRoute('landings', '/landings/inventario', <MondayInventarioLandingPage />)}
+        />
+        <Route
+          path="/landings/gestor-proyectos"
+          element={renderPublicPathRoute('landings', '/landings/gestor-proyectos', <GestorProyectosLandingV2Page />, <GestorRouteLoading />)}
         />
         <Route
           path="/landings/jessica-ramirez/v1"
@@ -329,35 +311,21 @@ export default function AppRouter() {
           path="/hub/landings/inventario"
           element={<RouteSuspense><MondayInventarioLandingPage /></RouteSuspense>}
         />
-        <Route
-          path="/v2/landings/inventario"
-          element={<RouteSuspense fallback={<GestorRouteLoading />}><InventarioLandingV2Page /></RouteSuspense>}
-        />
-        <Route
-          path="/v2/landings/desarrollo-web"
-          element={<RouteSuspense fallback={<GestorRouteLoading />}><DesarrolloWebV2Page /></RouteSuspense>}
-        />
         {/* Home canonica: la pagina azul trae su propio shell
-            (NavbarV2/FooterV2), por eso NO se monta dentro de <Layout />.
+            (Navbar/FooterV2), por eso NO se monta dentro de <Layout />.
             Montarla ahi duplicaria navbar y footer. */}
         <Route
           path="/"
           element={<RouteSuspense fallback={<GestorRouteLoading />}><RootIndexRoute /></RouteSuspense>}
         />
-        {/* Alias heredado de la web v2 mientras se migraban las vistas. */}
-        <Route path="/v2" element={<Navigate to="/" replace />} />
         <Route
           path="/academy"
-          element={<RouteSuspense fallback={<GestorRouteLoading />}><AcademyV2Page /></RouteSuspense>}
+          element={renderRoute('academy', <AcademyV2Page />, <GestorRouteLoading />)}
         />
         <Route
           path="/academy/app/cursos"
-          element={<RouteSuspense fallback={<GestorRouteLoading />}><AcademyCoursesV2Page /></RouteSuspense>}
+          element={renderRoute('academy', <AcademyCoursesV2Page />, <GestorRouteLoading />)}
         />
-        {/* Alias heredados de la web v2 para Academy, ya con ruta canonica. */}
-        <Route path="/v2/academy" element={<Navigate to="/academy" replace />} />
-        <Route path="/v2/academy/app/cursos" element={<Navigate to="/academy/app/cursos" replace />} />
-        <Route path="/v2/academy/app/*" element={<V2AcademyAppRedirect />} />
         {/* Blog: indice y detalle azules con su propio shell (NavbarV2/FooterV2),
             por eso se montan top-level y NO dentro de <Layout />. */}
         <Route
@@ -372,40 +340,25 @@ export default function AppRouter() {
           path="/blog/:category"
           element={<PublicPathRoute routeKey="blog" fallback="/blog" suspenseFallback={<GestorRouteLoading />}><BlogPage /></PublicPathRoute>}
         />
-        {/* Alias heredados de la web v2. */}
-        <Route path="/v2/blog" element={<Navigate to="/blog" replace />} />
-        <Route path="/v2/blog/articulo/:id" element={<V2BlogArticleRedirect />} />
-        <Route path="/v2/blog/:category" element={<V2BlogCategoryRedirect />} />
-        {/* Sistemas Digitales: pagina azul con su propio shell (NavbarV2/FooterV2),
+        {/* Sistemas Digitales: pagina azul con su propio shell (Navbar/FooterV2),
             por eso se monta top-level y NO dentro de <Layout />. */}
         <Route
           path="/sistemas-digitales"
           element={renderPublicPathRoute('sistemasDigitales', '/sistemas-digitales', <SistemasDigitalesPage />)}
         />
-        {/* Alias heredado de la web v2. */}
-        <Route path="/v2/sistemas-digitales" element={<Navigate to="/sistemas-digitales" replace />} />
-        {/* Hub: portada azul con su propio shell (NavbarV2/FooterV2), por eso se
+        {/* Hub: portada azul con su propio shell (Navbar/FooterV2), por eso se
             monta top-level y NO dentro de <Layout />. Las apps del Hub
             (/hub/<modulo>) siguen dentro del Layout clasico, sin cambios. */}
         <Route
           path="/hub"
           element={renderPublicPathRoute('hub', '/hub', <HubPage />)}
         />
-        {/* Alias heredados de la web v2. */}
-        <Route path="/v2/hub" element={<Navigate to="/hub" replace />} />
-        <Route path="/v2/hub-gp" element={<Navigate to="/hub" replace />} />
-        {/* Proyectos: indice azul con su propio shell (NavbarV2/FooterV2),
+        {/* Proyectos: indice azul con su propio shell (Navbar/FooterV2),
             por eso se monta top-level y NO dentro de <Layout />. Los detalles
             de cada proyecto siguen en naranja dentro del Layout clasico. */}
         <Route
           path="/proyectos"
           element={renderPublicPathRoute('proyectos', '/proyectos', <ProyectosPage />)}
-        />
-        {/* Alias heredado de la web v2. */}
-        <Route path="/v2/proyectos" element={<Navigate to="/proyectos" replace />} />
-        <Route
-          path="/v2/landings/gestor-proyectos"
-          element={<RouteSuspense fallback={<GestorRouteLoading />}><GestorProyectosLandingV2Page /></RouteSuspense>}
         />
         <Route
           path="/proyectos/panaderia-josue"
@@ -810,7 +763,7 @@ export default function AppRouter() {
         {/* Bootcamp "Cero a Despliegue" (4-academy/3-bootcamp).
             App autocontenida con diseño oscuro propio: se sirve sin navbar ni
             footer públicos, igual que /epc y /proyectos/coravet. */}
-        <Route path="academy/bootcamp" element={renderRoute('academy', <BootcampLayout />)}>
+        <Route path="academy/bootcamp" element={renderRoute('pruebas', <BootcampLayout />)}>
           <Route index element={<BootcampHomePage />} />
           <Route path="landing" element={<BootcampLandingPage />} />
           <Route path="calculadora" element={<BootcampCalculadoraPage />} />
