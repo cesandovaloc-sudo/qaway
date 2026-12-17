@@ -9,6 +9,7 @@ import {
   ListChecks,
   Plus,
   Upload,
+  X,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTenant } from '@/contexts/TenantContext'
@@ -37,6 +38,10 @@ const STEPS = [
   { num: 3, label: 'Configuración' },
   { num: 4, label: 'Publicación' },
 ]
+
+const ALLOWED_COVER_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
+const MAX_COVER_INPUT_BYTES = 10 * 1024 * 1024
+const MAX_COVER_OUTPUT_BYTES = 5 * 1024 * 1024
 
 async function optimizeImageToWebp(file: File, maxWidth = 1280, maxHeight = 720): Promise<Blob> {
   const bitmap = await createImageBitmap(file)
@@ -88,17 +93,25 @@ export default function CourseNew() {
   })
   const [saving, setSaving] = useState(false)
   const [uploadingCover, setUploadingCover] = useState(false)
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null)
+  const [coverError, setCoverError] = useState('')
   const [error, setError] = useState('')
   const [showNewCategory, setShowNewCategory] = useState(false)
   const [newCategoryName, setNewCategoryName] = useState('')
   const [creatingCategory, setCreatingCategory] = useState(false)
 
   useEffect(() => {
+    return () => {
+      if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl)
+    }
+  }, [coverPreviewUrl])
+
+  useEffect(() => {
     getCategories({ activeOnly: true }, true)
       .then((data) => {
         setCategories(data || [])
         if (data?.length > 0) {
-          setForm((prev) => ({ ...prev, category: data[0].name }))
+          setForm((prev) => (prev.category ? prev : { ...prev, category: data[0].name }))
         }
       })
       .catch(() => {})
@@ -122,10 +135,34 @@ export default function CourseNew() {
   async function handleCoverUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
-    setUploadingCover(true)
+    setCoverError('')
     setError('')
+
+    if (!ALLOWED_COVER_TYPES.has(file.type)) {
+      setCoverError('Formato no permitido. Usa JPG, PNG o WebP.')
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      return
+    }
+
+    if (file.size > MAX_COVER_INPUT_BYTES) {
+      setCoverError('La imagen supera el límite de 10 MB antes de optimizar.')
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      return
+    }
+
+    setUploadingCover(true)
     try {
       const webpBlob = await optimizeImageToWebp(file)
+      if (webpBlob.size > MAX_COVER_OUTPUT_BYTES) {
+        throw new Error('La imagen optimizada supera el límite de 5 MB permitido por el servidor.')
+      }
+
+      const localPreview = URL.createObjectURL(webpBlob)
+      setCoverPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev)
+        return localPreview
+      })
+
       const fileName = `${tenantId || 'global'}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`
       const { error: uploadErr } = await supabase.storage
         .from('acad_covers')
@@ -135,11 +172,20 @@ export default function CourseNew() {
       const { data: pub } = supabase.storage.from('acad_covers').getPublicUrl(fileName)
       setForm((prev) => ({ ...prev, image_url: pub.publicUrl }))
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'No se pudo subir la imagen de portada')
+      setCoverError(err instanceof Error ? err.message : 'No se pudo subir la imagen de portada')
     } finally {
       setUploadingCover(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
     }
+  }
+
+  function handleRemoveCover() {
+    setCoverError('')
+    setCoverPreviewUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev)
+      return null
+    })
+    setForm((prev) => ({ ...prev, image_url: '' }))
   }
 
   async function handleCreateCategory() {
@@ -209,16 +255,9 @@ export default function CourseNew() {
     }
   }
 
-  const categoryOptions = (
-    categories.length > 0
-      ? categories.map((c) => ({ value: c.name, label: c.name }))
-      : [
-          { value: 'Desarrollo', label: 'Desarrollo' },
-          { value: 'Marketing', label: 'Marketing' },
-          { value: 'Diseño', label: 'Diseño' },
-          { value: 'Negocios', label: 'Negocios' },
-        ]
-  ).sort((a, b) => a.label.localeCompare(b.label, 'es'))
+  const categoryOptions = categories
+    .map((c) => ({ value: c.name, label: c.name }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'es'))
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -324,6 +363,7 @@ export default function CourseNew() {
                   ariaLabel="Categoría del curso"
                   searchable
                   searchPlaceholder="Buscar categoría..."
+                  emptyMessage="Aún no hay categorías"
                   value={form.category}
                   onChange={(v) => setForm((prev) => ({ ...prev, category: v }))}
                   options={categoryOptions}
@@ -334,8 +374,14 @@ export default function CourseNew() {
                           type="text"
                           value={newCategoryName}
                           onChange={(e) => setNewCategoryName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault()
+                              handleCreateCategory()
+                            }
+                          }}
                           placeholder="Nueva categoría..."
-                          className="h-9 flex-1 rounded-md border border-surface-200 bg-white px-2.5 text-[13px] text-surface-900 focus:border-primary-500 focus:outline-none"
+                          className="h-9 min-w-0 flex-1 rounded-md border border-surface-200 bg-white px-2.5 text-[13px] text-surface-900 focus:border-primary-500 focus:outline-none"
                         />
                         <button
                           type="button"
@@ -466,47 +512,89 @@ export default function CourseNew() {
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               onChange={handleCoverUpload}
               className="hidden"
             />
 
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploadingCover}
-              className="relative w-full overflow-hidden rounded-xl border border-dashed border-primary-300/80 bg-gradient-to-br from-[#dbeafe] via-[#eff6ff] to-white aspect-video flex flex-col items-center justify-center p-4 text-center text-[#19283b] cursor-pointer hover:border-primary-400 transition-colors disabled:opacity-60"
-            >
-              {form.image_url ? (
-                <img
-                  src={form.image_url}
-                  alt="Vista previa de portada"
-                  className="absolute inset-0 h-full w-full object-cover"
-                />
-              ) : (
-                <>
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/90 text-primary-600 shadow-xs mb-2.5">
-                    {uploadingCover ? (
-                      <Upload className="h-5 w-5 animate-bounce" />
-                    ) : (
-                      <ImagePlus className="h-5 w-5" />
-                    )}
-                  </div>
-                  <p className="text-sm font-bold text-[#19283b]">
-                    {uploadingCover ? 'Optimizando WebP...' : 'Sube una imagen'}
-                  </p>
-                  <p className="text-xs text-surface-500 mt-0.5">
-                    JPG, PNG o WebP · Se optimiza a 1280 × 720 px
-                  </p>
-                </>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploadingCover}
+                className="relative w-full overflow-hidden rounded-xl border border-dashed border-primary-300/80 bg-gradient-to-br from-[#dbeafe] via-[#eff6ff] to-white aspect-video flex flex-col items-center justify-center p-4 text-center text-[#19283b] cursor-pointer hover:border-primary-400 transition-colors disabled:opacity-60"
+              >
+                {coverPreviewUrl || form.image_url ? (
+                  <>
+                    <img
+                      src={coverPreviewUrl || form.image_url}
+                      alt="Vista previa de portada"
+                      onError={(e) => {
+                        if (coverPreviewUrl && e.currentTarget.src !== coverPreviewUrl) {
+                          e.currentTarget.src = coverPreviewUrl
+                        }
+                      }}
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/65 via-black/30 to-transparent px-3 py-2 text-xs text-white">
+                      <span className="font-medium">
+                        {uploadingCover ? 'Optimizando y subiendo WebP...' : 'Clic para cambiar portada'}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/90 text-primary-600 shadow-xs mb-2.5">
+                      {uploadingCover ? (
+                        <Upload className="h-5 w-5 animate-bounce" />
+                      ) : (
+                        <ImagePlus className="h-5 w-5" />
+                      )}
+                    </div>
+                    <p className="text-sm font-bold text-[#19283b]">
+                      {uploadingCover ? 'Optimizando y subiendo WebP...' : 'Sube una imagen'}
+                    </p>
+                    <p className="text-xs text-surface-500 mt-0.5">
+                      JPG, PNG o WebP · Máx. 5 MB (1280 × 720 px WebP)
+                    </p>
+                  </>
+                )}
+              </button>
+
+              {(coverPreviewUrl || form.image_url) && !uploadingCover && (
+                <button
+                  type="button"
+                  onClick={handleRemoveCover}
+                  aria-label="Quitar imagen de portada"
+                  className="absolute right-2 top-2 z-10 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 transition-colors cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
               )}
-            </button>
+            </div>
+
+            <p className="text-xs text-surface-500">
+              Formatos: JPG, PNG o WebP · Límite: 5 MB (10 MB máx. antes de optimizar a 1280 × 720 px).
+            </p>
+
+            {coverError && (
+              <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {coverError}
+              </p>
+            )}
 
             <input
               type="url"
               name="image_url"
               value={form.image_url}
-              onChange={handleChange}
+              onChange={(e) => {
+                setCoverError('')
+                if (coverPreviewUrl) {
+                  URL.revokeObjectURL(coverPreviewUrl)
+                  setCoverPreviewUrl(null)
+                }
+                handleChange(e)
+              }}
               placeholder="https://... (o pega URL de portada)"
               className="input-field w-full text-xs"
             />

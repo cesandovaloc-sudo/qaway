@@ -413,7 +413,7 @@ export default function LessonV2() {
             type="button"
             onClick={() => setShowLeftPanel((prev) => !prev)}
             className="flex h-9 w-9 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-[#19283b]"
-            title={showLeftPanel ? 'Ocultar temario' : 'Mostrar temario'}
+            data-tooltip={showLeftPanel ? 'Ocultar temario' : 'Mostrar temario'}
             aria-label={showLeftPanel ? 'Ocultar temario' : 'Mostrar temario'}
           >
             {showLeftPanel ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
@@ -432,7 +432,7 @@ export default function LessonV2() {
           type="button"
           onClick={() => setShowRightPanel((prev) => !prev)}
           className="flex h-9 w-9 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-[#19283b]"
-          title={showRightPanel ? 'Ocultar panel lateral' : 'Mostrar panel lateral'}
+          data-tooltip={showRightPanel ? 'Ocultar panel lateral' : 'Mostrar panel lateral'}
           aria-label={showRightPanel ? 'Ocultar panel lateral' : 'Mostrar panel lateral'}
         >
           {showRightPanel ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
@@ -575,7 +575,7 @@ export default function LessonV2() {
                       type="button"
                       onClick={() => setIsMiniPlayer(false)}
                       className="absolute right-2 top-2 z-30 flex h-8 w-8 items-center justify-center rounded-lg bg-black/60 text-white hover:bg-black/85"
-                      title="Restaurar tamaño"
+                      data-tooltip="Restaurar tamaño"
                     >
                       <Maximize2 className="h-4 w-4" />
                     </button>
@@ -674,7 +674,7 @@ export default function LessonV2() {
                             type="button"
                             onClick={toggleMute}
                             className="text-surface-600 hover:text-[#19283b]"
-                            title={isMuted || volume === 0 ? 'Activar sonido' : 'Silenciar'}
+                            data-tooltip={isMuted || volume === 0 ? 'Activar sonido' : 'Silenciar'}
                           >
                             {isMuted || volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
                           </button>
@@ -791,7 +791,7 @@ export default function LessonV2() {
 
                         <button
                           type="button"
-                          title={isMiniPlayer ? 'Restaurar reproductor' : 'Mini Player'}
+                          data-tooltip={isMiniPlayer ? 'Restaurar reproductor' : 'Mini Player'}
                           onClick={() => {
                             setIsMiniPlayer(!isMiniPlayer)
                             if (isFullscreen && !isMiniPlayer) toggleFullscreen()
@@ -808,7 +808,7 @@ export default function LessonV2() {
                         {!isMiniPlayer && (
                           <button
                             type="button"
-                            title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+                            data-tooltip={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
                             onClick={toggleFullscreen}
                             className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-surface-50 text-surface-600 hover:bg-surface-100"
                           >
@@ -1040,7 +1040,7 @@ export default function LessonV2() {
                               type="button"
                               onClick={() => setPreviewResource(r)}
                               className="flex h-7 w-7 items-center justify-center rounded-md text-primary-600 hover:bg-white"
-                              title="Vista previa"
+                              data-tooltip="Vista previa"
                             >
                               <Eye className="h-3.5 w-3.5" />
                             </button>
@@ -1052,7 +1052,7 @@ export default function LessonV2() {
                               target="_blank"
                               rel="noopener noreferrer"
                               className="flex h-7 w-7 items-center justify-center rounded-md text-surface-600 hover:bg-white hover:text-[#0066ff]"
-                              title="Descargar"
+                              data-tooltip="Descargar"
                             >
                               <Download className="h-3.5 w-3.5" />
                             </a>

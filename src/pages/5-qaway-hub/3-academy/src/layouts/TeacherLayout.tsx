@@ -75,7 +75,7 @@ function TeacherLayoutContent() {
       className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition-colors ${
         isOpen ? 'bg-primary-100 text-primary-700' : 'bg-surface-100 text-surface-700 hover:bg-surface-200'
       }`}
-      title={isOpen ? 'Cerrar vista previa' : 'Abrir vista previa'}
+      data-tooltip={isOpen ? 'Cerrar vista previa' : 'Abrir vista previa'}
     >
       <Eye className="h-4 w-4" />
       <span className="hidden sm:inline">{isOpen ? 'Cerrar preview' : 'Vista previa'}</span>

@@ -22,6 +22,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useTenant } from '@/contexts/TenantContext'
 import { supabase } from '@/lib/supabase'
 import AcademySelect from '@/components/common/AcademySelect'
+import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
 
 interface RawLesson {
   id: string
@@ -445,26 +446,14 @@ export default function TeacherContent() {
         {kpiCards.map((k) => {
           const Icon = k.Icon
           return (
-            <div key={k.label} className="card p-4 flex items-center gap-3">
-              <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${k.cls}`}
-              >
-                <Icon className="h-5 w-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-1">
-                  <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-                    {k.value}
-                  </span>
-                  {k.pctLabel && (
-                    <span className="text-xs font-bold text-surface-500 tabular-nums">
-                      {k.pctLabel}
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs font-medium text-surface-500 truncate">{k.label}</p>
-              </div>
-            </div>
+            <AcademyKpiCard
+              key={k.label}
+              icon={<Icon className="h-5 w-5" />}
+              iconClassName={k.cls}
+              value={k.value}
+              label={k.label}
+              badge={k.pctLabel}
+            />
           )
         })}
       </section>

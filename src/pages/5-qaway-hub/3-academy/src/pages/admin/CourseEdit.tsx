@@ -262,14 +262,7 @@ export default function CourseEdit() {
                 {categories.length > 0 ? categories.map(cat => (
                   <option key={cat.id} value={cat.name}>{cat.name}</option>
                 )) : (
-                  <>
-                    <option value="Inteligencia Artificial">Inteligencia Artificial</option>
-                    <option value="Productividad">Productividad</option>
-                    <option value="Marketing">Marketing</option>
-                    <option value="Diseño">Diseño</option>
-                    <option value="Automatización">Automatización</option>
-                    <option value="Desarrollo">Desarrollo</option>
-                  </>
+                  <option value="" disabled>Aún no hay categorías</option>
                 )}
               </select>
             </div>

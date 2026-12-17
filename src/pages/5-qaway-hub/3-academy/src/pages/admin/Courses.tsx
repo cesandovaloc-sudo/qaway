@@ -23,6 +23,7 @@ import { useTenant } from '@/contexts/TenantContext'
 import { supabase } from '@/lib/supabase'
 import AcademySelect from '@/components/common/AcademySelect'
 import AcademyViewModeToggle, { type AcademyViewMode } from '@/components/common/AcademyViewModeToggle'
+import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
 
 interface AdminCourseRow {
   id: string
@@ -308,24 +309,14 @@ export default function AdminCourses() {
         {kpiCards.map((k) => {
           const Icon = k.Icon
           return (
-            <div key={k.label} className="card p-4 flex items-center gap-3">
-              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${k.cls}`}>
-                <Icon className="h-5 w-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-1">
-                  <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-                    {k.value}
-                  </span>
-                  {k.pctLabel && (
-                    <span className="text-xs font-bold text-surface-500 tabular-nums">
-                      {k.pctLabel}
-                    </span>
-                  )}
-                </div>
-                <p className="text-xs font-medium text-surface-500 truncate">{k.label}</p>
-              </div>
-            </div>
+            <AcademyKpiCard
+              key={k.label}
+              icon={<Icon className="h-5 w-5" />}
+              iconClassName={k.cls}
+              value={k.value}
+              label={k.label}
+              badge={k.pctLabel}
+            />
           )
         })}
       </section>
@@ -507,7 +498,7 @@ export default function AdminCourses() {
                         <div className="inline-flex items-center gap-1.5">
                           <Link
                             to={`/academy/cursos/${c.slug}`}
-                            title="Vista previa"
+                            data-tooltip="Vista previa"
                             aria-label={`Vista previa de ${c.title}`}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
                           >
@@ -515,7 +506,7 @@ export default function AdminCourses() {
                           </Link>
                           <Link
                             to={`/academy/app/admin/cursos/${c.slug}/editar`}
-                            title="Editar curso"
+                            data-tooltip="Editar curso"
                             aria-label={`Editar ${c.title}`}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
                           >
@@ -569,7 +560,7 @@ export default function AdminCourses() {
                 const meta = STATUS_META[c.status] || STATUS_META.draft
                 const StatusIcon = meta.Icon
                 return (
-                  <div key={c.id} className="card overflow-hidden flex flex-col">
+                  <div key={c.id} className="card acad-kpi-card overflow-hidden flex flex-col">
                     <div className="relative h-44 w-full overflow-hidden bg-surface-100">
                       {c.image_url ? (
                         <img
@@ -579,7 +570,7 @@ export default function AdminCourses() {
                           loading="lazy"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center text-surface-400">
+                        <div className="flex h-full w-full items-center justify-center bg-primary-50 text-primary-500">
                           <BookOpen className="h-8 w-8" />
                         </div>
                       )}
@@ -706,7 +697,7 @@ export default function AdminCourses() {
                 return (
                   <div
                     key={c.id}
-                    className="card p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+                    className="card acad-kpi-card p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
                   >
                     <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1">
                       <div className="w-24 h-16 shrink-0 overflow-hidden rounded-lg bg-surface-100">
@@ -718,7 +709,7 @@ export default function AdminCourses() {
                             loading="lazy"
                           />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center text-surface-400">
+                          <div className="flex h-full w-full items-center justify-center bg-primary-50 text-primary-500">
                             <BookOpen className="h-5 w-5" />
                           </div>
                         )}

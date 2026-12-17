@@ -255,7 +255,17 @@ def run(procedure_id: str, force: bool = False, video: bool | None = None) -> di
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
-        context_args = {"viewport": viewport, "device_scale_factor": 1}
+        context_args: dict = {"viewport": viewport, "device_scale_factor": 1}
+        raw_state = procedure.get("storage_state")
+        if raw_state:
+            state_path = (BASE_DIR / str(raw_state)).resolve()
+            if not state_path.is_relative_to(BASE_DIR):
+                raise ValueError(f"storage_state fuera de visual-docs: {raw_state}")
+            if not state_path.is_file():
+                raise FileNotFoundError(
+                    f"No existe storage_state '{state_path}'. Genera primero la sesion de Playwright."
+                )
+            context_args["storage_state"] = str(state_path)
         if needs_video:
             context_args["record_video_dir"] = str(video_tmp)
             context_args["record_video_size"] = viewport

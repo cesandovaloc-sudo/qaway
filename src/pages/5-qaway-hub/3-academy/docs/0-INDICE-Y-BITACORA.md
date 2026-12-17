@@ -184,3 +184,30 @@ pruebas Tenant A/B ni la ruta estudiante E2E sin datos de prueba observables.
   - `2-Cambios_y_validacion.md` — resumen de cambios UI/servicios y registro `[EJECUTADO Y VALIDADO]` de las 3 migraciones SQL (RLS `hub_subscriptions`, índice por tenant `acad_categories_tenant_slug_uidx`, y aislamiento P0 `S-02` + bucket privado `acad_resources` `S-07`).
   - `3-Propuesta_SQL_blindaje_acad.md` — `[EJECUTADO Y VALIDADO — 2026-12-16]` (`Success. No rows returned`): `REVOKE ALL FROM anon` en las 20 `acad_*`, `tenant_id` en `acad_activity_logs` y `acad_role_permissions`, 14 índices FK, corrección de `acad_is_admin()`/`acad_can_access_course_material()` y `(select auth.uid())` en las 14 tablas pendientes.
   - **Limpieza controlada:** eliminados los 3 residuales de `jkstekoaiwdjpivkrsil` (`.env`, `seed-test-users.js`, `linked-project.json`) y 5 huérfanos (`Checkout.tsx`, `Payments.tsx`, `payments.ts`, `LessonPreview.tsx`, `Lesson.tsx`), validado con `npx tsc --noEmit` (0 errores).
+
+## 13. 2026-12-16 — Corrección de roles vs perfiles y mejoras UI (`13-Correccion_roles_y_perfiles/`)
+- **Estado:** Implementado y validado (`node_modules\.bin\tsc.cmd --noEmit -p src/pages/5-qaway-hub/3-academy/tsconfig.json` exit 0); migración SQL acreditada en Supabase Central (`qrusdsqgygfolxfrafyd`).
+- **Migración acreditada (`[EJECUTADO Y VALIDADO — 2026-12-16]`):**
+  - `supabase/migrations/20261216183000_acad_roles_and_membership_guard.sql` — trigger anti-escalamiento `trg_core_tenant_memberships_role_guard` (`42501`), actualización de `acad_profiles_guard()` + políticas `acad_profiles_insert`/`acad_profiles_update` para `is_tenant_admin()`, corrección de `Admin Tenant E2E` (`role = 'admin'`) y normalización de los 6 registros de `acad_profiles`.
+- **Archivos:**
+  - `1-Diagnostico_y_SQL.md` — diagnóstico de mezcla Staff vs Alumnos y contrato de tablas globales (`core_tenant_memberships`, `core_user_app_roles`) vs `acad_profiles`.
+  - `2-Cambios_y_validacion.md` — detalle de cambios en `Users.tsx` (pestañas `Equipo / Staff` y `Alumnos`, sin `Cambiar rol` en Alumnos), `Permissions.tsx` (matriz exclusiva para Staff), `TeacherPerformance.tsx` (separación Docentes vs Alumnos + botón `+ Nuevo docente`) y `AuthContext.tsx` (`resolveRole`).
+- **Mejoras UI paralelas en módulos (validadas con `tsc --noEmit`, exit 0):**
+  - `teacher/CourseManage.tsx`: pestaña `Videos y Transcripciones`, agrupación por lección en `Recursos`, tabla/grid/lista en `Alumnos` y jerarquía visual en encabezados de lección.
+  - `teacher/Courses.tsx`: 4 tarjetas KPI superiores (`Total cursos`, `Publicados`, `Borradores y revisión`, `Total alumnos`).
+  - `admin/Categories.tsx`: rediseño a ancho completo con 4 KPI cards, pills de estado, vistas `table | grid | list`, `thead` siempre visible y modal `+ Nueva categoría` / edición.
+
+## 14. 2026-12-16 — Auditoría integral de esquema `acad_*` (`14-Auditoria_esquema_acad_postgres/`)
+- **Estado:** Ejecutado y validado en Supabase Central (`qrusdsqgygfolxfrafyd`) aplicando la skill `supabase-postgres-best-practices`.
+- **Migración acreditada (`[EJECUTADO Y VALIDADO — 2026-12-16]`):**
+  - `supabase/migrations/20261216190000_acad_schema_hardening_and_comments.sql` — `search_path = public, pg_temp` en `handle_updated_at()` y `acad_update_lesson_progress`, `REVOKE EXECUTE` a `PUBLIC`/`anon` en funciones sensibles `acad_*`, índice único por tenant `acad_courses_tenant_slug_uidx`, eliminación de 2 índices duplicados, creación de los 8 triggers `BEFORE UPDATE` (`handle_updated_at()`) faltantes y `COMMENT ON TABLE` en las 20/20 tablas `acad_*`.
+- **Archivos:**
+  - `1-Diagnostico_y_SQL.md` — auditoría completa de las 20 tablas `acad_*`, funciones, índices y triggers.
+  - `2-Cambios_y_validacion.md` — verificación literal posterior en Postgres (`total_acad_tables: 20`, `tables_with_comment: 20`, `tables_with_rls: 20`, `tables_with_updated_trigger: 20`, `has_courses_tenant_slug_uidx: 1`, `remaining_dup_indexes: 0`, `anon_exec_on_sensitive_funcs: 0`).
+
+## 15. 2026-12-17 — Separación funcional de `cargo` y término empresa (`15-Separacion_cargo_y_termino_empresa/`)
+- **Estado:** Migración SQL ejecutada y validada en Supabase Central (`qrusdsqgygfolxfrafyd`) + refactor de `Users.tsx` y unificación de término `Empresa`.
+- **Migración acreditada (`[EJECUTADO Y VALIDADO — 2026-12-17]`):**
+  - `supabase/migrations/20261217090000_acad_profiles_cargo_separation.sql` — agrega `cargo text NOT NULL DEFAULT 'student'` + `acad_profiles_cargo_check` (`student` | `teacher` | `staff`), backfill desde `role`, actualización de `acad_profiles_guard()` contra auto-escalamiento de `cargo` y `COMMENT ON COLUMN public.acad_profiles.cargo`.
+- **Archivos:**
+  - `1-Cambios_y_validacion.md` — detalle de la migración y resultados literales de verificación en Postgres (`admin/staff: 2`, `student/student: 2`, `teacher/teacher: 2`).

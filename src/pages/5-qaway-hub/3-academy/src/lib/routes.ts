@@ -39,6 +39,7 @@ export const academyRoutes = {
   adminStudents: () => `${ACADEMY_BASE}/admin/alumnos`,
   adminStudentDetail: (id: string) => `${ACADEMY_BASE}/admin/alumnos/${id}`,
   adminUsers: () => `${ACADEMY_BASE}/admin/usuarios`,
+  adminUserDetail: (id: string) => `${ACADEMY_BASE}/admin/usuarios/${id}`,
   adminTeachers: () => `${ACADEMY_BASE}/admin/docentes`,
   adminTeacherDetail: (id: string) => `${ACADEMY_BASE}/admin/docentes/${id}`,
   adminCourses: () => `${ACADEMY_BASE}/admin/cursos`,

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
+import { useTenant } from '@/contexts/TenantContext'
 import { isSuperAdmin } from '../../../../../config/auth'
 import { getPermissionsForRole } from '@/lib/services/permissions'
 import { consultaCacheada } from '../../../../../router/sessionCache'
@@ -35,6 +36,7 @@ export interface AcademyPermissionsState {
  */
 export function useAcademyPermissions(): AcademyPermissionsState {
   const { user, profile } = useAuth()
+  const { tenantId } = useTenant()
   const role = profile?.role || 'student'
   const superAdmin = Boolean(user?.email && isSuperAdmin(user.email))
   const isAdmin = superAdmin || role === 'admin'
@@ -58,8 +60,8 @@ export function useAcademyPermissions(): AcademyPermissionsState {
       }
     }
 
-    const cacheKey = `acad_perms:${role}`
-    consultaCacheada(cacheKey, () => getPermissionsForRole(role))
+    const cacheKey = `acad_perms:${tenantId || 'global'}:${role}`
+    consultaCacheada(cacheKey, () => getPermissionsForRole(role, tenantId))
       .then((res) => {
         if (!active) return
         setPermissions((res as Record<string, boolean>) || {})
@@ -76,7 +78,7 @@ export function useAcademyPermissions(): AcademyPermissionsState {
     return () => {
       active = false
     }
-  }, [role, isAdmin])
+  }, [role, isAdmin, tenantId])
 
   const can = useCallback(
     (action: string): boolean => {

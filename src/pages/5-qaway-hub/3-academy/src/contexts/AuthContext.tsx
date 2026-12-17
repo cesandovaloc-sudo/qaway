@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import type { Session, User } from '@supabase/supabase-js'
 import type { Profile } from '@/lib/types'
 import { getCachedCoreUser, getCachedMemberships } from '@/lib/services/coreAccessCache'
+import { getAppIdCacheado } from '../../../../../config/appCatalogCache'
 import { isSuperAdmin, logoutUser } from '../../../../../config/auth'
 import {
   getSesionCompartida,
@@ -26,6 +27,51 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
+
+const GRANULAR_EDITOR_ROLES = new Set(['teacher', 'editor', 'support'])
+
+function deriveCargo(role: string | null | undefined): 'student' | 'teacher' | 'staff' {
+  if (role === 'teacher') return 'teacher'
+  if (role === 'admin' || role === 'editor' || role === 'support') return 'staff'
+  return 'student'
+}
+
+function resolveRole(params: {
+  platformAdmin: boolean
+  tenantId: string | null
+  appRole: string | null
+  membershipRole: string | null
+  centralRole: string | null
+  acadRole: string | null | undefined
+}): Profile['role'] {
+  const { platformAdmin, tenantId, appRole, membershipRole, centralRole, acadRole } = params
+  if (platformAdmin) return 'admin'
+
+  // Cuando hay tenantId, prioriza core_user_app_roles (academia) / core_tenant_memberships
+  const baseRole = tenantId
+    ? appRole || membershipRole || centralRole
+    : membershipRole || centralRole
+
+  if (baseRole === 'admin') return 'admin'
+  if (baseRole === 'viewer' || baseRole === 'student') return 'student'
+  if (baseRole === 'support') return 'support'
+  if (baseRole === 'editor') {
+    if (acadRole && GRANULAR_EDITOR_ROLES.has(acadRole)) {
+      return acadRole as Profile['role']
+    }
+    return 'teacher'
+  }
+
+  if (
+    !tenantId &&
+    acadRole &&
+    (acadRole === 'student' || acadRole === 'teacher' || acadRole === 'support' || acadRole === 'admin')
+  ) {
+    return acadRole as Profile['role']
+  }
+
+  return 'student'
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
@@ -95,33 +141,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const emailToCheck = userEmail || user?.email || ''
       const resolved = await consultaCacheada(`acad_profile:${userId}`, async () => {
-        const [acadRes, centralRes, membershipRes] = await Promise.all([
+        const [acadRes, centralRes, membershipRes, appRes] = await Promise.all([
           supabase
             .from('acad_profiles')
-            .select('id, email, full_name, avatar_url, bio, role, created_at, updated_at')
+            .select('id, email, full_name, avatar_url, bio, role, cargo, created_at, updated_at')
             .eq('id', userId)
             .maybeSingle()
             .overrideTypes<Profile, { merge: false }>(),
           getCachedCoreUser(userId),
           getCachedMemberships(userId),
+          getAppIdCacheado('academia', supabase),
         ])
 
         const centralUser = centralRes.data
         const membership = membershipRes.data?.[0] ?? null
-        const mapHubRole = (r?: string | null): Profile['role'] | null =>
-          r === 'admin'
-            ? 'admin'
-            : r === 'editor'
-              ? 'teacher'
-              : r === 'support'
-                ? 'support'
-                : null
+        const resolvedTenantId = membership?.tenant_id ?? centralUser?.tenant_id ?? null
 
-        const membershipRole = mapHubRole(membership?.role) ?? mapHubRole(centralUser?.role)
+        let appRole: string | null = null
+        if (resolvedTenantId && appRes.data?.id) {
+          const { data: appRoleRow } = await supabase
+            .from('core_user_app_roles')
+            .select('role')
+            .eq('user_id', userId)
+            .eq('tenant_id', resolvedTenantId)
+            .eq('app_id', appRes.data.id)
+            .maybeSingle()
+          appRole = appRoleRow?.role ?? null
+        }
 
         const platformAdmin =
           Boolean(centralUser?.is_platform_admin) || isSuperAdmin(emailToCheck)
         setCentralPlatformAdmin(platformAdmin)
+
+        const resolvedRole = resolveRole({
+          platformAdmin,
+          tenantId: resolvedTenantId,
+          appRole,
+          membershipRole: membership?.role ?? null,
+          centralRole: centralUser?.role ?? null,
+          acadRole: acadRes.data?.role,
+        })
 
         if (acadRes.data) {
           const existing = acadRes.data
@@ -131,12 +190,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             full_name: centralUser?.full_name || existing.full_name || emailToCheck,
             avatar_url: centralUser?.avatar_url ?? existing.avatar_url ?? null,
             phone: centralUser?.phone ?? null,
-            role: platformAdmin ? 'admin' : membershipRole || existing.role,
+            role: resolvedRole,
           } satisfies Profile
         }
 
         // Auto-aprovisiona acad_profiles para usuarios ya autenticados en Supabase Central
-        const derivedRole: Profile['role'] = platformAdmin ? 'admin' : membershipRole || 'student'
+        const derivedRole: Profile['role'] = resolvedRole ?? 'student'
+        const derivedCargo = deriveCargo(derivedRole)
         const newProfilePayload = {
           id: userId,
           email: centralUser?.email || emailToCheck,
@@ -145,12 +205,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             (emailToCheck ? emailToCheck.split('@')[0] : 'Usuario Qaway'),
           avatar_url: centralUser?.avatar_url ?? null,
           role: derivedRole,
+          cargo: derivedCargo,
         }
 
         const { data: created } = await supabase
           .from('acad_profiles')
           .upsert(newProfilePayload, { onConflict: 'id' })
-          .select('id, email, full_name, avatar_url, bio, role, created_at, updated_at')
+          .select('id, email, full_name, avatar_url, bio, role, cargo, created_at, updated_at')
           .maybeSingle()
           .overrideTypes<Profile, { merge: false }>()
 

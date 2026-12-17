@@ -99,7 +99,7 @@ export default function NotificationsDropdown() {
         type="button"
         onClick={() => setOpen(prev => !prev)}
         className="relative flex h-9 w-9 items-center justify-center rounded-lg text-surface-500 transition-colors hover:bg-surface-100 hover:text-surface-800"
-        title="Notificaciones"
+        data-tooltip="Notificaciones"
         aria-label="Notificaciones"
       >
         <Bell className="h-4 w-4" />

@@ -23,6 +23,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useTenant } from '@/contexts/TenantContext'
 import { supabase } from '@/lib/supabase'
 import AcademySelect from '@/components/common/AcademySelect'
+import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
 
 interface TeacherCourseRow {
   id: string
@@ -419,17 +420,13 @@ export default function TeacherDashboard() {
         {statCards.map((stat) => {
           const StatIcon = stat.Icon
           return (
-            <div key={stat.label} className="card p-4 flex items-center gap-3.5">
-              <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${stat.color}`}>
-                <StatIcon className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-2xl font-extrabold text-surface-900 tabular-nums leading-tight">
-                  {stat.value}
-                </p>
-                <p className="text-xs font-medium text-surface-500 truncate">{stat.label}</p>
-              </div>
-            </div>
+            <AcademyKpiCard
+              key={stat.label}
+              icon={<StatIcon className="h-5 w-5" />}
+              iconClassName={stat.color}
+              value={stat.value}
+              label={stat.label}
+            />
           )
         })}
       </section>

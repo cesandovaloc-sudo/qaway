@@ -1,20 +1,18 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Activity,
   Award,
   BookOpen,
   Building2,
   Calendar,
-  CheckCircle2,
   ClipboardCheck,
   Clock,
   GraduationCap,
   Layers,
   Play,
   PlusCircle,
-  Settings,
-  ShieldCheck,
+  Tags,
   UserPlus,
   Users,
   Zap,
@@ -33,9 +31,13 @@ import {
 } from 'recharts'
 import { useData } from '@/hooks/useData'
 import { useTenant } from '@/contexts/TenantContext'
+import { useAuth } from '@/contexts/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { getRecentActivity } from '@/lib/services/activity'
 import AcademySelect from '@/components/common/AcademySelect'
+import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
+import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
+import { ACADEMY_CHART_TOOLTIP_PROPS } from '@/shared/charts/chartConfig'
 
 interface WeeklyPoint {
   week: string
@@ -295,7 +297,10 @@ function timeAgo(dateStr: string | null | undefined) {
 
 export default function AdminDashboard() {
   const { tenantId } = useTenant()
+  const { isPlatformAdmin } = useAuth()
+  const navigate = useNavigate()
   const [rangeDays, setRangeDays] = useState('30')
+  const [confirmHubOpen, setConfirmHubOpen] = useState(false)
 
   const { data, loading, error } = useData(
     () => loadAdminDashboard(tenantId, rangeDays),
@@ -331,7 +336,7 @@ export default function AdminDashboard() {
     { label: 'Total de usuarios', value: data.totalUsers, Icon: Users, cls: 'bg-primary-50 text-primary-600' },
     { label: 'Cursos publicados', value: data.publishedCourses, Icon: BookOpen, cls: 'bg-sky-50 text-sky-600' },
     { label: 'Inscripciones', value: data.totalEnrollments, Icon: GraduationCap, cls: 'bg-indigo-50 text-indigo-600' },
-    { label: 'Organizaciones (tenants)', value: data.organizationsCount, Icon: Layers, cls: 'bg-violet-50 text-violet-600' },
+    { label: 'Empresas', value: data.organizationsCount, Icon: Layers, cls: 'bg-violet-50 text-violet-600' },
     { label: 'Certificaciones emitidas', value: data.certificatesCount, Icon: Award, cls: 'bg-amber-50 text-amber-600' },
   ]
 
@@ -358,7 +363,7 @@ export default function AdminDashboard() {
             Resumen de administración
           </h1>
           <p className="section-subtitle mt-1.5 text-surface-700">
-            Visión general de la plataforma, organizaciones, usuarios y actividad.
+            Visión general de la plataforma, empresas, usuarios y actividad.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Link to="/academy/app/admin/cursos/nuevo" className="btn-primary">
@@ -378,17 +383,13 @@ export default function AdminDashboard() {
         {kpiCards.map((k) => {
           const Icon = k.Icon
           return (
-            <div key={k.label} className="card p-4 flex items-center gap-3">
-              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${k.cls}`}>
-                <Icon className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-                  {k.value}
-                </p>
-                <p className="text-xs font-medium text-surface-500 truncate">{k.label}</p>
-              </div>
-            </div>
+            <AcademyKpiCard
+              key={k.label}
+              icon={<Icon className="h-5 w-5" />}
+              iconClassName={k.cls}
+              value={k.value}
+              label={k.label}
+            />
           )
         })}
       </section>
@@ -424,7 +425,7 @@ export default function AdminDashboard() {
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                 <XAxis dataKey="week" tick={{ fontSize: 12, fill: '#64748b' }} axisLine={false} tickLine={false} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#64748b' }} axisLine={false} tickLine={false} />
-                <Tooltip />
+                <Tooltip {...ACADEMY_CHART_TOOLTIP_PROPS} />
                 <Area
                   type="monotone"
                   dataKey="enrollments"
@@ -432,6 +433,7 @@ export default function AdminDashboard() {
                   stroke="#2563eb"
                   strokeWidth={2.5}
                   fill="url(#acadEnrollGrad)"
+                  animationDuration={800}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -455,6 +457,7 @@ export default function AdminDashboard() {
                     innerRadius={48}
                     outerRadius={72}
                     paddingAngle={2}
+                    animationDuration={800}
                   >
                     {data.roleSlices
                       .filter((s) => s.value > 0)
@@ -462,10 +465,10 @@ export default function AdminDashboard() {
                         <Cell key={slice.name} fill={slice.color} />
                       ))}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip {...ACADEMY_CHART_TOOLTIP_PROPS} />
                 </PieChart>
               </ResponsiveContainer>
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+              <div className="pointer-events-none absolute inset-0 z-[1] flex flex-col items-center justify-center">
                 <span className="text-lg font-extrabold text-surface-900 tabular-nums">
                   {data.totalUsers}
                 </span>
@@ -499,14 +502,14 @@ export default function AdminDashboard() {
             <h2 className="text-base font-bold text-surface-900">Uso de la plataforma</h2>
             <p className="text-xs text-surface-500">Métricas acumuladas reales</p>
           </div>
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div>
-              <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="inline-flex items-center gap-2 font-medium text-surface-700">
+              <div className="flex items-center justify-between mb-1">
+                <span className="inline-flex items-center gap-2 text-[13.5px] font-medium text-surface-800">
                   <Play className="h-4 w-4 text-primary-600" />
                   Lecciones completadas
                 </span>
-                <span className="font-bold text-surface-900 tabular-nums">{data.completedLessons}</span>
+                <span className="text-sm font-bold text-surface-900 tabular-nums">{data.completedLessons}</span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-surface-100">
                 <div
@@ -517,12 +520,12 @@ export default function AdminDashboard() {
             </div>
 
             <div>
-              <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="inline-flex items-center gap-2 font-medium text-surface-700">
+              <div className="flex items-center justify-between mb-1">
+                <span className="inline-flex items-center gap-2 text-[13.5px] font-medium text-surface-800">
                   <ClipboardCheck className="h-4 w-4 text-sky-600" />
                   Tareas entregadas
                 </span>
-                <span className="font-bold text-surface-900 tabular-nums">{data.totalSubmissions}</span>
+                <span className="text-sm font-bold text-surface-900 tabular-nums">{data.totalSubmissions}</span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-surface-100">
                 <div
@@ -533,12 +536,12 @@ export default function AdminDashboard() {
             </div>
 
             <div>
-              <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="inline-flex items-center gap-2 font-medium text-surface-700">
+              <div className="flex items-center justify-between mb-1">
+                <span className="inline-flex items-center gap-2 text-[13.5px] font-medium text-surface-800">
                   <Clock className="h-4 w-4 text-violet-600" />
                   Horas de aprendizaje
                 </span>
-                <span className="font-bold text-surface-900 tabular-nums">{data.learningHours} h</span>
+                <span className="text-sm font-bold text-surface-900 tabular-nums">{data.learningHours} h</span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-surface-100">
                 <div
@@ -557,15 +560,18 @@ export default function AdminDashboard() {
         <div className="card p-5 space-y-4 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-bold text-surface-900">Organizaciones (Tenants)</h2>
+              <h2 className="text-base font-bold text-surface-900">Empresas</h2>
               <p className="text-xs text-surface-500">Empresas con suscripción activa a Academy</p>
             </div>
-            <Link
-              to="/hub/panel"
-              className="text-xs font-semibold text-primary-600 hover:text-primary-700"
-            >
-              Gestionar en Hub →
-            </Link>
+            {isPlatformAdmin && (
+              <button
+                type="button"
+                onClick={() => setConfirmHubOpen(true)}
+                className="text-xs font-semibold text-primary-600 hover:text-primary-700 cursor-pointer"
+              >
+                Gestionar en Hub →
+              </button>
+            )}
           </div>
 
           {data.organizations.length > 0 ? (
@@ -573,7 +579,7 @@ export default function AdminDashboard() {
               <table className="w-full border-collapse text-left">
                 <thead>
                   <tr className="border-b border-surface-200 uppercase">
-                    <th className="py-2 pr-2">Organización</th>
+                    <th className="py-2 pr-2">Empresa</th>
                     <th className="py-2 px-2 text-center">Usuarios</th>
                     <th className="py-2 px-2 text-center">Cursos</th>
                     <th className="py-2 pl-2 text-right">Estado</th>
@@ -608,7 +614,7 @@ export default function AdminDashboard() {
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-surface-200 p-6 text-center text-xs text-surface-400">
-              No hay organizaciones suscritas a Academy en esta vista.
+              No hay empresas suscritas a Academy en esta vista.
             </div>
           )}
         </div>
@@ -654,12 +660,12 @@ export default function AdminDashboard() {
             </div>
             <div className="grid grid-cols-3 gap-2">
               {[
-                { to: '/academy/app/docente/cursos/nuevo', label: 'Crear curso', Icon: PlusCircle },
-                { to: '/academy/app/admin/alumnos', label: 'Usuarios', Icon: UserPlus },
-                { to: '/academy/app/admin/docentes', label: 'Docentes', Icon: GraduationCap },
-                { to: '/academy/app/admin/cursos', label: 'Cursos', Icon: BookOpen },
-                { to: '/academy/app/panel/configuracion', label: 'Configuración', Icon: Settings },
-                { to: '/academy/app/admin/permisos', label: 'Permisos', Icon: ShieldCheck },
+                { to: '/academy/app/admin/cursos/nuevo', label: '+ Nuevo curso', Icon: PlusCircle },
+                { to: '/academy/app/admin/usuarios?nueva_empresa=1', label: '+ Nueva empresa', Icon: Building2 },
+                { to: '/academy/app/admin/alumnos?nuevo=1', label: '+ Nuevo estudiante', Icon: UserPlus },
+                { to: '/academy/app/admin/docentes?nuevo=1', label: '+ Nuevo docente', Icon: GraduationCap },
+                { to: '/academy/app/admin/usuarios?nuevo=1', label: '+ Nuevo personal', Icon: Users },
+                { to: '/academy/app/admin/categorias?nuevo=1', label: '+ Nueva categoría', Icon: Tags },
               ].map((item) => {
                 const Icon = item.Icon
                 return (
@@ -679,6 +685,19 @@ export default function AdminDashboard() {
           </div>
         </div>
       </section>
+
+      <AcademyConfirmModal
+        open={confirmHubOpen}
+        title="Salir de Qaway Academy"
+        message="¿Deseas ir al Panel del Hub? Saldrás de Academy para gestionar empresas."
+        variant="info"
+        confirmLabel="Ir al Hub"
+        onConfirm={() => {
+          setConfirmHubOpen(false)
+          navigate('/hub/panel')
+        }}
+        onCancel={() => setConfirmHubOpen(false)}
+      />
     </div>
   )
 }

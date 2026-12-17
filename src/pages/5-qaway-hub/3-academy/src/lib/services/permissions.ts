@@ -13,6 +13,7 @@ interface RolePermissionDbRow {
   role: string
   permission_key: string
   enabled: boolean
+  tenant_id?: string | null
 }
 
 function toDomain(row: RolePermissionDbRow): RolePermissionRow {
@@ -33,12 +34,12 @@ function isMissingTenantColumnError(error: unknown): boolean {
 export async function getRolePermissions(tenantId?: string | null): Promise<RolePermissionRow[]> {
   let query = supabase
     .from('acad_role_permissions')
-    .select('role, permission_key, enabled')
+    .select('role, permission_key, enabled, tenant_id')
     .order('role', { ascending: true })
     .order('permission_key', { ascending: true })
 
   if (tenantId) {
-    query = query.eq('tenant_id', tenantId)
+    query = query.or(`tenant_id.eq.${tenantId},tenant_id.is.null`)
   } else {
     query = query.is('tenant_id', null)
   }
@@ -46,7 +47,25 @@ export async function getRolePermissions(tenantId?: string | null): Promise<Role
   const { data, error } = await query
 
   if (!error) {
-    return ((data as RolePermissionDbRow[]) || []).map(toDomain)
+    const rows = (data as RolePermissionDbRow[]) || []
+    if (!tenantId) {
+      return rows.map(toDomain)
+    }
+
+    const merged = new Map<string, RolePermissionRow>()
+    for (const row of rows) {
+      if (row.tenant_id == null) {
+        merged.set(`${row.role}::${row.permission_key}`, toDomain(row))
+      }
+    }
+    for (const row of rows) {
+      if (row.tenant_id === tenantId) {
+        merged.set(`${row.role}::${row.permission_key}`, toDomain(row))
+      }
+    }
+    return Array.from(merged.values()).sort(
+      (a, b) => a.role.localeCompare(b.role) || a.action.localeCompare(b.action)
+    )
   }
 
   if (!isMissingTenantColumnError(error)) {
@@ -66,17 +85,57 @@ export async function getRolePermissions(tenantId?: string | null): Promise<Role
 /**
  * Fetch permissions for a specific role.
  * Returns an object mapping action → allowed.
+ * Merges global defaults (`tenant_id IS NULL`) with tenant overrides when `tenantId` is provided.
  */
-export async function getPermissionsForRole(role: string): Promise<Record<string, boolean>> {
-  const { data, error } = await supabase
+export async function getPermissionsForRole(
+  role: string,
+  tenantId?: string | null
+): Promise<Record<string, boolean>> {
+  let query = supabase
+    .from('acad_role_permissions')
+    .select('permission_key, enabled, tenant_id')
+    .eq('role', role)
+
+  if (tenantId) {
+    query = query.or(`tenant_id.eq.${tenantId},tenant_id.is.null`)
+  } else {
+    query = query.is('tenant_id', null)
+  }
+
+  const { data, error } = await query
+
+  if (!error) {
+    const rows =
+      (data as Pick<RolePermissionDbRow, 'permission_key' | 'enabled' | 'tenant_id'>[]) || []
+    const map: Record<string, boolean> = {}
+    for (const row of rows) {
+      if (row.tenant_id == null) {
+        map[row.permission_key] = row.enabled
+      }
+    }
+    if (tenantId) {
+      for (const row of rows) {
+        if (row.tenant_id === tenantId) {
+          map[row.permission_key] = row.enabled
+        }
+      }
+    }
+    return map
+  }
+
+  if (!isMissingTenantColumnError(error)) {
+    throw error
+  }
+
+  const { data: fallbackData, error: fallbackError } = await supabase
     .from('acad_role_permissions')
     .select('permission_key, enabled')
     .eq('role', role)
 
-  if (error) throw error
+  if (fallbackError) throw fallbackError
 
   const map: Record<string, boolean> = {}
-  for (const row of (data as Pick<RolePermissionDbRow, 'permission_key' | 'enabled'>[]) || []) {
+  for (const row of (fallbackData as Pick<RolePermissionDbRow, 'permission_key' | 'enabled'>[]) || []) {
     map[row.permission_key] = row.enabled
   }
   return map
@@ -107,33 +166,118 @@ export async function updatePermission(
   allowed: boolean,
   tenantId?: string | null
 ): Promise<RolePermissionRow | null> {
-  if (tenantId) {
-    const { data, error } = await supabase
+  const effectiveTenantId = tenantId ?? null
+
+  let findQuery = supabase
+    .from('acad_role_permissions')
+    .select('id')
+    .eq('role', role)
+    .eq('permission_key', action)
+
+  findQuery = effectiveTenantId
+    ? findQuery.eq('tenant_id', effectiveTenantId)
+    : findQuery.is('tenant_id', null)
+
+  const { data: existing, error: findError } = await findQuery.maybeSingle()
+
+  if (!findError) {
+    if (existing?.id) {
+      const { data: updated, error: updateError } = await supabase
+        .from('acad_role_permissions')
+        .update({ enabled: allowed })
+        .eq('id', existing.id)
+        .select('role, permission_key, enabled')
+        .single()
+
+      if (updateError) throw updateError
+      return updated ? toDomain(updated as RolePermissionDbRow) : null
+    }
+
+    const { data: inserted, error: insertError } = await supabase
       .from('acad_role_permissions')
-      .upsert(
-        { role, permission_key: action, enabled: allowed, tenant_id: tenantId },
-        { onConflict: 'tenant_id,role,permission_key' }
-      )
+      .insert({
+        role,
+        permission_key: action,
+        enabled: allowed,
+        tenant_id: effectiveTenantId,
+      })
       .select('role, permission_key, enabled')
       .single()
 
-    if (!error) {
-      return data ? toDomain(data as RolePermissionDbRow) : null
+    if (!insertError) {
+      return inserted ? toDomain(inserted as RolePermissionDbRow) : null
     }
-    if (!isMissingTenantColumnError(error)) {
-      throw error
+
+    if ((insertError as { code?: string }).code === '23505') {
+      let retryUpdate = supabase
+        .from('acad_role_permissions')
+        .update({ enabled: allowed })
+        .eq('role', role)
+        .eq('permission_key', action)
+
+      retryUpdate = effectiveTenantId
+        ? retryUpdate.eq('tenant_id', effectiveTenantId)
+        : retryUpdate.is('tenant_id', null)
+
+      const { data: retried, error: retryError } = await retryUpdate
+        .select('role, permission_key, enabled')
+        .single()
+
+      if (retryError) throw retryError
+      return retried ? toDomain(retried as RolePermissionDbRow) : null
     }
+
+    throw insertError
   }
 
-  const { data, error } = await supabase
+  if (!isMissingTenantColumnError(findError)) {
+    throw findError
+  }
+
+  // Fallback para esquemas sin columna `tenant_id` (42703)
+  const { data: fallbackExisting, error: fallbackFindError } = await supabase
     .from('acad_role_permissions')
-    .upsert(
-      { role, permission_key: action, enabled: allowed },
-      { onConflict: 'role,permission_key' }
-    )
+    .select('id')
+    .eq('role', role)
+    .eq('permission_key', action)
+    .maybeSingle()
+
+  if (fallbackFindError) throw fallbackFindError
+
+  if (fallbackExisting?.id) {
+    const { data: updated, error: updateError } = await supabase
+      .from('acad_role_permissions')
+      .update({ enabled: allowed })
+      .eq('id', fallbackExisting.id)
+      .select('role, permission_key, enabled')
+      .single()
+
+    if (updateError) throw updateError
+    return updated ? toDomain(updated as RolePermissionDbRow) : null
+  }
+
+  const { data: inserted, error: insertError } = await supabase
+    .from('acad_role_permissions')
+    .insert({ role, permission_key: action, enabled: allowed })
     .select('role, permission_key, enabled')
     .single()
 
-  if (error) throw error
-  return data ? toDomain(data as RolePermissionDbRow) : null
+  if (!insertError) {
+    return inserted ? toDomain(inserted as RolePermissionDbRow) : null
+  }
+
+  if ((insertError as { code?: string }).code === '23505') {
+    const { data: retried, error: retryError } = await supabase
+      .from('acad_role_permissions')
+      .update({ enabled: allowed })
+      .eq('role', role)
+      .eq('permission_key', action)
+      .select('role, permission_key, enabled')
+      .single()
+
+    if (retryError) throw retryError
+    return retried ? toDomain(retried as RolePermissionDbRow) : null
+  }
+
+  throw insertError
 }

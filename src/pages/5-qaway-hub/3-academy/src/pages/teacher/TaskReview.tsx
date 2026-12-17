@@ -20,6 +20,7 @@ import { supabase } from '@/lib/supabase'
 import { reviewSubmission } from '@/lib/services/tasks'
 import AcademySelect from '@/components/common/AcademySelect'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
+import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
 
 interface TeacherCourse {
   id: string
@@ -335,17 +336,13 @@ export default function TaskReview() {
         {kpiCards.map((k) => {
           const Icon = k.Icon
           return (
-            <div key={k.label} className="card p-4 flex items-center gap-3.5">
-              <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${k.cls}`}>
-                <Icon className="h-5 w-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-2xl font-extrabold text-surface-900 tabular-nums leading-tight">
-                  {k.value}
-                </p>
-                <p className="text-xs font-medium text-surface-500 truncate">{k.label}</p>
-              </div>
-            </div>
+            <AcademyKpiCard
+              key={k.label}
+              icon={<Icon className="h-5 w-5" />}
+              iconClassName={k.cls}
+              value={k.value}
+              label={k.label}
+            />
           )
         })}
       </section>

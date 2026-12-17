@@ -118,7 +118,7 @@ export default function AcademyShell({
             to={homeTo}
             onClick={() => setMobileOpen(false)}
             className={`acad-brand-btn flex-1 min-w-0 ${collapsed ? 'justify-center px-0' : ''}`}
-            title="Ir al inicio"
+            data-tooltip="Ir al inicio"
           >
             <div className="acad-brand-mark">Q</div>
             {!collapsed && (
@@ -187,7 +187,7 @@ export default function AcademyShell({
                               <Link
                                 to={item.to}
                                 onClick={() => setMobileOpen(false)}
-                                title={collapsed ? item.label : undefined}
+                                data-tooltip={collapsed ? item.label : undefined}
                                 className={`acad-side-link ${active ? 'active' : ''} ${
                                   collapsed ? 'justify-center px-0' : ''
                                 }`}
@@ -222,7 +222,7 @@ export default function AcademyShell({
                   <Link
                     to={item.to}
                     onClick={() => setMobileOpen(false)}
-                    title={collapsed ? item.label : undefined}
+                    data-tooltip={collapsed ? item.label : undefined}
                     className={`acad-side-link ${active ? 'active' : ''} ${
                       collapsed ? 'justify-center px-0' : ''
                     }`}
@@ -259,7 +259,7 @@ export default function AcademyShell({
                   key={item.to}
                   to={item.to}
                   onClick={() => setMobileOpen(false)}
-                  title={collapsed ? item.label : undefined}
+                  data-tooltip={collapsed ? item.label : undefined}
                   className={`acad-side-link ${active ? 'active' : ''} ${
                     collapsed ? 'justify-center px-0' : ''
                   }`}
@@ -277,7 +277,7 @@ export default function AcademyShell({
           <Link
             to="/academy/app/cursos"
             onClick={() => setMobileOpen(false)}
-            title={collapsed ? 'Volver al catálogo' : undefined}
+            data-tooltip={collapsed ? 'Volver al catálogo' : undefined}
             className={`acad-side-link ${collapsed ? 'justify-center px-0' : ''}`}
           >
             <ArrowLeft className="h-4 w-4 shrink-0" />
@@ -336,7 +336,7 @@ export default function AcademyShell({
               type="button"
               onClick={handleToggleCollapse}
               className="hidden md:flex h-9 w-9 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-100 hover:text-surface-900"
-              title={isCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
+              data-tooltip={isCollapsed ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
             >
               {isCollapsed ? (
                 <PanelLeftOpen className="h-4 w-4" />

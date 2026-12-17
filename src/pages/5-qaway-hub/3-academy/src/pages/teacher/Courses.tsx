@@ -21,6 +21,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useTenant } from '@/contexts/TenantContext'
 import { supabase } from '@/lib/supabase'
 import AcademySelect from '@/components/common/AcademySelect'
+import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
 
 interface TeacherCourseRow {
   id: string
@@ -263,6 +264,44 @@ export default function TeacherCourses() {
         </div>
       </div>
 
+      {/* Tarjetas KPI oficiales */}
+      <section className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+        {[
+          {
+            label: 'Total cursos',
+            value: counts.total,
+            Icon: BookOpen,
+            cls: 'bg-primary-50 text-primary-600',
+          },
+          {
+            label: 'Publicados',
+            value: counts.published,
+            Icon: CheckCircle2,
+            cls: 'bg-emerald-50 text-emerald-600',
+          },
+          {
+            label: 'Borradores y revisión',
+            value: counts.draft + counts.review,
+            Icon: Clock,
+            cls: 'bg-amber-50 text-amber-600',
+          },
+          {
+            label: 'Total alumnos',
+            value: courses.reduce((sum, c) => sum + c.students, 0),
+            Icon: Users,
+            cls: 'bg-sky-50 text-sky-600',
+          },
+        ].map(({ label, value, Icon, cls }) => (
+          <AcademyKpiCard
+            key={label}
+            icon={<Icon className="h-5 w-5" />}
+            iconClassName={cls}
+            value={value}
+            label={label}
+          />
+        ))}
+      </section>
+
       {/* Barra de filtros, buscador, orden y toggle Grid/Lista */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2" role="tablist">
@@ -326,7 +365,7 @@ export default function TeacherCourses() {
                   ? 'bg-primary-600 text-white'
                   : 'text-surface-500 hover:bg-surface-100 hover:text-surface-900'
               }`}
-              title="Vista en cuadrícula"
+              data-tooltip="Vista en cuadrícula"
               aria-label="Vista en cuadrícula"
             >
               <LayoutGrid className="h-4 w-4" />
@@ -339,7 +378,7 @@ export default function TeacherCourses() {
                   ? 'bg-primary-600 text-white'
                   : 'text-surface-500 hover:bg-surface-100 hover:text-surface-900'
               }`}
-              title="Vista en lista"
+              data-tooltip="Vista en lista"
               aria-label="Vista en lista"
             >
               <List className="h-4 w-4" />
@@ -351,14 +390,14 @@ export default function TeacherCourses() {
       {/* Listado de cursos */}
       {filtered.length > 0 ? (
         viewMode === 'grid' ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {filtered.map((course) => {
               const meta = STATUS_META[course.status] || STATUS_META.draft
               const StatusIcon = meta.Icon
               const manageUrl = `/academy/app/docente/cursos/${course.slug}`
 
               return (
-                <div key={course.id} className="card-hover flex flex-col overflow-hidden group">
+                <div key={course.id} className="card-hover acad-kpi-card flex flex-col overflow-hidden group">
                   <Link
                     to={manageUrl}
                     className="relative aspect-video w-full overflow-hidden bg-surface-100 block"
@@ -461,7 +500,7 @@ export default function TeacherCourses() {
               return (
                 <div
                   key={course.id}
-                  className="card-hover flex flex-col gap-4 p-4 sm:flex-row sm:items-center"
+                  className="card-hover acad-kpi-card flex flex-col gap-4 p-4 sm:flex-row sm:items-center"
                 >
                   <Link
                     to={manageUrl}

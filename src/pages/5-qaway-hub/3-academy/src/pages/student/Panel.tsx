@@ -22,6 +22,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useTenant } from '@/contexts/TenantContext'
 import { getEnrollments, getStudentProgressOverview, getCertificates, getCourses } from '@/lib/services'
 import type { Enrollment, CourseProgress, Certificate, Course } from '@/lib/types'
+import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
 
 interface TabButtonProps {
   active: boolean
@@ -352,50 +353,36 @@ export default function StudentPanel() {
 
       {/* ===== 4 KPI CARDS REALES ===== */}
         <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <div className="card p-4 flex items-center gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-              <BookOpen className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-2xl font-extrabold text-surface-900 tabular-nums leading-tight">{totalEnrolledAll}</p>
-              <p className="text-xs font-medium text-surface-500">Cursos inscritos</p>
-            </div>
-          </div>
-          <div className="card p-4 flex items-center gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-              <Play className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-2xl font-extrabold text-surface-900 tabular-nums leading-tight">{totalActiveAll}</p>
-              <p className="text-xs font-medium text-surface-500">En curso</p>
-            </div>
-          </div>
-          <div className="card p-4 flex items-center gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-2xl font-extrabold text-surface-900 tabular-nums leading-tight">{totalCompletedAll}</p>
-              <p className="text-xs font-medium text-surface-500">Completados</p>
-            </div>
-          </div>
-          <div className="card p-4 flex items-center gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-100 text-surface-700">
-              <Clock className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-2xl font-extrabold text-surface-900 tabular-nums leading-tight">
-                {totalMinutesWatched >= 60
-                  ? `${Math.round(totalMinutesWatched / 60)} h`
-                  : totalMinutesWatched > 0
-                    ? `${totalMinutesWatched} min`
-                    : totalLessonsCompleted}
-              </p>
-              <p className="text-xs font-medium text-surface-500">
-                {totalMinutesWatched > 0 ? 'Tiempo aprendido' : 'Lecciones hechas'}
-              </p>
-            </div>
-          </div>
+          <AcademyKpiCard
+            icon={<BookOpen className="h-5 w-5" />}
+            iconClassName="bg-primary-50 text-primary-600"
+            value={totalEnrolledAll}
+            label="Cursos inscritos"
+          />
+          <AcademyKpiCard
+            icon={<Play className="h-5 w-5" />}
+            iconClassName="bg-primary-50 text-primary-600"
+            value={totalActiveAll}
+            label="En curso"
+          />
+          <AcademyKpiCard
+            icon={<CheckCircle2 className="h-5 w-5" />}
+            iconClassName="bg-emerald-50 text-emerald-600"
+            value={totalCompletedAll}
+            label="Completados"
+          />
+          <AcademyKpiCard
+            icon={<Clock className="h-5 w-5" />}
+            iconClassName="bg-surface-100 text-surface-700"
+            value={
+              totalMinutesWatched >= 60
+                ? `${Math.round(totalMinutesWatched / 60)} h`
+                : totalMinutesWatched > 0
+                  ? `${totalMinutesWatched} min`
+                  : totalLessonsCompleted
+            }
+            label={totalMinutesWatched > 0 ? 'Tiempo aprendido' : 'Lecciones hechas'}
+          />
         </section>
 
       {/* ===== BLOQUE 2x2 ALINEADO: CONTINÚA + META (MISMA ALTURA) / RUTAS + NOVEDADES (MISMO EJE Y) ===== */}

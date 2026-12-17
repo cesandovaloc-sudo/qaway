@@ -7,10 +7,14 @@ import { hasPendingPasswordChange } from '@/components/auth/UpdatePasswordCard'
 import QawayCleanLoader from '@/components/ui/QawayCleanLoader'
 
 export default function LoginPage() {
-  const [email, setEmail]               = useState('')
+  const [email, setEmail]               = useState(() => {
+    try { return localStorage.getItem('qaway_remembered_email') || '' } catch { return '' }
+  })
   const [password, setPassword]         = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [rememberMe, setRememberMe]     = useState(false)
+  const [rememberMe, setRememberMe]     = useState(() => {
+    try { return Boolean(localStorage.getItem('qaway_remembered_email')) } catch { return false }
+  })
   const [error, setError]               = useState('')
   const [loading, setLoading]           = useState(false)
   const [oauthLoading, setOauthLoading] = useState('')
@@ -107,10 +111,12 @@ export default function LoginPage() {
       localStorage.setItem('qaway_auth_token', token)
       localStorage.setItem('qaway_auth_email', emailVal)
       localStorage.setItem('qaway_auth_role', role)
+      localStorage.setItem('qaway_remembered_email', emailVal)
     } else {
       localStorage.removeItem('qaway_auth_token')
       localStorage.removeItem('qaway_auth_email')
       localStorage.removeItem('qaway_auth_role')
+      localStorage.removeItem('qaway_remembered_email')
     }
   }
 

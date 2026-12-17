@@ -124,7 +124,7 @@ function StudentLayoutContent() {
           <Link
             to={`/academy/app/panel/cursos/${cs.slug}`}
             className="flex items-center gap-2 rounded-md bg-white/15 px-2.5 py-2 text-[12.5px] font-semibold text-white transition-colors truncate"
-            title={cs.title}
+            data-tooltip={cs.title}
           >
             <span className="truncate">{cs.title}</span>
           </Link>

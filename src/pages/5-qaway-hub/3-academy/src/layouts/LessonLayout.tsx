@@ -72,7 +72,7 @@ function LessonLayoutContent() {
                 type="button"
                 onClick={() => setIsSidebarOpen(prev => !prev)}
                 className="flex shrink-0 items-center justify-center rounded-lg border border-surface-200 bg-white h-9 w-9 text-surface-600 transition hover:bg-surface-100 hover:text-surface-900 cursor-pointer"
-                title={isSidebarOpen ? 'Ocultar temario' : 'Mostrar temario'}
+                data-tooltip={isSidebarOpen ? 'Ocultar temario' : 'Mostrar temario'}
               >
                 {isSidebarOpen ? (
                   <PanelLeftClose className="h-4 w-4" />
@@ -125,7 +125,7 @@ function LessonLayoutContent() {
               <Link
                 to={user ? '/academy/app/panel' : '/academy/app/cursos'}
                 className="mb-3 flex items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-surface-900 transition hover:bg-surface-200/60"
-                title="Ir a la página de inicio"
+                data-tooltip="Ir a la página de inicio"
               >
                 <div className="grid h-8 w-8 shrink-0 place-items-center rounded-[7px] bg-[#19283b] text-[20px] font-extrabold leading-none text-white">
                   Q
@@ -151,7 +151,7 @@ function LessonLayoutContent() {
               {/* Tarjeta superior clara del curso (tokens GP) */}
               <div className="mb-4 rounded-[10px] border border-surface-200 bg-white p-4 shadow-xs">
                 <p className="text-xs font-bold tracking-wider text-primary-600 uppercase mb-1">CURSO</p>
-                <h2 className="text-[14.5px] font-bold leading-snug line-clamp-2 text-surface-900 mb-3" title={cs!.title}>
+                <h2 className="text-[14.5px] font-bold leading-snug line-clamp-2 text-surface-900 mb-3" data-tooltip={cs!.title}>
                   {cs!.title}
                 </h2>
                 <div className="space-y-2">

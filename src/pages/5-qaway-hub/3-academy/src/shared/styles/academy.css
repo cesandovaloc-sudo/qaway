@@ -408,6 +408,35 @@
   box-shadow: var(--shadow-card-hover);
 }
 
+.academy-app-root .acad-kpi-card {
+  transform: translateY(0) translateZ(0);
+  backface-visibility: hidden;
+  will-change: transform;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s ease;
+}
+
+.academy-app-root .acad-kpi-card:hover {
+  transform: translateY(-2px) translateZ(0);
+  box-shadow: var(--shadow-card-hover);
+  border-color: #cbd5e1;
+}
+
+.academy-app-root .recharts-tooltip-wrapper {
+  backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.academy-app-root .recharts-tooltip-label {
+  font-weight: 700 !important;
+  color: var(--text-main);
+}
+
+.academy-app-root .recharts-tooltip-item {
+  font-weight: 600 !important;
+}
+
 .academy-app-root .badge,
 .academy-app-root .badge-primary,
 .academy-app-root .badge-success,
@@ -480,6 +509,24 @@
 
 .academy-app-root .hide-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+.academy-app-root ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.academy-app-root ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.academy-app-root ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.academy-app-root ::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
 
 /* Degradado lateral usado por banners con imagen decorativa (Resources, etc.) */
@@ -612,6 +659,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding: 16px 24px 20px;
   display: flex;
   flex-direction: column;

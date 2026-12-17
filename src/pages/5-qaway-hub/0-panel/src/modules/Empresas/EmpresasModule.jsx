@@ -25,7 +25,6 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import * as XLSX from "xlsx";
 import { supabase } from "../../services/supabaseClient";
 import { useDismissOnEscapeOrOutside } from "../../../hooks/useDismissOnEscapeOrOutside";
 import NewTenantModal from "../../../components/NewTenantModal";
@@ -267,7 +266,7 @@ export default function EmpresasModule({
   useDismissOnEscapeOrOutside(deleteModal.isOpen && !!deleteModal.company, closeDeleteModal);
   useDismissOnEscapeOrOutside(viewModal.isOpen && !!viewModal.company, closeViewModal);
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     const list = companies.length ? companies : [];
     const dateStr = new Date().toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric" });
 
@@ -313,6 +312,7 @@ export default function EmpresasModule({
       ...rows,
     ];
 
+    const XLSX = await import("xlsx");
     const worksheet = XLSX.utils.aoa_to_sheet(aoa);
     worksheet["!cols"] = [
       { wch: 5 },
@@ -332,7 +332,7 @@ export default function EmpresasModule({
     XLSX.writeFile(workbook, `empresas_qaway_lab_${Date.now()}.xlsx`);
   };
 
-  const downloadExcelTemplate = () => {
+  const downloadExcelTemplate = async () => {
     const headers = ["Nombre de la Empresa", "Sector / Categoría", "Plan", "Código / RUC (Opcional)"];
     const sampleRows = [
       ["Empresa Ejemplo S.A.C.", "Tecnología", "Básico", "EMP-2026-0001"],
@@ -345,6 +345,7 @@ export default function EmpresasModule({
       headers,
       ...sampleRows,
     ];
+    const XLSX = await import("xlsx");
     const worksheet = XLSX.utils.aoa_to_sheet(aoa);
     worksheet["!cols"] = [{ wch: 30 }, { wch: 22 }, { wch: 16 }, { wch: 22 }];
     const workbook = XLSX.utils.book_new();
@@ -459,6 +460,7 @@ export default function EmpresasModule({
 
     setImportState({ fileName: file.name, rows: null, parsing: true, importing: false });
     try {
+      const XLSX = await import("xlsx");
       const buffer = await file.arrayBuffer();
       const workbook = XLSX.read(buffer);
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];

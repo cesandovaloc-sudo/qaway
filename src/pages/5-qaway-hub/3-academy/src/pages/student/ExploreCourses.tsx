@@ -448,7 +448,7 @@ export default function ExploreCourses() {
                       ? 'bg-primary-600 text-white'
                       : 'text-surface-500 hover:bg-surface-100 hover:text-surface-900'
                   }`}
-                  title="Vista en cuadrícula"
+                  data-tooltip="Vista en cuadrícula"
                   aria-label="Vista en cuadrícula"
                 >
                   <LayoutGrid className="h-4 w-4" />
@@ -461,7 +461,7 @@ export default function ExploreCourses() {
                       ? 'bg-primary-600 text-white'
                       : 'text-surface-500 hover:bg-surface-100 hover:text-surface-900'
                   }`}
-                  title="Vista en lista"
+                  data-tooltip="Vista en lista"
                   aria-label="Vista en lista"
                 >
                   <List className="h-4 w-4" />

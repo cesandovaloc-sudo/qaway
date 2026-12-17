@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo, type ChangeEvent, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle,
   ArrowRight,
@@ -159,12 +159,20 @@ function formatMemberSince(isoDate?: string): string {
 
 export default function Settings() {
   const { user, profile, refreshProfile, signInWithOAuth } = useAuth()
+  const [searchParams] = useSearchParams()
 
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const [activeSection, setActiveSection] = useState<SettingsSection>('perfil')
   const [editingSection, setEditingSection] = useState<SettingsSection | null>(null)
+
+  useEffect(() => {
+    const requested = searchParams.get('seccion') as SettingsSection | null
+    if (requested && SUBNAV_ITEMS.some((s) => s.id === requested)) {
+      setActiveSection(requested)
+    }
+  }, [searchParams])
 
   const [fullName, setFullName] = useState('')
   const [bio, setBio] = useState('')

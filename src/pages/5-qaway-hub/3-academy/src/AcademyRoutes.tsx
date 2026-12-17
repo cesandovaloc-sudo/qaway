@@ -1,5 +1,6 @@
 import { Suspense, lazy, type ReactElement } from 'react'
 import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router-dom'
+import AcademyTooltipLayer from '@/components/common/AcademyTooltipLayer'
 import RouteFallback from '@/components/common/RouteFallback'
 import SimpleLayout from '@/layouts/SimpleLayout'
 import LessonLayout from '@/layouts/LessonLayout'
@@ -47,6 +48,9 @@ const AdminStudentDetail = lazy(() =>
   import('@/pages/admin/TeacherDetail').then((m) => ({ default: m.AdminStudentDetail }))
 )
 const AdminUsers = lazy(() => import('@/pages/admin/Users'))
+const AdminUserDetail = lazy(() =>
+  import('@/pages/admin/TeacherDetail').then((m) => ({ default: m.AdminUserDetail }))
+)
 const AdminTeacherPerformance = lazy(() => import('@/pages/admin/TeacherPerformance'))
 const AdminTeacherDetail = lazy(() => import('@/pages/admin/TeacherDetail'))
 const AdminCourses = lazy(() => import('@/pages/admin/Courses'))
@@ -130,7 +134,8 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
   const isHub = mode === 'hub'
 
   return (
-    <Routes>
+    <>
+      <Routes>
       <Route
         index
         element={isHub ? <Navigate to="/academy/app/cursos" replace /> : <Navigate to="cursos" replace />}
@@ -204,6 +209,7 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
         <Route path="alumnos" element={<AdminStudentPerformance />} />
         <Route path="alumnos/:id" element={<AdminStudentDetail />} />
         <Route path="usuarios" element={<AdminUsers />} />
+        <Route path="usuarios/:id" element={<AdminUserDetail />} />
         <Route path="docentes" element={<AdminTeacherPerformance />} />
         <Route path="docentes/:id" element={<AdminTeacherDetail />} />
         <Route path="cursos" element={<AdminCourses />} />
@@ -216,5 +222,7 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
       {/* 404 */}
       <Route path="*" element={withSuspense(<NotFound />)} />
     </Routes>
+    <AcademyTooltipLayer />
+    </>
   )
 }

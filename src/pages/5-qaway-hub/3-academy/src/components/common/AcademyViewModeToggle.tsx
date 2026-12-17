@@ -37,7 +37,7 @@ export default function AcademyViewModeToggle({
                 ? 'bg-primary-600 text-white'
                 : 'text-surface-500 hover:bg-surface-100 hover:text-surface-900'
             }`}
-            title={title}
+            data-tooltip={title}
             aria-label={title}
             aria-pressed={active}
           >

@@ -1,17 +1,18 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
-  AlertCircle,
+  BookOpen,
+  CheckCircle2,
   Eye,
   EyeOff,
   FolderOpen,
-  Layers,
   Pencil,
-  PlusCircle,
-  RotateCcw,
+  Plus,
   Search,
   Tag,
   Trash2,
+  X,
 } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useTenant } from '@/contexts/TenantContext'
@@ -19,6 +20,8 @@ import { supabase } from '@/lib/supabase'
 import { getCategories, createCategory, updateCategory, deleteCategory } from '@/lib/services'
 import type { Category } from '@/lib/types'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
+import AcademyViewModeToggle, { type AcademyViewMode } from '@/components/common/AcademyViewModeToggle'
+import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
 
 interface DialogState {
   open: boolean
@@ -47,6 +50,7 @@ function generateSlug(value: string): string {
 
 export default function AdminCategories() {
   const { tenantId } = useTenant()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { data, loading, error, refetch } = useData<CategoriesPayload>(async () => {
     let coursesQuery = supabase.from('acad_courses').select('id, category')
     coursesQuery = tenantId
@@ -78,6 +82,7 @@ export default function AdminCategories() {
   const coursesCountByCategory = data?.coursesCountByCategory ?? {}
 
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [showFormModal, setShowFormModal] = useState(false)
   const [form, setForm] = useState<{
     name: string
     slug: string
@@ -88,6 +93,8 @@ export default function AdminCategories() {
   const [togglingId, setTogglingId] = useState<string | null>(null)
   const [formError, setFormError] = useState('')
   const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all')
+  const [viewMode, setViewMode] = useState<AcademyViewMode>('table')
   const [dialogState, setDialogState] = useState<DialogState>({
     open: false,
     title: '',
@@ -95,18 +102,6 @@ export default function AdminCategories() {
     variant: 'primary',
   })
   const [dialogLoading, setDialogLoading] = useState(false)
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    const sorted = [...categories].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
-    if (!q) return sorted
-    return sorted.filter(
-      (cat) =>
-        cat.name.toLowerCase().includes(q) ||
-        (cat.slug || '').toLowerCase().includes(q) ||
-        (cat.description || '').toLowerCase().includes(q)
-    )
-  }, [categories, search])
 
   function getCourseCount(cat: Category): number {
     const byName = coursesCountByCategory[cat.name.trim().toLowerCase()] || 0
@@ -117,10 +112,66 @@ export default function AdminCategories() {
     return 0
   }
 
+  const counts = useMemo(() => {
+    let active = 0
+    let inactive = 0
+    let withCourses = 0
+    for (const cat of categories) {
+      if (cat.is_active !== false) active += 1
+      else inactive += 1
+      const byName = coursesCountByCategory[cat.name.trim().toLowerCase()] || 0
+      const bySlug = cat.slug ? coursesCountByCategory[cat.slug.trim().toLowerCase()] || 0 : 0
+      if (byName > 0 || bySlug > 0) withCourses += 1
+    }
+    return {
+      total: categories.length,
+      active,
+      inactive,
+      withCourses,
+    }
+  }, [categories, coursesCountByCategory])
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const sorted = [...categories].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+    return sorted.filter((cat) => {
+      const isActive = cat.is_active !== false
+      if (statusFilter === 'active' && !isActive) return false
+      if (statusFilter === 'inactive' && isActive) return false
+      if (!q) return true
+      return (
+        cat.name.toLowerCase().includes(q) ||
+        (cat.slug || '').toLowerCase().includes(q) ||
+        (cat.description || '').toLowerCase().includes(q)
+      )
+    })
+  }, [categories, search, statusFilter])
+
   function resetForm() {
     setForm({ name: '', slug: '', description: '', sort_order: 0 })
     setEditingId(null)
     setFormError('')
+  }
+
+  function handleOpenCreate() {
+    resetForm()
+    setShowFormModal(true)
+  }
+
+  useEffect(() => {
+    if (searchParams.get('nuevo') === '1') {
+      resetForm()
+      setShowFormModal(true)
+      const next = new URLSearchParams(searchParams)
+      next.delete('nuevo')
+      setSearchParams(next, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
+
+  function handleCloseModal() {
+    if (saving) return
+    setShowFormModal(false)
+    resetForm()
   }
 
   function handleEdit(cat: Category) {
@@ -132,6 +183,7 @@ export default function AdminCategories() {
     })
     setEditingId(cat.id)
     setFormError('')
+    setShowFormModal(true)
   }
 
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
@@ -171,9 +223,11 @@ export default function AdminCategories() {
           slug: form.slug.trim(),
           description: form.description.trim(),
           sort_order: Number(form.sort_order) || 0,
+          tenant_id: tenantId,
         })
       }
       resetForm()
+      setShowFormModal(false)
       await refetch()
     } catch (err) {
       setFormError(
@@ -227,256 +281,502 @@ export default function AdminCategories() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       {/* Cabecera estándar */}
-      <div className="flex items-start gap-3.5">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-          <Tag className="h-5 w-5" />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+            <Tag className="h-6 w-6" />
+          </div>
+          <div>
+            <h1 className="section-title">Categorías</h1>
+            <p className="section-subtitle">
+              Gestiona las categorías de cursos para organizar y clasificar el contenido de la academia.
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 className="section-title">Categorías</h1>
-          <p className="section-subtitle mt-0.5">
-            Gestiona las categorías de cursos. Se utilizan para organizar y clasificar el contenido de la academia.
-          </p>
+
+        <button
+          type="button"
+          onClick={handleOpenCreate}
+          className="btn-primary text-sm self-start sm:self-auto cursor-pointer"
+        >
+          <Plus className="h-4 w-4" />
+          Nueva categoría
+        </button>
+      </div>
+
+      {/* Tarjetas KPI oficiales */}
+      <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+        {[
+          {
+            label: 'Total categorías',
+            value: counts.total,
+            Icon: Tag,
+            cls: 'bg-primary-50 text-primary-600',
+          },
+          {
+            label: 'Activas',
+            value: counts.active,
+            Icon: CheckCircle2,
+            cls: 'bg-emerald-50 text-emerald-600',
+          },
+          {
+            label: 'Inactivas',
+            value: counts.inactive,
+            Icon: EyeOff,
+            cls: 'bg-amber-50 text-amber-600',
+          },
+          {
+            label: 'Con cursos',
+            value: counts.withCourses,
+            Icon: BookOpen,
+            cls: 'bg-sky-50 text-sky-600',
+          },
+        ].map(({ label, value, Icon, cls }) => (
+          <AcademyKpiCard
+            key={label}
+            icon={<Icon className="h-5 w-5" />}
+            iconClassName={cls}
+            value={value}
+            label={label}
+          />
+        ))}
+      </section>
+
+      {/* Filtros, buscador y selector de vista */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-2" role="tablist">
+          {(
+            [
+              { id: 'all', label: 'Todas', count: counts.total },
+              { id: 'active', label: 'Activas', count: counts.active },
+              { id: 'inactive', label: 'Inactivas', count: counts.inactive },
+            ] as const
+          ).map((tab) => {
+            const active = statusFilter === tab.id
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setStatusFilter(tab.id)}
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-primary-600 text-white shadow-xs'
+                    : 'border border-surface-200 bg-white text-surface-600 hover:bg-surface-100 hover:text-surface-900'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className="tabular-nums">({tab.count})</span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+          <div className="relative w-full sm:w-60">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-surface-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar categoría..."
+              className="h-10 w-full rounded-lg border border-surface-300 bg-white pl-10 pr-3 text-[13px] text-surface-900 placeholder:text-surface-400 focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/15"
+            />
+          </div>
+          <AcademyViewModeToggle value={viewMode} onChange={setViewMode} />
         </div>
       </div>
 
-      {/* Layout 2 columnas */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        {/* Formulario izquierda */}
-        <div className="card p-5 h-fit lg:col-span-4">
-          <div className="mb-4 flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-              {editingId ? <Pencil className="h-4 w-4" /> : <PlusCircle className="h-4 w-4" />}
-            </div>
-            <h2 className="content-item-title text-base">
-              {editingId ? 'Editar categoría' : 'Nueva categoría'}
-            </h2>
+      {/* Listado de categorías */}
+      {loading ? (
+        <div className="flex items-center justify-center py-20">
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600" />
+        </div>
+      ) : error ? (
+        <div className="card p-12 text-center text-sm text-surface-500">
+          Error al cargar categorías: {error}
+        </div>
+      ) : viewMode === 'table' ? (
+        <div className="card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-surface-200 bg-surface-50 text-xs font-bold uppercase tracking-wider text-surface-500">
+                  <th className="py-3.5 pl-5 pr-3 w-20 text-center">Orden</th>
+                  <th className="py-3.5 px-4">Categoría</th>
+                  <th className="py-3.5 px-4">Slug</th>
+                  <th className="py-3.5 px-4 text-center">Cursos</th>
+                  <th className="py-3.5 px-4 text-center">Estado</th>
+                  <th className="py-3.5 pl-4 pr-5 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-surface-100">
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-5 py-12 text-center text-sm text-surface-500">
+                      {search.trim() || statusFilter !== 'all'
+                        ? 'No se encontraron categorías que coincidan con el filtro seleccionado.'
+                        : 'No hay categorías registradas todavía.'}
+                    </td>
+                  </tr>
+                ) : (
+                  filtered.map((cat) => {
+                  const isActive = cat.is_active !== false
+                  const courseCount = getCourseCount(cat)
+                  const isToggling = togglingId === cat.id
+
+                  return (
+                    <tr key={cat.id} className="bg-white hover:bg-surface-50/70 transition-colors">
+                      <td className="py-3.5 pl-5 pr-3 text-center">
+                        <span className="inline-flex min-w-[28px] items-center justify-center rounded-md bg-surface-100 px-2 py-0.5 text-[13px] font-semibold text-surface-600 tabular-nums">
+                          {cat.sort_order ?? 0}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4 max-w-[280px]">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
+                            <FolderOpen className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="content-item-title truncate">{cat.name}</p>
+                            {cat.description && (
+                              <p className="content-meta truncate">{cat.description}</p>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        <span className="inline-flex items-center rounded-md bg-surface-100 px-2.5 py-0.5 text-[13px] text-surface-600">
+                          {cat.slug || '—'}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-center font-semibold text-surface-900 tabular-nums">
+                        {courseCount}
+                      </td>
+
+                      <td className="py-3.5 px-4 text-center">
+                        <span
+                          className={
+                            isActive
+                              ? 'badge-success'
+                              : 'badge bg-surface-100 text-surface-600 border-surface-200'
+                          }
+                        >
+                          {isActive ? 'Activa' : 'Inactiva'}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 pl-4 pr-5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleEdit(cat)}
+                            data-tooltip="Editar categoría"
+                            aria-label={`Editar ${cat.name}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700 cursor-pointer"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleActive(cat)}
+                            disabled={isToggling}
+                            data-tooltip={isActive ? 'Desactivar categoría' : 'Activar categoría'}
+                            aria-label={`${isActive ? 'Desactivar' : 'Activar'} ${cat.name}`}
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer disabled:opacity-50 ${
+                              !isActive
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                : 'border-surface-200 bg-white text-surface-600 hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700'
+                            }`}
+                          >
+                            {isActive ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(cat)}
+                            data-tooltip="Eliminar categoría"
+                            aria-label={`Eliminar ${cat.name}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                }))}
+              </tbody>
+            </table>
           </div>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="card p-12 text-center text-sm text-surface-500">
+          {search.trim() || statusFilter !== 'all'
+            ? 'No se encontraron categorías que coincidan con el filtro seleccionado.'
+            : 'No hay categorías registradas todavía.'}
+        </div>
+      ) : viewMode === 'grid' ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((cat) => {
+            const isActive = cat.is_active !== false
+            const courseCount = getCourseCount(cat)
+            const isToggling = togglingId === cat.id
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="label-field">Nombre *</label>
-              <input
-                name="name"
-                value={form.name}
-                onChange={handleChange}
-                className="input-field"
-                required
-                placeholder="Ej: Inteligencia Artificial"
-              />
-            </div>
+            return (
+              <div key={cat.id} className="card p-5 flex flex-col justify-between gap-4">
+                <div className="space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+                        <FolderOpen className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="content-item-title truncate">{cat.name}</p>
+                        <p className="content-meta truncate">{cat.slug || '—'}</p>
+                      </div>
+                    </div>
+                    <span
+                      className={
+                        isActive
+                          ? 'badge-success'
+                          : 'badge bg-surface-100 text-surface-600 border-surface-200'
+                      }
+                    >
+                      {isActive ? 'Activa' : 'Inactiva'}
+                    </span>
+                  </div>
 
-            <div>
-              <label className="label-field">Slug *</label>
-              <input
-                name="slug"
-                value={form.slug}
-                onChange={handleChange}
-                className="input-field text-[13px]"
-                required
-                placeholder="inteligencia-artificial"
-              />
-            </div>
+                  {cat.description && (
+                    <p className="text-[13px] text-surface-600 line-clamp-2">{cat.description}</p>
+                  )}
+                </div>
 
-            <div>
-              <label className="label-field">Descripción</label>
-              <textarea
-                name="description"
-                value={form.description}
-                onChange={handleChange}
-                className="input-field min-h-[76px]"
-                rows={3}
-                placeholder="Breve descripción de la categoría"
-              />
-            </div>
+                <div className="flex items-center justify-between border-t border-surface-100 pt-3">
+                  <div className="flex items-center gap-3 content-meta tabular-nums">
+                    <span>Orden: {cat.sort_order ?? 0}</span>
+                    <span>·</span>
+                    <span>
+                      {courseCount} {courseCount === 1 ? 'curso' : 'cursos'}
+                    </span>
+                  </div>
+                  <div className="inline-flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleEdit(cat)}
+                      data-tooltip="Editar categoría"
+                      aria-label={`Editar ${cat.name}`}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700 cursor-pointer"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleActive(cat)}
+                      disabled={isToggling}
+                      data-tooltip={isActive ? 'Desactivar categoría' : 'Activar categoría'}
+                      aria-label={`${isActive ? 'Desactivar' : 'Activar'} ${cat.name}`}
+                      className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer disabled:opacity-50 ${
+                        !isActive
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                          : 'border-surface-200 bg-white text-surface-600 hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700'
+                      }`}
+                    >
+                      {isActive ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(cat)}
+                      data-tooltip="Eliminar categoría"
+                      aria-label={`Eliminar ${cat.name}`}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="card divide-y divide-surface-100 overflow-hidden">
+          {filtered.map((cat) => {
+            const isActive = cat.is_active !== false
+            const courseCount = getCourseCount(cat)
+            const isToggling = togglingId === cat.id
 
-            <div>
-              <label className="label-field">Orden</label>
-              <input
-                name="sort_order"
-                type="number"
-                value={form.sort_order}
-                onChange={handleChange}
-                className="input-field w-28 tabular-nums"
-                min={0}
-              />
+            return (
+              <div
+                key={cat.id}
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-surface-50/70"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="inline-flex min-w-[28px] items-center justify-center rounded-md bg-surface-100 px-2 py-0.5 text-[13px] font-semibold text-surface-600 tabular-nums">
+                    {cat.sort_order ?? 0}
+                  </span>
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
+                    <FolderOpen className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="content-item-title truncate">{cat.name}</p>
+                    <p className="content-meta truncate">
+                      {cat.slug || '—'} · {courseCount} {courseCount === 1 ? 'curso' : 'cursos'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <span
+                    className={
+                      isActive
+                        ? 'badge-success'
+                        : 'badge bg-surface-100 text-surface-600 border-surface-200'
+                    }
+                  >
+                    {isActive ? 'Activa' : 'Inactiva'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleEdit(cat)}
+                    data-tooltip="Editar categoría"
+                    aria-label={`Editar ${cat.name}`}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700 cursor-pointer"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleActive(cat)}
+                    disabled={isToggling}
+                    data-tooltip={isActive ? 'Desactivar categoría' : 'Activar categoría'}
+                    aria-label={`${isActive ? 'Desactivar' : 'Activar'} ${cat.name}`}
+                    className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer disabled:opacity-50 ${
+                      !isActive
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                        : 'border-surface-200 bg-white text-surface-600 hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700'
+                    }`}
+                  >
+                    {isActive ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(cat)}
+                    data-tooltip="Eliminar categoría"
+                    aria-label={`Eliminar ${cat.name}`}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Modal Crear / Editar Categoría */}
+      {showFormModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-surface-900/50 backdrop-blur-sm p-4"
+          onClick={handleCloseModal}
+        >
+          <div
+            className="card w-full max-w-md bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-surface-900">
+                {editingId ? 'Editar categoría' : 'Nueva categoría'}
+              </h3>
+              <button
+                type="button"
+                onClick={handleCloseModal}
+                className="rounded-lg p-1.5 text-surface-400 hover:bg-surface-100 hover:text-surface-700 cursor-pointer"
+                aria-label="Cerrar"
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
 
             {formError && (
-              <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{formError}</span>
+              <div className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+                {formError}
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button type="submit" className="btn-primary" disabled={saving}>
-                {!editingId && <PlusCircle className="h-4 w-4" />}
-                {saving ? 'Guardando...' : editingId ? 'Actualizar' : 'Crear categoría'}
-              </button>
-              <button
-                type="button"
-                onClick={resetForm}
-                disabled={saving}
-                className="btn-secondary"
-              >
-                {!editingId && <RotateCcw className="h-4 w-4" />}
-                {editingId ? 'Cancelar' : 'Limpiar'}
-              </button>
-            </div>
-          </form>
-        </div>
-
-        {/* Tabla derecha */}
-        <div className="card overflow-hidden min-w-0 lg:col-span-8">
-          <div className="flex flex-col gap-3 border-b border-surface-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-                <Layers className="h-4 w-4" />
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Nombre *</label>
+                <input
+                  name="name"
+                  value={form.name}
+                  onChange={handleChange}
+                  className="input-field"
+                  required
+                  autoFocus
+                  placeholder="Ej: Inteligencia Artificial"
+                />
               </div>
-              <h2 className="content-item-title text-base">
-                Categorías registradas ({filtered.length})
-              </h2>
-            </div>
 
-            <div className="relative w-full sm:w-64">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-surface-400" />
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar categoría..."
-                style={{ paddingLeft: '2.25rem' }}
-                className="input-field"
-              />
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            {loading ? (
-              <div className="flex items-center justify-center py-16">
-                <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600" />
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Slug *</label>
+                <input
+                  name="slug"
+                  value={form.slug}
+                  onChange={handleChange}
+                  className="input-field"
+                  required
+                  placeholder="inteligencia-artificial"
+                />
               </div>
-            ) : error ? (
-              <div className="p-12 text-center text-sm text-surface-500">
-                Error al cargar categorías: {error}
+
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Descripción</label>
+                <textarea
+                  name="description"
+                  value={form.description}
+                  onChange={handleChange}
+                  className="input-field min-h-[76px]"
+                  rows={3}
+                  placeholder="Breve descripción de la categoría"
+                />
               </div>
-            ) : filtered.length > 0 ? (
-              <table className="w-full border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-surface-200">
-                    <th className="px-4 py-3.5 w-16 text-center">Orden</th>
-                    <th className="px-4 py-3.5">Nombre</th>
-                    <th className="px-4 py-3.5">Slug</th>
-                    <th className="px-4 py-3.5 text-center">Cursos</th>
-                    <th className="px-4 py-3.5">Estado</th>
-                    <th className="px-4 py-3.5 text-right">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-surface-100">
-                  {filtered.map((cat) => {
-                    const isActive = cat.is_active !== false
-                    const courseCount = getCourseCount(cat)
-                    const isToggling = togglingId === cat.id
 
-                    return (
-                      <tr key={cat.id} className="hover:bg-surface-50 transition-colors">
-                        <td className="px-4 py-3.5 text-center">
-                          <span className="inline-flex min-w-[28px] items-center justify-center rounded-md bg-surface-100 px-2 py-0.5 text-[13px] font-semibold text-surface-600 tabular-nums">
-                            {cat.sort_order ?? 0}
-                          </span>
-                        </td>
-
-                        <td className="px-4 py-3.5 max-w-[260px]">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-100 text-surface-600">
-                              <FolderOpen className="h-4 w-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <p className="content-item-title truncate">{cat.name}</p>
-                              {cat.description && (
-                                <p className="content-meta truncate">{cat.description}</p>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-
-                        <td className="px-4 py-3.5">
-                          <span className="inline-flex items-center rounded-md bg-surface-100 px-2 py-0.5 text-[13px] text-surface-600">
-                            {cat.slug || '—'}
-                          </span>
-                        </td>
-
-                        <td className="px-4 py-3.5 text-center">
-                          <span className="text-sm font-medium text-surface-700 tabular-nums">
-                            {courseCount}
-                          </span>
-                        </td>
-
-                        <td className="px-4 py-3.5">
-                          <span
-                            className={
-                              isActive
-                                ? 'badge-success'
-                                : 'badge bg-surface-100 text-surface-600 border-surface-200 badge-neutral'
-                            }
-                          >
-                            {isActive ? 'Activa' : 'Inactiva'}
-                          </span>
-                        </td>
-
-                        <td className="px-4 py-3.5 text-right">
-                          <div className="inline-flex items-center justify-end gap-1">
-                            <button
-                              type="button"
-                              onClick={() => handleEdit(cat)}
-                              title="Editar categoría"
-                              aria-label={`Editar ${cat.name}`}
-                              className="rounded-lg p-1.5 text-surface-500 hover:bg-surface-100 hover:text-surface-800 transition-colors cursor-pointer"
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleToggleActive(cat)}
-                              disabled={isToggling}
-                              title={isActive ? 'Desactivar categoría' : 'Activar categoría'}
-                              aria-label={`${isActive ? 'Desactivar' : 'Activar'} ${cat.name}`}
-                              className="rounded-lg p-1.5 text-surface-500 hover:bg-surface-100 hover:text-primary-600 transition-colors cursor-pointer disabled:opacity-50"
-                            >
-                              {isActive ? (
-                                <Eye className="h-4 w-4" />
-                              ) : (
-                                <EyeOff className="h-4 w-4" />
-                              )}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(cat)}
-                              title="Eliminar categoría"
-                              aria-label={`Eliminar ${cat.name}`}
-                              className="rounded-lg p-1.5 text-surface-500 hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            ) : (
-              <div className="p-12 text-center text-sm text-surface-500">
-                {search.trim()
-                  ? 'No se encontraron categorías que coincidan con tu búsqueda.'
-                  : 'No hay categorías registradas. Crea la primera desde el formulario.'}
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Orden</label>
+                <input
+                  name="sort_order"
+                  type="number"
+                  value={form.sort_order}
+                  onChange={handleChange}
+                  className="input-field w-28 tabular-nums"
+                  min={0}
+                />
               </div>
-            )}
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={handleCloseModal}
+                  disabled={saving}
+                  className="btn-secondary cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button type="submit" className="btn-primary cursor-pointer" disabled={saving}>
+                  {saving ? 'Guardando...' : editingId ? 'Actualizar' : 'Crear categoría'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
-      </div>
+      )}
 
       <AcademyConfirmModal
         open={dialogState.open}

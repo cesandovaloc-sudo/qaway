@@ -1,7 +1,12 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
+  BookOpen,
+  Building2,
   Check,
+  CheckCircle2,
   Copy,
+  Eye,
   GraduationCap,
   KeyRound,
   Plus,
@@ -11,12 +16,36 @@ import {
   UserCog,
   Users as UsersIcon,
   UserX,
+  X,
 } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { supabase } from '@/lib/supabase'
+import { getQuery, invalidateQuery, tenantCacheKey } from '@/lib/services/queryCache'
 import { useTenant } from '@/contexts/TenantContext'
+import { setScopedTenantId } from '@/lib/services/tenantScope'
+import { getAppIdCacheado } from '../../../../../../config/appCatalogCache'
+import { academyRoutes } from '@/lib/routes'
 import AcademySelect from '@/components/common/AcademySelect'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
+import AcademyViewModeToggle, { type AcademyViewMode } from '@/components/common/AcademyViewModeToggle'
+import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
+
+const PAGE_SIZE = 10
+
+const PLAN_LABELS: Record<string, string> = {
+  basico: 'Básico',
+  basic: 'Básico',
+  pro: 'Pro',
+  enterprise: 'Empresarial',
+  empresarial: 'Empresarial',
+}
+
+const TENANT_STATUS_LABELS: Record<string, { label: string; badge: string }> = {
+  active: { label: 'Activo', badge: 'badge-success' },
+  trialing: { label: 'Prueba', badge: 'badge-primary' },
+  suspended: { label: 'Suspendido', badge: 'badge-danger' },
+  archived: { label: 'Archivado', badge: 'badge-warning' },
+}
 
 interface DialogState {
   open: boolean
@@ -32,9 +61,26 @@ interface UserRow {
   id: string
   full_name: string | null
   email: string | null
+  avatar_url: string | null
   role: string
+  cargo: string | null
   status: 'active' | 'suspended'
   created_at: string | null
+}
+
+interface TenantSummaryRow {
+  id: string
+  name: string
+  slug: string | null
+  status: string | null
+  plan_code: string | null
+  sub_status: string | null
+  usersCount: number
+  coursesCount: number
+  adminUserId?: string | null
+  adminName?: string | null
+  adminEmail?: string | null
+  adminStatus?: 'active' | 'suspended'
 }
 
 const ROLE_OPTIONS = [
@@ -45,18 +91,38 @@ const ROLE_OPTIONS = [
   { value: 'admin', label: 'Admin', color: 'badge-danger' },
 ]
 
+const STAFF_ROLE_OPTIONS = ROLE_OPTIONS.filter((r) => r.value !== 'student')
+
 const GRANULAR_EDITOR_ROLES = new Set(['teacher', 'editor', 'support'])
 
 const ROLE_LABEL = Object.fromEntries(ROLE_OPTIONS.map((r) => [r.value, r.label]))
 const ROLE_COLOR = Object.fromEntries(ROLE_OPTIONS.map((r) => [r.value, r.color]))
 
-function resolveDisplayRole(membershipRole: string | null | undefined, acadRole: string | null | undefined): string {
-  if (membershipRole === 'admin') return 'admin'
-  if (membershipRole === 'viewer') return 'student'
-  if (membershipRole === 'editor') {
-    return acadRole && GRANULAR_EDITOR_ROLES.has(acadRole) ? acadRole : 'teacher'
+function resolveDisplayRole(
+  membershipRole: string | null | undefined,
+  acadRole: string | null | undefined,
+  coreRole?: string | null | undefined,
+  appRole?: string | null | undefined,
+  staffMember?: { funcion?: string | null; status?: string | null } | null
+): string {
+  const effectiveMembershipRole = appRole || membershipRole
+  if (effectiveMembershipRole === 'admin' || coreRole === 'admin') return 'admin'
+  if (effectiveMembershipRole === 'viewer') return 'student'
+
+  if (staffMember && staffMember.status === 'active') {
+    if (staffMember.funcion === 'teacher') return 'teacher'
+    if (staffMember.funcion === 'support') return 'support'
+    if (staffMember.funcion === 'staff') return 'editor'
   }
-  return acadRole || 'student'
+
+  if (effectiveMembershipRole === 'editor') {
+    if (appRole && GRANULAR_EDITOR_ROLES.has(appRole)) return appRole
+    if (acadRole === 'support' || acadRole === 'editor') return acadRole
+    return 'editor'
+  }
+
+  if (acadRole && acadRole !== 'teacher') return acadRole
+  return 'student'
 }
 
 function mapRoleToMembership(newRole: string): 'admin' | 'viewer' | 'editor' {
@@ -65,68 +131,271 @@ function mapRoleToMembership(newRole: string): 'admin' | 'viewer' | 'editor' {
   return 'editor'
 }
 
+async function fetchAcademyTenants(): Promise<TenantSummaryRow[]> {
+  return getQuery(
+    tenantCacheKey('academy-tenants-v2', 'global'),
+    async () => {
+      const { data: app, error: appErr } = await getAppIdCacheado('academia', supabase)
+      if (appErr) throw appErr
+      if (!app?.id) return []
+
+      const { data, error } = await supabase
+        .from('hub_tenant_app_subscriptions')
+        .select('status, plan, tenant:core_tenants!inner(id, name, slug, status)')
+        .eq('app_id', app.id)
+        .eq('status', 'active')
+        .limit(200)
+
+      if (error) throw error
+
+      const list = (data || [])
+        .map((row) => {
+          const t = Array.isArray(row.tenant) ? row.tenant[0] : row.tenant
+          if (!t) return null
+          return {
+            id: t.id,
+            name: t.name,
+            slug: t.slug ?? null,
+            status: t.status ?? null,
+            plan_code: row.plan ?? null,
+            sub_status: row.status ?? null,
+          }
+        })
+        .filter((t): t is Omit<TenantSummaryRow, 'usersCount' | 'coursesCount'> => Boolean(t))
+        .sort((a, b) => a.name.localeCompare(b.name, 'es'))
+
+      if (list.length === 0) return []
+      const tIds = list.map((t) => t.id)
+      const [memRes, coursesRes] = await Promise.all([
+        supabase
+          .from('core_tenant_memberships')
+          .select('tenant_id, user_id, role, status')
+          .in('tenant_id', tIds)
+          .limit(2000),
+        supabase
+          .from('acad_courses')
+          .select('tenant_id')
+          .in('tenant_id', tIds)
+          .limit(2000),
+      ])
+
+      const memRows = memRes.data || []
+      const memUserIds = [...new Set(memRows.map((m) => m.user_id).filter(Boolean))]
+      const usersById = new Map<string, { id: string; full_name: string | null; email: string | null; role: string | null }>()
+      if (memUserIds.length > 0) {
+        const { data: cuRows } = await supabase
+          .from('core_users')
+          .select('id, full_name, email, role')
+          .in('id', memUserIds)
+          .limit(2000)
+        for (const u of cuRows || []) usersById.set(u.id, u)
+      }
+
+      const uCounts: Record<string, number> = {}
+      const adminByTenant: Record<string, { id: string; name: string | null; email: string | null; status: 'active' | 'suspended' }> = {}
+      for (const m of memRows) {
+        if (m.status === 'active') {
+          uCounts[m.tenant_id] = (uCounts[m.tenant_id] || 0) + 1
+        }
+        const u = usersById.get(m.user_id)
+        const isTenantAdmin = m.role === 'admin' || u?.role === 'admin'
+        if (isTenantAdmin && !adminByTenant[m.tenant_id]) {
+          adminByTenant[m.tenant_id] = {
+            id: m.user_id,
+            name: u?.full_name || null,
+            email: u?.email || null,
+            status: m.status === 'suspended' ? 'suspended' : 'active',
+          }
+        }
+      }
+      const cCounts: Record<string, number> = {}
+      for (const c of coursesRes.data || []) {
+        if (c.tenant_id) cCounts[c.tenant_id] = (cCounts[c.tenant_id] || 0) + 1
+      }
+
+      return list.map((t) => {
+        const adm = adminByTenant[t.id]
+        return {
+          ...t,
+          usersCount: uCounts[t.id] || 0,
+          coursesCount: cCounts[t.id] || 0,
+          adminUserId: adm?.id || null,
+          adminName: adm?.name || null,
+          adminEmail: adm?.email || null,
+          adminStatus: adm?.status || 'active',
+        }
+      })
+    },
+    30_000
+  )
+}
+
+async function fetchAcadProfiles(ids: string[]) {
+  if (!ids.length) {
+    return new Map<string, { id: string; full_name: string | null; role: string | null; cargo?: string | null; created_at: string | null }>()
+  }
+  const res = await supabase
+    .from('acad_profiles')
+    .select('id, full_name, role, cargo, created_at')
+    .in('id', ids)
+    .limit(500)
+  if (!res.error) {
+    return new Map((res.data || []).map((p) => [p.id, p]))
+  }
+  const fallback = await supabase
+    .from('acad_profiles')
+    .select('id, full_name, role, created_at')
+    .in('id', ids)
+    .limit(500)
+  return new Map((fallback.data || []).map((p) => [p.id, { ...p, cargo: null }]))
+}
+
 async function loadUsers(tenantId: string | null): Promise<UserRow[]> {
   if (tenantId) {
     const { data: memberships, error: membershipError } = await supabase
       .from('core_tenant_memberships')
       .select('user_id, role, status, created_at')
       .eq('tenant_id', tenantId)
+      .limit(500)
 
     if (membershipError) throw membershipError
     const ids = (memberships || []).map((row) => row.user_id)
     if (!ids.length) return []
 
-    const [usersRes, acadRes] = await Promise.all([
-      supabase.from('core_users').select('id, full_name, email, created_at').in('id', ids),
-      supabase.from('acad_profiles').select('id, full_name, role, created_at').in('id', ids),
+    const [usersRes, acadById, appRes, staffRes] = await Promise.all([
+      supabase.from('core_users').select('id, full_name, email, avatar_url, role, created_at').in('id', ids).limit(500),
+      fetchAcadProfiles(ids),
+      getAppIdCacheado('academia', supabase),
+      supabase
+        .from('acad_staff_members')
+        .select('user_id, tenant_id, funcion, status')
+        .eq('tenant_id', tenantId)
+        .in('user_id', ids)
+        .limit(500),
     ])
     if (usersRes.error) throw usersRes.error
 
-    const usersById = new Map((usersRes.data || []).map((u) => [u.id, u]))
-    const acadById = new Map((acadRes.data || []).map((p) => [p.id, p]))
-
-    return (memberships || []).map((m) => {
-      const central = usersById.get(m.user_id)
-      const acad = acadById.get(m.user_id)
-      return {
-        id: m.user_id,
-        full_name: central?.full_name || acad?.full_name || null,
-        email: central?.email || null,
-        role: resolveDisplayRole(m.role, acad?.role),
-        status: m.status === 'suspended' ? 'suspended' : 'active',
-        created_at: m.created_at || central?.created_at || acad?.created_at || null,
+    const appRoleByUserId = new Map<string, string>()
+    if (appRes.data?.id) {
+      const { data: appRolesData } = await supabase
+        .from('core_user_app_roles')
+        .select('user_id, role')
+        .eq('tenant_id', tenantId)
+        .eq('app_id', appRes.data.id)
+        .in('user_id', ids)
+        .limit(500)
+      for (const r of appRolesData || []) {
+        if (r.user_id && r.role) appRoleByUserId.set(r.user_id, r.role)
       }
-    })
+    }
+
+    const usersById = new Map((usersRes.data || []).map((u) => [u.id, u]))
+    const staffByUserId = new Map(
+      (!staffRes.error ? staffRes.data || [] : []).map((s) => [s.user_id, s])
+    )
+
+    return (memberships || [])
+      .map((m) => {
+        const central = usersById.get(m.user_id)
+        const acad = acadById.get(m.user_id)
+        const appRole = appRoleByUserId.get(m.user_id) ?? null
+        const staff = staffByUserId.get(m.user_id) ?? null
+        const role = resolveDisplayRole(m.role, acad?.role, central?.role, appRole, staff)
+        return {
+          id: m.user_id,
+          full_name: central?.full_name || acad?.full_name || null,
+          email: central?.email || null,
+          avatar_url: central?.avatar_url || null,
+          role,
+          cargo: staff?.funcion ?? acad?.cargo ?? null,
+          status: (m.status === 'suspended' ? 'suspended' : 'active') as 'active' | 'suspended',
+          created_at: m.created_at || central?.created_at || acad?.created_at || null,
+        }
+      })
+      .filter((u) => u.role !== 'student')
   }
 
-  // Vista global (tenantId === null): usuarios globales
+  // Vista global (tenantId === null): personal global
   const { data: globalUsers, error: usersErr } = await supabase
     .from('core_users')
-    .select('id, full_name, email, role, created_at')
+    .select('id, full_name, email, avatar_url, role, created_at')
     .is('tenant_id', null)
+    .limit(500)
 
   if (usersErr) throw usersErr
   const ids = (globalUsers || []).map((u) => u.id)
   if (!ids.length) return []
 
-  const { data: acadProfiles } = await supabase
-    .from('acad_profiles')
-    .select('id, full_name, role, created_at')
-    .in('id', ids)
+  const [acadById, staffRes] = await Promise.all([
+    fetchAcadProfiles(ids),
+    supabase
+      .from('acad_staff_members')
+      .select('user_id, tenant_id, funcion, status')
+      .is('tenant_id', null)
+      .in('user_id', ids)
+      .limit(500),
+  ])
 
-  const acadById = new Map((acadProfiles || []).map((p) => [p.id, p]))
+  const staffByUserId = new Map(
+    (!staffRes.error ? staffRes.data || [] : []).map((s) => [s.user_id, s])
+  )
 
-  return (globalUsers || []).map((u) => {
-    const acad = acadById.get(u.id)
-    return {
-      id: u.id,
-      full_name: u.full_name || acad?.full_name || null,
-      email: u.email || null,
-      role: resolveDisplayRole(u.role, acad?.role),
-      status: 'active',
-      created_at: u.created_at || acad?.created_at || null,
-    }
-  })
+  return (globalUsers || [])
+    .map((u) => {
+      const acad = acadById.get(u.id)
+      const staff = staffByUserId.get(u.id) ?? null
+      const role = resolveDisplayRole(u.role, acad?.role, u.role, null, staff)
+      return {
+        id: u.id,
+        full_name: u.full_name || acad?.full_name || null,
+        email: u.email || null,
+        avatar_url: u.avatar_url || null,
+        role,
+        cargo: staff?.funcion ?? acad?.cargo ?? null,
+        status: 'active' as const,
+        created_at: u.created_at || acad?.created_at || null,
+      }
+    })
+    .filter((u) => u.role !== 'student')
+}
+
+function UserAvatar({
+  name,
+  avatarUrl,
+  role,
+  sizeClass = 'h-10 w-10 text-sm',
+}: {
+  name: string | null
+  avatarUrl: string | null | undefined
+  role: string
+  sizeClass?: string
+}) {
+  const [imgError, setImgError] = useState(false)
+  if (avatarUrl && !imgError) {
+    return (
+      <img
+        src={avatarUrl}
+        alt={name || 'Avatar'}
+        onError={() => setImgError(true)}
+        className={`${sizeClass} shrink-0 rounded-full object-cover ring-2 ring-white shadow-xs`}
+      />
+    )
+  }
+  const colorClass =
+    role === 'admin'
+      ? 'badge-danger'
+      : role === 'teacher'
+        ? 'badge-warning'
+        : role === 'editor'
+          ? 'badge-primary'
+          : role === 'support'
+            ? 'bg-slate-100 text-surface-600'
+            : 'badge-success'
+  return (
+    <div className={`flex ${sizeClass} shrink-0 items-center justify-center rounded-full font-semibold ${colorClass}`}>
+      {(name || '?').charAt(0).toUpperCase()}
+    </div>
+  )
 }
 
 export default function Users() {
@@ -134,11 +403,25 @@ export default function Users() {
 }
 
 export function UsersManagementView({ embedded = false }: { embedded?: boolean }) {
+  const navigate = useNavigate()
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('all')
-  const [updating, setUpdating] = useState<string | null>(null)
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended'>('all')
+  const [viewMode, setViewMode] = useState<AcademyViewMode>('table')
+  const [page, setPage] = useState(1)
+  const [selectedTenantId, setSelectedTenantId] = useState('')
+  const [tenantOptions, setTenantOptions] = useState<{ value: string; label: string; slug?: string | null }[]>([])
+  const [tenantsLoaded, setTenantsLoaded] = useState(false)
   const [showCreateModal, setShowCreateModal] = useState(false)
-  const [createForm, setCreateForm] = useState({ full_name: '', email: '', password: '', role: 'student' })
+  const [createForm, setCreateForm] = useState({
+    full_name: '',
+    email: '',
+    password: '',
+    role: 'editor',
+    internalMode: false,
+    internalCode: '',
+  })
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState('')
   const [resetting, setResetting] = useState<string | null>(null)
@@ -152,36 +435,132 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
     variant: 'primary',
   })
   const [dialogLoading, setDialogLoading] = useState(false)
+  const [showNewCompanyModal, setShowNewCompanyModal] = useState(false)
+  const [newCompanyForm, setNewCompanyForm] = useState({
+    name: '',
+    plan: 'basico',
+    dni: '',
+    fullName: '',
+    email: '',
+  })
+  const [creatingCompany, setCreatingCompany] = useState(false)
+  const [newCompanyError, setNewCompanyError] = useState('')
+  const [createdCompanyResult, setCreatedCompanyResult] = useState<{
+    tenantName: string
+    slug: string
+    email: string
+    password: string
+  } | null>(null)
+  const [copiedCompanyCreds, setCopiedCompanyCreds] = useState(false)
 
-  const { tenantId } = useTenant()
-  const { data: users, loading, error, refetch } = useData(() => loadUsers(tenantId), [tenantId])
+  const { tenant, tenantId, isPlatformAdmin } = useTenant()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const isGlobalTenantsView = !embedded && isPlatformAdmin && !tenantId
+  const effectiveTenantId = embedded && isPlatformAdmin && !tenantId ? selectedTenantId || null : tenantId
+  const activeTenantSlug = useMemo(() => {
+    const raw =
+      tenantOptions.find((t) => t.value === effectiveTenantId)?.slug ||
+      tenant?.name ||
+      'qaway'
+    return raw
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'qaway'
+  }, [tenant?.name, tenantOptions, effectiveTenantId])
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search)
+      setPage(1)
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [search])
+
+  useEffect(() => {
+    if (searchParams.get('nuevo') === '1' && !isGlobalTenantsView) {
+      setCreateError('')
+      setCreateForm((prev) => ({
+        ...prev,
+        role: 'editor',
+      }))
+      setShowCreateModal(true)
+      const nextParams = new URLSearchParams(searchParams)
+      nextParams.delete('nuevo')
+      setSearchParams(nextParams, { replace: true })
+    } else if (searchParams.get('nueva_empresa') === '1' && isGlobalTenantsView) {
+      setNewCompanyError('')
+      setCreatedCompanyResult(null)
+      setCopiedCompanyCreds(false)
+      setNewCompanyForm({ name: '', plan: 'basico', dni: '', fullName: '', email: '' })
+      setShowNewCompanyModal(true)
+      const nextParams = new URLSearchParams(searchParams)
+      nextParams.delete('nueva_empresa')
+      setSearchParams(nextParams, { replace: true })
+    }
+  }, [searchParams, setSearchParams, isGlobalTenantsView])
+
+  const ensureTenantsLoaded = useCallback(async () => {
+    if (tenantsLoaded) return
+    setTenantsLoaded(true)
+    try {
+      const list = await fetchAcademyTenants()
+      setTenantOptions(list.map((t) => ({ value: t.id, label: t.name, slug: t.slug })))
+    } catch {
+      setTenantsLoaded(false)
+    }
+  }, [tenantsLoaded])
+
+  const { data: globalTenants, loading: loadingTenants, refetch: refetchTenants } = useData(
+    () => (isGlobalTenantsView ? fetchAcademyTenants() : Promise.resolve([])),
+    [isGlobalTenantsView]
+  )
+
+  const { data: users, loading, error, refetch } = useData(
+    () => (isGlobalTenantsView ? Promise.resolve([]) : loadUsers(effectiveTenantId)),
+    [isGlobalTenantsView, effectiveTenantId]
+  )
+
+  const editableStaffRoleOptions = useMemo(
+    () =>
+      STAFF_ROLE_OPTIONS.filter(
+        (r) => r.value !== 'teacher' && (r.value !== 'admin' || isPlatformAdmin)
+      ),
+    [isPlatformAdmin]
+  )
+
+  const staffUsers = useMemo(
+    () => (users || []).filter((u) => u.role !== 'student'),
+    [users]
+  )
 
   const kpis = useMemo(() => {
-    const list = users || []
-    let students = 0
     let teachers = 0
     let editorsSupport = 0
     let admins = 0
-    for (const u of list) {
-      if (u.role === 'student') students += 1
-      else if (u.role === 'teacher') teachers += 1
+    let active = 0
+    for (const u of staffUsers) {
+      if (u.role === 'teacher') teachers += 1
       else if (u.role === 'editor' || u.role === 'support') editorsSupport += 1
       else if (u.role === 'admin') admins += 1
+      if (u.status === 'active') active += 1
     }
-    return { total: list.length, students, teachers, editorsSupport, admins }
-  }, [users])
+    return { total: staffUsers.length, teachers, editorsSupport, admins, active }
+  }, [staffUsers])
 
   const filtered = useMemo(() => {
-    const q = search.toLowerCase().trim()
-    return (users || []).filter((s) => {
+    const q = debouncedSearch.toLowerCase().trim()
+    return staffUsers.filter((s) => {
       const matchSearch =
         !q ||
         (s.full_name || '').toLowerCase().includes(q) ||
         (s.email || '').toLowerCase().includes(q)
       const matchRole = roleFilter === 'all' || s.role === roleFilter
-      return matchSearch && matchRole
+      const matchStatus = statusFilter === 'all' || s.status === statusFilter
+      return matchSearch && matchRole && matchStatus
     })
-  }, [users, search, roleFilter])
+  }, [staffUsers, debouncedSearch, roleFilter, statusFilter])
 
   const handleCopyCredentials = async (c: { label: string; email?: string | null; password: string }) => {
     const loginUrl = `${window.location.origin}/login?redirect=/academy/app/panel`
@@ -198,62 +577,6 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
     await navigator.clipboard?.writeText(message)
     setCopiedCreds(true)
     window.setTimeout(() => setCopiedCreds(false), 2500)
-  }
-
-  function handleRoleChange(userId: string, userName: string | null, currentRole: string | null, newRole: string) {
-    if (newRole === currentRole) return
-    setDialogState({
-      open: true,
-      title: 'Cambiar rol de usuario',
-      message: `¿Cambiar rol de "${userName || userId}" de "${ROLE_LABEL[currentRole || ''] || currentRole}" a "${ROLE_LABEL[newRole || ''] || newRole}"?`,
-      variant: 'primary',
-      confirmLabel: 'Cambiar rol',
-      onConfirm: async () => {
-        setUpdating(userId)
-        try {
-          if (!tenantId) throw new Error('Selecciona una empresa activa para cambiar roles')
-          const membershipRole = mapRoleToMembership(newRole)
-          const { error: memErr } = await supabase
-            .from('core_tenant_memberships')
-            .update({ role: membershipRole })
-            .eq('user_id', userId)
-            .eq('tenant_id', tenantId)
-          if (memErr) throw memErr
-
-          const { error: acadErr } = await supabase
-            .from('acad_profiles')
-            .update({ role: newRole })
-            .eq('id', userId)
-
-          if (acadErr) {
-            refetch()
-            setDialogState({
-              open: true,
-              title: 'Permisos insuficientes en perfil de Academia',
-              message: `Se actualizó la membresía del tenant a "${membershipRole}", pero no se pudo actualizar el rol granular en acad_profiles (${acadErr.message}). Requiere permisos de administrador de plataforma.`,
-              variant: 'danger',
-              hideCancel: true,
-              confirmLabel: 'Entendido',
-            })
-            return
-          }
-
-          setDialogState((prev) => ({ ...prev, open: false }))
-          refetch()
-        } catch (err) {
-          setDialogState({
-            open: true,
-            title: 'Error al cambiar rol',
-            message: err instanceof Error ? err.message : String(err),
-            variant: 'danger',
-            hideCancel: true,
-            confirmLabel: 'Entendido',
-          })
-        } finally {
-          setUpdating(null)
-        }
-      },
-    })
   }
 
   function handleResetPassword(userId: string, userName: string | null, userEmail?: string | null) {
@@ -301,7 +624,8 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
   function handleToggleStatus(
     userId: string,
     userName: string | null,
-    currentStatus: 'active' | 'suspended'
+    currentStatus: 'active' | 'suspended',
+    targetTenantId?: string
   ) {
     const nextStatus = currentStatus === 'suspended' ? 'active' : 'suspended'
     const isSuspending = nextStatus === 'suspended'
@@ -310,25 +634,31 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
       open: true,
       title: isSuspending ? 'Deshabilitar acceso' : 'Habilitar acceso',
       message: isSuspending
-        ? `¿Deshabilitar el acceso de "${userName || userId}" a esta organización? No podrá ingresar hasta que lo vuelvas a habilitar.`
-        : `¿Habilitar nuevamente el acceso de "${userName || userId}" a esta organización?`,
+        ? `¿Deshabilitar el acceso de "${userName || userId}" a esta empresa? No podrá ingresar hasta que lo vuelvas a habilitar.`
+        : `¿Habilitar nuevamente el acceso de "${userName || userId}" a esta empresa?`,
       variant: isSuspending ? 'danger' : 'primary',
       confirmLabel: isSuspending ? 'Deshabilitar' : 'Habilitar',
       onConfirm: async () => {
         setTogglingStatus(userId)
         try {
-          if (!tenantId) {
+          const tid = targetTenantId || effectiveTenantId
+          if (!tid) {
             throw new Error('Selecciona una empresa activa para cambiar el estado de acceso')
           }
           const { error: memErr } = await supabase
             .from('core_tenant_memberships')
             .update({ status: nextStatus })
             .eq('user_id', userId)
-            .eq('tenant_id', tenantId)
+            .eq('tenant_id', tid)
           if (memErr) throw memErr
 
           setDialogState((prev) => ({ ...prev, open: false }))
-          refetch()
+          if (targetTenantId) {
+            invalidateQuery(tenantCacheKey('academy-tenants-v2', 'global'))
+            refetchTenants()
+          } else {
+            refetch()
+          }
         } catch (err) {
           setDialogState({
             open: true,
@@ -345,14 +675,150 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
     })
   }
 
+  async function handleCreateCompany(e: FormEvent) {
+    e.preventDefault()
+    setNewCompanyError('')
+
+    const cleanName = newCompanyForm.name.trim()
+    const cleanDni = newCompanyForm.dni.trim()
+    const cleanEmail = newCompanyForm.email.trim()
+    const baseSlug = cleanName
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+
+    if (cleanName.length < 2 || !baseSlug) {
+      setNewCompanyError('Ingresa el nombre de la empresa (mín. 2 caracteres).')
+      return
+    }
+    if (!/^\d{8}$/.test(cleanDni)) {
+      setNewCompanyError('Ingresa un DNI válido de 8 dígitos.')
+      return
+    }
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setNewCompanyError('El correo ingresado no es válido.')
+      return
+    }
+
+    setCreatingCompany(true)
+    try {
+      let finalSlug = baseSlug
+      let { data: tenantData, error: tErr } = await supabase
+        .from('core_tenants')
+        .insert({
+          name: cleanName.slice(0, 120),
+          slug: finalSlug,
+          status: 'active',
+          features: { onboarding_completed: true },
+        })
+        .select('id, name, slug, status')
+        .single()
+
+      if (tErr && (tErr.code === '23505' || String(tErr.message || '').includes('tenants_slug_key'))) {
+        finalSlug = `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`
+        const retry = await supabase
+          .from('core_tenants')
+          .insert({
+            name: cleanName.slice(0, 120),
+            slug: finalSlug,
+            status: 'active',
+            features: { onboarding_completed: true },
+          })
+          .select('id, name, slug, status')
+          .single()
+        tenantData = retry.data
+        tErr = retry.error
+      }
+
+      if (tErr || !tenantData) {
+        throw new Error(tErr?.message || 'No se pudo crear la empresa.')
+      }
+
+      const { data: catalogApp, error: catErr } = await supabase
+        .from('hub_app_catalog_c')
+        .select('id, slug')
+        .eq('slug', 'academia')
+        .maybeSingle()
+
+      if (catErr) throw new Error(catErr.message)
+
+      if (catalogApp?.id) {
+        const { error: subErr } = await supabase
+          .from('hub_tenant_app_subscriptions')
+          .upsert(
+            {
+              tenant_id: tenantData.id,
+              app_id: catalogApp.id,
+              plan: newCompanyForm.plan,
+              status: 'active',
+              billing_type: 'one_time',
+              auto_renew: false,
+              contracted_price: 0,
+            },
+            { onConflict: 'tenant_id,app_id' }
+          )
+        if (subErr) throw new Error(subErr.message)
+      }
+
+      const effectiveSlug = tenantData.slug || finalSlug
+      const effectiveEmail = cleanEmail
+        ? cleanEmail.toLowerCase()
+        : `${cleanDni}@${effectiveSlug}.qaway.local`
+      const adminFullName = newCompanyForm.fullName.trim() || `Admin ${cleanDni}`
+
+      const { data: provData, error: provErr } = await supabase.functions.invoke('admin-provision-user', {
+        body: {
+          action: 'create',
+          email: effectiveEmail,
+          tenant_id: tenantData.id,
+          role: 'admin',
+          app_slugs: ['academia'],
+          full_name: adminFullName,
+          password: cleanDni,
+          must_change_password: true,
+        },
+      })
+
+      if (provErr || provData?.error) {
+        throw new Error(provData?.error || provErr?.message || 'Empresa creada, pero falló el alta del administrador.')
+      }
+
+      setCreatedCompanyResult({
+        tenantName: tenantData.name,
+        slug: effectiveSlug,
+        email: effectiveEmail,
+        password: cleanDni,
+      })
+      invalidateQuery(tenantCacheKey('academy-tenants-v2', 'global'))
+      refetchTenants()
+    } catch (err) {
+      setNewCompanyError(err instanceof Error ? err.message : 'Error inesperado al crear la empresa.')
+    } finally {
+      setCreatingCompany(false)
+    }
+  }
+
   async function handleCreateUser(e: FormEvent) {
     e.preventDefault()
-    if (!createForm.email.trim() || !createForm.password) return
+    const cleanInternalCode = createForm.internalCode
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, '')
+    const resolvedEmail = createForm.internalMode
+      ? (cleanInternalCode ? `${cleanInternalCode}@${activeTenantSlug}.qaway.local` : '')
+      : createForm.email.trim()
+    if (!resolvedEmail || !createForm.password) return
     setCreating(true)
     setCreateError('')
     try {
-      if (!tenantId) throw new Error('Selecciona una empresa activa para crear usuarios')
-      const email = createForm.email.trim()
+      if (!effectiveTenantId) throw new Error('Selecciona una empresa activa para crear usuarios')
+      if (createForm.role === 'admin' && !isPlatformAdmin) {
+        throw new Error('Solo un administrador de plataforma puede crear administradores')
+      }
+      const email = resolvedEmail
       const fullName = createForm.full_name.trim()
       const membershipRole = mapRoleToMembership(createForm.role)
 
@@ -361,7 +827,7 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
           action: 'create',
           email,
           password: createForm.password,
-          tenant_id: tenantId,
+          tenant_id: effectiveTenantId,
           role: membershipRole,
           app_slugs: ['academia'],
           full_name: fullName || null,
@@ -370,12 +836,29 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
       })
       if (fnError) throw fnError
       if (fnData?.status === 'belongs_to_other_tenant') {
-        throw new Error('Este correo ya pertenece a otra empresa y no puede ser agregado a este tenant.')
+        throw new Error('Este correo ya pertenece a otra empresa y no puede ser agregado a esta empresa.')
       }
       if (fnData?.error) throw new Error(fnData.error)
 
       if (fnData?.user_id && createForm.role !== 'student') {
-        await supabase.from('acad_profiles').update({ role: createForm.role }).eq('id', fnData.user_id)
+        const staffFuncion = createForm.role === 'support' ? 'support' : 'staff'
+        await Promise.all([
+          supabase
+            .from('acad_profiles')
+            .update({ role: createForm.role, cargo: 'staff' })
+            .eq('id', fnData.user_id),
+          supabase
+            .from('acad_staff_members')
+            .upsert(
+              {
+                user_id: fnData.user_id,
+                tenant_id: effectiveTenantId,
+                funcion: staffFuncion,
+                status: 'active',
+              },
+              { onConflict: 'user_id,tenant_id', ignoreDuplicates: true }
+            ),
+        ])
       }
 
       setCreds({
@@ -384,7 +867,14 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
         password: fnData?.provisional_password || createForm.password,
       })
       setShowCreateModal(false)
-      setCreateForm({ full_name: '', email: '', password: '', role: 'student' })
+      setCreateForm({
+        full_name: '',
+        email: '',
+        password: '',
+        role: 'editor',
+        internalMode: false,
+        internalCode: '',
+      })
       refetch()
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : String(err) || 'Error al crear usuario')
@@ -393,7 +883,7 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
     }
   }
 
-  if (loading) {
+  if (loading || (isGlobalTenantsView && loadingTenants)) {
     return (
       <div className="flex items-center justify-center py-20">
         <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-primary-200 border-t-primary-600" />
@@ -409,6 +899,619 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
     )
   }
 
+  const credsBanner = creds ? (
+    <div className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <p className="text-[13px] font-bold uppercase tracking-wider text-emerald-700">
+          Credenciales provisionales — cópialas ahora, no se mostrarán de nuevo
+        </p>
+        <p className="mt-1 text-sm font-bold text-surface-900">
+          {creds.label}{creds.email ? ` (${creds.email})` : ''} · {creds.password}
+        </p>
+        <p className="mt-0.5 content-meta">
+          Al copiar se incluye el saludo, contraseña temporal y enlace de acceso para enviárselo al usuario.
+        </p>
+      </div>
+      <div className="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={() => handleCopyCredentials(creds)}
+          className="inline-flex h-9 items-center gap-2 rounded-lg border border-emerald-300 bg-white px-3.5 text-[13px] font-semibold text-emerald-700 transition hover:border-emerald-400"
+        >
+          {copiedCreds ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+          {copiedCreds ? 'Mensaje copiado' : 'Copiar mensaje'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setCreds(null)}
+          className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-300 bg-white text-surface-600 transition hover:text-surface-900 cursor-pointer"
+          aria-label="Cerrar credenciales"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  ) : null
+
+  if (isGlobalTenantsView) {
+    const tenantsList = globalTenants || []
+    const q = debouncedSearch.toLowerCase().trim()
+    const activeTenants = tenantsList.filter((t) => (t.sub_status || t.status) === 'active').length
+    const inactiveTenants = tenantsList.length - activeTenants
+    const totalTenantUsers = tenantsList.reduce((acc, t) => acc + t.usersCount, 0)
+    const totalTenantCourses = tenantsList.reduce((acc, t) => acc + t.coursesCount, 0)
+
+    const filteredTenants = tenantsList.filter((t) => {
+      const matchSearch =
+        !q ||
+        t.name.toLowerCase().includes(q) ||
+        (t.slug || '').toLowerCase().includes(q)
+      const isAct = (t.sub_status || t.status) === 'active'
+      const matchStatus =
+        statusFilter === 'all' ||
+        (statusFilter === 'active' && isAct) ||
+        (statusFilter === 'suspended' && !isAct)
+      return matchSearch && matchStatus
+    })
+
+    const selectTenant = (t: TenantSummaryRow) => {
+      try {
+        sessionStorage.setItem('qaway.scopedTenant', JSON.stringify({ id: t.id, name: t.name }))
+      } catch {}
+      setScopedTenantId(t.id)
+      window.location.reload()
+    }
+
+    const confirmSelectTenant = (t: TenantSummaryRow) => {
+      setDialogState({
+        open: true,
+        title: 'Cambiar a vista de empresa',
+        message: `¿Deseas ingresar a administrar «${t.name}»? Saldrás de la vista Global de Administrador de Plataforma.`,
+        variant: 'info',
+        confirmLabel: 'Administrar empresa',
+        onConfirm: () => {
+          selectTenant(t)
+        },
+      })
+    }
+
+    const formatPlan = (raw: string | null) =>
+      PLAN_LABELS[(raw || '').toLowerCase()] || raw || 'Academy'
+
+    const formatStatus = (raw: string | null) =>
+      TENANT_STATUS_LABELS[(raw || 'active').toLowerCase()] || {
+        label: raw || 'Activo',
+        badge: 'badge-primary',
+      }
+
+    const renderTenantActions = (t: TenantSummaryRow, isGrid = false) => {
+      const btnSize = isGrid ? 'h-9 w-9 shrink-0' : 'h-8 w-8'
+      const admId = t.adminUserId
+      const admSuspended = t.adminStatus === 'suspended'
+      return (
+        <>
+          <button
+            type="button"
+            disabled={!admId}
+            onClick={() =>
+              admId &&
+              navigate(`${academyRoutes.adminUserDetail(admId)}?tenant=${encodeURIComponent(t.id)}`, {
+                state: { tenantId: t.id, tenantName: t.name },
+              })
+            }
+            data-tooltip={admId ? 'Ver ficha del administrador' : 'Sin administrador asignado'}
+            aria-label="Ver ficha del administrador"
+            className={`inline-flex ${btnSize} items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-primary-600 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed`}
+          >
+            <Eye className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            disabled={!admId || resetting === admId}
+            onClick={() => admId && handleResetPassword(admId, t.adminName || t.name, t.adminEmail)}
+            data-tooltip={admId ? 'Resetear clave del administrador' : 'Sin administrador asignado'}
+            aria-label="Resetear clave del administrador"
+            className={`inline-flex ${btnSize} items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-primary-600 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed`}
+          >
+            <KeyRound className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            disabled={!admId || togglingStatus === admId}
+            onClick={() => admId && handleToggleStatus(admId, t.adminName || t.name, t.adminStatus || 'active', t.id)}
+            data-tooltip={
+              !admId
+                ? 'Sin administrador asignado'
+                : admSuspended
+                  ? 'Habilitar acceso del administrador'
+                  : 'Deshabilitar acceso del administrador'
+            }
+            aria-label={admSuspended ? 'Habilitar acceso del administrador' : 'Deshabilitar acceso del administrador'}
+            className={`inline-flex ${btnSize} items-center justify-center rounded-lg border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+              admSuspended
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                : 'border-surface-200 bg-white text-surface-600 hover:border-red-200 hover:bg-red-50 hover:text-red-600'
+            }`}
+          >
+            {admSuspended ? <UserCheck className="h-4 w-4" /> : <UserX className="h-4 w-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => confirmSelectTenant(t)}
+            className={`btn-secondary !min-h-0 ${isGrid ? 'flex-1 h-9 !py-0 px-3.5' : 'h-8 !py-0 px-3'} text-[13px] cursor-pointer`}
+          >
+            Administrar empresa
+          </button>
+        </>
+      )
+    }
+
+    return (
+      <div className="space-y-6 min-w-0">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+              <Building2 className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="section-title">Empresas</h1>
+              <p className="section-subtitle">
+                Empresas suscriptoras de Academy en modo Global. Selecciona una para administrar su personal y accesos.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setNewCompanyError('')
+              setCreatedCompanyResult(null)
+              setCopiedCompanyCreds(false)
+              setNewCompanyForm({ name: '', plan: 'basico', dni: '', fullName: '', email: '' })
+              setShowNewCompanyModal(true)
+            }}
+            className="btn-primary text-sm shrink-0 cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            Nueva empresa
+          </button>
+        </div>
+
+        {/* KPIs superiores */}
+        <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+          <AcademyKpiCard
+            icon={<Building2 className="h-5 w-5" />}
+            iconClassName="bg-primary-50 text-primary-600"
+            value={tenantsList.length}
+            label="Empresas"
+          />
+          <AcademyKpiCard
+            icon={<UserCheck className="h-5 w-5" />}
+            iconClassName="bg-emerald-50 text-emerald-600"
+            value={activeTenants}
+            label="Empresas activas"
+          />
+          <AcademyKpiCard
+            icon={<UsersIcon className="h-5 w-5" />}
+            iconClassName="bg-amber-50 text-amber-600"
+            value={totalTenantUsers}
+            label="Usuarios activos"
+          />
+          <AcademyKpiCard
+            icon={<BookOpen className="h-5 w-5" />}
+            iconClassName="bg-sky-50 text-sky-600"
+            value={totalTenantCourses}
+            label="Cursos en empresas"
+          />
+        </section>
+
+        {credsBanner}
+
+        {/* Barra de filtros fuera de tarjeta */}
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2" role="tablist">
+            {[
+              { id: 'all' as const, label: 'Todos', count: tenantsList.length },
+              { id: 'active' as const, label: 'Activas', count: activeTenants },
+              { id: 'suspended' as const, label: 'Inactivas', count: inactiveTenants },
+            ].map((tab) => {
+              const active = statusFilter === tab.id
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-primary-600 text-white shadow-xs'
+                      : 'border border-surface-200 bg-white text-surface-600 hover:bg-surface-100 hover:text-surface-900'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span className="tabular-nums">({tab.count})</span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-surface-400" />
+              <input
+                type="text"
+                placeholder="Buscar empresa..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-10 w-full rounded-lg border border-surface-300 bg-white pl-10 pr-3 text-[13px] text-surface-900 placeholder:text-surface-400 focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/15"
+              />
+            </div>
+            <AcademyViewModeToggle value={viewMode} onChange={setViewMode} />
+          </div>
+        </div>
+
+        {filteredTenants.length === 0 ? (
+          <div className="card p-12 text-center text-sm text-surface-400">
+            No hay empresas registradas en Academy
+          </div>
+        ) : viewMode === 'table' ? (
+          <div className="card overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] border-collapse text-left">
+                <thead className="border-b border-surface-200 uppercase tracking-wider">
+                  <tr>
+                    <th className="text-left px-5 py-3.5">Empresa</th>
+                    <th className="text-center px-4 py-3.5">Usuarios</th>
+                    <th className="text-center px-4 py-3.5">Cursos</th>
+                    <th className="text-center px-4 py-3.5">Plan</th>
+                    <th className="text-center px-4 py-3.5">Estado</th>
+                    <th className="text-right px-5 py-3.5">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-surface-100">
+                  {filteredTenants.map((t) => {
+                    const st = formatStatus(t.sub_status || t.status)
+                    const initials = t.name.split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase()
+                    return (
+                      <tr key={t.id} className="hover:bg-surface-50/70 transition-colors">
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-3">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-xs font-bold text-primary-700">
+                              {initials || 'EM'}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="content-item-title truncate">{t.name}</p>
+                              {t.slug && <p className="content-meta truncate">{t.slug}</p>}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3.5 text-center tabular-nums font-medium text-surface-700">
+                          {t.usersCount}
+                        </td>
+                        <td className="px-4 py-3.5 text-center tabular-nums font-medium text-surface-700">
+                          {t.coursesCount}
+                        </td>
+                        <td className="px-4 py-3.5 text-center">
+                          <span className="badge-primary">{formatPlan(t.plan_code)}</span>
+                        </td>
+                        <td className="px-4 py-3.5 text-center">
+                          <span className={st.badge}>{st.label}</span>
+                        </td>
+                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-2">
+                            {renderTenantActions(t)}
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : viewMode === 'grid' ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredTenants.map((t) => {
+              const st = formatStatus(t.sub_status || t.status)
+              const initials = t.name.split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase()
+              return (
+                <div key={t.id} className="card p-5 flex flex-col justify-between gap-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-sm font-bold text-primary-700">
+                        {initials || 'EM'}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="content-item-title truncate">{t.name}</p>
+                        {t.slug && <p className="content-meta truncate">{t.slug}</p>}
+                      </div>
+                    </div>
+                    <span className={st.badge}>{st.label}</span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 rounded-lg bg-surface-50 p-3 text-center">
+                    <div>
+                      <p className="text-sm font-bold text-surface-900 tabular-nums">{t.usersCount}</p>
+                      <p className="content-meta">Usuarios</p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-surface-900 tabular-nums">{t.coursesCount}</p>
+                      <p className="content-meta">Cursos</p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-primary-700">{formatPlan(t.plan_code)}</p>
+                      <p className="content-meta">Plan</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {renderTenantActions(t, true)}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        ) : (
+          <div className="card divide-y divide-surface-100">
+            {filteredTenants.map((t) => {
+              const st = formatStatus(t.sub_status || t.status)
+              return (
+                <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-surface-50/70">
+                  <div className="min-w-0 flex-1">
+                    <p className="content-item-title truncate">{t.name}</p>
+                    <p className="content-meta">
+                      {t.usersCount} usuarios · {t.coursesCount} cursos · Plan {formatPlan(t.plan_code)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={st.badge}>{st.label}</span>
+                    {renderTenantActions(t)}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        <AcademyConfirmModal
+          open={dialogState.open}
+          title={dialogState.title}
+          message={dialogState.message}
+          variant={dialogState.variant}
+          confirmLabel={dialogState.confirmLabel}
+          hideCancel={dialogState.hideCancel}
+          loading={dialogLoading}
+          onCancel={() => {
+            if (!dialogLoading) setDialogState((prev) => ({ ...prev, open: false }))
+          }}
+          onConfirm={async () => {
+            const action = dialogState.onConfirm
+            if (!action) {
+              setDialogState((prev) => ({ ...prev, open: false }))
+              return
+            }
+            setDialogLoading(true)
+            try {
+              await action()
+            } finally {
+              setDialogLoading(false)
+            }
+          }}
+        />
+
+        {showNewCompanyModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-900/50 backdrop-blur-sm p-4">
+            <div className="card w-full max-w-lg bg-white p-6 shadow-xl">
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+                    <Building2 className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-surface-900">Nueva empresa</h3>
+                    <p className="content-meta">Alta directa activa con suscripción a Academy</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowNewCompanyModal(false)}
+                  className="rounded-lg p-1.5 text-surface-400 hover:bg-surface-100 hover:text-surface-700 transition cursor-pointer"
+                  aria-label="Cerrar"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {createdCompanyResult ? (
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 mt-0.5" />
+                    <div className="text-sm text-emerald-900">
+                      <p className="font-bold">Empresa "{createdCompanyResult.tenantName}" creada y activada</p>
+                      <p className="mt-0.5 text-xs text-emerald-700">
+                        Slug: <span className="font-mono font-semibold">{createdCompanyResult.slug}</span> · Estado: Activo
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-surface-200 bg-surface-50 p-4 space-y-2.5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-surface-500">
+                      Credenciales de acceso (Admin)
+                    </p>
+                    <div className="text-sm text-surface-800 space-y-1.5">
+                      <p>
+                        Correo:{' '}
+                        <span className="font-mono font-semibold text-surface-900">
+                          {createdCompanyResult.email}
+                        </span>
+                      </p>
+                      <div className="flex items-center justify-between gap-2">
+                        <p>
+                          Contraseña inicial:{' '}
+                          <span className="font-mono font-bold text-surface-900">
+                            {createdCompanyResult.password}
+                          </span>
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const text = `Correo: ${createdCompanyResult.email}\nContraseña inicial: ${createdCompanyResult.password}`
+                            navigator.clipboard?.writeText(text)
+                            setCopiedCompanyCreds(true)
+                            window.setTimeout(() => setCopiedCompanyCreds(false), 2000)
+                          }}
+                          className="btn-secondary text-xs px-2.5 py-1 inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          {copiedCompanyCreds ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                              Copiado
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" />
+                              Copiar
+                            </>
+                          )}
+                        </button>
+                      </div>
+                      <p className="content-meta">
+                        Al ingresar por primera vez, el sistema le pedirá cambiar su contraseña.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-end pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowNewCompanyModal(false)}
+                      className="btn-primary cursor-pointer"
+                    >
+                      Listo
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleCreateCompany} className="space-y-4">
+                  {newCompanyError && (
+                    <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+                      {newCompanyError}
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-sm font-medium text-surface-700 mb-1">
+                      Nombre de la empresa
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newCompanyForm.name}
+                      onChange={(e) => setNewCompanyForm({ ...newCompanyForm, name: e.target.value })}
+                      className="input-field"
+                      placeholder="Ej. Instituto Qaway"
+                    />
+                    {newCompanyForm.name.trim() && (
+                      <p className="mt-1 content-meta">
+                        Slug generado:{' '}
+                        <span className="font-mono font-semibold text-surface-700">
+                          {newCompanyForm.name
+                            .trim()
+                            .toLowerCase()
+                            .normalize('NFD')
+                            .replace(/[\u0300-\u036f]/g, '')
+                            .replace(/[^a-z0-9]+/g, '-')
+                            .replace(/^-+|-+$/g, '') || 'empresa'}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-sm font-medium text-surface-700 mb-1">Plan</label>
+                      <AcademySelect
+                        ariaLabel="Plan de la empresa"
+                        value={newCompanyForm.plan}
+                        onChange={(val) => setNewCompanyForm({ ...newCompanyForm, plan: val })}
+                        options={[
+                          { value: 'basico', label: 'Básico' },
+                          { value: 'intermedio', label: 'Intermedio' },
+                          { value: 'pro', label: 'Pro' },
+                        ]}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-surface-700 mb-1">
+                        DNI del administrador (8 dígitos)
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        inputMode="numeric"
+                        maxLength={8}
+                        value={newCompanyForm.dni}
+                        onChange={(e) =>
+                          setNewCompanyForm({
+                            ...newCompanyForm,
+                            dni: e.target.value.replace(/\D/g, '').slice(0, 8),
+                          })
+                        }
+                        className="input-field"
+                        placeholder="Ej. 71234567"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-surface-700 mb-1">
+                      Nombre del administrador <span className="text-surface-400 font-normal">(opcional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={newCompanyForm.fullName}
+                      onChange={(e) => setNewCompanyForm({ ...newCompanyForm, fullName: e.target.value })}
+                      className="input-field"
+                      placeholder="Ej. María López (por defecto Admin <DNI>)"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-surface-700 mb-1">
+                      Correo electrónico <span className="text-surface-400 font-normal">(opcional)</span>
+                    </label>
+                    <input
+                      type="email"
+                      value={newCompanyForm.email}
+                      onChange={(e) => setNewCompanyForm({ ...newCompanyForm, email: e.target.value })}
+                      className="input-field"
+                      placeholder="Si queda vacío, se genera <dni>@<slug>.qaway.local"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowNewCompanyModal(false)}
+                      className="btn-secondary cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={creatingCompany}
+                      className="btn-primary cursor-pointer disabled:opacity-50"
+                    >
+                      {creatingCompany ? 'Creando empresa...' : 'Crear empresa'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6 min-w-0">
       {/* Cabecera estándar */}
@@ -419,9 +1522,9 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
               <UsersIcon className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-surface-900">Usuarios</h1>
-              <p className="text-sm text-surface-500">
-                Gestiona todos los usuarios, accesos y roles en la plataforma.
+              <h1 className="section-title">Personal</h1>
+              <p className="section-subtitle">
+                Gestiona el equipo, docentes y administradores de la empresa.
               </p>
             </div>
           </div>
@@ -429,6 +1532,10 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
             type="button"
             onClick={() => {
               setCreateError('')
+              setCreateForm((prev) => ({
+                ...prev,
+                role: 'editor',
+              }))
               setShowCreateModal(true)
             }}
             className="btn-primary text-sm self-start sm:self-auto cursor-pointer"
@@ -439,156 +1546,300 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
         </div>
       )}
 
-      {/* 5 KPIs */}
+      {/* KPIs */}
       <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
-        <div className="card p-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-            <UsersIcon className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-              {kpis.total}
-            </span>
-            <p className="content-meta font-medium truncate">Total usuarios</p>
-          </div>
-        </div>
-        <div className="card p-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-            <UsersIcon className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-              {kpis.students}
-            </span>
-            <p className="content-meta font-medium truncate">Alumnos</p>
-          </div>
-        </div>
-        <div className="card p-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-            <GraduationCap className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-              {kpis.teachers}
-            </span>
-            <p className="content-meta font-medium truncate">Docentes</p>
-          </div>
-        </div>
-        <div className="card p-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-            <UserCog className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-              {kpis.editorsSupport}
-            </span>
-            <p className="content-meta font-medium truncate">Editores / Soporte</p>
-          </div>
-        </div>
-        <div className="card p-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-              {kpis.admins}
-            </span>
-            <p className="content-meta font-medium truncate">Admins</p>
-          </div>
-        </div>
+        <AcademyKpiCard
+          icon={<UsersIcon className="h-5 w-5" />}
+          iconClassName="bg-primary-50 text-primary-600"
+          value={kpis.total}
+          label="Total personal"
+        />
+        <AcademyKpiCard
+          icon={<GraduationCap className="h-5 w-5" />}
+          iconClassName="bg-amber-50 text-amber-600"
+          value={kpis.teachers}
+          label="Docentes"
+        />
+        <AcademyKpiCard
+          icon={<UserCog className="h-5 w-5" />}
+          iconClassName="bg-sky-50 text-sky-600"
+          value={kpis.editorsSupport}
+          label="Editores / Soporte"
+        />
+        <AcademyKpiCard
+          icon={<ShieldCheck className="h-5 w-5" />}
+          iconClassName="bg-red-50 text-red-600"
+          value={kpis.admins}
+          label="Admins"
+        />
+        <AcademyKpiCard
+          icon={<UserCheck className="h-5 w-5" />}
+          iconClassName="bg-emerald-50 text-emerald-600"
+          value={kpis.active}
+          label="Activos"
+        />
       </section>
 
       {/* Credenciales provisionales */}
-      {creds && (
-        <div className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <p className="text-[13px] font-bold uppercase tracking-wider text-emerald-700">
-              Credenciales provisionales — cópialas ahora, no se mostrarán de nuevo
-            </p>
-            <p className="mt-1 text-sm font-bold text-[#19283b]">
-              {creds.label}{creds.email ? ` (${creds.email})` : ''} · {creds.password}
-            </p>
-            <p className="mt-0.5 content-meta">
-              Al copiar se incluye el saludo, contraseña temporal y enlace de acceso para enviárselo al usuario.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleCopyCredentials(creds)}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-emerald-300 bg-white px-3.5 text-[13px] font-semibold text-emerald-700 transition hover:border-emerald-400"
-            >
-              {copiedCreds ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {copiedCreds ? 'Mensaje copiado' : 'Copiar mensaje'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setCreds(null)}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-300 bg-white text-[#475569] transition hover:text-[#19283b]"
-              aria-label="Cerrar credenciales"
-            >
-              ×
-            </button>
-          </div>
+      {credsBanner}
+
+      {embedded && isPlatformAdmin && !tenantId && !selectedTenantId && (
+        <div className="rounded-xl border border-primary-100 bg-primary-50/70 px-4 py-3 text-sm text-surface-700">
+          Estás en vista Global. Selecciona una empresa en el filtro superior para crear personal o suspender accesos.
         </div>
       )}
 
-      {/* Tabla principal */}
-      <div className="card overflow-hidden">
-        <div className="border-b border-[#e2e8f0] p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+      {/* Barra de filtros fuera de tarjeta (estándar Courses.tsx) */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-wrap items-center gap-2" role="tablist">
+          {[
+            { id: 'all' as const, label: 'Todos', count: staffUsers.length },
+            { id: 'active' as const, label: 'Activos', count: staffUsers.filter((u) => u.status === 'active').length },
+            { id: 'suspended' as const, label: 'Suspendidos', count: staffUsers.filter((u) => u.status === 'suspended').length },
+          ].map((tab) => {
+            const active = statusFilter === tab.id
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setStatusFilter(tab.id)
+                  setPage(1)
+                }}
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-primary-600 text-white shadow-xs'
+                    : 'border border-surface-200 bg-white text-surface-600 hover:bg-surface-100 hover:text-surface-900'
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className="tabular-nums">({tab.count})</span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+          <div className="relative w-full sm:w-60">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-surface-400" />
             <input
               type="text"
               placeholder="Buscar por nombre o correo..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              style={{ paddingLeft: '2.25rem' }}
-              className="input-field w-full"
+              className="h-10 w-full rounded-lg border border-surface-300 bg-white pl-10 pr-3 text-[13px] text-surface-900 placeholder:text-surface-400 focus:border-primary-600 focus:outline-none focus:ring-2 focus:ring-primary-600/15"
             />
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="w-full sm:w-48">
+          {embedded && isPlatformAdmin && !tenantId && (
+            <div className="w-full sm:w-52 shrink-0" onClick={ensureTenantsLoaded}>
               <AcademySelect
-                ariaLabel="Filtrar por rol"
-                value={roleFilter}
-                onChange={setRoleFilter}
+                ariaLabel="Filtrar por empresa"
+                searchable
+                searchPlaceholder="Buscar empresa..."
+                placeholder="Todos (Global)"
+                value={selectedTenantId}
+                onChange={(v) => {
+                  setSelectedTenantId(v)
+                  setPage(1)
+                }}
                 options={[
-                  { value: 'all', label: 'Todos los roles' },
-                  ...ROLE_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label })),
+                  { value: '', label: 'Todos (Global)' },
+                  ...tenantOptions,
                 ]}
               />
             </div>
-            {embedded && (
-              <button
-                type="button"
-                onClick={() => {
-                  setCreateError('')
-                  setShowCreateModal(true)
-                }}
-                className="btn-primary text-sm shrink-0 cursor-pointer"
-              >
-                <Plus className="h-4 w-4" />
-                Nuevo Usuario
-              </button>
-            )}
+          )}
+          <div className="w-full sm:w-44 shrink-0">
+            <AcademySelect
+              ariaLabel="Filtrar por rol"
+              value={roleFilter}
+              onChange={(v) => {
+                setRoleFilter(v)
+                setPage(1)
+              }}
+              options={[
+                { value: 'all', label: 'Todos los perfiles' },
+                ...STAFF_ROLE_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label })),
+              ]}
+            />
+          </div>
+          <AcademyViewModeToggle value={viewMode} onChange={setViewMode} />
+          {embedded && (
+            <button
+              type="button"
+              disabled={!effectiveTenantId}
+              data-tooltip={!effectiveTenantId ? 'Selecciona una empresa para crear usuarios' : undefined}
+              onClick={() => {
+                setCreateError('')
+                setShowCreateModal(true)
+              }}
+              className="btn-primary text-sm shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Plus className="h-4 w-4" />
+              Nuevo Usuario
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Contenido en 3 modos: tabla | cuadrícula | lista */}
+      {filtered.length === 0 ? (
+        <div className="card p-12 text-center text-sm text-surface-400">
+          {search ? 'No se encontraron usuarios' : 'No hay usuarios registrados'}
+        </div>
+      ) : viewMode === 'grid' ? (
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((s) => (
+              <div key={s.id} className="card acad-kpi-card overflow-hidden flex flex-col justify-between">
+                <div className="relative bg-gradient-to-br from-primary-50/80 via-surface-50 to-white border-b border-surface-100 p-5">
+                  <div className="flex items-center gap-3.5 pr-20">
+                    <UserAvatar
+                      name={s.full_name || s.email}
+                      avatarUrl={s.avatar_url}
+                      role={s.role}
+                      sizeClass="h-14 w-14 text-base"
+                    />
+                    <div className="min-w-0">
+                      <p className="content-item-title truncate">{s.full_name || '—'}</p>
+                      {s.email && <p className="content-meta truncate">{s.email}</p>}
+                    </div>
+                  </div>
+                  <span className={`absolute top-4 right-4 ${s.status === 'suspended' ? 'badge-danger' : 'badge-success'}`}>
+                    {s.status === 'suspended' ? 'Suspendido' : 'Activo'}
+                  </span>
+                </div>
+                <div className="p-5 space-y-4">
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <span className="content-meta">Rol</span>
+                    <span className={ROLE_COLOR[s.role] || 'badge-primary'}>{ROLE_LABEL[s.role] || s.role}</span>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-surface-100 pt-3">
+                    <span className="content-meta">
+                      {s.created_at ? new Date(s.created_at).toLocaleDateString('es-PE') : '—'}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => navigate(academyRoutes.adminUserDetail(s.id))}
+                        data-tooltip="Ver ficha"
+                        aria-label="Ver ficha"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-primary-600 cursor-pointer"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={resetting === s.id}
+                        onClick={() => handleResetPassword(s.id, s.full_name, s.email)}
+                        data-tooltip="Resetear clave"
+                        aria-label="Resetear clave"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-primary-600 cursor-pointer disabled:opacity-50"
+                      >
+                        <KeyRound className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={togglingStatus === s.id || !effectiveTenantId}
+                        onClick={() => handleToggleStatus(s.id, s.full_name, s.status)}
+                        data-tooltip={s.status === 'suspended' ? 'Habilitar acceso' : 'Deshabilitar acceso'}
+                        aria-label={s.status === 'suspended' ? 'Habilitar acceso' : 'Deshabilitar acceso'}
+                        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer disabled:opacity-50 ${
+                          s.status === 'suspended'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                            : 'border-surface-200 bg-white text-surface-600 hover:border-red-200 hover:bg-red-50 hover:text-red-600'
+                        }`}
+                      >
+                        {s.status === 'suspended' ? <UserCheck className="h-4 w-4" /> : <UserX className="h-4 w-4" />}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
+      ) : viewMode === 'list' ? (
+        <div className="card divide-y divide-surface-100">
+          {filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((s) => (
+            <div key={s.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 hover:bg-surface-50/70">
+              <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                <UserAvatar
+                  name={s.full_name || s.email}
+                  avatarUrl={s.avatar_url}
+                  role={s.role}
+                  sizeClass="h-12 w-12 text-sm"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="content-item-title truncate">{s.full_name || '—'}</p>
+                    <span className={ROLE_COLOR[s.role] || 'badge-primary'}>{ROLE_LABEL[s.role] || s.role}</span>
+                    <span className={s.status === 'suspended' ? 'badge-danger' : 'badge-success'}>
+                      {s.status === 'suspended' ? 'Suspendido' : 'Activo'}
+                    </span>
+                  </div>
+                  <p className="content-meta truncate mt-0.5">
+                    {s.email || '—'} · Registro {s.created_at ? new Date(s.created_at).toLocaleDateString('es-PE') : '—'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate(academyRoutes.adminUserDetail(s.id))}
+                  data-tooltip="Ver ficha"
+                  aria-label="Ver ficha"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-primary-600 cursor-pointer"
+                >
+                  <Eye className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  disabled={resetting === s.id}
+                  onClick={() => handleResetPassword(s.id, s.full_name, s.email)}
+                  data-tooltip="Resetear clave"
+                  aria-label="Resetear clave"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-primary-600 cursor-pointer disabled:opacity-50"
+                >
+                  <KeyRound className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  disabled={togglingStatus === s.id || !effectiveTenantId}
+                  onClick={() => handleToggleStatus(s.id, s.full_name, s.status)}
+                  data-tooltip={s.status === 'suspended' ? 'Habilitar acceso' : 'Deshabilitar acceso'}
+                  aria-label={s.status === 'suspended' ? 'Habilitar acceso' : 'Deshabilitar acceso'}
+                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer disabled:opacity-50 ${
+                    s.status === 'suspended'
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                      : 'border-surface-200 bg-white text-surface-600 hover:border-red-200 hover:bg-red-50 hover:text-red-600'
+                  }`}
+                >
+                  {s.status === 'suspended' ? <UserCheck className="h-4 w-4" /> : <UserX className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+      /* Tabla principal */
+      <div className="card overflow-hidden">
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left">
-            <thead className="border-b border-[#e2e8f0] uppercase tracking-wider">
+          <table className="w-full min-w-[760px] border-collapse text-left">
+            <thead className="border-b border-surface-200 uppercase tracking-wider">
               <tr>
-                <th className="text-left px-5 py-3.5">Usuario</th>
-                <th className="text-center px-4 py-3.5">Rol actual</th>
-                <th className="text-center px-4 py-3.5">Cambiar rol</th>
+                <th className="text-left px-5 py-3.5">Personal</th>
+                <th className="text-center px-4 py-3.5">Rol</th>
                 <th className="text-left px-4 py-3.5">Registro</th>
                 <th className="text-right px-5 py-3.5">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#e2e8f0]">
-              {filtered.map((s) => (
-                <tr key={s.id} className="hover:bg-[#f8fafc]/80 transition-colors">
+            <tbody className="divide-y divide-surface-100">
+              {filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((s) => (
+                <tr key={s.id} className="hover:bg-surface-50/70 transition-colors">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
                       <div
@@ -622,20 +1873,6 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
                       {ROLE_LABEL[s.role] || s.role}
                     </span>
                   </td>
-                  <td className="px-4 py-3.5 text-center">
-                    <div className="mx-auto w-36 text-left">
-                      <AcademySelect
-                        ariaLabel={`Cambiar rol de ${s.full_name || s.email || 'usuario'}`}
-                        value={s.role}
-                        disabled={updating === s.id}
-                        onChange={(next) => handleRoleChange(s.id, s.full_name, s.role, next)}
-                        options={ROLE_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
-                      />
-                    </div>
-                    {updating === s.id && (
-                      <span className="mt-1 block content-meta">guardando...</span>
-                    )}
-                  </td>
                   <td className="px-4 py-3.5 whitespace-nowrap">
                     {s.created_at ? new Date(s.created_at).toLocaleDateString('es-PE') : '—'}
                   </td>
@@ -643,9 +1880,18 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
                     <div className="inline-flex items-center justify-end gap-2">
                       <button
                         type="button"
+                        onClick={() => navigate(academyRoutes.adminUserDetail(s.id))}
+                        data-tooltip="Ver ficha"
+                        aria-label="Ver ficha"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-primary-600 cursor-pointer"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
                         disabled={resetting === s.id}
                         onClick={() => handleResetPassword(s.id, s.full_name, s.email)}
-                        title="Resetear clave"
+                        data-tooltip="Resetear clave"
                         aria-label="Resetear clave"
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-primary-600 cursor-pointer disabled:opacity-50"
                       >
@@ -653,10 +1899,10 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
                       </button>
                       <button
                         type="button"
-                        disabled={togglingStatus === s.id || !tenantId}
+                        disabled={togglingStatus === s.id || !effectiveTenantId}
                         onClick={() => handleToggleStatus(s.id, s.full_name, s.status)}
-                        title={
-                          !tenantId
+                        data-tooltip={
+                          !effectiveTenantId
                             ? 'Selecciona una empresa activa'
                             : s.status === 'suspended'
                               ? 'Habilitar acceso'
@@ -688,7 +1934,35 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
             {search ? 'No se encontraron usuarios' : 'No hay usuarios registrados'}
           </div>
         )}
+
+        {filtered.length > PAGE_SIZE && (
+          <div className="flex items-center justify-between border-t border-surface-200 px-5 py-3 text-sm text-surface-500">
+            <span>
+              Mostrando {Math.min((page - 1) * PAGE_SIZE + 1, filtered.length)}–
+              {Math.min(page * PAGE_SIZE, filtered.length)} de {filtered.length}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={page === 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="btn-secondary text-sm px-3 py-1.5 disabled:opacity-50"
+              >
+                Anterior
+              </button>
+              <button
+                type="button"
+                disabled={page * PAGE_SIZE >= filtered.length}
+                onClick={() => setPage((p) => p + 1)}
+                className="btn-secondary text-sm px-3 py-1.5 disabled:opacity-50"
+              >
+                Siguiente
+              </button>
+            </div>
+          </div>
+        )}
       </div>
+      )}
 
       {/* Modal Nuevo Usuario */}
       {showCreateModal && (
@@ -711,23 +1985,63 @@ export function UsersManagementView({ embedded = false }: { embedded?: boolean }
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-surface-700 mb-1">Email</label>
-                <input
-                  type="email"
-                  required
-                  value={createForm.email}
-                  onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
-                  className="input-field"
-                  placeholder="usuario@empresa.com"
-                />
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label className="block text-sm font-medium text-surface-700">
+                    {createForm.internalMode ? 'Usuario / DNI interno' : 'Email'}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCreateForm((prev) => ({
+                        ...prev,
+                        internalMode: !prev.internalMode,
+                      }))
+                    }
+                    className="text-xs font-semibold text-primary-600 hover:text-primary-700 cursor-pointer"
+                  >
+                    {createForm.internalMode ? 'Usar correo real' : 'Crear sin correo (acceso interno)'}
+                  </button>
+                </div>
+                {createForm.internalMode ? (
+                  <>
+                    <input
+                      type="text"
+                      required
+                      value={createForm.internalCode}
+                      onChange={(e) => setCreateForm({ ...createForm, internalCode: e.target.value })}
+                      className="input-field"
+                      placeholder="Ej. 71234567 o docente.demo"
+                    />
+                    <p className="mt-1 content-meta">
+                      Acceso generado:{' '}
+                      <span className="font-semibold text-surface-700">
+                        {(createForm.internalCode
+                          .normalize('NFD')
+                          .replace(/[\u0300-\u036f]/g, '')
+                          .toLowerCase()
+                          .replace(/[^a-z0-9._-]+/g, '') || 'usuario')}
+                        @{activeTenantSlug}.qaway.local
+                      </span>
+                    </p>
+                  </>
+                ) : (
+                  <input
+                    type="email"
+                    required
+                    value={createForm.email}
+                    onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
+                    className="input-field"
+                    placeholder="usuario@empresa.com"
+                  />
+                )}
               </div>
               <div>
-                <label className="block text-sm font-medium text-surface-700 mb-1">Rol</label>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Rol de equipo</label>
                 <AcademySelect
                   ariaLabel="Rol del nuevo usuario"
                   value={createForm.role}
                   onChange={(val) => setCreateForm({ ...createForm, role: val })}
-                  options={ROLE_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+                  options={editableStaffRoleOptions.map((opt) => ({ value: opt.value, label: opt.label }))}
                 />
               </div>
               <div>

@@ -130,7 +130,7 @@ export default function PlatformAdminTopControls() {
             setIsTenantOpen(false)
           }}
           className="group flex h-9 items-center gap-2 rounded-full border border-surface-200 bg-white px-3 text-surface-700 transition-all duration-200 hover:border-surface-300 hover:bg-surface-100 cursor-pointer"
-          title="Ecosistema de Aplicaciones"
+          data-tooltip="Ecosistema de Aplicaciones"
           aria-expanded={isWaffleOpen}
         >
           <span className="grid h-4 w-4 grid-cols-3 place-items-center gap-[3px]">
@@ -168,7 +168,7 @@ export default function PlatformAdminTopControls() {
              if (!isTenantOpen) setTenantSearch('')
            }}
           className="flex h-9 items-center gap-2 rounded-full border border-surface-200 bg-white px-3 text-sm font-bold text-surface-800 transition-colors hover:border-surface-300 hover:bg-surface-100 focus:outline-none focus:ring-2 focus:ring-primary-600/20 cursor-pointer"
-          title="Seleccionar marca (ver como)"
+          data-tooltip="Seleccionar marca (ver como)"
           aria-expanded={isTenantOpen}
         >
           <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
@@ -198,7 +198,7 @@ export default function PlatformAdminTopControls() {
                   value={tenantSearch}
                   onChange={(event) => setTenantSearch(event.target.value)}
                   placeholder="Buscar empresa…"
-                  aria-label="Buscar tenant autorizado para Academy"
+                  aria-label="Buscar empresa autorizada para Academy"
                   autoFocus
                   className="min-w-0 flex-1 bg-transparent text-sm text-surface-900 outline-none placeholder:text-surface-400"
                 />
@@ -215,7 +215,7 @@ export default function PlatformAdminTopControls() {
                 </div>
               ) : tenantOptions?.length === 0 ? (
                 <p className="px-3 py-4 text-center text-sm text-surface-400">
-                  No hay tenants autorizados para Academy.
+                  No hay empresas autorizadas para Academy.
                 </p>
               ) : (
                 tenantOptions?.map((t) => {

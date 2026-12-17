@@ -1,0 +1,24 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|shell|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .agents/hooks/1-guard-git-build.mjs"
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .agents/hooks/2-guard-ui-layout.mjs"
+          }
+        ]
+      }
+    ]
+  }
+}

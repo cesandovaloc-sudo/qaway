@@ -93,7 +93,7 @@ export default function AcademyViewControls({
     <div className="flex items-center gap-2">
       <Link
         to="/hub"
-        title="Volver a Qaway Hub"
+        data-tooltip="Volver a Qaway Hub"
         aria-label="Volver a Qaway Hub"
         className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-700 transition-colors hover:bg-surface-50 hover:text-primary-600"
       >

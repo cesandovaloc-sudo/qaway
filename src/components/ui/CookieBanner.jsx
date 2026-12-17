@@ -1,12 +1,19 @@
 import { useState, useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, ExternalLink, ShieldCheck } from 'lucide-react'
 import { revokeMetaPixel } from '@/lib/analytics/metaPixel'
 
 export default function CookieBanner() {
+  const { pathname } = useLocation()
+  const isAuthenticatedApp = pathname.startsWith('/academy/app') || pathname.startsWith('/hub')
   const [isVisible, setIsVisible] = useState(false)
 
   useEffect(() => {
+    if (isAuthenticatedApp) {
+      setIsVisible(false)
+      return
+    }
     // Revisar si ya aceptaron o rechazaron las cookies previamente
     const consent = localStorage.getItem('qaway_cookie_consent')
     if (!consent) {
@@ -14,7 +21,9 @@ export default function CookieBanner() {
       const timer = setTimeout(() => setIsVisible(true), 1200)
       return () => clearTimeout(timer)
     }
-  }, [])
+  }, [isAuthenticatedApp])
+
+  if (isAuthenticatedApp) return null
 
   const acceptCookies = () => {
     localStorage.setItem('qaway_cookie_consent', 'accepted')

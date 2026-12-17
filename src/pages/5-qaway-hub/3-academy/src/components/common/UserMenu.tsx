@@ -6,10 +6,10 @@ import {
   Award,
   ChevronDown,
   FolderOpen,
-  GraduationCap,
   LayoutDashboard,
   LogOut,
   Settings,
+  UserCircle2,
 } from 'lucide-react'
 
 interface UserMenuProps {
@@ -19,6 +19,7 @@ interface UserMenuProps {
 }
 
 const menuItems = [
+  { to: '/academy/app/panel/configuracion?seccion=perfil', label: 'Mi perfil', icon: UserCircle2 },
   { to: '/academy/app/panel', label: 'Mi Aprendizaje', icon: LayoutDashboard },
   { to: '/academy/app/panel/certificados', label: 'Certificados', icon: Award },
   { to: '/academy/app/panel/recursos', label: 'Recursos', icon: FolderOpen },
@@ -96,7 +97,7 @@ export default function UserMenu({ user, profile, signOut }: UserMenuProps) {
         }`}
         aria-haspopup="true"
         aria-expanded={open}
-        title="Opciones de perfil"
+        data-tooltip="Opciones de perfil"
       >
         <div
           className="flex h-[34px] w-[34px] shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white shadow-xs"
@@ -160,7 +161,7 @@ export default function UserMenu({ user, profile, signOut }: UserMenuProps) {
             const Icon = item.icon
             return (
               <Link
-                key={item.to}
+                key={`${item.label}-${item.to}`}
                 to={item.to}
                 onClick={() => setOpen(false)}
                 className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-surface-700 transition-colors hover:bg-surface-100"
@@ -171,22 +172,6 @@ export default function UserMenu({ user, profile, signOut }: UserMenuProps) {
               </Link>
             )
           })}
-
-          {isTeacher && (
-            <div className="border-t border-surface-100 mt-1 pt-1">
-              {isTeacher && (
-                <Link
-                  to="/academy/app/docente"
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-semibold text-primary-600 transition-colors hover:bg-primary-50"
-                  role="menuitem"
-                >
-                  <GraduationCap className="h-4 w-4 shrink-0" />
-                  Panel Docente
-                </Link>
-              )}
-            </div>
-          )}
 
           <div className="border-t border-surface-100 mt-1 pt-1">
             <button

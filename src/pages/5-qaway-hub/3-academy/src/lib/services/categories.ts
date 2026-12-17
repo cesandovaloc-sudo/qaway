@@ -2,17 +2,31 @@ import { supabase } from '@/lib/supabase'
 import type { Category } from '@/lib/types'
 import { getScopedTenantId } from './tenantScope'
 
-let _cachedCategories: Category[] | null = null
-let _categoriesCacheTime = 0
+const _categoriesCache = new Map<string, { data: Category[]; time: number }>()
 const CATEGORIES_CACHE_TTL = 10 * 60 * 1000 // 10 minutos de vigencia
 
+function getCacheKey(tenantId: string | null): string {
+  return tenantId ?? 'global'
+}
+
+export function clearCategoriesCache(): void {
+  _categoriesCache.clear()
+}
+
 export function getCachedCategoriesSync(): Category[] | null {
-  return _cachedCategories
+  const entry = _categoriesCache.get(getCacheKey(getScopedTenantId()))
+  if (!entry) return null
+  if (Date.now() - entry.time >= CATEGORIES_CACHE_TTL) return null
+  return entry.data
 }
 
 export async function getCategories({ activeOnly = false } = {}, forceRefresh = false): Promise<Category[]> {
-  if (activeOnly && !forceRefresh && _cachedCategories && (Date.now() - _categoriesCacheTime < CATEGORIES_CACHE_TTL)) {
-    return _cachedCategories
+  const tenantId = getScopedTenantId()
+  const cacheKey = getCacheKey(tenantId)
+  const cached = _categoriesCache.get(cacheKey)
+
+  if (activeOnly && !forceRefresh && cached && (Date.now() - cached.time < CATEGORIES_CACHE_TTL)) {
+    return cached.data
   }
 
   let query = supabase
@@ -20,20 +34,19 @@ export async function getCategories({ activeOnly = false } = {}, forceRefresh = 
     .select('*')
     .order('sort_order', { ascending: true })
 
-  const tenantId = getScopedTenantId()
-  query = tenantId ? query.eq('tenant_id', tenantId) : query.is('tenant_id', null)
+  // Incluye categorías globales (tenant_id IS NULL) junto a las propias del tenant
+  query = tenantId ? query.or(`tenant_id.eq.${tenantId},tenant_id.is.null`) : query.is('tenant_id', null)
 
   if (activeOnly) query = query.eq('is_active', true)
 
   const { data, error } = await query
   if (error) {
-    if (_cachedCategories) return _cachedCategories
+    if (cached) return cached.data
     throw error
   }
   const result = (data as Category[]) || []
   if (activeOnly) {
-    _cachedCategories = result
-    _categoriesCacheTime = Date.now()
+    _categoriesCache.set(cacheKey, { data: result, time: Date.now() })
   }
   return result
 }
@@ -44,10 +57,13 @@ export async function getCategory(slug: string): Promise<Category | null> {
     .select('*')
     .eq('slug', slug)
   const tenantId = getScopedTenantId()
-  query = tenantId ? query.eq('tenant_id', tenantId) : query.is('tenant_id', null)
-  const { data, error } = await query.single()
+  query = tenantId ? query.or(`tenant_id.eq.${tenantId},tenant_id.is.null`) : query.is('tenant_id', null)
+  const { data, error } = await query
+    .order('tenant_id', { ascending: false, nullsFirst: false })
+    .limit(1)
+    .maybeSingle()
 
-  if (error && error.code !== 'PGRST116') throw error
+  if (error) throw error
   return (data as Category) || null
 }
 
@@ -75,14 +91,14 @@ export async function createCategory({
     if (error.code === '23505') {
       const existing = await getCategory(slug)
       if (existing) {
-        _cachedCategories = null
+        clearCategoriesCache()
         return existing
       }
       throw new Error('Ya existe una categoría con ese nombre o slug en esta academia.')
     }
     throw error
   }
-  _cachedCategories = null
+  clearCategoriesCache()
   return data as Category
 }
 
@@ -95,7 +111,7 @@ export async function updateCategory(id: string, updates: Partial<Category>): Pr
     .single()
 
   if (error) throw error
-  _cachedCategories = null
+  clearCategoriesCache()
   return data as Category
 }
 
@@ -106,5 +122,5 @@ export async function deleteCategory(id: string): Promise<void> {
     .eq('id', id)
 
   if (error) throw error
-  _cachedCategories = null
+  clearCategoriesCache()
 }

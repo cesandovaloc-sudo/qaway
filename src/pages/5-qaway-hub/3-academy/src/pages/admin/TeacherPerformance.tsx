@@ -1,5 +1,5 @@
-import { useMemo, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Award,
   BookOpen,
@@ -22,6 +22,8 @@ import { useTenant } from '@/contexts/TenantContext'
 import { supabase } from '@/lib/supabase'
 import { academyRoutes } from '@/lib/routes'
 import AcademySelect from '@/components/common/AcademySelect'
+import AcademyViewModeToggle, { type AcademyViewMode } from '@/components/common/AcademyViewModeToggle'
+import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
 
 export type PersonPerformanceMode = 'teacher' | 'student'
 
@@ -99,33 +101,72 @@ function maxIsoDate(...dates: Array<string | null | undefined>): string | null {
 async function loadTeachersPerformance(tenantId: string | null) {
   let teacherIds: string[] = []
   const membershipByUser = new Map<string, { role: string; created_at: string }>()
+  const staffTeacherIds = new Set<string>()
 
   if (tenantId) {
-    const { data: memberships, error: mErr } = await supabase
-      .from('core_tenant_memberships')
-      .select('user_id, role, created_at')
-      .eq('status', 'active')
-      .eq('tenant_id', tenantId)
-      .in('role', ['admin', 'editor'])
-    if (mErr) throw mErr
-    for (const m of memberships || []) {
+    const [membershipsRes, staffRes, tenantCoursesRes] = await Promise.all([
+      supabase
+        .from('core_tenant_memberships')
+        .select('user_id, role, created_at')
+        .eq('status', 'active')
+        .eq('tenant_id', tenantId)
+        .in('role', ['admin', 'editor']),
+      supabase
+        .from('acad_staff_members')
+        .select('user_id, created_at')
+        .eq('tenant_id', tenantId)
+        .eq('funcion', 'teacher')
+        .eq('status', 'active'),
+      supabase.from('acad_courses').select('instructor_id').eq('tenant_id', tenantId),
+    ])
+    if (membershipsRes.error) throw membershipsRes.error
+    if (tenantCoursesRes.error) throw tenantCoursesRes.error
+
+    for (const m of membershipsRes.data || []) {
       membershipByUser.set(m.user_id, { role: m.role, created_at: m.created_at })
+    }
+    for (const s of !staffRes.error ? staffRes.data || [] : []) {
+      if (s.user_id) {
+        staffTeacherIds.add(s.user_id)
+        if (!membershipByUser.has(s.user_id)) {
+          membershipByUser.set(s.user_id, { role: 'editor', created_at: s.created_at || new Date().toISOString() })
+        }
+      }
+    }
+    for (const c of tenantCoursesRes.data || []) {
+      if (c.instructor_id && !membershipByUser.has(c.instructor_id)) {
+        membershipByUser.set(c.instructor_id, { role: 'editor', created_at: new Date().toISOString() })
+      }
     }
     teacherIds = [...membershipByUser.keys()]
   } else {
-    const [globalCoursesRes, globalUsersRes] = await Promise.all([
+    const [globalCoursesRes, globalUsersRes, globalStaffRes] = await Promise.all([
       supabase.from('acad_courses').select('instructor_id').is('tenant_id', null),
       supabase
         .from('core_users')
         .select('id, role, created_at')
         .is('tenant_id', null)
         .in('role', ['admin', 'editor']),
+      supabase
+        .from('acad_staff_members')
+        .select('user_id, created_at')
+        .is('tenant_id', null)
+        .eq('funcion', 'teacher')
+        .eq('status', 'active'),
     ])
     if (globalCoursesRes.error) throw globalCoursesRes.error
     if (globalUsersRes.error) throw globalUsersRes.error
 
     for (const u of globalUsersRes.data || []) {
       membershipByUser.set(u.id, { role: u.role || 'editor', created_at: u.created_at })
+    }
+    for (const s of !globalStaffRes.error ? globalStaffRes.data || [] : []) {
+      if (s.user_id) {
+        staffTeacherIds.add(s.user_id)
+        if (!membershipByUser.has(s.user_id)) {
+          membershipByUser.set(s.user_id, { role: 'editor', created_at: s.created_at || new Date().toISOString() })
+        }
+      }
     }
     for (const c of globalCoursesRes.data || []) {
       if (c.instructor_id && !membershipByUser.has(c.instructor_id)) {
@@ -148,8 +189,9 @@ async function loadTeachersPerformance(tenantId: string | null) {
     ? coursesQuery.eq('tenant_id', tenantId)
     : coursesQuery.is('tenant_id', null)
 
-  const [usersRes, coursesRes] = await Promise.all([
+  const [usersRes, acadRes, coursesRes] = await Promise.all([
     supabase.from('core_users').select('id, full_name, email, avatar_url, created_at').in('id', teacherIds),
+    supabase.from('acad_profiles').select('id, role, cargo').in('id', teacherIds),
     coursesQuery,
   ])
 
@@ -157,6 +199,7 @@ async function loadTeachersPerformance(tenantId: string | null) {
   if (coursesRes.error) throw coursesRes.error
 
   const usersById = new Map((usersRes.data || []).map((u) => [u.id, u]))
+  const acadById = new Map((acadRes.data || []).map((p) => [p.id, p]))
   const coursesByInstructor = new Map<string, TeacherCourseItem[]>()
 
   let totalCourses = 0
@@ -183,7 +226,18 @@ async function loadTeachersPerformance(tenantId: string | null) {
     coursesByInstructor.set(raw.instructor_id, list)
   }
 
-  const teachers: TeacherRow[] = teacherIds.map((id) => {
+  const filteredTeacherIds = teacherIds.filter((id) => {
+    const mRole = membershipByUser.get(id)?.role
+    const acad = acadById.get(id)
+    const hasCourses = (coursesByInstructor.get(id)?.length ?? 0) > 0
+    if (hasCourses || staffTeacherIds.has(id)) return true
+    if (mRole === 'viewer' || acad?.cargo === 'student' || acad?.role === 'student') {
+      return false
+    }
+    return acad?.cargo === 'teacher' || acad?.role === 'teacher'
+  })
+
+  const teachers: TeacherRow[] = filteredTeacherIds.map((id) => {
     const m = membershipByUser.get(id)
     const u = usersById.get(id)
     const list = coursesByInstructor.get(id) || []
@@ -258,17 +312,19 @@ async function loadStudentsPerformance(tenantId: string | null) {
     if (membershipsRes.error) throw membershipsRes.error
     if (enrollmentsRes.error) throw enrollmentsRes.error
 
+    const staffIdSet = new Set<string>()
     for (const m of membershipsRes.data || []) {
       membershipCreatedByUser.set(m.user_id, m.created_at)
       if (m.role === 'viewer') {
         studentIdSet.add(m.user_id)
+      } else if (m.role === 'admin' || m.role === 'editor') {
+        staffIdSet.add(m.user_id)
       }
     }
 
-    const enrollments = (enrollmentsRes.data || []) as EnrollmentDbRow[]
-    for (const e of enrollments) {
-      if (e.student_id) studentIdSet.add(e.student_id)
-    }
+    const enrollments = ((enrollmentsRes.data || []) as EnrollmentDbRow[]).filter(
+      (e) => e.student_id && !staffIdSet.has(e.student_id) && studentIdSet.has(e.student_id)
+    )
 
     return buildStudentRows([...studentIdSet], enrollments, membershipCreatedByUser)
   } else {
@@ -287,14 +343,19 @@ async function loadStudentsPerformance(tenantId: string | null) {
     if (enrollmentsRes.error) throw enrollmentsRes.error
     if (globalUsersRes.error) throw globalUsersRes.error
 
+    const staffIdSet = new Set<string>()
     for (const u of globalUsersRes.data || []) {
       membershipCreatedByUser.set(u.id, u.created_at)
       if (!u.role || u.role === 'viewer' || u.role === 'student') {
         studentIdSet.add(u.id)
+      } else if (u.role === 'admin' || u.role === 'editor' || u.role === 'support' || u.role === 'teacher') {
+        staffIdSet.add(u.id)
       }
     }
 
-    const enrollments = (enrollmentsRes.data || []) as EnrollmentDbRow[]
+    const enrollments = ((enrollmentsRes.data || []) as EnrollmentDbRow[]).filter(
+      (e) => e.student_id && !staffIdSet.has(e.student_id)
+    )
     for (const e of enrollments) {
       if (e.student_id) studentIdSet.add(e.student_id)
     }
@@ -491,6 +552,42 @@ async function buildStudentRows(
 
 const PAGE_SIZE = 8
 
+function PersonAvatar({
+  name,
+  avatarUrl,
+  sizeClass = 'h-11 w-11 text-sm',
+}: {
+  name: string | null
+  avatarUrl: string | null | undefined
+  sizeClass?: string
+}) {
+  const [imgError, setImgError] = useState(false)
+  const parts = (name || '').trim().split(/\s+/).filter(Boolean)
+  const initialsText =
+    parts.length === 0
+      ? '?'
+      : parts.length === 1
+        ? parts[0].charAt(0).toUpperCase()
+        : `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`.toUpperCase()
+  if (avatarUrl && !imgError) {
+    return (
+      <img
+        src={avatarUrl}
+        alt={name || 'Avatar'}
+        onError={() => setImgError(true)}
+        className={`${sizeClass} shrink-0 rounded-full object-cover ring-2 ring-white shadow-xs`}
+      />
+    )
+  }
+  return (
+    <div
+      className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full bg-primary-100 font-bold text-primary-700 ring-2 ring-white shadow-xs`}
+    >
+      {initialsText}
+    </div>
+  )
+}
+
 export function PersonPerformanceView({ mode = 'teacher' }: { mode?: PersonPerformanceMode }) {
   if (mode === 'student') {
     return <StudentPerformanceView />
@@ -500,13 +597,50 @@ export function PersonPerformanceView({ mode = 'teacher' }: { mode?: PersonPerfo
 
 function TeacherPerformanceView() {
   const navigate = useNavigate()
-  const { tenantId } = useTenant()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const { tenant, tenantId } = useTenant()
   const [statusTab, setStatusTab] = useState<TeacherStatusTab>('all')
   const [roleFilter, setRoleFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [viewMode, setViewMode] = useState<AcademyViewMode>('table')
   const [page, setPage] = useState(1)
 
-  const { data, loading, error } = useData(
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [createForm, setCreateForm] = useState({
+    full_name: '',
+    email: '',
+    password: '',
+    internalMode: false,
+    internalCode: '',
+  })
+  const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState('')
+  const [creds, setCreds] = useState<{ label: string; email?: string | null; password: string } | null>(null)
+  const [copiedCreds, setCopiedCreds] = useState(false)
+
+  useEffect(() => {
+    if (searchParams.get('nuevo') === '1') {
+      setCreateError('')
+      setShowCreateModal(true)
+      const nextParams = new URLSearchParams(searchParams)
+      nextParams.delete('nuevo')
+      setSearchParams(nextParams, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
+
+  const activeTenantSlug = useMemo(() => {
+    const raw = tenant?.name || 'qaway'
+    return (
+      raw
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'qaway'
+    )
+  }, [tenant?.name])
+
+  const { data, loading, error, refetch } = useData(
     () => loadTeachersPerformance(tenantId),
     [tenantId]
   )
@@ -545,6 +679,104 @@ function TeacherPerformanceView() {
     () => filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
     [filtered, currentPage]
   )
+
+  const handleCopyCredentials = async (c: { label: string; email?: string | null; password: string }) => {
+    const loginUrl = `${window.location.origin}/login?redirect=/academy/app/panel`
+    const message = [
+      `Hola ${c.label},`,
+      '',
+      'Se han generado tus credenciales provisionales para ingresar a Qaway Academy:',
+      ...(c.email ? [`• Usuario / Correo: ${c.email}`] : []),
+      `• Contraseña temporal: ${c.password}`,
+      `• Enlace de acceso: ${loginUrl}`,
+      '',
+      'Por seguridad, al ingresar se te pedirá cambiar tu contraseña.',
+    ].join('\n')
+    await navigator.clipboard?.writeText(message)
+    setCopiedCreds(true)
+    window.setTimeout(() => setCopiedCreds(false), 2500)
+  }
+
+  async function handleCreateTeacher(e: FormEvent) {
+    e.preventDefault()
+    const cleanInternalCode = createForm.internalCode
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, '')
+    const resolvedEmail = createForm.internalMode
+      ? (cleanInternalCode ? `${cleanInternalCode}@${activeTenantSlug}.qaway.local` : '')
+      : createForm.email.trim()
+    if (!resolvedEmail || !createForm.password) return
+    setCreating(true)
+    setCreateError('')
+    try {
+      if (!tenantId) throw new Error('Selecciona una empresa activa para crear docentes')
+      const fullName = createForm.full_name.trim()
+      const { data: fnData, error: fnError } = await supabase.functions.invoke('admin-provision-user', {
+        body: {
+          action: 'create',
+          email: resolvedEmail,
+          password: createForm.password,
+          tenant_id: tenantId,
+          role: 'editor',
+          app_slugs: ['academia'],
+          full_name: fullName || null,
+          must_change_password: false,
+        },
+      })
+      if (fnError) throw fnError
+      if (fnData?.status === 'belongs_to_other_tenant') {
+        throw new Error('Este correo ya pertenece a otra empresa y no puede ser agregado a este tenant.')
+      }
+      if (fnData?.error) throw new Error(fnData.error)
+      if (fnData?.user_id) {
+        await supabase
+          .from('acad_profiles')
+          .update({ cargo: 'student' })
+          .eq('id', fnData.user_id)
+      }
+
+      if (fnData?.user_id) {
+        await Promise.all([
+          supabase
+            .from('acad_profiles')
+            .update({ role: 'teacher', cargo: 'teacher' })
+            .eq('id', fnData.user_id),
+          supabase
+            .from('acad_staff_members')
+            .upsert(
+              {
+                user_id: fnData.user_id,
+                tenant_id: tenantId,
+                funcion: 'teacher',
+                status: 'active',
+              },
+              { onConflict: 'user_id,tenant_id', ignoreDuplicates: true }
+            ),
+        ])
+      }
+
+      setCreds({
+        label: fullName || resolvedEmail,
+        email: resolvedEmail,
+        password: fnData?.provisional_password || createForm.password,
+      })
+      setShowCreateModal(false)
+      setCreateForm({
+        full_name: '',
+        email: '',
+        password: '',
+        internalMode: false,
+        internalCode: '',
+      })
+      refetch()
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : String(err) || 'Error al crear docente')
+    } finally {
+      setCreating(false)
+    }
+  }
 
   const handleExportCsv = () => {
     const headers = ['Docente', 'Correo', 'Rol', 'Cursos', 'Publicados', 'Alumnos', 'Última actividad']
@@ -600,90 +832,99 @@ function TeacherPerformanceView() {
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={handleExportCsv}
-          disabled={filtered.length === 0}
-          className="btn-secondary text-sm self-start sm:self-auto cursor-pointer disabled:opacity-50"
-        >
-          <Download className="h-4 w-4" />
-          Exportar
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={filtered.length === 0}
+            className="btn-secondary text-sm cursor-pointer disabled:opacity-50"
+          >
+            <Download className="h-4 w-4" />
+            Exportar
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setCreateError('')
+              setShowCreateModal(true)
+            }}
+            className="btn-primary text-sm cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            Nuevo docente
+          </button>
+        </div>
       </div>
+
+      {/* Banner de credenciales provisionales */}
+      {creds && (
+        <div className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-[13px] font-bold uppercase tracking-wider text-emerald-700">
+              Credenciales provisionales — cópialas ahora, no se mostrarán de nuevo
+            </p>
+            <p className="mt-1 text-sm font-bold text-[#19283b]">
+              {creds.label}{creds.email ? ` (${creds.email})` : ''} · {creds.password}
+            </p>
+            <p className="mt-0.5 content-meta">
+              Al copiar se incluye el saludo, contraseña temporal y enlace de acceso para enviárselo al docente.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleCopyCredentials(creds)}
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-emerald-300 bg-white px-3.5 text-[13px] font-semibold text-emerald-700 transition hover:border-emerald-400"
+            >
+              {copiedCreds ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              {copiedCreds ? 'Mensaje copiado' : 'Copiar mensaje'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setCreds(null)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-200 bg-white text-surface-500 transition hover:text-surface-900"
+              aria-label="Cerrar credenciales"
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 5 KPIs */}
       <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
-        <div className="card p-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-            <Users className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-1">
-              <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-                {counts.total}
-              </span>
-            </div>
-            <p className="content-meta font-medium truncate">Docentes activos</p>
-          </div>
-        </div>
-        <div className="card p-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-            <GraduationCap className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-1">
-              <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-                {counts.active}
-              </span>
-              <span className="content-meta font-bold tabular-nums">
-                {counts.total ? Math.round((counts.active / counts.total) * 100) : 0}%
-              </span>
-            </div>
-            <p className="content-meta font-medium truncate">Con publicados</p>
-          </div>
-        </div>
-        <div className="card p-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-            <BookOpen className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-1">
-              <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-                {counts.noCourses + counts.draft}
-              </span>
-              <span className="content-meta font-bold tabular-nums">
-                {counts.total ? Math.round(((counts.noCourses + counts.draft) / counts.total) * 100) : 0}%
-              </span>
-            </div>
-            <p className="content-meta font-medium truncate">Sin publicar</p>
-          </div>
-        </div>
-        <div className="card p-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-            <CheckCircle2 className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-1">
-              <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-                {data?.totalCourses || 0}
-              </span>
-            </div>
-            <p className="content-meta font-medium truncate">Cursos creados</p>
-          </div>
-        </div>
-        <div className="card p-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-            <Award className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-1">
-              <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-                {data?.totalEnrollments || 0}
-              </span>
-            </div>
-            <p className="content-meta font-medium truncate">Alumnos inscritos</p>
-          </div>
-        </div>
+        <AcademyKpiCard
+          icon={<Users className="h-5 w-5" />}
+          iconClassName="bg-primary-50 text-primary-600"
+          value={counts.total}
+          label="Docentes activos"
+        />
+        <AcademyKpiCard
+          icon={<GraduationCap className="h-5 w-5" />}
+          iconClassName="bg-sky-50 text-sky-600"
+          value={counts.active}
+          badge={`${counts.total ? Math.round((counts.active / counts.total) * 100) : 0}%`}
+          label="Con publicados"
+        />
+        <AcademyKpiCard
+          icon={<BookOpen className="h-5 w-5" />}
+          iconClassName="bg-amber-50 text-amber-600"
+          value={counts.noCourses + counts.draft}
+          badge={`${counts.total ? Math.round(((counts.noCourses + counts.draft) / counts.total) * 100) : 0}%`}
+          label="Sin publicar"
+        />
+        <AcademyKpiCard
+          icon={<CheckCircle2 className="h-5 w-5" />}
+          iconClassName="bg-emerald-50 text-emerald-600"
+          value={data?.totalCourses || 0}
+          label="Cursos creados"
+        />
+        <AcademyKpiCard
+          icon={<Award className="h-5 w-5" />}
+          iconClassName="bg-amber-50 text-amber-600"
+          value={data?.totalEnrollments || 0}
+          label="Alumnos inscritos"
+        />
       </section>
 
       {/* Filtros + Buscador + Selector rol */}
@@ -748,10 +989,126 @@ function TeacherPerformanceView() {
               ]}
             />
           </div>
+          <AcademyViewModeToggle value={viewMode} onChange={setViewMode} />
         </div>
       </div>
 
-      {/* Tabla de docentes */}
+      {/* Vista en cuadrícula / lista / tabla */}
+      {viewMode === 'grid' ? (
+        paginated.length === 0 ? (
+          <div className="card p-10 text-center text-sm text-surface-400">
+            No se encontraron docentes con los filtros aplicados.
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {paginated.map((t) => (
+              <div key={t.id} className="card overflow-hidden flex flex-col justify-between">
+                <div className="relative bg-gradient-to-br from-primary-50/90 via-surface-50 to-white border-b border-surface-100 p-5">
+                  <div className="flex items-center gap-3.5 pr-24">
+                    <PersonAvatar name={t.full_name} avatarUrl={t.avatar_url} sizeClass="h-14 w-14 text-base" />
+                    <div className="min-w-0">
+                      <p className="content-item-title truncate">{t.full_name || 'Sin nombre'}</p>
+                      <p className="content-meta truncate">{t.email || '—'}</p>
+                    </div>
+                  </div>
+                  <span
+                    className={`absolute top-4 right-4 ${
+                      t.role === 'admin' ? 'badge-primary' : 'badge-warning'
+                    }`}
+                  >
+                    {t.role === 'admin' ? 'Administrador' : 'Docente'}
+                  </span>
+                </div>
+                <div className="p-5 space-y-4">
+                  <div className="grid grid-cols-3 gap-2 rounded-lg bg-surface-50 p-3 text-center">
+                    <div>
+                      <p className="inline-flex items-center justify-center gap-1 text-sm font-bold text-surface-900 tabular-nums">
+                        <BookOpen className="h-3.5 w-3.5 text-primary-600" />
+                        {t.totalCourses}
+                      </p>
+                      <p className="content-meta">Cursos</p>
+                    </div>
+                    <div>
+                      <p className="inline-flex items-center justify-center gap-1 text-sm font-bold text-surface-900 tabular-nums">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                        {t.publishedCourses}
+                      </p>
+                      <p className="content-meta">Publicados</p>
+                    </div>
+                    <div>
+                      <p className="inline-flex items-center justify-center gap-1 text-sm font-bold text-surface-900 tabular-nums">
+                        <Users className="h-3.5 w-3.5 text-amber-600" />
+                        {t.totalStudents}
+                      </p>
+                      <p className="content-meta">Alumnos</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-surface-100 pt-3">
+                    <span className="inline-flex items-center gap-1.5 content-meta">
+                      <Calendar className="h-3.5 w-3.5 text-surface-400" />
+                      {formatDate(t.lastActivity)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => navigate(academyRoutes.adminTeacherDetail(t.id))}
+                      className="btn-secondary text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Eye className="h-4 w-4" />
+                      Ver ficha
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : viewMode === 'list' ? (
+        paginated.length === 0 ? (
+          <div className="card p-10 text-center text-sm text-surface-400">
+            No se encontraron docentes con los filtros aplicados.
+          </div>
+        ) : (
+          <div className="card divide-y divide-surface-100">
+            {paginated.map((t) => (
+              <div key={t.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 hover:bg-surface-50/70">
+                <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                  <PersonAvatar name={t.full_name} avatarUrl={t.avatar_url} sizeClass="h-12 w-12 text-sm" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="content-item-title truncate">{t.full_name || 'Sin nombre'}</p>
+                      <span className={t.role === 'admin' ? 'badge-primary' : 'badge-warning'}>
+                        {t.role === 'admin' ? 'Administrador' : 'Docente'}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 content-meta">
+                      <span className="inline-flex items-center gap-1">
+                        <BookOpen className="h-3.5 w-3.5 text-surface-400" />
+                        {t.totalCourses} cursos ({t.publishedCourses} publicados)
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="h-3.5 w-3.5 text-surface-400" />
+                        {t.totalStudents} alumnos
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="h-3.5 w-3.5 text-surface-400" />
+                        {formatDate(t.lastActivity)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate(academyRoutes.adminTeacherDetail(t.id))}
+                  className="btn-secondary text-sm inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <Eye className="h-4 w-4" />
+                  Ver ficha
+                </button>
+              </div>
+            ))}
+          </div>
+        )
+      ) : (
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] border-collapse text-left">
@@ -820,7 +1177,7 @@ function TeacherPerformanceView() {
                       <button
                         type="button"
                         onClick={() => navigate(academyRoutes.adminTeacherDetail(t.id))}
-                        title="Ver perfil del docente"
+                        data-tooltip="Ver perfil del docente"
                         aria-label="Ver perfil del docente"
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-primary-600 cursor-pointer"
                       >
@@ -861,16 +1218,115 @@ function TeacherPerformanceView() {
           </div>
         )}
       </div>
+      )}
+
+      {/* Modal Nuevo Docente */}
+      {showCreateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-900/50 backdrop-blur-sm p-4">
+          <div className="card w-full max-w-md bg-white p-6 shadow-xl">
+            <h3 className="text-lg font-bold text-surface-900 mb-4">Crear Nuevo Docente</h3>
+            {createError && (
+              <div className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{createError}</div>
+            )}
+            <form onSubmit={handleCreateTeacher} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Nombre completo</label>
+                <input
+                  type="text"
+                  required
+                  value={createForm.full_name}
+                  onChange={(e) => setCreateForm({ ...createForm, full_name: e.target.value })}
+                  className="input-field"
+                  placeholder="Nombre del docente"
+                />
+              </div>
+              <div>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <label className="block text-sm font-medium text-surface-700">
+                    {createForm.internalMode ? 'Usuario / DNI interno' : 'Email'}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCreateForm((prev) => ({
+                        ...prev,
+                        internalMode: !prev.internalMode,
+                      }))
+                    }
+                    className="text-xs font-semibold text-primary-600 hover:text-primary-700 cursor-pointer"
+                  >
+                    {createForm.internalMode ? 'Usar correo real' : 'Crear sin correo (acceso interno)'}
+                  </button>
+                </div>
+                {createForm.internalMode ? (
+                  <>
+                    <input
+                      type="text"
+                      required
+                      value={createForm.internalCode}
+                      onChange={(e) => setCreateForm({ ...createForm, internalCode: e.target.value })}
+                      className="input-field"
+                      placeholder="Ej. 71234567 o docente.demo"
+                    />
+                    <p className="mt-1 content-meta">
+                      Acceso generado:{' '}
+                      <span className="font-semibold text-surface-700">
+                        {(createForm.internalCode
+                          .normalize('NFD')
+                          .replace(/[\u0300-\u036f]/g, '')
+                          .toLowerCase()
+                          .replace(/[^a-z0-9._-]+/g, '') || 'docente')}
+                        @{activeTenantSlug}.qaway.local
+                      </span>
+                    </p>
+                  </>
+                ) : (
+                  <input
+                    type="email"
+                    required
+                    value={createForm.email}
+                    onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
+                    className="input-field"
+                    placeholder="docente@empresa.com"
+                  />
+                )}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-surface-700 mb-1">Contraseña</label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={createForm.password}
+                  onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
+                  className="input-field"
+                  placeholder="Mínimo 8 caracteres"
+                />
+              </div>
+              <div className="flex justify-end gap-3 pt-2">
+                <button type="button" onClick={() => setShowCreateModal(false)} className="btn-secondary">
+                  Cancelar
+                </button>
+                <button type="submit" disabled={creating} className="btn-primary">
+                  {creating ? 'Creando...' : 'Crear Docente'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
 
 function StudentPerformanceView() {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { tenantId } = useTenant()
   const [statusTab, setStatusTab] = useState<StudentStatusTab>('all')
   const [courseFilter, setCourseFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [viewMode, setViewMode] = useState<AcademyViewMode>('table')
   const [page, setPage] = useState(1)
 
   const [showCreateModal, setShowCreateModal] = useState(false)
@@ -879,6 +1335,16 @@ function StudentPerformanceView() {
   const [createError, setCreateError] = useState('')
   const [creds, setCreds] = useState<{ label: string; email?: string | null; password: string } | null>(null)
   const [copiedCreds, setCopiedCreds] = useState(false)
+
+  useEffect(() => {
+    if (searchParams.get('nuevo') === '1') {
+      setCreateError('')
+      setShowCreateModal(true)
+      const nextParams = new URLSearchParams(searchParams)
+      nextParams.delete('nuevo')
+      setSearchParams(nextParams, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
 
   const { data, loading, error, refetch } = useData(
     () => loadStudentsPerformance(tenantId),
@@ -966,6 +1432,12 @@ function StudentPerformanceView() {
         throw new Error('Este correo ya pertenece a otra empresa y no puede ser agregado a este tenant.')
       }
       if (fnData?.error) throw new Error(fnData.error)
+      if (fnData?.user_id) {
+        await supabase
+          .from('acad_profiles')
+          .update({ cargo: 'student' })
+          .eq('id', fnData.user_id)
+      }
       setCreds({
         label: fullName || email,
         email,
@@ -1095,77 +1567,38 @@ function StudentPerformanceView() {
 
       {/* 5 KPIs */}
       <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
-        <div className="card p-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-            <Users className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-1">
-              <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-                {counts.total}
-              </span>
-            </div>
-            <p className="content-meta font-medium truncate">Alumnos activos</p>
-          </div>
-        </div>
-        <div className="card p-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-            <BookOpen className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-1">
-              <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-                {counts.withCourses}
-              </span>
-              <span className="content-meta font-bold tabular-nums">
-                {counts.total ? Math.round((counts.withCourses / counts.total) * 100) : 0}%
-              </span>
-            </div>
-            <p className="content-meta font-medium truncate">Con cursos</p>
-          </div>
-        </div>
-        <div className="card p-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-            <CheckCircle2 className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-1">
-              <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-                {counts.completed}
-              </span>
-              <span className="content-meta font-bold tabular-nums">
-                {counts.total ? Math.round((counts.completed / counts.total) * 100) : 0}%
-              </span>
-            </div>
-            <p className="content-meta font-medium truncate">Con completados</p>
-          </div>
-        </div>
-        <div className="card p-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-            <Award className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-1">
-              <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-                {data?.totalEnrollments || 0}
-              </span>
-            </div>
-            <p className="content-meta font-medium truncate">Inscripciones</p>
-          </div>
-        </div>
-        <div className="card p-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-            <TrendingUp className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-1">
-              <span className="text-xl font-extrabold text-surface-900 tabular-nums leading-tight">
-                {data?.avgProgressPct || 0}%
-              </span>
-            </div>
-            <p className="content-meta font-medium truncate">Progreso promedio</p>
-          </div>
-        </div>
+        <AcademyKpiCard
+          icon={<Users className="h-5 w-5" />}
+          iconClassName="bg-primary-50 text-primary-600"
+          value={counts.total}
+          label="Alumnos activos"
+        />
+        <AcademyKpiCard
+          icon={<BookOpen className="h-5 w-5" />}
+          iconClassName="bg-sky-50 text-sky-600"
+          value={counts.withCourses}
+          badge={`${counts.total ? Math.round((counts.withCourses / counts.total) * 100) : 0}%`}
+          label="Con cursos"
+        />
+        <AcademyKpiCard
+          icon={<CheckCircle2 className="h-5 w-5" />}
+          iconClassName="bg-emerald-50 text-emerald-600"
+          value={counts.completed}
+          badge={`${counts.total ? Math.round((counts.completed / counts.total) * 100) : 0}%`}
+          label="Con completados"
+        />
+        <AcademyKpiCard
+          icon={<Award className="h-5 w-5" />}
+          iconClassName="bg-amber-50 text-amber-600"
+          value={data?.totalEnrollments || 0}
+          label="Inscripciones"
+        />
+        <AcademyKpiCard
+          icon={<TrendingUp className="h-5 w-5" />}
+          iconClassName="bg-primary-50 text-primary-600"
+          value={`${data?.avgProgressPct || 0}%`}
+          label="Progreso promedio"
+        />
       </section>
 
       {/* Filtros + Buscador + Selector curso */}
@@ -1229,10 +1662,125 @@ function StudentPerformanceView() {
               ]}
             />
           </div>
+          <AcademyViewModeToggle value={viewMode} onChange={setViewMode} />
         </div>
       </div>
 
-      {/* Tabla de alumnos */}
+      {viewMode === 'grid' ? (
+        paginated.length === 0 ? (
+          <div className="card p-10 text-center text-sm text-surface-400">
+            No se encontraron alumnos con los filtros aplicados.
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {paginated.map((s) => (
+              <div key={s.id} className="card overflow-hidden flex flex-col justify-between">
+                <div className="relative bg-gradient-to-br from-emerald-50/70 via-surface-50 to-white border-b border-surface-100 p-5">
+                  <div className="flex items-center gap-3.5 pr-20">
+                    <PersonAvatar name={s.full_name} avatarUrl={s.avatar_url} sizeClass="h-14 w-14 text-base" />
+                    <div className="min-w-0">
+                      <p className="content-item-title truncate">{s.full_name || 'Sin nombre'}</p>
+                      <p className="content-meta truncate">{s.email || '—'}</p>
+                    </div>
+                  </div>
+                  <span className={`absolute top-4 right-4 ${s.completedCourses > 0 ? 'badge-success' : 'badge-primary'}`}>
+                    {s.completedCourses > 0 ? 'Con certificados' : s.totalCourses > 0 ? 'En curso' : 'Sin cursos'}
+                  </span>
+                </div>
+                <div className="p-5 space-y-4">
+                  <div className="grid grid-cols-3 gap-2 rounded-lg bg-surface-50 p-3 text-center">
+                    <div>
+                      <p className="inline-flex items-center justify-center gap-1 text-sm font-bold text-surface-900 tabular-nums">
+                        <BookOpen className="h-3.5 w-3.5 text-primary-600" />
+                        {s.totalCourses}
+                      </p>
+                      <p className="content-meta">Cursos</p>
+                    </div>
+                    <div>
+                      <p className="inline-flex items-center justify-center gap-1 text-sm font-bold text-surface-900 tabular-nums">
+                        <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+                        {s.avgProgressPct}%
+                      </p>
+                      <p className="content-meta">Progreso</p>
+                    </div>
+                    <div>
+                      <p className="inline-flex items-center justify-center gap-1 text-sm font-bold text-surface-900 tabular-nums">
+                        <Award className="h-3.5 w-3.5 text-amber-600" />
+                        {s.completedCourses}
+                      </p>
+                      <p className="content-meta">Completos</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-surface-100 pt-3">
+                    <span className="inline-flex items-center gap-1.5 content-meta">
+                      <Calendar className="h-3.5 w-3.5 text-surface-400" />
+                      {formatDate(s.lastActivity)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => navigate(academyRoutes.adminStudentDetail(s.id))}
+                      className="btn-secondary text-sm inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Eye className="h-4 w-4" />
+                      Ver perfil
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : viewMode === 'list' ? (
+        paginated.length === 0 ? (
+          <div className="card p-10 text-center text-sm text-surface-400">
+            No se encontraron alumnos con los filtros aplicados.
+          </div>
+        ) : (
+          <div className="card divide-y divide-surface-100">
+            {paginated.map((s) => (
+              <div key={s.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 hover:bg-surface-50/70">
+                <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                  <PersonAvatar name={s.full_name} avatarUrl={s.avatar_url} sizeClass="h-12 w-12 text-sm" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="content-item-title truncate">{s.full_name || 'Sin nombre'}</p>
+                      <span className={s.completedCourses > 0 ? 'badge-success' : 'badge-primary'}>
+                        {s.completedCourses > 0 ? 'Con certificados' : s.totalCourses > 0 ? 'En curso' : 'Sin cursos'}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 content-meta">
+                      <span className="inline-flex items-center gap-1">
+                        <BookOpen className="h-3.5 w-3.5 text-surface-400" />
+                        {s.totalCourses} cursos
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <TrendingUp className="h-3.5 w-3.5 text-surface-400" />
+                        {s.avgProgressPct}% progreso
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Award className="h-3.5 w-3.5 text-surface-400" />
+                        {s.completedCourses} completados
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar className="h-3.5 w-3.5 text-surface-400" />
+                        {formatDate(s.lastActivity)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate(academyRoutes.adminStudentDetail(s.id))}
+                  className="btn-secondary text-sm inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <Eye className="h-4 w-4" />
+                  Ver perfil
+                </button>
+              </div>
+            ))}
+          </div>
+        )
+      ) : (
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] border-collapse text-left">
@@ -1308,7 +1856,7 @@ function StudentPerformanceView() {
                       <button
                         type="button"
                         onClick={() => navigate(academyRoutes.adminStudentDetail(s.id))}
-                        title="Ver perfil del alumno"
+                        data-tooltip="Ver perfil del alumno"
                         aria-label="Ver perfil del alumno"
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-primary-600 cursor-pointer"
                       >
@@ -1349,6 +1897,7 @@ function StudentPerformanceView() {
           </div>
         )}
       </div>
+      )}
 
       {/* Modal Nuevo Alumno */}
       {showCreateModal && (

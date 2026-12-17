@@ -1,0 +1,6 @@
+[features]
+hooks = true
+
+[agents]
+# Los roles y prompts canónicos viven en .agents/agents/ y las skills en C:\Users\csand\.agents\skills\
+# Codex lee automáticamente AGENTS.md de la raíz del repositorio.

@@ -15,8 +15,34 @@ class RootErrorBoundary extends React.Component {
     return { hasError: true, error }
   }
 
+  componentDidMount() {
+    window.addEventListener('popstate', this.handlePopState)
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener('popstate', this.handlePopState)
+  }
+
+  handlePopState = () => {
+    if (this.state.hasError) {
+      this.setState({ hasError: false, error: null })
+    }
+  }
+
   componentDidCatch(error, errorInfo) {
     console.error('RootErrorBoundary caught:', error, errorInfo)
+    const msg = error?.message || String(error || '')
+    if (/Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(msg)) {
+      try {
+        const last = Number(sessionStorage.getItem('qaway_chunk_reload_at') || 0)
+        if (!last || Date.now() - last > 10000) {
+          sessionStorage.setItem('qaway_chunk_reload_at', String(Date.now()))
+          window.location.reload()
+        }
+      } catch {
+        // ignore sessionStorage restrictions
+      }
+    }
   }
 
   render() {
@@ -43,7 +69,7 @@ class RootErrorBoundary extends React.Component {
               }}
               style={{
                 padding: '0.75rem 1.5rem',
-                background: '#ff4b0b',
+                background: '#2563eb',
                 color: 'white',
                 border: 'none',
                 borderRadius: '0.5rem',
@@ -52,6 +78,28 @@ class RootErrorBoundary extends React.Component {
               }}
             >
               Recargar página
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                this.setState({ hasError: false, error: null });
+                if (window.history.length > 1) {
+                  window.history.back();
+                } else {
+                  window.location.assign('/');
+                }
+              }}
+              style={{
+                padding: '0.75rem 1.5rem',
+                background: '#0f172a',
+                color: 'white',
+                border: 'none',
+                borderRadius: '0.5rem',
+                fontWeight: 600,
+                cursor: 'pointer'
+              }}
+            >
+              Volver atrás
             </button>
             <a
               href="/proyectos"

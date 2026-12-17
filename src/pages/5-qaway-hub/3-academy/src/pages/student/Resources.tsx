@@ -247,7 +247,7 @@ function ResourceGridCard({ resource: r, onPreview }: { resource: StudentResourc
               type="button"
               onClick={() => onPreview(r)}
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-primary-600 transition-colors hover:border-primary-300 hover:bg-primary-50"
-              title="Vista previa"
+              data-tooltip="Vista previa"
               aria-label={`Vista previa de ${r.title}`}
             >
               <Eye className="h-4 w-4" />
@@ -260,7 +260,7 @@ function ResourceGridCard({ resource: r, onPreview }: { resource: StudentResourc
               target="_blank"
               rel="noopener noreferrer"
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary-200 bg-primary-50 text-primary-600 transition-colors hover:bg-primary-600 hover:text-white"
-              title="Descargar recurso"
+              data-tooltip="Descargar recurso"
               aria-label={`Descargar ${r.title}`}
             >
               <Download className="h-4 w-4" />
@@ -453,7 +453,7 @@ export default function Resources() {
                       ? 'bg-[#0066ff] text-white'
                       : 'text-surface-600 hover:text-surface-900'
                   }`}
-                  title="Vista en cuadrícula"
+                  data-tooltip="Vista en cuadrícula"
                 >
                   <LayoutGrid className="h-3.5 w-3.5" />
                   <span className="hidden md:inline">Tarjetas</span>
@@ -466,7 +466,7 @@ export default function Resources() {
                       ? 'bg-[#0066ff] text-white'
                       : 'text-surface-600 hover:text-surface-900'
                   }`}
-                  title="Vista en lista"
+                  data-tooltip="Vista en lista"
                 >
                   <List className="h-3.5 w-3.5" />
                   <span className="hidden md:inline">Lista</span>
@@ -479,7 +479,7 @@ export default function Resources() {
                       ? 'bg-[#0066ff] text-white'
                       : 'text-surface-600 hover:text-surface-900'
                   }`}
-                  title="Agrupado por carpetas de curso"
+                  data-tooltip="Agrupado por carpetas de curso"
                 >
                   <FolderOpen className="h-3.5 w-3.5" />
                   <span className="hidden md:inline">Carpetas</span>

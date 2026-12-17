@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import {
   AlertCircle,
   Archive,
@@ -17,13 +17,14 @@ import {
   ShieldCheck,
   UploadCloud,
   UserCog,
-  Users,
 } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { useTenant } from '@/contexts/TenantContext'
 import { getRolePermissions, updatePermission } from '@/lib/services/permissions'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
-import { UsersManagementView } from './Users'
+const UsersManagementView = lazy(() =>
+  import('./Users').then((m) => ({ default: m.UsersManagementView }))
+)
 
 const ROLE_CONFIG = [
   {
@@ -49,12 +50,6 @@ const ROLE_CONFIG = [
     name: 'Soporte',
     icon: Headphones,
     desc: 'Gestión de usuarios y consultas básicas de la plataforma.',
-  },
-  {
-    role: 'student',
-    name: 'Alumno',
-    icon: Users,
-    desc: 'Acceso a cursos, seguimiento de progreso y certificados.',
   },
 ] as const
 
@@ -123,7 +118,6 @@ const DEFAULT_ROLE_PERMISSIONS: Record<string, Set<string>> = {
   teacher: new Set(['view_courses', 'create_courses', 'edit_courses', 'view_reports']),
   editor: new Set(['view_courses', 'create_courses', 'edit_courses']),
   support: new Set(['view_courses', 'manage_users', 'view_reports']),
-  student: new Set(['view_courses']),
 }
 
 type TabKey = 'matrix' | 'users'
@@ -265,8 +259,8 @@ export default function Permissions() {
 
       {activeTab === 'matrix' && (
         <>
-          {/* Roles de la plataforma (5) */}
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+          {/* Roles de equipo (4) */}
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
             {ROLE_CONFIG.map((role) => {
               const Icon = role.icon
               const isSelected = selectedRole === role.role
@@ -275,7 +269,7 @@ export default function Permissions() {
                   key={role.role}
                   type="button"
                   onClick={() => setSelectedRole((prev) => (prev === role.role ? null : role.role))}
-                  className={`card p-4 text-left transition-all cursor-pointer ${
+                  className={`card acad-kpi-card p-4 text-left cursor-pointer ${
                     isSelected
                       ? 'border-primary-500 bg-primary-50/40 ring-1 ring-primary-500/20'
                       : 'hover:border-surface-300'
@@ -310,7 +304,7 @@ export default function Permissions() {
                   <LayoutGrid className="h-4 w-4" />
                 </div>
                 <div>
-                  <h2 className="content-item-title text-base">Matriz de Permisos</h2>
+                  <h2 className="card-title">Matriz de Permisos</h2>
                   <p className="content-meta mt-0.5">
                     Define qué acciones puede realizar cada rol.{' '}
                     {tenantId
@@ -339,7 +333,7 @@ export default function Permissions() {
           ) : (
             <table className="w-full border-collapse">
               <thead>
-                <tr className="border-b border-surface-200">
+                <tr className="border-b border-surface-200 uppercase tracking-wider">
                   <th className="px-6 py-3.5 text-left">Permiso / Acción</th>
                   {ROLE_CONFIG.map((role) => {
                     const RoleIcon = role.icon
@@ -396,7 +390,7 @@ export default function Permissions() {
                               aria-label={`${allowed ? 'Desactivar' : 'Activar'} ${action.label} para ${role.name}`}
                               onClick={() => handleToggle(role.role, action.action, allowed)}
                               disabled={isSaving || resetting}
-                              title={`${allowed ? 'Desactivar' : 'Activar'} "${action.label}" para ${role.name}`}
+                              data-tooltip={`${allowed ? 'Desactivar' : 'Activar'} "${action.label}" para ${role.name}`}
                               className={`inline-flex h-6 w-6 items-center justify-center rounded-md border transition-all ${
                                 allowed
                                   ? 'bg-primary-600 border-primary-600 text-white hover:bg-primary-700'
@@ -419,12 +413,22 @@ export default function Permissions() {
         </>
       )}
 
-      {activeTab === 'users' && <UsersManagementView embedded />}
+      {activeTab === 'users' && (
+        <Suspense
+          fallback={
+            <div className="card p-8 text-center text-sm text-surface-500">
+              Cargando usuarios y accesos...
+            </div>
+          }
+        >
+          <UsersManagementView embedded />
+        </Suspense>
+      )}
 
       <AcademyConfirmModal
         open={resetModalOpen}
         title="Restablecer matriz de permisos"
-        message="Se restaurarán los permisos predeterminados para los cinco roles de la plataforma. ¿Deseas continuar?"
+        message="Se restaurarán los permisos predeterminados para los cuatro roles de equipo. ¿Deseas continuar?"
         confirmLabel="Restablecer"
         variant="primary"
         loading={resetting}

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Check, ChevronDown, Search } from 'lucide-react'
 
 export interface AcademySelectOption {
@@ -17,6 +18,7 @@ interface AcademySelectProps {
   disabled?: boolean
   searchable?: boolean
   searchPlaceholder?: string
+  emptyMessage?: string
   leadingIcon?: React.ReactNode
   footerAction?: React.ReactNode
   className?: string
@@ -40,14 +42,30 @@ export default function AcademySelect({
   disabled = false,
   searchable = false,
   searchPlaceholder = 'Buscar...',
+  emptyMessage = 'Aún no hay opciones',
   leadingIcon,
   footerAction,
   className = '',
 }: AcademySelectProps) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number; width: number; openUp: boolean } | null>(null)
   const wrapRef = useRef<HTMLDivElement | null>(null)
+  const menuRef = useRef<HTMLDivElement | null>(null)
   const searchRef = useRef<HTMLInputElement | null>(null)
+
+  const updatePosition = useCallback(() => {
+    if (!wrapRef.current) return
+    const rect = wrapRef.current.getBoundingClientRect()
+    const spaceBelow = window.innerHeight - rect.bottom
+    const openUp = spaceBelow < 240 && rect.top > spaceBelow
+    setMenuPos({
+      top: openUp ? rect.top - 6 : rect.bottom + 6,
+      left: rect.left,
+      width: Math.max(rect.width, 210),
+      openUp,
+    })
+  }, [])
 
   const selectedOption = useMemo(
     () => options.find((opt) => opt.value === value) || null,
@@ -65,8 +83,14 @@ export default function AcademySelect({
 
   useEffect(() => {
     if (!open) return
+    updatePosition()
     const handleClickOutside = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+      const target = e.target as Node
+      if (
+        wrapRef.current &&
+        !wrapRef.current.contains(target) &&
+        (!menuRef.current || !menuRef.current.contains(target))
+      ) {
         setOpen(false)
         setQuery('')
       }
@@ -77,13 +101,17 @@ export default function AcademySelect({
         setQuery('')
       }
     }
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
     document.addEventListener('mousedown', handleClickOutside)
     document.addEventListener('keydown', handleKeyDown)
     return () => {
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
       document.removeEventListener('mousedown', handleClickOutside)
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [open])
+  }, [open, updatePosition])
 
   useEffect(() => {
     if (open && searchable) {
@@ -130,10 +158,18 @@ export default function AcademySelect({
         />
       </button>
 
-      {open && !disabled && (
+      {open && !disabled && menuPos && createPortal(
         <div
+          ref={menuRef}
           role="listbox"
-          className="absolute left-0 z-40 mt-1.5 w-full min-w-[210px] overflow-hidden rounded-xl border border-surface-200 bg-white shadow-lg"
+          style={{
+            position: 'fixed',
+            top: menuPos.top,
+            left: menuPos.left,
+            width: menuPos.width,
+            transform: menuPos.openUp ? 'translateY(-100%)' : undefined,
+          }}
+          className="academy-app-root z-[80] overflow-hidden rounded-xl border border-surface-200 !bg-white shadow-lg"
         >
           {searchable && (
             <div className="border-b border-surface-100 p-2">
@@ -151,10 +187,10 @@ export default function AcademySelect({
             </div>
           )}
 
-          <div className="max-h-[190px] overflow-y-auto p-1.5">
+          <div className="max-h-[240px] overflow-y-auto p-1.5">
             {filteredOptions.length === 0 ? (
               <div className="px-3 py-4 text-center text-sm text-surface-400">
-                Sin coincidencias
+                {options.length === 0 ? emptyMessage : 'Sin coincidencias'}
               </div>
             ) : (
               filteredOptions.map((opt) => {
@@ -188,7 +224,8 @@ export default function AcademySelect({
               {footerAction}
             </div>
           )}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

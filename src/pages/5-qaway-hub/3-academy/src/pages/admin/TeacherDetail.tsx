@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   Activity,
   ArrowLeft,
@@ -40,10 +40,11 @@ import { supabase } from '@/lib/supabase'
 import { academyRoutes } from '@/lib/routes'
 import AcademySelect from '@/components/common/AcademySelect'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
+import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
 import { getPermissionsForRole, updatePermission } from '@/lib/services/permissions'
 import { adminEnrollStudent } from '@/lib/services/enrollments'
 
-export type PersonDetailMode = 'teacher' | 'student'
+export type PersonDetailMode = 'teacher' | 'student' | 'user'
 
 type ProfileTab = 'info' | 'courses' | 'permissions' | 'subscriptions' | 'activity'
 type TeacherCourseStatusFilter = 'all' | 'published' | 'draft' | 'archived'
@@ -365,7 +366,7 @@ async function loadPersonDetail(
     .order('created_at', { ascending: false })
     .limit(50)
 
-  if (mode === 'teacher') {
+  if (mode !== 'student') {
     let coursesQuery = supabase
       .from('acad_courses')
       .select('id, title, slug, short_description, category, status, image_url, created_at, updated_at, enrollments:acad_enrollments(id)')
@@ -740,8 +741,14 @@ async function loadPersonDetail(
 export function PersonDetailView({ mode = 'teacher' }: { mode?: PersonDetailMode }) {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
+  const routeState = (location.state as { tenantId?: string; tenantName?: string } | null) || null
+  const stateTenantName = routeState?.tenantName || null
   const { tenant, tenantId } = useTenant()
+  const effectiveTenantId = searchParams.get('tenant') || routeState?.tenantId || tenantId
   const isStudent = mode === 'student'
+  const isUser = mode === 'user'
 
   const [activeTab, setActiveTab] = useState<ProfileTab>('info')
   const [teacherCourseStatus, setTeacherCourseStatus] = useState<TeacherCourseStatusFilter>('all')
@@ -775,8 +782,8 @@ export function PersonDetailView({ mode = 'teacher' }: { mode?: PersonDetailMode
   const [enrolling, setEnrolling] = useState(false)
 
   const { data: person, loading, error, refetch } = useData(
-    () => loadPersonDetail(id, tenantId, mode),
-    [id, tenantId, mode]
+    () => loadPersonDetail(id, effectiveTenantId, mode),
+    [id, effectiveTenantId, mode]
   )
 
   useEffect(() => {
@@ -940,10 +947,10 @@ export function PersonDetailView({ mode = 'teacher' }: { mode?: PersonDetailMode
 
   async function executeToggleAccountStatus() {
     if (!person) return
-    if (!tenantId) {
+    if (!effectiveTenantId) {
       showFeedback(
         'error',
-        `Selecciona una organización activa para cambiar el estado del ${isStudent ? 'alumno' : 'docente'}.`
+        `Selecciona una organización activa para cambiar el estado del ${entityLabel}.`
       )
       setConfirmAction(null)
       return
@@ -955,7 +962,7 @@ export function PersonDetailView({ mode = 'teacher' }: { mode?: PersonDetailMode
         .from('core_tenant_memberships')
         .update({ status: nextStatus })
         .eq('user_id', person.id)
-        .eq('tenant_id', tenantId)
+        .eq('tenant_id', effectiveTenantId)
       if (updErr) throw updErr
       await refetch()
       showFeedback(
@@ -1054,10 +1061,10 @@ export function PersonDetailView({ mode = 'teacher' }: { mode?: PersonDetailMode
     }
   }
 
-  const backRoute = isStudent ? academyRoutes.adminStudents() : academyRoutes.adminTeachers()
-  const entityLabel = isStudent ? 'alumno' : 'docente'
-  const entityPluralTitle = isStudent ? 'Alumnos' : 'Docentes'
-  const profileTitle = isStudent ? 'Perfil del alumno' : 'Perfil del docente'
+  const backRoute = isStudent ? academyRoutes.adminStudents() : isUser ? academyRoutes.adminUsers() : academyRoutes.adminTeachers()
+  const entityLabel = isStudent ? 'alumno' : isUser ? 'usuario' : 'docente'
+  const entityPluralTitle = isStudent ? 'Alumnos' : isUser ? 'Usuarios' : 'Docentes'
+  const profileTitle = isStudent ? 'Perfil del alumno' : isUser ? 'Perfil del usuario' : 'Perfil del docente'
 
   if (loading) {
     return (
@@ -1132,7 +1139,7 @@ export function PersonDetailView({ mode = 'teacher' }: { mode?: PersonDetailMode
       {/* Título principal */}
       <div className="flex items-center gap-3.5">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-          {isStudent ? <Users className="h-6 w-6" /> : <GraduationCap className="h-6 w-6" />}
+          {isStudent ? <Users className="h-6 w-6" /> : isUser ? <User className="h-6 w-6" /> : <GraduationCap className="h-6 w-6" />}
         </div>
         <div>
           <h1 className="section-title">{profileTitle}</h1>
@@ -1436,7 +1443,7 @@ export function PersonDetailView({ mode = 'teacher' }: { mode?: PersonDetailMode
                 <label className="label-field">Organización (Tenant)</label>
                 <div className={`${readOnlyFieldClass} flex items-center gap-2`}>
                   <Building2 className="h-4 w-4 shrink-0 text-surface-400" />
-                  <span className="truncate">{tenant?.name || 'Qaway Lab (Global)'}</span>
+                  <span className="truncate">{stateTenantName || tenant?.name || 'Qaway Lab (Global)'}</span>
                 </div>
               </div>
               <div>
@@ -1702,81 +1709,57 @@ export function PersonDetailView({ mode = 'teacher' }: { mode?: PersonDetailMode
           {/* 4 KPIs */}
           {isStudent ? (
             <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
-              <div className="card-soft p-4 flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-                  <BookOpen className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-xl font-extrabold text-surface-900 tabular-nums">{courseStats.total}</p>
-                  <p className="content-meta font-medium">Cursos inscritos</p>
-                </div>
-              </div>
-              <div className="card-soft p-4 flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-                  <Play className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-xl font-extrabold text-surface-900 tabular-nums">{courseStats.inProgress}</p>
-                  <p className="content-meta font-medium">En progreso</p>
-                </div>
-              </div>
-              <div className="card-soft p-4 flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                  <CheckCircle2 className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-xl font-extrabold text-surface-900 tabular-nums">{courseStats.completed}</p>
-                  <p className="content-meta font-medium">Completados</p>
-                </div>
-              </div>
-              <div className="card-soft p-4 flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                  <TrendingUp className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-xl font-extrabold text-surface-900 tabular-nums">{courseStats.avgProgressPct}%</p>
-                  <p className="content-meta font-medium">Progreso promedio</p>
-                </div>
-              </div>
+              <AcademyKpiCard
+                icon={<BookOpen className="h-5 w-5" />}
+                iconClassName="bg-primary-50 text-primary-600"
+                value={courseStats.total}
+                label="Cursos inscritos"
+              />
+              <AcademyKpiCard
+                icon={<Play className="h-5 w-5" />}
+                iconClassName="bg-sky-50 text-sky-600"
+                value={courseStats.inProgress}
+                label="En progreso"
+              />
+              <AcademyKpiCard
+                icon={<CheckCircle2 className="h-5 w-5" />}
+                iconClassName="bg-emerald-50 text-emerald-600"
+                value={courseStats.completed}
+                label="Completados"
+              />
+              <AcademyKpiCard
+                icon={<TrendingUp className="h-5 w-5" />}
+                iconClassName="bg-amber-50 text-amber-600"
+                value={`${courseStats.avgProgressPct}%`}
+                label="Progreso promedio"
+              />
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
-              <div className="card-soft p-4 flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
-                  <BookOpen className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-xl font-extrabold text-surface-900 tabular-nums">{courseStats.total}</p>
-                  <p className="content-meta font-medium">Cursos asignados</p>
-                </div>
-              </div>
-              <div className="card-soft p-4 flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                  <Play className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-xl font-extrabold text-surface-900 tabular-nums">{courseStats.published}</p>
-                  <p className="content-meta font-medium">Publicado</p>
-                </div>
-              </div>
-              <div className="card-soft p-4 flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                  <Pencil className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-xl font-extrabold text-surface-900 tabular-nums">{courseStats.draft}</p>
-                  <p className="content-meta font-medium">En borrador</p>
-                </div>
-              </div>
-              <div className="card-soft p-4 flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-200 text-surface-600">
-                  <Layers className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-xl font-extrabold text-surface-900 tabular-nums">{courseStats.archived}</p>
-                  <p className="content-meta font-medium">Archivado</p>
-                </div>
-              </div>
+              <AcademyKpiCard
+                icon={<BookOpen className="h-5 w-5" />}
+                iconClassName="bg-primary-50 text-primary-600"
+                value={courseStats.total}
+                label="Cursos asignados"
+              />
+              <AcademyKpiCard
+                icon={<Play className="h-5 w-5" />}
+                iconClassName="bg-emerald-50 text-emerald-600"
+                value={courseStats.published}
+                label="Publicado"
+              />
+              <AcademyKpiCard
+                icon={<Pencil className="h-5 w-5" />}
+                iconClassName="bg-amber-50 text-amber-600"
+                value={courseStats.draft}
+                label="En borrador"
+              />
+              <AcademyKpiCard
+                icon={<Layers className="h-5 w-5" />}
+                iconClassName="bg-surface-200 text-surface-600"
+                value={courseStats.archived}
+                label="Archivado"
+              />
             </div>
           )}
 
@@ -1961,7 +1944,7 @@ export function PersonDetailView({ mode = 'teacher' }: { mode?: PersonDetailMode
                         <div className="inline-flex items-center gap-1.5">
                           <Link
                             to={academyRoutes.courseDetail(c.slug)}
-                            title="Ver curso"
+                            data-tooltip="Ver curso"
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-primary-600"
                           >
                             <Eye className="h-4 w-4" />
@@ -1969,7 +1952,7 @@ export function PersonDetailView({ mode = 'teacher' }: { mode?: PersonDetailMode
                           {!isStudent && (
                             <Link
                               to={academyRoutes.adminCourseEdit(c.slug)}
-                              title="Editar curso"
+                              data-tooltip="Editar curso"
                               className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-primary-600"
                             >
                               <Pencil className="h-4 w-4" />
@@ -2598,4 +2581,8 @@ export default function TeacherDetail() {
 
 export function AdminStudentDetail() {
   return <PersonDetailView mode="student" />
+}
+
+export function AdminUserDetail() {
+  return <PersonDetailView mode="user" />
 }

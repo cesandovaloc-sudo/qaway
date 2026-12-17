@@ -156,7 +156,7 @@ export default function NewTenantModal({
       }
 
       if (tErr || !tenantData) {
-        throw new Error(tErr?.message || "No se pudo crear el tenant.");
+        throw new Error(tErr?.message || "No se pudo crear la empresa.");
       }
 
       const { data: catalogApps } = await supabase
@@ -200,7 +200,7 @@ export default function NewTenantModal({
           },
         });
         if (provErr || provData?.error) {
-          throw new Error(provData?.error || provErr?.message || "Tenant creado, pero falló el alta del usuario.");
+          throw new Error(provData?.error || provErr?.message || "Empresa creada, pero falló el alta del usuario.");
         }
         provisionedPassword = cleanDni;
       }
@@ -225,7 +225,7 @@ export default function NewTenantModal({
         ownerName: ntWithPassword ? (ntFullName.trim() || `Admin ${cleanDni}`) : null,
       });
     } catch (err) {
-      setNtError(err?.message || "Error inesperado al crear el tenant.");
+      setNtError(err?.message || "Error inesperado al crear la empresa.");
     } finally {
       setNtCreating(false);
     }
@@ -272,7 +272,7 @@ export default function NewTenantModal({
             <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
               <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-emerald-600" />
               <div className="text-sm text-emerald-900">
-                <p className="font-bold">Tenant "{ntSuccess.tenantName}" creado y activado</p>
+                <p className="font-bold">Empresa "{ntSuccess.tenantName}" creada y activada</p>
                 <p className="mt-0.5 text-xs text-emerald-700">
                   Slug: <span className="font-mono font-semibold">{ntSuccess.slug}</span> · Estado: Activo
                 </p>

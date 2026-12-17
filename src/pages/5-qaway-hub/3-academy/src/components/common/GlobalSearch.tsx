@@ -224,7 +224,7 @@ export default function GlobalSearch() {
                 type="button"
                 onClick={() => navigateMatch('prev')}
                 className="flex h-7 w-7 items-center justify-center rounded text-surface-500 hover:bg-surface-100 hover:text-surface-700 transition-colors"
-                title="Anterior (Ctrl+Shift+G)"
+                data-tooltip="Anterior (Ctrl+Shift+G)"
               >
                 <ChevronUp className="h-3.5 w-3.5" />
               </button>
@@ -232,7 +232,7 @@ export default function GlobalSearch() {
                 type="button"
                 onClick={() => navigateMatch('next')}
                 className="flex h-7 w-7 items-center justify-center rounded text-surface-500 hover:bg-surface-100 hover:text-surface-700 transition-colors"
-                title="Siguiente (Enter o F3)"
+                data-tooltip="Siguiente (Enter o F3)"
               >
                 <ChevronDown className="h-3.5 w-3.5" />
               </button>
@@ -244,7 +244,7 @@ export default function GlobalSearch() {
         type="button"
         onClick={() => setOpen(prev => !prev)}
         className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${open ? 'bg-primary-50 text-primary-600' : 'text-surface-500 hover:bg-surface-100 hover:text-surface-800'}`}
-        title={open ? 'Cerrar buscador (Escape)' : 'Buscar en página (Ctrl+F)'}
+        data-tooltip={open ? 'Cerrar buscador (Escape)' : 'Buscar en página (Ctrl+F)'}
       >
         <Search className="h-4 w-4" />
       </button>

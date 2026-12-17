@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import {
   Award,
   BookOpen,
+  Building2,
   FolderOpen,
   GraduationCap,
   Home,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import type { Profile } from '@/lib/types'
+import { useTenant } from '@/contexts/TenantContext'
 import PlatformAdminTopControls from '@/components/common/PlatformAdminTopControls'
 import AcademyViewControls, { resolveAcademyViewMode } from '@/components/common/AcademyViewControls'
 import { isSuperAdmin as isPlatformUser } from '../../../../../../config/auth'
@@ -42,6 +44,7 @@ export function buildUnifiedAcademyShell({
   permissions,
   isPlatformAdmin: platformAdminOverride,
 }: BuildUnifiedShellParams) {
+  const { tenantId } = useTenant()
   const isSuper = Boolean(user?.email && isPlatformUser(user.email))
   const role = profile?.role || 'student'
   const isPlatformAdmin = platformAdminOverride ?? isSuper
@@ -111,12 +114,12 @@ export function buildUnifiedAcademyShell({
     ? [
         { to: '/academy/app/admin', label: 'Resumen', icon: LayoutDashboard },
         { to: '/academy/app/admin/cursos', label: 'Gestión de Cursos', icon: BookOpen },
-        { to: '/academy/app/admin/docentes', label: 'Docentes', icon: GraduationCap },
-        { to: '/academy/app/admin/alumnos', label: 'Alumnos', icon: Users },
-        ...(can('manage_users')
-          ? [{ to: '/academy/app/admin/usuarios', label: 'Usuarios', icon: UserCog }]
-          : []),
         { to: '/academy/app/admin/categorias', label: 'Categorías', icon: Tags },
+        ...(can('manage_users')
+          ? [{ to: '/academy/app/admin/usuarios', label: isPlatformAdmin && !tenantId ? 'Empresas' : 'Personal', icon: isPlatformAdmin && !tenantId ? Building2 : UserCog }]
+          : []),
+        { to: '/academy/app/admin/docentes', label: 'Docentes', icon: GraduationCap },
+        { to: '/academy/app/admin/alumnos', label: 'Estudiantes', icon: Users },
         ...(can('manage_roles')
           ? [{ to: '/academy/app/admin/permisos', label: 'Roles y Permisos', icon: ShieldCheck }]
           : []),

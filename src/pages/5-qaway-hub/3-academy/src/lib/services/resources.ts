@@ -220,6 +220,8 @@ async function resolveResourceUrls<T extends { file_url?: string | null }>(resou
  * Stores the INTERNAL storage path (not a public URL) for security.
  * The frontend resolves signed URLs at query time.
  */
+export const MAX_RESOURCE_FILE_BYTES = 20 * 1024 * 1024 // 20 MB
+
 export async function uploadResource({
   courseId,
   lessonId,
@@ -233,6 +235,9 @@ export async function uploadResource({
   title: string
   type: string
 }): Promise<StudentResource & { file_url: string | null }> {
+  if (file.size > MAX_RESOURCE_FILE_BYTES) {
+    throw new Error('El archivo supera el límite permitido de 20 MB.')
+  }
   // 1. Generate a unique file path inside the bucket
   const ext = file.name.split('.').pop()
   const cleanName = title
