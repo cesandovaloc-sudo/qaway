@@ -58,13 +58,17 @@ export default function LoginPage() {
     agenda: '/hub/agenda',
     blog: '/hub/blog-editor',
     marketing: '/hub/marketing',
+    academia: '/academy/app/panel',
+    clinica: '/hub/clinica',
   }
 
   const resolvePostLoginTarget = async (supabase, userId) => {
     const explicitTarget = (rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')) ? rawRedirect : null
     try {
-      const [{ data: me }, { data: authRes }] = await Promise.all([
+      const [{ data: me }, { data: activeCtx }, { data: memberships }, { data: authRes }] = await Promise.all([
         supabase.from('core_users').select('tenant_id, is_platform_admin').eq('id', userId).maybeSingle(),
+        supabase.from('core_user_active_context').select('active_tenant_id').eq('user_id', userId).maybeSingle(),
+        supabase.from('core_tenant_memberships').select('tenant_id').eq('user_id', userId).eq('status', 'active').limit(1),
         supabase.auth.getUser(),
       ])
       if (me?.is_platform_admin) return explicitTarget || '/hub/panel'
@@ -72,27 +76,37 @@ export default function LoginPage() {
         return explicitTarget ? `/update-password?redirect=${encodeURIComponent(explicitTarget)}` : '/update-password'
       }
       if (explicitTarget) return explicitTarget
-      if (me && !me.is_platform_admin && !isGestorDirectEntry) {
-        if (!me.tenant_id) return '/onboarding'
-        const { data: t } = await supabase.from('core_tenants').select('status, features').eq('id', me.tenant_id).maybeSingle()
-        const isLocallyDone = localStorage.getItem(`qaway.onboarding_completed.${me.tenant_id}`) === 'true'
+      if (!me?.is_platform_admin && !isGestorDirectEntry) {
+        const effectiveTenantId = activeCtx?.active_tenant_id || me?.tenant_id || memberships?.[0]?.tenant_id || null
+        if (!effectiveTenantId) return '/onboarding'
+
+        const { data: t } = await supabase.from('core_tenants').select('status, features').eq('id', effectiveTenantId).maybeSingle()
+        const isLocallyDone = localStorage.getItem(`qaway.onboarding_completed.${effectiveTenantId}`) === 'true'
         const isDone = t?.features?.onboarding_completed === true || isLocallyDone
         if (t && (t.status === 'draft' || (!isDone && t.features?.onboarding_completed !== true))) return '/onboarding'
 
-        const [{ data: subs }, { data: catalog }] = await Promise.all([
-          supabase.from('hub_tenant_app_subscriptions').select('app_id, status').eq('tenant_id', me.tenant_id).in('status', ['active', 'trialing']),
+        const [{ data: appRoles }, { data: subs }, { data: catalog }] = await Promise.all([
+          supabase.from('core_user_app_roles').select('app_id').eq('user_id', userId).eq('tenant_id', effectiveTenantId),
+          supabase.from('hub_tenant_app_subscriptions').select('app_id, status').eq('tenant_id', effectiveTenantId).in('status', ['active', 'trialing']),
           supabase.from('hub_app_catalog_c').select('id, slug'),
         ])
         const slugById = Object.fromEntries((catalog || []).map((a) => [a.id, a.slug]))
+        const activeSubAppIds = new Set((subs || []).map((s) => s.app_id))
+
+        for (const roleRow of appRoles || []) {
+          if (!activeSubAppIds.has(roleRow.app_id)) continue
+          const slug = slugById[roleRow.app_id]
+          if (slug && APP_ROUTE_BY_SLUG[slug]) return APP_ROUTE_BY_SLUG[slug]
+        }
         for (const sub of subs || []) {
           const slug = slugById[sub.app_id]
           if (slug && APP_ROUTE_BY_SLUG[slug]) return APP_ROUTE_BY_SLUG[slug]
         }
-        // Sin app contratada no se entra a ninguna app: al panel del Hub.
-        return '/hub/panel'
+        // Sin app asignada pero onboarding completado: al Hub público (evita /hub/panel que es platform_only).
+        return '/hub'
       }
     } catch (_) { /* error de lectura: cae al destino seguro */ }
-    return '/hub/panel'
+    return '/hub'
   }
   const mailHref = (() => {
     const e = regEmail.trim().toLowerCase()

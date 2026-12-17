@@ -114,6 +114,28 @@ const MesaSelectaPage = lazy(() => import('@/pages/11-Proyectos/2-Sistemas-digit
 const ValletInmobiliariaPage = lazy(() => import('@/pages/11-Proyectos/2-Sistemas-digitales/3-Webs-y-landings/11-Vallet Immobiliaria/ValletInmobiliariaPage'))
 const ValletPropertyDetailPage = lazy(() => import('@/pages/11-Proyectos/2-Sistemas-digitales/3-Webs-y-landings/11-Vallet Immobiliaria/ValletPropertyDetailPage'))
 const ValletCatalogPage = lazy(() => import('@/pages/11-Proyectos/2-Sistemas-digitales/3-Webs-y-landings/11-Vallet Immobiliaria/ValletCatalogPage'))
+// Secundarias / referencia (no produccion)
+const EstudioLayout = lazy(() => import('@/pages/2-estudio').then((m) => ({ default: m.EstudioLayout })))
+const EstudioPage = lazy(() => import('@/pages/2-estudio').then((m) => ({ default: m.EstudioPage })))
+const BrandingDigitalPage = lazy(() => import('@/pages/2-estudio').then((m) => ({ default: m.BrandingDigitalPage })))
+const ContenidoVisualPage = lazy(() => import('@/pages/2-estudio').then((m) => ({ default: m.ContenidoVisualPage })))
+const PresenciaProfesionalPage = lazy(() => import('@/pages/2-estudio').then((m) => ({ default: m.PresenciaProfesionalPage })))
+const EstrategiaDigitalPage = lazy(() => import('@/pages/2-estudio').then((m) => ({ default: m.EstrategiaDigitalPage })))
+const ConsultoriaPage = lazy(() => import('@/pages/2-estudio').then((m) => ({ default: m.ConsultoriaPage })))
+const BriefBrandingPage = lazy(() => import('@/pages/10-briefs/BriefBrandingPage.jsx'))
+const RecursosPage = lazy(() => import('@/pages/6-recursos/RecursosPage.jsx'))
+const EbookDigitalPage = lazy(() => import('@/pages/6-recursos/EbookDigitalPage.jsx'))
+const RecursoVisorPage = lazy(() => import('@/pages/6-recursos/RecursoVisorPage.jsx'))
+const RutasPage = lazy(() => import('@/pages/12-rutas/RutasPage.jsx'))
+const AcademyLegacyPage = lazy(() => import('@/pages/4-academy/AcademyPage.jsx'))
+const InicioPageLegacy = lazy(() => import('@/pages/1-inicio/InicioPageLegacy.jsx'))
+const InicioPageV3 = lazy(() => import('@/pages/1-inicio/InicioPageV3.jsx'))
+const ProyectosPageLegacy = lazy(() => import('@/pages/11-Proyectos/ProyectosPageLegacy.jsx'))
+const ProyectosPageV2 = lazy(() => import('@/pages/11-Proyectos/ProyectosPageV2.jsx'))
+const SistemasDigitalesPageLegacy = lazy(() => import('@/pages/3-sistemas-digitales/SistemasDigitalesPageLegacy.jsx'))
+const HubPageLegacy = lazy(() => import('@/pages/5-qaway-hub/HubPageLegacy.jsx'))
+const BlogPageLegacy = lazy(() => import('@/pages/7-blog/BlogPageLegacy.jsx'))
+const ArticleDetailPageLegacy = lazy(() => import('@/pages/7-blog/ArticleDetailPageLegacy.jsx'))
 import { isPublicSiteMode, isRouteEnabled, isPublicPathAllowed } from '@/config/siteVisibility'
 
 function ProtectedRoute({ children }) {
@@ -858,6 +880,31 @@ export default function AppRouter() {
             Cada paso es una ruta (/onboarding/:paso) para que Atrás/Adelante del
             navegador y los deep-links funcionen. */}
         <Route path="/onboarding/:paso?" element={renderPublicPathRoute('onboarding', '/onboarding', <HubOnboardingPage />)} />
+        {/* Secundarias / referencia (no producción): conectadas para consumo y referencia. */}
+        <Route path="estudio" element={renderRoute('estudio', <EstudioLayout />)}>
+          <Route index element={<EstudioPage />} />
+          <Route path="branding-digital" element={<BrandingDigitalPage />} />
+          <Route path="contenido-visual" element={<ContenidoVisualPage />} />
+          <Route path="presencia-profesional" element={<PresenciaProfesionalPage />} />
+          <Route path="estrategia-digital" element={<EstrategiaDigitalPage />} />
+          <Route path="consultoria" element={<ConsultoriaPage />} />
+        </Route>
+        <Route path="brief" element={renderRoute('brief', <BriefBrandingPage />)} />
+        <Route path="recursos" element={renderRoute('recursos', <RecursosPage />)} />
+        <Route path="recursos/:category" element={renderRoute('recursos', <RecursosPage />)} />
+        <Route path="recursos/ebooks/google-calendar-dominado" element={renderRoute('recursos', <EbookDigitalPage />)} />
+        <Route path="recursos/:resourceType/:id" element={renderRoute('recursos', <RecursoVisorPage />)} />
+        <Route path="rutas" element={renderRoute('referencia', <RutasPage />)} />
+        <Route path="referencia/academy" element={renderRoute('referencia', <AcademyLegacyPage />)} />
+        <Route path="referencia/inicio-legacy" element={renderRoute('referencia', <InicioPageLegacy />)} />
+        <Route path="referencia/inicio-v3" element={renderRoute('referencia', <InicioPageV3 />)} />
+        <Route path="referencia/proyectos-legacy" element={renderRoute('referencia', <ProyectosPageLegacy />)} />
+        <Route path="referencia/proyectos-v2" element={renderRoute('referencia', <ProyectosPageV2 />)} />
+        <Route path="referencia/sistemas-digitales-legacy" element={renderRoute('referencia', <SistemasDigitalesPageLegacy />)} />
+        <Route path="referencia/hub-legacy" element={renderRoute('referencia', <HubPageLegacy />)} />
+        <Route path="referencia/blog-legacy" element={renderRoute('referencia', <BlogPageLegacy />)} />
+        <Route path="referencia/article-legacy" element={renderRoute('referencia', <ArticleDetailPageLegacy />)} />
+        <Route path="referencia/template-demo" element={renderRoute('referencia', <TemplateDemo />)} />
         <Route path="*" element={notFoundElement} />
       </Routes>
     </>

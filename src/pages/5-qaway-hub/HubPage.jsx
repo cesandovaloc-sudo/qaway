@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import {
@@ -21,6 +21,8 @@ import {
 import { useSetNavbarVariant } from '@/pages/14-web-v2/shared/NavbarV2'
 import { WHATSAPP_LINK } from '@/data/navigation'
 import { isPublicSiteMode } from '@/config/siteVisibility'
+import { getAuthUser } from '@/config/auth'
+import { getSupabaseClient } from '@/pages/5-qaway-hub/14-blog/services/supabaseClient'
 import '@/pages/14-web-v2/shared/proyectos-v2.css'
 import WebV2Layout from '@/pages/14-web-v2/shared/WebV2Layout'
 import { WebH1, WebCardTitle, WebLead } from '@/pages/14-web-v2/shared/WebTypography'
@@ -44,6 +46,7 @@ const routes = [
     title: 'Qaway Agenda & Sistema de Citas',
     description: 'Software de reservas y calendario estilo Calendly: Agendamiento publico, gestion de horarios, recordatorios y panel de control de citas.',
     path: '/hub/agenda',
+    appSlug: 'agenda',
     access: 'pro',
     badge: 'Nuevo SaaS',
     category: 'Gestion & Productividad',
@@ -57,6 +60,8 @@ const routes = [
     title: 'Qaway Inventario & ERP Comercial',
     description: 'Sistema integral de gestion de productos, stock, almacenes, movimientos Kardex, captura con IA, facturacion y cotizaciones.',
     path: '/hub/inventario',
+    appSlug: 'inventario',
+    landingPath: '/landings/inventario',
     access: 'pro',
     badge: 'SaaS ERP',
     category: 'Logistica & Almacenes',
@@ -70,6 +75,8 @@ const routes = [
     title: 'Qaway Academy (LMS Cursos & Certificaciones)',
     description: 'Plataforma educativa integral: Catalogo de cursos, reproductor de lecciones, tareas, quizzes, certificados, panel de estudiante y docente.',
     path: '/academy/app/panel',
+    appSlug: 'academia',
+    landingPath: '/academy',
     access: 'pro',
     badge: 'LMS Real',
     category: 'Educacion & Cursos',
@@ -122,6 +129,8 @@ const routes = [
     title: 'Gestor de Proyectos',
     description: 'Seguimiento territorial de proyectos, cronograma Gantt, sedes, tareas y reuniones.',
     path: '/hub/gestor_proyectos',
+    appSlug: 'gestor-proyectos',
+    landingPath: '/landings/gestor-proyectos',
     access: 'pro',
     badge: 'Nuevo',
     category: 'Product Management',
@@ -135,6 +144,7 @@ const routes = [
     title: 'Editor de Blog',
     description: 'Plataforma editorial para crear, estructurar y publicar articulos con categorias, portadas y CTAs en tiempo real.',
     path: '/hub/blog-editor',
+    appSlug: 'blog',
     access: 'pro',
     badge: 'Listo',
     category: 'Herramientas',
@@ -148,6 +158,7 @@ const routes = [
     title: 'Consola CRM Comercial',
     description: 'Bandeja multiagente de WhatsApp, atribucion en tiempo real de Meta Ads y analiticas estilo Power BI.',
     path: '/hub/crm',
+    appSlug: 'crm',
     access: 'pro',
     badge: 'Nuevo',
     category: 'Panel de control',
@@ -174,6 +185,7 @@ const routes = [
     title: 'Qaway Clínicas & Gestión Médica',
     description: 'Plataforma integral para clínicas: pacientes, historias, agenda médica y operación administrativa.',
     path: '/hub/clinica',
+    appSlug: 'clinica',
     access: 'pro',
     badge: 'SaaS Salud',
     category: 'Gestion & Productividad',
@@ -187,6 +199,7 @@ const routes = [
     title: 'Marketing Studio OS (Revolut UI)',
     description: 'Estrategia y arquitectura: Buyer Persona (JTBD), Content Mapping Editorial, Auditoria POEM y Simulador de Funnel.',
     path: '/hub/marketing',
+    appSlug: 'marketing',
     access: 'pro',
     badge: 'v1.0',
     category: 'Herramientas',
@@ -234,6 +247,51 @@ function HubPageContent() {
   useSetNavbarVariant('transparent')
   const [pillarFilter, setPillarFilter] = useState('Todas')
   const [searchQuery, setSearchQuery] = useState('')
+  const [isLoggedIn, setIsLoggedIn] = useState(() => Boolean(getAuthUser()))
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false)
+  const [activeAppSlugs, setActiveAppSlugs] = useState(() => new Set())
+
+  useEffect(() => {
+    let alive = true
+    const supabase = getSupabaseClient()
+    if (!supabase) return
+
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!alive) return
+      const userId = data?.session?.user?.id
+      if (!userId) {
+        setIsLoggedIn(false)
+        return
+      }
+      setIsLoggedIn(true)
+      try {
+        const [{ data: me }, { data: activeCtx }, { data: memberships }, { data: catalog }] = await Promise.all([
+          supabase.from('core_users').select('tenant_id, is_platform_admin').eq('id', userId).maybeSingle(),
+          supabase.from('core_user_active_context').select('active_tenant_id').eq('user_id', userId).maybeSingle(),
+          supabase.from('core_tenant_memberships').select('tenant_id').eq('user_id', userId).eq('status', 'active').limit(1),
+          supabase.from('hub_app_catalog_c').select('id, slug'),
+        ])
+        if (!alive) return
+        if (me?.is_platform_admin) {
+          setIsPlatformAdmin(true)
+          return
+        }
+        const tenantId = activeCtx?.active_tenant_id || me?.tenant_id || memberships?.[0]?.tenant_id || null
+        if (!tenantId) return
+        const { data: subs } = await supabase
+          .from('hub_tenant_app_subscriptions')
+          .select('app_id')
+          .eq('tenant_id', tenantId)
+          .in('status', ['active', 'trialing'])
+        if (!alive) return
+        const slugById = Object.fromEntries((catalog || []).map((a) => [a.id, a.slug]))
+        const slugs = new Set((subs || []).map((s) => slugById[s.app_id]).filter(Boolean))
+        setActiveAppSlugs(slugs)
+      } catch (_) { /* lectura silenciosa en Hub público */ }
+    }).catch(() => {})
+
+    return () => { alive = false }
+  }, [])
 
   const activeRoutes = routes.filter((route) => {
     if (isPublicSiteMode) return route.published === true
@@ -262,10 +320,13 @@ function HubPageContent() {
       ? PILLAR_GRADIENTS[route.pillar] || NEUTRAL_CARD_GRADIENT
       : NEUTRAL_CARD_GRADIENT
     const hasPreview = Boolean(route.preview)
+    const hasDirectAccess = isLoggedIn && (isPlatformAdmin || (route.appSlug && activeAppSlugs.has(route.appSlug)))
+    const targetPath = hasDirectAccess ? route.path : (route.landingPath || route.path)
+    const ctaLabel = hasDirectAccess ? 'Abrir panel' : 'Explorar'
 
     if (layout === 'showcase') {
       return (
-        <Link to={route.path} className="group block h-full">
+        <Link to={targetPath} className="group block h-full">
           <motion.article
             className={`flex h-full flex-col overflow-hidden rounded-2xl border border-[#e4e4e7] shadow-[0_12px_36px_rgba(0,0,0,0.06)] transition-colors ${gradient}`}
             initial={false}
@@ -314,7 +375,7 @@ function HubPageContent() {
               </div>
               <div className="pt-4 flex items-center">
                 <span className="inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--qw2-primary)] transition-colors group-hover:text-[var(--qw2-primary-hover)]">
-                  <span>Explorar</span>
+                  <span>{ctaLabel}</span>
                   <ArrowRight className="w-4 h-4 transition-transform duration-300 ease-out group-hover:translate-x-1" />
                 </span>
               </div>
@@ -326,7 +387,7 @@ function HubPageContent() {
 
     if (layout === 'opcion-b') {
       return (
-        <Link to={route.path} className="group block h-full">
+        <Link to={targetPath} className="group block h-full">
           <motion.article
             className={`relative flex h-full flex-col overflow-hidden rounded-[14px] border border-slate-200/90 shadow-[0_4px_20px_rgba(0,0,0,0.03)] ${gradient}`}
             initial={false}
@@ -374,7 +435,7 @@ function HubPageContent() {
                 </p>
               </div>
               <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#191918] transition-transform group-hover:translate-x-1">
-                <span>Explorar</span>
+                <span>{ctaLabel}</span>
                 <ArrowRight size={14} />
               </div>
             </div>
@@ -387,7 +448,7 @@ function HubPageContent() {
     const slideX = isWide ? (index % 2 === 0 ? -24 : 24) : 0
 
     return (
-      <Link to={route.path} className="group block h-full">
+      <Link to={targetPath} className="group block h-full">
         <motion.article
           className={`relative flex h-full ${isWide ? 'sm:min-h-[280px]' : 'min-h-[300px]'} flex-col ${isWide ? 'sm:justify-end sm:p-9' : 'justify-end p-7 sm:p-9'} overflow-hidden rounded-[14px] border border-slate-200/90 shadow-[0_4px_20px_rgba(0,0,0,0.03)] ${gradient}`}
           initial={isWide ? { opacity: 0, x: slideX } : false}
@@ -444,7 +505,7 @@ function HubPageContent() {
             </p>
 
             <div className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-bold text-[var(--qw2-primary)] transition-colors group-hover:text-[var(--qw2-primary-hover)]">
-              <span>Explorar</span>
+              <span>{ctaLabel}</span>
               <ArrowRight size={16} className="transition-transform duration-300 ease-out group-hover:translate-x-1" />
             </div>
           </div>
@@ -497,16 +558,6 @@ function HubPageContent() {
                   </button>
                 )}
               </div>
-              <p className="mt-5 text-sm text-white/80">
-                ¿Ya tienes una cuenta?{' '}
-                <Link
-                  to="/login?redirect=/hub/panel"
-                  className="group inline-flex items-center gap-1 font-bold text-white underline underline-offset-4 transition-all duration-200 hover:text-white/95 hover:underline-offset-[6px]"
-                >
-                  <span>Acceder al Hub</span>
-                  <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-1" />
-                </Link>
-              </p>
             </div>
           </motion.div>
         </div>
