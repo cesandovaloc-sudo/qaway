@@ -1,22 +1,30 @@
 import { supabase } from '@/lib/supabase'
+import type { SolutionVisibility } from '@/lib/types'
 
 const TASK_ATTACHMENT_BUCKET = 'acad_resources'
 const TASK_ATTACHMENT_SIGNED_SECONDS = 3600
 export const MAX_TASK_ATTACHMENT_BYTES = 20 * 1024 * 1024
 
-const TASK_SELECT = 'id, title, description, due_days, created_at, attachment_path, attachment_name'
+// NUNCA seleccionar solution_path ni solution_name en consultas normales de acad_tasks:
+// authenticated no tiene GRANT SELECT sobre esas columnas (usar RPC acad_get_task_solution).
+const TASK_SELECT =
+  'id, lesson_id, title, description, due_days, attachment_path, attachment_name, has_solution, solution_visibility, created_at, updated_at'
 
 export interface TaskItem {
   id: string
+  lesson_id?: string | null
   title: string
   description?: string | null
   due_days?: number | null
   created_at?: string
+  updated_at?: string
   /** Ruta interna en Storage. Nunca se expone como URL pública. */
   attachment_path?: string | null
   attachment_name?: string | null
   /** URL firmada calculada en lectura; no existe en la BD. */
   attachment_url?: string | null
+  has_solution?: boolean
+  solution_visibility?: SolutionVisibility
 }
 
 export type SubmissionStatus = 'pending' | 'approved' | 'needs_changes' | 'rejected'
@@ -269,18 +277,28 @@ export async function createLessonTaskWithAttachment(
   }
 }
 
-/** Actualiza campos editables de la tarea. Los adjuntos se gestionan aparte. */
+/** Actualiza campos editables de la tarea. Los adjuntos y el solucionario se gestionan aparte. */
 export async function updateLessonTask(
   taskId: string,
-  payload: { title: string; description?: string | null; due_days?: number | null },
+  payload: {
+    title: string
+    description?: string | null
+    due_days?: number | null
+    solution_visibility?: SolutionVisibility
+  },
 ): Promise<TaskItem> {
+  const values: Record<string, unknown> = {
+    title: payload.title.trim(),
+    description: payload.description?.trim() || null,
+    due_days: payload.due_days ?? null,
+  }
+  if (payload.solution_visibility !== undefined) {
+    values.solution_visibility = payload.solution_visibility
+  }
+
   const { data, error } = await supabase
     .from('acad_tasks')
-    .update({
-      title: payload.title.trim(),
-      description: payload.description?.trim() || null,
-      due_days: payload.due_days ?? null,
-    })
+    .update(values)
     .eq('id', taskId)
     .select(TASK_SELECT)
     .single()
@@ -300,6 +318,7 @@ export async function updateLessonTaskWithAttachment({
   title,
   description,
   dueDays,
+  solutionVisibility,
   file,
   previousPath,
 }: {
@@ -308,11 +327,17 @@ export async function updateLessonTaskWithAttachment({
   title: string
   description?: string | null
   dueDays?: number | null
+  solutionVisibility?: SolutionVisibility
   file?: File | null
   previousPath?: string | null
 }): Promise<TaskItem> {
   if (!file) {
-    return updateLessonTask(taskId, { title, description, due_days: dueDays })
+    return updateLessonTask(taskId, {
+      title,
+      description,
+      due_days: dueDays,
+      solution_visibility: solutionVisibility,
+    })
   }
 
   const storagePath = await uploadTaskFile(courseId, taskId, file)
@@ -322,6 +347,9 @@ export async function updateLessonTaskWithAttachment({
     due_days: dueDays ?? null,
     attachment_path: storagePath,
     attachment_name: file.name,
+  }
+  if (solutionVisibility !== undefined) {
+    values.solution_visibility = solutionVisibility
   }
 
   const { data, error } = await supabase
@@ -376,5 +404,90 @@ export async function deleteLessonTaskWithAttachment(
   await deleteLessonTask(taskId)
   if (attachmentPath) {
     await supabase.storage.from(TASK_ATTACHMENT_BUCKET).remove([attachmentPath])
+  }
+}
+
+/**
+ * Sube el solucionario de una tarea al bucket privado bajo la ruta protegida
+ * `<courseId>/tasks/<taskId>/solution/<ts>-<safeName>.<ext>` y actualiza
+ * `solution_path` y `solution_name` en `acad_tasks`.
+ * Si falla la escritura en BD, retira el archivo subido para no dejar huérfano.
+ */
+export async function uploadTaskSolution(
+  courseId: string,
+  taskId: string,
+  file: File,
+): Promise<{ solution_path: string; solution_name: string }> {
+  if (file.size > MAX_TASK_ATTACHMENT_BYTES) {
+    throw new Error('El archivo supera el límite permitido de 20 MB.')
+  }
+
+  const baseName = safeFilePart(file.name.replace(/\.[^.]+$/, '')) || 'solucion'
+  const rawExt = file.name.includes('.') ? file.name.split('.').pop() || '' : ''
+  const ext = safeFilePart(rawExt) || 'bin'
+  const storagePath = `${courseId}/tasks/${taskId}/solution/${Date.now()}-${baseName}.${ext}`
+
+  const { error: uploadError } = await supabase.storage
+    .from(TASK_ATTACHMENT_BUCKET)
+    .upload(storagePath, file, { cacheControl: '3600', upsert: false })
+  if (uploadError) throw uploadError
+
+  const { error: updateError } = await supabase
+    .from('acad_tasks')
+    .update({ solution_path: storagePath, solution_name: file.name })
+    .eq('id', taskId)
+
+  if (updateError) {
+    await supabase.storage.from(TASK_ATTACHMENT_BUCKET).remove([storagePath])
+    throw updateError
+  }
+
+  return { solution_path: storagePath, solution_name: file.name }
+}
+
+/** Quita el solucionario de `acad_tasks` y, si se indica la ruta, elimina el archivo en Storage. */
+export async function removeTaskSolution(
+  taskId: string,
+  solutionPath?: string | null,
+): Promise<void> {
+  const { error } = await supabase
+    .from('acad_tasks')
+    .update({ solution_path: null, solution_name: null })
+    .eq('id', taskId)
+
+  if (error) throw error
+  if (solutionPath) {
+    await supabase.storage.from(TASK_ATTACHMENT_BUCKET).remove([solutionPath])
+  }
+}
+
+/**
+ * Obtiene una URL firmada temporal para descargar el solucionario usando la RPC
+ * protegida `acad_get_task_solution`. Retorna `null` si no existe o el usuario no tiene acceso.
+ */
+export async function getTaskSolutionDownload(
+  taskId: string,
+): Promise<{ name: string; url: string } | null> {
+  const { data, error } = await supabase.rpc('acad_get_task_solution', {
+    p_task_id: taskId,
+  })
+  if (error) throw error
+
+  const row = (Array.isArray(data) ? data[0] : data) as
+    | { solution_path?: string | null; solution_name?: string | null }
+    | null
+    | undefined
+
+  if (!row?.solution_path) return null
+
+  const { data: signed, error: signError } = await supabase.storage
+    .from(TASK_ATTACHMENT_BUCKET)
+    .createSignedUrl(row.solution_path, TASK_ATTACHMENT_SIGNED_SECONDS)
+  if (signError) throw signError
+  if (!signed?.signedUrl) return null
+
+  return {
+    name: row.solution_name || 'solucion',
+    url: signed.signedUrl,
   }
 }

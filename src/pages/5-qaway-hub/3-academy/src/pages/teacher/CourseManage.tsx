@@ -3,7 +3,6 @@ import { useState, useEffect, useCallback, useMemo, type FormEvent, type ChangeE
 import {
   ArrowLeft,
   BookOpen,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   ClipboardCheck,
@@ -31,6 +30,7 @@ import {
   buildModuleTree,
   flattenLessonsFromTree,
   getCourseBySlug,
+  normalizeAssessmentSettings,
   updateCourse,
   createModule,
   updateModule,
@@ -59,14 +59,16 @@ import { supabase } from '@/lib/supabase'
 import { academyRoutes } from '@/lib/routes'
 import QuizEditor from '@/components/teacher/QuizEditor'
 import TaskEditor from '@/components/teacher/TaskEditor'
+import VideoCheckpointsEditor from '@/components/teacher/VideoCheckpointsEditor'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 import AcademySelect from '@/components/common/AcademySelect'
 import CourseCoverField from '@/components/common/CourseCoverField'
 import AcademyViewModeToggle, { type AcademyViewMode } from '@/components/common/AcademyViewModeToggle'
 import { useAcademyPermissions } from '@/hooks/useAcademyPermissions'
-import type { Course, Module, Lesson, Category } from '@/lib/types'
+import type { Course, CourseAssessmentSettings, Module, Lesson, LessonItemType, Category } from '@/lib/types'
 
 type ManageTab = 'content' | 'videos' | 'resources' | 'assessments' | 'students' | 'settings'
+type LessonTab = 'video' | 'resources' | 'tasks' | 'quiz'
 
 interface EnrolledStudentRow {
   id: string
@@ -303,7 +305,8 @@ export default function CourseManage() {
   const [activeTab, setActiveTab] = useState<ManageTab>('content')
   const [collapsedModules, setCollapsedModules] = useState<Record<string, boolean>>({})
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null)
-  const [lessonTab, setLessonTab] = useState<'all' | 'video' | 'resources' | 'tasks' | 'quiz'>('all')
+  const [lessonTab, setLessonTab] = useState<LessonTab>('video')
+  const [lessonOrderInput, setLessonOrderInput] = useState<string>('')
   const [lessonMenuOpen, setLessonMenuOpen] = useState(false)
   const [moduleMenuId, setModuleMenuId] = useState<string | null>(null)
   const [expandedResources, setExpandedResources] = useState<Record<string, boolean>>({})
@@ -337,6 +340,7 @@ export default function CourseManage() {
     featured: false,
     free_preview_lessons: 1,
     status: 'draft',
+    assessment_settings: normalizeAssessmentSettings(null),
   })
   const [savingSettings, setSavingSettings] = useState(false)
 
@@ -473,6 +477,7 @@ export default function CourseManage() {
       featured: Boolean(data.featured),
       free_preview_lessons: data.free_preview_lessons ?? 1,
       status: data.status || 'draft',
+      assessment_settings: normalizeAssessmentSettings(data.assessment_settings),
     })
   }, [])
 
@@ -522,6 +527,33 @@ export default function CourseManage() {
       .then((data) => setCategories(data || []))
       .catch(() => {})
   }, [])
+
+  useEffect(() => {
+    if (!lessonMenuOpen && !moduleMenuId && !showMoreMenu) return
+
+    function handleMouseDown(e: MouseEvent) {
+      const target = e.target as HTMLElement | null
+      if (target && target.closest('[data-acad-menu]')) return
+      setLessonMenuOpen(false)
+      setModuleMenuId(null)
+      setShowMoreMenu(false)
+    }
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setLessonMenuOpen(false)
+        setModuleMenuId(null)
+        setShowMoreMenu(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleMouseDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleMouseDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [lessonMenuOpen, moduleMenuId, showMoreMenu])
 
   useEffect(() => {
     if (activeTab !== 'students' || studentsLoaded || !course?.id) return
@@ -676,6 +708,7 @@ export default function CourseManage() {
           Math.min(99, parseInt(String(settingsForm.free_preview_lessons), 10) || 0)
         ),
         status: settingsForm.status || 'draft',
+        assessment_settings: settingsForm.assessment_settings,
       }
       if (canManagePricing) {
         payload.is_free = finalIsFree
@@ -792,6 +825,37 @@ export default function CourseManage() {
       showAlert(
         'Error al cambiar estado',
         'Error al cambiar estado: ' + (err instanceof Error ? err.message : String(err))
+      )
+    }
+  }
+
+  async function handleUpdateLessonItemType(lessonId: string, itemType: LessonItemType | null) {
+    try {
+      await updateLesson(lessonId, { item_type: itemType })
+      await loadCourse()
+    } catch (err) {
+      showAlert(
+        'Error al cambiar tipo de lección',
+        'Error al cambiar tipo de lección: ' + (err instanceof Error ? err.message : String(err))
+      )
+    }
+  }
+
+  async function handleUpdateLessonSortOrder(lessonId: string, currentOrder: number, rawValue: string) {
+    const parsed = parseInt(rawValue, 10)
+    if (Number.isNaN(parsed) || parsed < 0) {
+      setLessonOrderInput(String(currentOrder))
+      return
+    }
+    if (parsed === currentOrder) return
+    try {
+      await updateLesson(lessonId, { sort_order: parsed })
+      await loadCourse()
+    } catch (err) {
+      setLessonOrderInput(String(currentOrder))
+      showAlert(
+        'Error al actualizar orden',
+        'Error al actualizar orden: ' + (err instanceof Error ? err.message : String(err))
       )
     }
   }
@@ -1009,6 +1073,14 @@ export default function CourseManage() {
     return { lesson: chosen, lIdx: chosen.lIdx, label: chosen.label }
   }, [allLessons, selectedLessonId])
 
+  useEffect(() => {
+    if (selectedLessonEntry) {
+      setLessonOrderInput(String(selectedLessonEntry.lesson.sort_order ?? 0))
+    } else {
+      setLessonOrderInput('')
+    }
+  }, [selectedLessonEntry?.lesson.id, selectedLessonEntry?.lesson.sort_order])
+
   const allResourcesFlat = useMemo(() => {
     const items: Array<StudentResource & { lessonTitle: string }> = []
     for (const l of allLessons) {
@@ -1131,7 +1203,7 @@ export default function CourseManage() {
               {isPublished ? 'Pasar a borrador' : 'Publicar curso'}
             </button>
 
-            <div className="relative">
+            <div className="relative" data-acad-menu>
               <button
                 type="button"
                 onClick={() => setShowMoreMenu((prev) => !prev)}
@@ -1195,9 +1267,9 @@ export default function CourseManage() {
         })}
       </div>
 
-      {/* TAB 1: CONTENIDO (Master-Detail: Índice izquierda + Editor derecha) */}
+      {/* TAB 1: CONTENIDO (3 columnas: Estructura + Editor + Configuración de la lección) */}
       {activeTab === 'content' && (
-        <div className="acad-master-detail">
+        <div className="acad-lesson-grid">
           {/* Panel izquierdo: Árbol de módulos y lecciones */}
           <aside className="card flex flex-col flex-1 min-w-0 overflow-hidden">
             <div className="flex items-center justify-between gap-2 border-b border-surface-200 px-4 py-3.5 bg-surface-100">
@@ -1442,7 +1514,7 @@ export default function CourseManage() {
                             </span>
                           </button>
 
-                          <div className="relative shrink-0">
+                          <div className="relative shrink-0" data-acad-menu>
                             <button
                               type="button"
                               onClick={() => setModuleMenuId((prev) => (prev === mod.id ? null : mod.id))}
@@ -1601,7 +1673,7 @@ export default function CourseManage() {
                                       </span>
                                     </button>
 
-                                    <div className="relative shrink-0">
+                                    <div className="relative shrink-0" data-acad-menu>
                                       <button
                                         type="button"
                                         onClick={() => setModuleMenuId((prev) => (prev === sub.id ? null : sub.id))}
@@ -1760,7 +1832,7 @@ export default function CourseManage() {
                 return (
                   <div className="card flex-1 flex flex-col overflow-hidden">
                     {/* Cabecera de lección seleccionada */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-200 bg-surface-100 px-5 py-4">
+                    <div className="flex items-center justify-between gap-3 border-b border-surface-200 bg-surface-100 px-5 py-3.5">
                       <div className="flex items-center gap-3 min-w-0">
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
                           <Play className="h-4 w-4" />
@@ -1770,76 +1842,61 @@ export default function CourseManage() {
                         </h2>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        <div className="w-32">
-                          <AcademySelect
-                            ariaLabel={`Estado de ${lesson.title}`}
-                            value={lesson.status || 'draft'}
-                            onChange={(nextStatus) => handleUpdateLessonStatus(lesson.id, nextStatus)}
-                            options={[
-                              { value: 'draft', label: 'Borrador' },
-                              { value: 'review', label: 'En revisión' },
-                              { value: 'published', label: 'Publicada' },
-                            ]}
-                          />
-                        </div>
-                        <div className="relative">
-                          <button
-                            type="button"
-                            onClick={() => setLessonMenuOpen((prev) => !prev)}
-                            className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-lg border border-surface-300 bg-white text-surface-600 hover:bg-surface-50 hover:text-surface-900 cursor-pointer"
-                            aria-label="Acciones de la lección"
-                          >
-                            <MoreHorizontal className="h-4 w-4" />
-                          </button>
-                          {lessonMenuOpen && (
-                            <div className="absolute right-0 mt-1.5 w-48 rounded-xl border border-surface-200 bg-white p-1.5 shadow-lg z-30">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setLessonMenuOpen(false)
-                                  startEditingLesson(lesson)
-                                }}
-                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-surface-700 hover:bg-surface-50 cursor-pointer"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                                Editar título y video
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setLessonMenuOpen(false)
-                                  handleConfirmLeaveTeacherView(
-                                    academyRoutes.studentLesson(slug || '', lesson.id),
-                                    'Vista de estudiante'
-                                  )
-                                }}
-                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-surface-700 hover:bg-surface-50 cursor-pointer"
-                              >
-                                <Eye className="h-3.5 w-3.5" />
-                                Ver como estudiante
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setLessonMenuOpen(false)
-                                  handleDeleteLesson(lesson.id)
-                                }}
-                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-red-600 hover:bg-red-50 cursor-pointer"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                                Eliminar lección
-                              </button>
-                            </div>
-                          )}
-                        </div>
+                      <div className="relative shrink-0" data-acad-menu>
+                        <button
+                          type="button"
+                          onClick={() => setLessonMenuOpen((prev) => !prev)}
+                          className="inline-flex h-[36px] w-[36px] items-center justify-center rounded-lg border border-surface-300 bg-white text-surface-600 hover:bg-surface-50 hover:text-surface-900 cursor-pointer"
+                          aria-label="Acciones de la lección"
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </button>
+                        {lessonMenuOpen && (
+                          <div className="absolute right-0 mt-1.5 w-48 rounded-xl border border-surface-200 bg-white p-1.5 shadow-lg z-30">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLessonMenuOpen(false)
+                                startEditingLesson(lesson)
+                              }}
+                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-surface-700 hover:bg-surface-50 cursor-pointer"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Editar título y video
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLessonMenuOpen(false)
+                                handleConfirmLeaveTeacherView(
+                                  academyRoutes.studentLesson(slug || '', lesson.id),
+                                  'Vista de estudiante'
+                                )
+                              }}
+                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-surface-700 hover:bg-surface-50 cursor-pointer"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              Ver como estudiante
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLessonMenuOpen(false)
+                                handleDeleteLesson(lesson.id)
+                              }}
+                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-red-600 hover:bg-red-50 cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Eliminar lección
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
 
                     {/* Sub-pestañas de la lección */}
                     <div className="acad-tabs acad-tabs--sub">
                       {[
-                        { id: 'all' as const, label: 'Contenido', Icon: CheckCircle2 },
                         { id: 'video' as const, label: 'Video', Icon: Video },
                         { id: 'resources' as const, label: `Recursos (${lessonResources.length})`, Icon: FileText },
                         { id: 'tasks' as const, label: 'Tareas', Icon: ClipboardCheck },
@@ -1862,7 +1919,7 @@ export default function CourseManage() {
 
                     {/* Cuerpo del editor de lección */}
                     <div className="p-5 space-y-4">
-                      {(lessonTab === 'all' || lessonTab === 'video') && (
+                      {lessonTab === 'video' && (
                         <div className="rounded-[10px] border border-surface-200 bg-surface-100/60 p-4 space-y-3">
                           {isEditing ? (
                             <div className="space-y-3">
@@ -2011,50 +2068,20 @@ export default function CourseManage() {
                         </div>
                       )}
 
-                      {(lessonTab === 'all' || lessonTab === 'resources') && (() => {
-                        const isResourcesExpanded =
-                          lessonTab === 'resources' ||
-                          !!expandedResources[lesson.id] ||
-                          uploadOpenFor === lesson.id
+                      {lessonTab === 'resources' && (() => {
                         return (
                         <div className="acad-section-card">
                           <div
                             className={`acad-section-header acad-section-header--resources ${
-                              isResourcesExpanded &&
-                              (lessonResources.length > 0 || uploadOpenFor === lesson.id)
+                              lessonResources.length > 0 || uploadOpenFor === lesson.id
                                 ? 'is-open'
                                 : ''
                             }`}
                           >
-                            {lessonTab === 'all' ? (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setExpandedResources((prev) => ({
-                                    ...prev,
-                                    [lesson.id]: !prev[lesson.id],
-                                  }))
-                                }
-                                className="acad-section-toggle"
-                                aria-expanded={isResourcesExpanded}
-                                aria-label={
-                                  isResourcesExpanded ? 'Contraer recursos' : 'Expandir recursos'
-                                }
-                              >
-                                {isResourcesExpanded ? (
-                                  <ChevronUp className="acad-section-chevron" />
-                                ) : (
-                                  <ChevronDown className="acad-section-chevron" />
-                                )}
-                                <FileText className="h-4 w-4 shrink-0 text-sky-600" />
-                                <span className="truncate">Recursos ({lessonResources.length})</span>
-                              </button>
-                            ) : (
-                              <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-surface-900">
-                                <FileText className="h-4 w-4 text-sky-600" />
-                                Recursos ({lessonResources.length})
-                              </span>
-                            )}
+                            <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-surface-900">
+                              <FileText className="h-4 w-4 text-sky-600" />
+                              Recursos ({lessonResources.length})
+                            </span>
                             <div className="acad-section-actions">
                               {uploadOpenFor !== lesson.id && (
                                 <button
@@ -2075,8 +2102,7 @@ export default function CourseManage() {
                             </div>
                           </div>
 
-                          {isResourcesExpanded && (
-                            <>
+                          <>
                               {lessonResources.length > 0 && (
                                 <div className="divide-y divide-surface-100">
                                   {lessonResources.map((r) => (
@@ -2136,18 +2162,27 @@ export default function CourseManage() {
                                   />
                                 </div>
                               )}
-                            </>
-                          )}
+                          </>
                         </div>
                         )
                       })()}
 
-                      <div className={lessonTab === 'all' || lessonTab === 'tasks' ? '' : 'hidden'}>
-                        <TaskEditor lessonId={lesson.id} courseId={course.id} defaultCollapsed={lessonTab === 'all'} />
+                      <div className={lessonTab === 'video' ? '' : 'hidden'}>
+                        {normalizeAssessmentSettings(course.assessment_settings).video_checkpoints && (
+                          <VideoCheckpointsEditor
+                            lessonId={lesson.id}
+                            hasVideo={Boolean(lesson.video_url)}
+                            defaultCollapsed={false}
+                          />
+                        )}
                       </div>
 
-                      <div className={lessonTab === 'all' || lessonTab === 'quiz' ? '' : 'hidden'}>
-                        <QuizEditor lessonId={lesson.id} defaultCollapsed={lessonTab === 'all'} />
+                      <div className={lessonTab === 'tasks' ? '' : 'hidden'}>
+                        <TaskEditor lessonId={lesson.id} courseId={course.id} defaultCollapsed={false} />
+                      </div>
+
+                      <div className={lessonTab === 'quiz' ? '' : 'hidden'}>
+                        <QuizEditor lessonId={lesson.id} defaultCollapsed={false} />
                       </div>
                     </div>
                   </div>
@@ -2155,6 +2190,103 @@ export default function CourseManage() {
               })()
             )}
           </div>
+
+          {/* Panel derecho: Configuración de la lección */}
+          <aside className="card acad-lesson-aside">
+            {!selectedLessonEntry ? (
+              <div className="flex flex-1 flex-col items-center justify-center py-8 text-center space-y-2">
+                <Settings className="h-6 w-6 text-surface-300" />
+                <p className="content-meta">
+                  Selecciona una lección para ajustar su configuración.
+                </p>
+              </div>
+            ) : (
+              (() => {
+                const { lesson } = selectedLessonEntry
+                return (
+                  <>
+                    <div className="acad-lesson-aside-header">
+                      <Settings className="h-4 w-4 shrink-0 text-primary-600" />
+                      <h2 className="card-title">Configuración de la lección</h2>
+                    </div>
+
+                    <div className="acad-lesson-aside-field">
+                      <label htmlFor={`lesson-item-type-${lesson.id}`} className="label-field">
+                        Tipo en vista alumno
+                      </label>
+                      <select
+                        id={`lesson-item-type-${lesson.id}`}
+                        aria-label={`Tipo de ítem de ${lesson.title}`}
+                        value={lesson.item_type ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value as LessonItemType | ''
+                          void handleUpdateLessonItemType(lesson.id, val === '' ? null : val)
+                        }}
+                        className="input-field"
+                      >
+                        <option value="">Automático</option>
+                        <option value="video">Video</option>
+                        <option value="reading">Lectura</option>
+                        <option value="task">Tarea</option>
+                        <option value="quiz">Evaluación / Quiz</option>
+                      </select>
+                      <p className="content-meta">
+                        Define si el alumno ve video o carátula de lectura, tarea o evaluación. «Automático» lo detecta solo.
+                      </p>
+                    </div>
+
+                    <div className="acad-lesson-aside-field">
+                      <label className="label-field">Estado</label>
+                      <AcademySelect
+                        ariaLabel={`Estado de ${lesson.title}`}
+                        value={lesson.status || 'draft'}
+                        onChange={(nextStatus) => handleUpdateLessonStatus(lesson.id, nextStatus)}
+                        options={[
+                          { value: 'draft', label: 'Borrador' },
+                          { value: 'review', label: 'En revisión' },
+                          { value: 'published', label: 'Publicada' },
+                        ]}
+                      />
+                    </div>
+
+                    <div className="acad-lesson-aside-field">
+                      <label htmlFor={`lesson-sort-order-${lesson.id}`} className="label-field">
+                        Orden en el módulo
+                      </label>
+                      <input
+                        id={`lesson-sort-order-${lesson.id}`}
+                        type="number"
+                        min={0}
+                        className="input-field"
+                        value={lessonOrderInput}
+                        onChange={(e) => setLessonOrderInput(e.target.value)}
+                        onBlur={() =>
+                          void handleUpdateLessonSortOrder(
+                            lesson.id,
+                            lesson.sort_order ?? 0,
+                            lessonOrderInput
+                          )
+                        }
+                      />
+                    </div>
+
+                    <div className="acad-lesson-aside-footer">
+                      <a
+                        href={academyRoutes.courseDetail(course.slug)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-secondary btn-sm w-full"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Vista previa
+                      </a>
+                      <p className="content-meta">Los cambios se guardan automáticamente.</p>
+                    </div>
+                  </>
+                )
+              })()
+            )}
+          </aside>
         </div>
       )}
 
@@ -2920,6 +3052,42 @@ export default function CourseManage() {
                     className="input-field w-28"
                   />
                 </div>
+              </div>
+
+              <div className="card p-5 space-y-3">
+                <h2 className="card-title">Evaluaciones y dinámicas del curso</h2>
+                <p className="text-[13px] text-surface-500">
+                  Define qué dinámicas de evaluación se habilitan en este curso.
+                </p>
+                {(
+                  [
+                    { key: 'entry_exam', label: 'Examen de entrada opcional' },
+                    { key: 'practice_quizzes', label: 'Prácticas y evaluaciones intermedias' },
+                    { key: 'final_exam', label: 'Examen final / de salida' },
+                    { key: 'video_checkpoints', label: 'Pausas interactivas dentro del video' },
+                  ] as Array<{ key: keyof CourseAssessmentSettings; label: string }>
+                ).map(({ key, label }) => (
+                  <label
+                    key={key}
+                    className="flex items-center gap-3 text-[13px] font-medium text-surface-700 cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={settingsForm.assessment_settings[key]}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          assessment_settings: {
+                            ...p.assessment_settings,
+                            [key]: e.target.checked,
+                          },
+                        }))
+                      }
+                      className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500"
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
               </div>
 
               <div className="flex justify-end">

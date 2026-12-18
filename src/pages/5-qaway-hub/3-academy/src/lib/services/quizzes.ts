@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase'
-import type { Quiz, QuizQuestion, QuizAttempt } from '@/lib/types'
+import type { Quiz, QuizExamKind, QuizQuestion, QuizAttempt } from '@/lib/types'
+
+const QUIZ_SELECT = 'id, lesson_id, title, passing_score, max_attempts, exam_kind, created_at'
 
 export interface QuizQuestionInput {
   question: string
@@ -22,7 +24,7 @@ export async function getLessonQuiz(lessonId: string): Promise<Quiz | null> {
   const { data, error } = await supabase
     .from('acad_quizzes')
     .select(`
-      id, lesson_id, title, passing_score, max_attempts, created_at,
+      ${QUIZ_SELECT},
       questions:acad_quiz_questions (
         id, question, options, correct_index, explanation, sort_order
       )
@@ -38,11 +40,15 @@ export async function getLessonQuiz(lessonId: string): Promise<Quiz | null> {
 /**
  * Create a quiz for a lesson
  */
-export async function createQuiz(lessonId: string, title = 'Quiz de la lección'): Promise<Quiz> {
+export async function createQuiz(
+  lessonId: string,
+  title = 'Quiz de la lección',
+  examKind: QuizExamKind = 'practice',
+): Promise<Quiz> {
   const { data, error } = await supabase
     .from('acad_quizzes')
-    .insert({ lesson_id: lessonId, title })
-    .select()
+    .insert({ lesson_id: lessonId, title, exam_kind: examKind })
+    .select(QUIZ_SELECT)
     .single()
 
   if (error) throw error
@@ -66,13 +72,13 @@ export async function deleteQuiz(quizId: string): Promise<void> {
  */
 export async function updateQuiz(
   quizId: string,
-  updates: Partial<Pick<Quiz, 'title' | 'passing_score' | 'max_attempts'>>,
+  updates: Partial<Pick<Quiz, 'title' | 'passing_score' | 'max_attempts' | 'exam_kind'>>,
 ): Promise<Quiz> {
   const { data, error } = await supabase
     .from('acad_quizzes')
     .update(updates)
     .eq('id', quizId)
-    .select()
+    .select(QUIZ_SELECT)
     .single()
 
   if (error) throw error

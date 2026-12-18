@@ -1,5 +1,29 @@
 import { supabase } from '@/lib/supabase'
-import type { Course, Lesson, Module } from '@/lib/types'
+import type { Course, CourseAssessmentSettings, Lesson, Module } from '@/lib/types'
+
+export const DEFAULT_ASSESSMENT_SETTINGS: CourseAssessmentSettings = {
+  entry_exam: false,
+  practice_quizzes: true,
+  final_exam: false,
+  video_checkpoints: false,
+}
+
+export function normalizeAssessmentSettings(
+  value?: Partial<CourseAssessmentSettings> | null,
+): CourseAssessmentSettings {
+  return {
+    entry_exam: typeof value?.entry_exam === 'boolean' ? value.entry_exam : DEFAULT_ASSESSMENT_SETTINGS.entry_exam,
+    practice_quizzes:
+      typeof value?.practice_quizzes === 'boolean'
+        ? value.practice_quizzes
+        : DEFAULT_ASSESSMENT_SETTINGS.practice_quizzes,
+    final_exam: typeof value?.final_exam === 'boolean' ? value.final_exam : DEFAULT_ASSESSMENT_SETTINGS.final_exam,
+    video_checkpoints:
+      typeof value?.video_checkpoints === 'boolean'
+        ? value.video_checkpoints
+        : DEFAULT_ASSESSMENT_SETTINGS.video_checkpoints,
+  }
+}
 import { getQuery, invalidateQuery, tenantCacheKey } from './queryCache'
 import { getScopedTenantId } from './tenantScope'
 
@@ -198,11 +222,11 @@ export function getCourseBySlug(slug: string): Promise<Course> {
         .select(`
           id, title, slug, description, short_description, category, level,
           duration, price, is_free, image_url, status, featured, free_preview_lessons,
-          what_you_learn, requirements, target_audience,
+          what_you_learn, requirements, target_audience, assessment_settings,
           modules:acad_modules (
             id, parent_id, title, description, sort_order,
             lessons:acad_lessons (
-              id, title, content, duration, video_url, sort_order, status,
+              id, title, content, duration, video_url, item_type, sort_order, status,
               transcript, transcript_status,
               resources:acad_resources (id, title, type, file_url, file_size)
             )
@@ -459,7 +483,7 @@ export async function createLesson(moduleId: string, title: string) {
   return data
 }
 
-export async function updateLesson(lessonId: string, data: Record<string, unknown>) {
+export async function updateLesson(lessonId: string, data: Partial<Lesson> | Record<string, unknown>) {
   const { data: lesson, error } = await supabase
     .from('acad_lessons')
     .update(data)

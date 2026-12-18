@@ -8,7 +8,13 @@ import {
 } from '@/lib/services/quizzes'
 import { updateLessonProgressV2 } from '@/lib/services/progressV2'
 import { useAuth } from '@/contexts/AuthContext'
-import type { Quiz, QuizAttempt } from '@/lib/types'
+import type { Quiz, QuizAttempt, QuizExamKind } from '@/lib/types'
+
+const EXAM_KIND_BADGE: Record<QuizExamKind, string> = {
+  entry: 'Examen de entrada',
+  final: 'Examen final',
+  practice: 'Práctica',
+}
 
 interface AttemptResult {
   score: number
@@ -306,11 +312,16 @@ export default function QuizPlayer({
       <div className="space-y-4">
         <div className="card-soft p-5">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
               <HelpCircle className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
-              <h3 className="card-title">{quiz.title || 'Práctica de la lección'}</h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="card-title">{quiz.title || 'Práctica de la lección'}</h3>
+                {quiz.exam_kind && (
+                  <span className="badge-primary">{EXAM_KIND_BADGE[quiz.exam_kind]}</span>
+                )}
+              </div>
               <p className="content-meta mt-1">
                 {questions.length} {questions.length === 1 ? 'pregunta' : 'preguntas'} de opción múltiple
               </p>

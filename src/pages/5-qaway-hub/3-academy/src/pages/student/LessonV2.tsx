@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   Code2,
   Download,
   ExternalLink,
@@ -33,14 +34,18 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
-import { buildModuleTree, flattenLessonsFromTree, getCourseBySlug, getCourseProgress, getLessonNote, resolveUserCourseAccess, saveLessonNote } from '@/lib/services'
+import { buildModuleTree, flattenLessonsFromTree, getCourseBySlug, getCourseProgress, getLessonNote, normalizeAssessmentSettings, resolveUserCourseAccess, saveLessonNote } from '@/lib/services'
+import { formatSeconds, getLessonCheckpoints } from '@/lib/services/checkpoints'
 import { getLessonResources, type StudentResource } from '@/lib/services/resources'
+import { getLessonQuiz } from '@/lib/services/quizzes'
+import { getLessonTasks, type TaskItem } from '@/lib/services/tasks'
 import { useVideoProgressV2 } from '@/hooks/useVideoProgressV2'
 import { ResourceTypeIcon } from '@/shared/icons/ResourceTypeIcon'
 import QuizPlayer from '@/components/student/QuizPlayer'
 import TaskSubmitter from '@/components/student/TaskSubmitter'
 import ResourcePreview from '@/components/student/ResourcePreview'
-import type { Course, CourseProgress, Lesson } from '@/lib/types'
+import LessonItemCover, { type LessonItemKind } from '@/components/student/LessonItemCover'
+import type { Course, CourseProgress, Lesson, Quiz, VideoCheckpoint } from '@/lib/types'
 
 interface FlatLesson extends Lesson {
   number: number
@@ -57,6 +62,24 @@ interface FlatLesson extends Lesson {
 }
 
 type LessonTab = 'contenido' | 'transcripcion' | 'notas' | 'preguntas'
+
+/** Quiz y tareas del ítem activo, ligados a la lección para la que se cargaron. */
+interface LessonItemMeta {
+  lessonId: string | null
+  quiz: Quiz | null
+  tasks: TaskItem[]
+}
+
+type ScrollTarget = 'quiz' | 'task' | 'content'
+
+const EMPTY_ITEM_META: LessonItemMeta = { lessonId: null, quiz: null, tasks: [] }
+
+const ITEM_KIND_META: Record<LessonItemKind, { label: string; icon: typeof Play }> = {
+  video: { label: 'Video', icon: Play },
+  quiz: { label: 'Evaluación', icon: HelpCircle },
+  task: { label: 'Tarea', icon: ClipboardCheck },
+  reading: { label: 'Lectura', icon: BookOpen },
+}
 
 const PREVIEWABLE_TYPES = ['PDF']
 
@@ -111,9 +134,21 @@ export default function LessonV2() {
   const [noteSaved, setNoteSaved] = useState(false)
 
   const stageRef = useRef<HTMLDivElement | null>(null)
+  const quizRef = useRef<HTMLDivElement | null>(null)
+  const taskRef = useRef<HTMLDivElement | null>(null)
+  const contentRef = useRef<HTMLDivElement | null>(null)
+
+  const [itemMeta, setItemMeta] = useState<LessonItemMeta>(EMPTY_ITEM_META)
+  const [showQuiz, setShowQuiz] = useState(false)
+  const [scrollRequest, setScrollRequest] = useState<{ target: ScrollTarget; seq: number } | null>(null)
+  const [checkpoints, setCheckpoints] = useState<VideoCheckpoint[]>([])
+  const [seenCheckpointIds, setSeenCheckpointIds] = useState<Set<string>>(() => new Set())
+  const [activeCheckpoint, setActiveCheckpoint] = useState<VideoCheckpoint | null>(null)
+  const [checkpointOption, setCheckpointOption] = useState<number | null>(null)
 
   const currentLesson = flatLessons[currentLessonIndex] || null
   const hasVideo = Boolean(currentLesson?.video_url)
+  const checkpointsEnabled = normalizeAssessmentSettings(course?.assessment_settings).video_checkpoints
 
   const {
     playerContainerRef,
@@ -142,6 +177,7 @@ export default function LessonV2() {
     setPlaybackQuality,
     toggleFullscreen,
     retry,
+    playerRef,
   } = useVideoProgressV2(currentLesson?.video_url ?? null, currentLesson?.id, stageRef)
 
   // Al abrir una vista previa la página se oculta pero el player sigue montado:
@@ -274,17 +310,33 @@ export default function LessonV2() {
 
   useEffect(() => {
     let active = true
+    setShowQuiz(false)
+    setScrollRequest(null)
+    setSeenCheckpointIds(new Set())
+    setActiveCheckpoint(null)
+    setCheckpointOption(null)
     if (!currentLesson?.id) {
       setResources([])
+      setItemMeta(EMPTY_ITEM_META)
+      setCheckpoints([])
       return
     }
-    getLessonResources(currentLesson.id)
-      .then((res) => {
-        if (active) setResources(res || [])
-      })
-      .catch(() => {
-        if (active) setResources([])
-      })
+    const lessonKey = currentLesson.id
+    const shouldLoadCheckpoints = checkpointsEnabled && Boolean(currentLesson.video_url)
+    // Recursos, quiz, tareas y checkpoints son independientes: una sola ronda en paralelo.
+    Promise.all([
+      getLessonResources(lessonKey).catch(() => [] as StudentResource[]),
+      getLessonQuiz(lessonKey).catch(() => null),
+      getLessonTasks(lessonKey).catch(() => [] as TaskItem[]),
+      shouldLoadCheckpoints
+        ? getLessonCheckpoints(lessonKey).catch(() => [] as VideoCheckpoint[])
+        : Promise.resolve([] as VideoCheckpoint[]),
+    ]).then(([res, quiz, tasks, cps]) => {
+      if (!active) return
+      setResources(res || [])
+      setItemMeta({ lessonId: lessonKey, quiz, tasks: tasks || [] })
+      setCheckpoints(cps || [])
+    })
 
     setNoteSaved(false)
 
@@ -304,7 +356,54 @@ export default function LessonV2() {
     return () => {
       active = false
     }
-  }, [currentLesson?.id, user?.id])
+  }, [currentLesson?.id, currentLesson?.video_url, checkpointsEnabled, user?.id])
+
+  // Pausas interactivas dentro del video: solo corre cuando hay checkpoints activos.
+  useEffect(() => {
+    if (!playerReady || !hasVideo || checkpoints.length === 0 || activeCheckpoint) return
+    const timer = setInterval(() => {
+      const player = playerRef.current
+      if (!player?.getCurrentTime) return
+      const now = player.getCurrentTime() || 0
+      const hit = checkpoints.find(
+        (cp) => !seenCheckpointIds.has(cp.id) && now >= cp.at_second,
+      )
+      if (hit) {
+        player.pauseVideo?.()
+        setActiveCheckpoint(hit)
+        setCheckpointOption(null)
+      }
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [playerReady, hasVideo, checkpoints, seenCheckpointIds, activeCheckpoint, playerRef])
+
+  const handleContinueCheckpoint = () => {
+    if (!activeCheckpoint) return
+    if (activeCheckpoint.kind === 'question' && activeCheckpoint.is_required && checkpointOption === null) {
+      return
+    }
+    const cpId = activeCheckpoint.id
+    setSeenCheckpointIds((prev) => {
+      const next = new Set(prev)
+      next.add(cpId)
+      return next
+    })
+    setActiveCheckpoint(null)
+    setCheckpointOption(null)
+    playerRef.current?.playVideo?.()
+  }
+
+  // Scroll suave tras el commit, cuando el destino (quiz/tarea/contenido) ya está montado.
+  useEffect(() => {
+    if (!scrollRequest) return
+    const node =
+      scrollRequest.target === 'quiz'
+        ? quizRef.current
+        : scrollRequest.target === 'task'
+          ? taskRef.current
+          : contentRef.current
+    node?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [scrollRequest])
 
   const completedIds = useMemo(() => {
     const set = new Set(courseProgress?.completedIds || [])
@@ -406,6 +505,37 @@ export default function LessonV2() {
 
   const sanitizedHtml = currentLesson.content ? DOMPurify.sanitize(currentLesson.content) : ''
   const isQuiz = currentLesson.type === 'quiz'
+  const itemMetaReady = itemMeta.lessonId === currentLesson.id
+  // Tipo efectivo del ítem: respeta currentLesson.item_type si está definido;
+  // si es null/undefined, deriva por prioridad video > evaluación > tarea > lectura.
+  const explicitItemType = currentLesson.item_type
+  const itemKind: LessonItemKind | null =
+    explicitItemType === 'video' ||
+    explicitItemType === 'reading' ||
+    explicitItemType === 'task' ||
+    explicitItemType === 'quiz'
+      ? explicitItemType
+      : hasVideo
+        ? 'video'
+        : !itemMetaReady
+          ? null
+          : isQuiz || itemMeta.quiz
+            ? 'quiz'
+            : itemMeta.tasks.length > 0
+              ? 'task'
+              : 'reading'
+  const quizInCover = itemKind === 'quiz'
+  const requestScroll = (target: ScrollTarget) =>
+    setScrollRequest((prev) => ({ target, seq: (prev?.seq ?? 0) + 1 }))
+  const handleCoverStart = () => {
+    if (itemKind === 'quiz') {
+      setShowQuiz(true)
+      requestScroll('quiz')
+      return
+    }
+    setActiveTab('contenido')
+    requestScroll(itemKind === 'task' ? 'task' : 'content')
+  }
   const gridColsClass =
     showLeftPanel && showRightPanel
       ? 'xl:grid-cols-[280px_minmax(0,1fr)_290px]'
@@ -488,6 +618,8 @@ export default function LessonV2() {
                 const renderSidebarLesson = (l: FlatLesson) => {
                   const isActive = l.id === currentLesson.id
                   const isDone = completedIds.has(l.id)
+                  const activeKindMeta = isActive && itemKind ? ITEM_KIND_META[itemKind] : null
+                  const ActiveIcon = activeKindMeta?.icon ?? Play
                   return (
                     <Link
                       key={l.id}
@@ -503,17 +635,24 @@ export default function LessonV2() {
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
                         ) : isActive ? (
                           <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#0066ff] text-white">
-                            <Play className="h-2.5 w-2.5 fill-current" />
+                            <ActiveIcon
+                              className={`h-2.5 w-2.5 ${ActiveIcon === Play ? 'fill-current' : ''}`}
+                            />
                           </span>
                         ) : (
                           <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-surface-300" />
                         )}
-                        <span className="truncate">
-                          {l.label} {l.title}
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate">
+                            {l.label} {l.title}
+                          </span>
+                          {activeKindMeta && (
+                            <span className="content-meta font-medium">{activeKindMeta.label}</span>
+                          )}
                         </span>
                       </div>
                       {l.duration && (
-                        <span className="text-[11px] text-surface-400 shrink-0 tabular-nums">
+                        <span className="text-xs text-surface-400 shrink-0 tabular-nums">
                           {l.duration}
                         </span>
                       )}
@@ -585,16 +724,35 @@ export default function LessonV2() {
 
         {/* COLUMNA CENTRAL: REPRODUCTOR PRO + TABS */}
         <div className="min-w-0 space-y-5">
-          {isQuiz && (
-            <div className="card p-5">
-              <QuizPlayer lessonId={currentLesson.id} />
+          {!hasVideo &&
+            (itemKind && itemKind !== 'video' ? (
+              <LessonItemCover
+                kind={itemKind}
+                label={currentLesson.label}
+                title={currentLesson.title}
+                quiz={itemMeta.quiz}
+                examKind={itemMeta.quiz?.exam_kind}
+                tasks={itemMeta.tasks}
+                resourcesCount={resources.length}
+                content={currentLesson.content}
+                onStart={handleCoverStart}
+              />
+            ) : (
+              <div className="card h-56 animate-pulse bg-surface-50" aria-hidden="true" />
+            ))}
+
+          {/* Único montaje de QuizPlayer cuando el ítem es una evaluación */}
+          {quizInCover && showQuiz && (
+            <div ref={quizRef} className="card p-5 scroll-mt-4">
+              <QuizPlayer lessonId={currentLesson.id} onPassed={refreshProgress} />
             </div>
           )}
 
+          {/* El escenario queda montado (oculto) sin video para no romper YouTube IFrame API */}
           <section
             ref={stageRef}
             className={`overflow-hidden border border-surface-200 bg-black ${
-              isQuiz ? 'hidden' : isFullscreen ? 'min-h-screen border-0' : 'rounded-2xl shadow-sm'
+              !hasVideo ? 'hidden' : isFullscreen ? 'min-h-screen border-0' : 'rounded-2xl shadow-sm'
             }`}
           >
               {/* Contenedor siempre montado para no romper YouTube IFrame API */}
@@ -872,22 +1030,105 @@ export default function LessonV2() {
                 </div>
               </div>
 
-              {!hasVideo && (
-                <div className="flex aspect-video w-full flex-col items-center justify-center bg-surface-100 p-6 text-center text-surface-500">
-                  <BookOpen className="h-10 w-10 text-primary-500 mb-2" />
-                  <p className="text-sm font-semibold text-[#19283b]">Video próximamente</p>
-                  <p className="mt-1 text-xs text-surface-500">
-                    Revisa el contenido y los recursos adjuntos de esta lección debajo.
-                  </p>
+          </section>
+
+          {hasVideo && activeCheckpoint && (
+            <div className="card border border-primary-200 bg-primary-50/40 p-5 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="badge-primary tabular-nums">
+                    {formatSeconds(activeCheckpoint.at_second)}
+                  </span>
+                  <span className="text-xs font-semibold text-primary-700">
+                    {activeCheckpoint.kind === 'question' ? 'Pausa de aprendizaje' : 'Nota del docente'}
+                  </span>
+                </div>
+                {activeCheckpoint.kind === 'question' && activeCheckpoint.is_required && (
+                  <span className="content-meta">Responde para continuar</span>
+                )}
+              </div>
+
+              <p className="text-sm font-medium text-surface-900 whitespace-pre-line">
+                {activeCheckpoint.prompt}
+              </p>
+
+              {activeCheckpoint.kind === 'question' && (activeCheckpoint.options?.length ?? 0) > 0 && (
+                <div className="space-y-2">
+                  {(activeCheckpoint.options || []).map((opt, idx) => {
+                    const selected = checkpointOption === idx
+                    const answered = checkpointOption !== null
+                    const isCorrectOpt = idx === activeCheckpoint.correct_index
+                    let cls =
+                      'border-surface-200 bg-white text-surface-700 hover:border-primary-300 hover:bg-primary-50/60'
+                    if (answered && isCorrectOpt) {
+                      cls = 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                    } else if (answered && selected && !isCorrectOpt) {
+                      cls = 'border-red-300 bg-red-50 text-red-800'
+                    } else if (selected) {
+                      cls = 'border-primary-400 bg-primary-50 text-primary-800'
+                    }
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setCheckpointOption(idx)}
+                        className={`flex w-full items-center gap-3 rounded-lg border px-3.5 py-2.5 text-left text-sm transition-colors ${cls}`}
+                      >
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-700">
+                          {String.fromCharCode(65 + idx)}
+                        </span>
+                        <span className="flex-1">{opt}</span>
+                        {answered && isCorrectOpt && (
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                        )}
+                      </button>
+                    )
+                  })}
+
+                  {checkpointOption !== null && (
+                    <div className="rounded-lg border border-primary-100 bg-white p-3 text-xs space-y-1">
+                      <p
+                        className={
+                          checkpointOption === activeCheckpoint.correct_index
+                            ? 'font-semibold text-emerald-700'
+                            : 'font-semibold text-red-700'
+                        }
+                      >
+                        {checkpointOption === activeCheckpoint.correct_index
+                          ? '¡Respuesta correcta!'
+                          : 'Respuesta incorrecta. Revisa la explicación antes de continuar.'}
+                      </p>
+                      {activeCheckpoint.explanation && (
+                        <p className="text-surface-600">{activeCheckpoint.explanation}</p>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
-          </section>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleContinueCheckpoint}
+                  disabled={
+                    activeCheckpoint.kind === 'question' &&
+                    activeCheckpoint.is_required &&
+                    checkpointOption === null
+                  }
+                  className="btn-primary text-xs"
+                >
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  Continuar video
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Título + Anterior / Siguiente */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 space-y-1">
               <h1 className="text-xl font-extrabold text-[#19283b] tracking-tight">
-                {currentLesson.moduleIndex + 1}.{currentLesson.lessonIndexInModule + 1} {currentLesson.title}
+                {currentLesson.label} {currentLesson.title}
               </h1>
               {currentLesson.description && (
                 <p className="text-[14.5px] text-surface-600 leading-relaxed">
@@ -955,7 +1196,7 @@ export default function LessonV2() {
             })}
           </div>
 
-          <div className="card p-5">
+          <div ref={contentRef} className="card p-5 scroll-mt-4">
             {activeTab === 'contenido' && (
               <div>
                 {sanitizedHtml ? (
@@ -975,8 +1216,11 @@ export default function LessonV2() {
                     </p>
                   </div>
                 )}
-                <TaskSubmitter lessonId={currentLesson.id} />
-                {!isQuiz && (
+                <div ref={taskRef} className="scroll-mt-4">
+                  <TaskSubmitter lessonId={currentLesson.id} />
+                </div>
+                {/* Práctica de una lección con video: único montaje de QuizPlayer en ese caso */}
+                {!quizInCover && itemMetaReady && itemMeta.quiz && (
                   <div className="mt-5 border-t border-surface-100 pt-5">
                     <QuizPlayer lessonId={currentLesson.id} onPassed={refreshProgress} />
                   </div>
@@ -1080,7 +1324,7 @@ export default function LessonV2() {
                           </span>
                           <div className="min-w-0">
                             <p className="text-xs font-semibold text-[#19283b] truncate">{r.title}</p>
-                            <p className="text-[11px] text-surface-500">
+                            <p className="text-xs text-surface-500">
                               {r.type || 'Archivo'}{r.file_size ? ` · ${r.file_size}` : ''}
                             </p>
                           </div>

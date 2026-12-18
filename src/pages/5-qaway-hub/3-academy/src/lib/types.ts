@@ -32,6 +32,43 @@ export interface Resource {
   created_at?: string
 }
 
+export type LessonItemType = 'video' | 'reading' | 'task' | 'quiz'
+export type QuizExamKind = 'entry' | 'practice' | 'final'
+export type SolutionVisibility = 'after_submit' | 'after_review'
+
+export interface CourseAssessmentSettings {
+  entry_exam: boolean
+  practice_quizzes: boolean
+  final_exam: boolean
+  video_checkpoints: boolean
+}
+
+export interface VideoCheckpoint {
+  id: string
+  lesson_id: string
+  at_second: number
+  kind: 'question' | 'note'
+  prompt: string
+  options?: string[] | null
+  correct_index?: number | null
+  explanation?: string | null
+  is_required: boolean
+  sort_order: number
+  created_at?: string
+  updated_at?: string
+}
+
+export interface VideoCheckpointInput {
+  at_second: number
+  kind: 'question' | 'note'
+  prompt: string
+  options?: string[] | null
+  correct_index?: number | null
+  explanation?: string | null
+  is_required?: boolean
+  sort_order?: number
+}
+
 export interface Lesson {
   id: string
   module_id?: string | null
@@ -39,6 +76,7 @@ export interface Lesson {
   title: string
   content?: string | null
   video_url?: string | null
+  item_type?: LessonItemType | null
   /** Tipo lógico de la lección. La tabla `acad_lessons` no tiene esta columna:
    *  V2 lo deriva en memoria (video/quiz/text) hasta que exista el campo real. */
   type?: 'video' | 'quiz' | 'text' | string | null
@@ -83,6 +121,7 @@ export interface Course {
   status?: string | null
   featured?: boolean | null
   free_preview_lessons?: number | null
+  assessment_settings?: CourseAssessmentSettings | null
   what_you_learn?: string[] | null
   requirements?: string[] | null
   target_audience?: string[] | null
@@ -120,6 +159,7 @@ export interface Quiz {
   title?: string | null
   passing_score?: number | null
   max_attempts?: number | null
+  exam_kind?: QuizExamKind
   questions?: QuizQuestion[] | null
   created_at?: string
 }
@@ -188,6 +228,10 @@ export interface Task {
   description?: string | null
   due_date?: string | null
   status?: string | null
+  has_solution?: boolean
+  solution_visibility?: SolutionVisibility
+  solution_name?: string | null
+  solution_url?: string | null
   created_at?: string
 }
 

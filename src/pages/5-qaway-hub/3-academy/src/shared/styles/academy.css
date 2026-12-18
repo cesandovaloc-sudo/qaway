@@ -857,6 +857,51 @@
   color: var(--text-main);
 }
 
+/* Carátula de ítem sin video (evaluación / tarea / lectura) — LessonItemCover */
+.academy-app-root .acad-cover-hero {
+  padding: 24px;
+}
+
+.academy-app-root .acad-cover-eyebrow {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+.academy-app-root .acad-cover-title {
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--text-main);
+}
+
+.academy-app-root .acad-cover-art {
+  width: 96px;
+  height: 96px;
+  border-radius: 16px;
+}
+
+.academy-app-root .acad-cover-body {
+  padding: 20px 24px;
+}
+
+.academy-app-root .acad-cover-desc {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--text-body);
+}
+
+.academy-app-root .acad-cover-expect {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-light);
+  background-color: var(--bg-surface-subtle);
+  padding: 16px;
+}
+
 .academy-app-root .acad-item-desc-preview {
   margin-top: 4px;
   padding-left: 12px;
@@ -1004,4 +1049,72 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+}
+
+/* ==========================================================================
+   Editor de lección en 3 columnas de igual altura (Contenido del curso)
+   ========================================================================== */
+.academy-app-root .acad-lesson-grid {
+  display: grid;
+  gap: 20px;
+  align-items: stretch;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 1024px) {
+  .academy-app-root .acad-lesson-grid {
+    grid-template-columns: 290px minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1280px) {
+  .academy-app-root .acad-lesson-grid {
+    grid-template-columns: 310px minmax(0, 1fr) 260px;
+  }
+}
+
+.academy-app-root .acad-lesson-grid > * {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.academy-app-root .acad-lesson-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 16px;
+}
+
+.academy-app-root .acad-lesson-aside-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.academy-app-root .acad-lesson-aside-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.academy-app-root .acad-lesson-aside-field .label-field {
+  margin-bottom: 0;
+}
+
+.academy-app-root .acad-lesson-aside-field .content-meta {
+  line-height: 1.45;
+}
+
+.academy-app-root .acad-lesson-aside-footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }

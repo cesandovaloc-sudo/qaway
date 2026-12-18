@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Calendar, Paperclip } from 'lucide-react'
+import { Calendar, Download, FileCheck2, Paperclip } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTenant } from '@/contexts/TenantContext'
 import {
   getLessonTasks,
+  getTaskSolutionDownload,
   normalizeSubmissionStatus,
   submitTask,
   type Submission,
@@ -46,6 +47,7 @@ export default function TaskSubmitter({ lessonId }: TaskSubmitterProps) {
   const [notesByTask, setNotesByTask] = useState<Record<string, string>>({})
   const [urlByTask, setUrlByTask] = useState<Record<string, string>>({})
   const [submittingId, setSubmittingId] = useState<string | null>(null)
+  const [downloadingSolutionId, setDownloadingSolutionId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [dialogState, setDialogState] = useState<{
     open: boolean
@@ -126,6 +128,33 @@ export default function TaskSubmitter({ lessonId }: TaskSubmitterProps) {
     }
   }
 
+  async function handleDownloadSolution(taskId: string) {
+    setDownloadingSolutionId(taskId)
+    try {
+      const result = await getTaskSolutionDownload(taskId)
+      if (!result?.url) {
+        setDialogState({
+          open: true,
+          title: 'Resolución aún no disponible',
+          message:
+            'La resolución modelo todavía no está habilitada para tu cuenta. Verifica haber entregado la tarea o espera la revisión docente.',
+          variant: 'info',
+        })
+        return
+      }
+      window.open(result.url, '_blank', 'noopener,noreferrer')
+    } catch {
+      setDialogState({
+        open: true,
+        title: 'No se pudo descargar',
+        message: 'Ocurrió un problema al obtener la resolución modelo. Inténtalo nuevamente en unos momentos.',
+        variant: 'danger',
+      })
+    } finally {
+      setDownloadingSolutionId(null)
+    }
+  }
+
   if (loading || tasks.length === 0) return null
 
   return (
@@ -136,6 +165,11 @@ export default function TaskSubmitter({ lessonId }: TaskSubmitterProps) {
         const status = sub ? normalizeSubmissionStatus(sub.status) : null
         const badge = status ? STATUS_BADGE[status] : null
         const canResubmit = !sub || status === 'needs_changes' || status === 'rejected'
+        const solutionVisibility = task.solution_visibility ?? 'after_submit'
+        const isReviewed = Boolean(sub && (sub.reviewed_at || (status && status !== 'pending')))
+        const canDownloadSolution =
+          Boolean(task.has_solution) &&
+          (solutionVisibility === 'after_review' ? isReviewed : Boolean(sub))
         return (
           <div key={task.id} className="card-soft space-y-3 p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -201,6 +235,32 @@ export default function TaskSubmitter({ lessonId }: TaskSubmitterProps) {
                 )}
                 {sub.submitted_at && (
                   <p className="content-meta pt-1">Enviada: {formatSubmittedAt(sub.submitted_at)}</p>
+                )}
+              </div>
+            )}
+
+            {task.has_solution && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary-100 bg-primary-50/50 px-3 py-2.5">
+                <div className="flex items-center gap-2 text-[13px] text-surface-700">
+                  <FileCheck2 className="h-4 w-4 shrink-0 text-primary-600" />
+                  <span>
+                    {canDownloadSolution
+                      ? 'Resolución modelo disponible.'
+                      : solutionVisibility === 'after_review'
+                        ? 'Resolución modelo disponible tras la revisión docente.'
+                        : 'Resolución modelo disponible al entregar la tarea.'}
+                  </span>
+                </div>
+                {canDownloadSolution && (
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadSolution(task.id)}
+                    disabled={downloadingSolutionId === task.id}
+                    className="btn-secondary btn-sm"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    {downloadingSolutionId === task.id ? 'Obteniendo...' : 'Descargar resolución modelo'}
+                  </button>
                 )}
               </div>
             )}

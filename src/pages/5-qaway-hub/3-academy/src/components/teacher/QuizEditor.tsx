@@ -22,7 +22,7 @@ import {
   updateQuiz,
   type QuizQuestionInput,
 } from '@/lib/services/quizzes'
-import type { Quiz, QuizQuestion } from '@/lib/types'
+import type { Quiz, QuizExamKind, QuizQuestion } from '@/lib/types'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 
 const lessonQuizCache = new Map<string, Quiz | null>()
@@ -270,6 +270,7 @@ export default function QuizEditor({
     title: string
     passing_score: number
     max_attempts: number
+    exam_kind: QuizExamKind
   }) {
     if (!quiz) return
     setSaving(true)
@@ -419,6 +420,16 @@ export default function QuizEditor({
             <span className="content-meta shrink-0">
               · {quiz.passing_score}% ·{' '}
               {quiz.max_attempts === 0 ? 'Ilimitados' : `${quiz.max_attempts} int.`}
+              {quiz.exam_kind === 'entry' && (
+                <span className="ml-2 inline-flex items-center rounded-full bg-primary-50 px-2 py-0.5 text-[11px] font-medium text-primary-700">
+                  Entrada
+                </span>
+              )}
+              {quiz.exam_kind === 'final' && (
+                <span className="ml-2 inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                  Final
+                </span>
+              )}
             </span>
           </div>
           <div className="acad-section-actions">
@@ -647,19 +658,26 @@ function QuizSettingsForm({
 }: {
   quiz: Quiz
   saving: boolean
-  onSave: (updates: { title: string; passing_score: number; max_attempts: number }) => Promise<void>
+  onSave: (updates: {
+    title: string
+    passing_score: number
+    max_attempts: number
+    exam_kind: QuizExamKind
+  }) => Promise<void>
   onCancel: () => void
 }) {
   const [title, setTitle] = useState(quiz.title || 'Quiz de la lección')
   const [passingScore, setPassingScore] = useState(String(quiz.passing_score ?? 70))
   const [maxAttempts, setMaxAttempts] = useState(String(quiz.max_attempts ?? 0))
+  const [examKind, setExamKind] = useState<QuizExamKind>(quiz.exam_kind ?? 'practice')
   const [error, setError] = useState('')
 
   useEffect(() => {
     setTitle(quiz.title || 'Quiz de la lección')
     setPassingScore(String(quiz.passing_score ?? 70))
     setMaxAttempts(String(quiz.max_attempts ?? 0))
-  }, [quiz.title, quiz.passing_score, quiz.max_attempts])
+    setExamKind(quiz.exam_kind ?? 'practice')
+  }, [quiz.title, quiz.passing_score, quiz.max_attempts, quiz.exam_kind])
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -685,6 +703,7 @@ function QuizSettingsForm({
       title: cleanTitle,
       passing_score: Math.round(passing),
       max_attempts: attempts,
+      exam_kind: examKind,
     })
   }
 
@@ -724,6 +743,18 @@ function QuizSettingsForm({
             min={0}
             className="input-field text-[13px] w-24 py-1.5"
           />
+        </div>
+        <div>
+          <label className="label-field text-[13px]">Tipo de evaluación</label>
+          <select
+            value={examKind}
+            onChange={(e) => setExamKind(e.target.value as QuizExamKind)}
+            className="input-field text-[13px] py-1.5"
+          >
+            <option value="entry">Examen de entrada</option>
+            <option value="practice">Práctica / intermedia</option>
+            <option value="final">Examen final</option>
+          </select>
         </div>
         <div className="flex items-center gap-2">
           <button type="submit" disabled={saving} className="btn-primary btn-sm">
