@@ -127,6 +127,7 @@ export default function CapturadorPreviewsPage() {
   const [history, setHistory] = useState([]);
   const [notice, setNotice] = useState("");
   const [realPreview, setRealPreview] = useState("");
+  const [realPreviewMeta, setRealPreviewMeta] = useState(null);
   const [realCapture, setRealCapture] = useState(null);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [captureBusy, setCaptureBusy] = useState(false);
@@ -135,6 +136,9 @@ export default function CapturadorPreviewsPage() {
   const currentPreset = PRESETS.find((p) => p.id === preset) || PRESETS[0];
   const isFullPage = preset === "full";
   const dimensions = preset === "custom" ? `${customWidth} × ${customHeight}` : currentPreset.dimensions;
+  const activeMeta = tab === "review" ? realCapture : realPreviewMeta;
+  const realDimensionsLabel =
+    activeMeta?.width && activeMeta?.height ? `${activeMeta.width} × ${activeMeta.height} px` : null;
   const estimatedSize = useMemo(() => Math.max(82, Math.round((format === "webp" ? 410 : 1120) * quality / 100)), [format, quality]);
   const savingsPct = useMemo(() => {
     if (!realCapture?.sourceSizeBytes || realCapture.format !== "webp" || !realCapture.sizeBytes) return null;
@@ -180,10 +184,11 @@ export default function CapturadorPreviewsPage() {
 
   const navigate = (next) => { setModule(next); setNotice(""); };
 
-  const captureDimensions = () => {
-    if (preset === "custom") return { width: customWidth, height: customHeight, fullPage: false };
-    if (preset === "full") return { width: 1440, height: 900, fullPage: true };
-    return { width: currentPreset.width, height: currentPreset.height, fullPage: false };
+  const captureDimensions = (presetOverride = preset) => {
+    if (presetOverride === "custom") return { width: customWidth, height: customHeight, fullPage: false };
+    if (presetOverride === "full") return { width: 1440, height: 900, fullPage: true };
+    const targetPreset = PRESETS.find((p) => p.id === presetOverride) || PRESETS[0];
+    return { width: targetPreset.width, height: targetPreset.height, fullPage: false };
   };
 
   const normalizedFilename = () => {
@@ -192,9 +197,9 @@ export default function CapturadorPreviewsPage() {
     return `${base || `capture-${Date.now()}`}.${ext}`;
   };
 
-  const captureOptions = () => ({
+  const captureOptions = (presetOverride = preset) => ({
     url: url.trim(),
-    ...captureDimensions(),
+    ...captureDimensions(presetOverride),
     hideCookies: showCookies,
     hideChats,
     hideScroll,
@@ -205,12 +210,14 @@ export default function CapturadorPreviewsPage() {
     destination,
   });
 
-  const runPreview = async () => {
+  const runPreview = async (presetOverride) => {
     if (!url.trim()) { setNotice("Introduce una URL o ruta para continuar."); return; }
+    const targetPreset = typeof presetOverride === "string" ? presetOverride : preset;
     setPreviewBusy(true);
     try {
-      const result = await apiRequest("/capture", { method: "POST", body: JSON.stringify(captureOptions()) });
+      const result = await apiRequest("/capture", { method: "POST", body: JSON.stringify(captureOptions(targetPreset)) });
       setRealPreview(result.dataUrl);
+      setRealPreviewMeta({ width: result.width, height: result.height, sizeBytes: result.sizeBytes, format: result.format });
       setRealCapture(null);
       setTab("select");
       if (result.redirectedToLogin) {
@@ -225,6 +232,13 @@ export default function CapturadorPreviewsPage() {
     }
   };
 
+  const handlePresetChange = (nextPreset) => {
+    setPreset(nextPreset);
+    if (realPreview && !previewBusy && !captureBusy) {
+      runPreview(nextPreset);
+    }
+  };
+
   const capture = async () => {
     if (!url.trim()) { setNotice("Introduce una URL o ruta para continuar."); return; }
     setCaptureBusy(true);
@@ -234,6 +248,7 @@ export default function CapturadorPreviewsPage() {
       setFilename(normalizedFilename().replace(/\.(webp|png)$/i, `.${ext}`));
       setRealCapture(result);
       setRealPreview(result.dataUrl);
+      setRealPreviewMeta({ width: result.width, height: result.height, sizeBytes: result.sizeBytes, format: result.format });
       setTab("review");
       if (result.redirectedToLogin) {
         setNotice("La captura cayó en /login. Inicia o renueva la sesión y vuelve a capturar.");
@@ -272,18 +287,31 @@ export default function CapturadorPreviewsPage() {
     }
   };
 
+  const triggerDownload = (href, downloadName) => {
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = downloadName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setNotice(`Descarga iniciada: ${downloadName}`);
+  };
+
   const downloadCapture = () => {
     if (!realCapture?.dataUrl) {
       setNotice("Primero captura una vista para poder descargarla.");
       return;
     }
-    const link = document.createElement("a");
-    link.href = realCapture.dataUrl;
-    link.download = normalizedFilename();
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setNotice(`Descarga iniciada: ${normalizedFilename()}`);
+    triggerDownload(realCapture.dataUrl, normalizedFilename());
+  };
+
+  const downloadHistoryItem = (item) => {
+    const href = item?.url || item?.dataUrl;
+    if (!href) {
+      setNotice("No hay archivo disponible para descargar.");
+      return;
+    }
+    triggerDownload(href, item.filename || item.name || "captura.webp");
   };
 
   const startLogin = async () => {
@@ -340,6 +368,9 @@ export default function CapturadorPreviewsPage() {
       fromHistory: true,
     });
     setRealPreview(item.url);
+    setRealPreviewMeta(
+      item.width && item.height ? { width: item.width, height: item.height, sizeBytes: item.sizeBytes } : null,
+    );
     setTab("review");
     setNotice(`Revisando ${item.name}`);
   };
@@ -384,7 +415,7 @@ export default function CapturadorPreviewsPage() {
           {module === "capture" && <>
             <div className="cap-module-heading"><Camera size={22} /><div><h2>Captura</h2><p>Define el tamaño y encuadre de la captura.</p></div></div>
             <SectionTitle icon={Monitor} open={true} onClick={() => {}}>Tamaño de captura</SectionTitle>
-            <div className="cap-preset-list">{PRESETS.map(({ id, label, dimensions: size, icon: Icon, tag }) => <button key={id} className={`cap-preset ${preset === id ? "selected" : ""}`} onClick={() => setPreset(id)}><span className="cap-radio">{preset === id && <i />}</span><Icon size={22} /><span className="cap-preset-text"><b>{label}</b><small>{size}</small></span>{tag && <em>{tag}</em>}</button>)}</div>
+            <div className="cap-preset-list">{PRESETS.map(({ id, label, dimensions: size, icon: Icon, tag }) => <button key={id} className={`cap-preset ${preset === id ? "selected" : ""}`} onClick={() => handlePresetChange(id)}><span className="cap-radio">{preset === id && <i />}</span><Icon size={22} /><span className="cap-preset-text"><b>{label}</b><small>{size}</small></span>{tag && <em>{tag}</em>}</button>)}</div>
             {preset === "custom" && <div className="cap-custom-dim"><label>Ancho<input type="number" min="100" value={customWidth} onChange={(e) => setCustomWidth(Number(e.target.value))} /></label><span>×</span><label>Alto<input type="number" min="100" value={customHeight} onChange={(e) => setCustomHeight(Number(e.target.value))} /></label></div>}
             <button className="cap-btn cap-btn-primary cap-action" onClick={capture} disabled={captureBusy}><Camera size={19} /> {captureBusy ? "Capturando…" : "Capturar y Optimizar"}</button>
           </>}
@@ -414,7 +445,7 @@ export default function CapturadorPreviewsPage() {
 
           {module === "settings" && <>
             <div className="cap-module-heading"><Settings2 size={22} /><div><h2>Configuración</h2><p>Ajustes de captura, scroll y renderizado.</p></div></div>
-            <label className="cap-field"><b>Tipo de captura</b><select value={preset} onChange={(e) => setPreset(e.target.value)}>{PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label} · {p.dimensions}</option>)}</select></label>
+            <label className="cap-field"><b>Tipo de captura</b><select value={preset} onChange={(e) => handlePresetChange(e.target.value)}>{PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label} · {p.dimensions}</option>)}</select></label>
             <div className="cap-settings-group"><b>Comportamiento</b><Toggle checked={autoScroll} onChange={setAutoScroll} label="Auto-scroll para captura completa" /><label className="cap-field compact"><span>Velocidad de scroll</span><select value={scrollSpeed} onChange={(e) => setScrollSpeed(e.target.value)}><option>Media (recomendada)</option><option>Lenta</option><option>Rápida</option></select></label><label className="cap-field compact"><span>Pausa entre secciones</span><select value={pause} onChange={(e) => setPause(e.target.value)}><option>0.5 s</option><option>1.0 s</option><option>1.5 s</option><option>2.0 s</option></select></label><Toggle checked={renderDynamic} onChange={setRenderDynamic} label="Renderizar contenido dinámico" /></div>
             <div className="cap-advanced-accordion"><button onClick={() => setAdvancedOpen(!advancedOpen)}><SlidersHorizontal size={18} /> Avanzado {advancedOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>{advancedOpen && <div className="cap-advanced-content"><Toggle checked={true} onChange={() => {}} label="Esperar fuentes y recursos" /><Toggle checked={true} onChange={() => {}} label="Respetar navegación y aside" /><label className="cap-field compact"><span>Tiempo máximo de espera</span><select><option>30 segundos</option><option>60 segundos</option><option>90 segundos</option></select></label></div>}</div>
             <button className="cap-btn cap-btn-primary cap-action" onClick={() => setNotice("Configuración local aplicada.")}><Check size={18} /> Aplicar configuración</button>
@@ -423,11 +454,17 @@ export default function CapturadorPreviewsPage() {
 
         <main className="cap-main">
           <div className="cap-preview-card">
-            <div className="cap-preview-tabs"><button className={tab === "select" ? "active" : ""} onClick={() => setTab("select")}><Crop size={18} /> 1. Selector / Encuadre</button><button className={tab === "review" ? "active" : ""} onClick={() => setTab("review")}><ImageIcon size={18} /> 2. Revisión Final</button></div>
+            <div className="cap-preview-tabs">
+              <button className={tab === "select" ? "active" : ""} onClick={() => setTab("select")}><Crop size={18} /> 1. Selector / Encuadre</button>
+              <button className={tab === "review" ? "active" : ""} onClick={() => setTab("review")}><ImageIcon size={18} /> 2. Revisión Final</button>
+              {realDimensionsLabel && (
+                <span className="cap-tabs-dim" title="Dimensiones reales capturadas">{realDimensionsLabel}</span>
+              )}
+            </div>
             {tab === "select" ? (
-              <div className={`cap-canvas ${isFullPage ? "full" : ""}`}>
+              <div className={`cap-canvas ${isFullPage ? "full" : ""} ${realPreview ? "has-real" : ""}`}>
                 {realPreview ? (
-                  <div className={`cap-real-preview ${isFullPage ? "is-tall" : ""}`}>
+                  <div className={`cap-real-preview ${isFullPage || (realPreviewMeta?.height > realPreviewMeta?.width) ? "is-tall" : ""}`}>
                     <img src={realPreview} alt="Captura real de la vista seleccionada" />
                   </div>
                 ) : (
@@ -436,11 +473,27 @@ export default function CapturadorPreviewsPage() {
                     <div className="cap-selection"><i /><i /><i /><i /><i /><i /><i /><i /></div>
                   </div>
                 )}
-                {isFullPage && !realPreview && <div className="cap-navigator"><b>Navigator</b><div className="cap-navigator-thumb"><PreviewSite fullPage /></div><small>Altura: 6,420 px (aprox.)</small></div>}
+                {isFullPage && (
+                  <div className="cap-navigator">
+                    <b>Navigator</b>
+                    <div className="cap-navigator-thumb">
+                      {realPreview ? (
+                        <img src={realPreview} alt="Vista miniatura" className="cap-navigator-img" />
+                      ) : (
+                        <PreviewSite fullPage />
+                      )}
+                    </div>
+                    <small>
+                      {realPreview && realPreviewMeta?.height
+                        ? `Altura: ${realPreviewMeta.height.toLocaleString("es-PE")} px`
+                        : "Altura: 6,420 px (aprox.)"}
+                    </small>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="cap-review-view">
-                <div className="cap-review-image">
+                <div className={`cap-review-image ${isFullPage || (realCapture?.height > realCapture?.width) ? "is-tall" : ""}`}>
                   {realCapture?.dataUrl ? <img className="cap-real-shot" src={realCapture.dataUrl} alt="Revisión final de la captura" /> : <PreviewSite fullPage={isFullPage} />}
                 </div>
                 <div className="cap-review-meta">
@@ -466,9 +519,9 @@ export default function CapturadorPreviewsPage() {
                 </div>
               </div>
             )}
-            <div className="cap-canvas-toolbar"><div className="cap-tool-group"><button className={tool === "pan" ? "selected" : ""} onClick={() => setTool("pan")} title="Mover"><Hand size={17} /></button><button className={tool === "crop" ? "selected" : ""} onClick={() => setTool("crop")} title="Encuadrar"><Crop size={17} /></button></div><div className="cap-zoom"><button onClick={() => setZoom((z) => Math.max(25, z - 10))}><ZoomOut size={17} /></button><span>{zoom}%</span><button onClick={() => setZoom((z) => Math.min(100, z + 10))}><ZoomIn size={17} /></button></div><button className="cap-expand" onClick={() => setZoom(100)} title="Ajustar"><Maximize2 size={17} /></button><span className="cap-dim-pill">{dimensions}{preset === "hub" ? " (Estándar Hub)" : ""}</span></div>
+            <div className="cap-canvas-toolbar"><div className="cap-tool-group"><button className={tool === "pan" ? "selected" : ""} onClick={() => setTool("pan")} title="Mover"><Hand size={17} /></button><button className={tool === "crop" ? "selected" : ""} onClick={() => setTool("crop")} title="Encuadrar"><Crop size={17} /></button></div><div className="cap-zoom"><button onClick={() => setZoom((z) => Math.max(25, z - 10))}><ZoomOut size={17} /></button><span>{zoom}%</span><button onClick={() => setZoom((z) => Math.min(100, z + 10))}><ZoomIn size={17} /></button></div><button className="cap-expand" onClick={() => setZoom(100)} title="Ajustar"><Maximize2 size={17} /></button><span className="cap-dim-pill">{realDimensionsLabel ? `${realDimensionsLabel}${isFullPage ? " · Full Page" : ""}` : `${dimensions}${preset === "hub" ? " (Estándar Hub)" : ""}`}</span></div>
           </div>
-          <section className="cap-history"><div className="cap-history-head"><h3><History size={18} /> Historial reciente <small>({history.length})</small></h3><button onClick={() => { void loadHistory().catch((error) => setNotice(error.message)); }}>Ver todo</button></div><div className="cap-history-list">{history.slice(0, 3).map((item, i) => <article className="cap-history-item" key={`${item.name}-${i}`}><div className="cap-history-thumb"><img src={item.url} alt={item.name} loading="lazy" /></div><div className="cap-history-info"><b>{item.name}</b><span>{item.sizeKB} KB · {item.width && item.height ? `${item.width} × ${item.height}` : "—"}</span><small>{formatAge(item.modifiedAt)}</small></div><button onClick={() => openHistory(item)} aria-label={`Abrir ${item.name}`}><Eye size={17} /></button></article>)}</div></section>
+          <section className="cap-history"><div className="cap-history-head"><h3><History size={18} /> Historial reciente <small>({history.length})</small></h3><button onClick={() => { void loadHistory().catch((error) => setNotice(error.message)); }}>Ver todo</button></div><div className="cap-history-list">{history.slice(0, 3).map((item, i) => <article className="cap-history-item" key={`${item.name}-${i}`}><div className="cap-history-thumb"><img src={item.url} alt={item.name} loading="lazy" /></div><div className="cap-history-info"><b>{item.name}</b><span>{item.sizeKB} KB · {item.width && item.height ? `${item.width} × ${item.height}` : "—"}</span><small>{formatAge(item.modifiedAt)}</small></div><button onClick={() => openHistory(item)} aria-label={`Abrir ${item.name}`} title={`Abrir ${item.name}`}><Eye size={17} /></button><button onClick={() => downloadHistoryItem(item)} aria-label={`Descargar ${item.filename || item.name}`} title={`Descargar ${item.filename || item.name}`}><Download size={16} /></button></article>)}</div></section>
         </main>
       </div>
       {notice && <div className="cap-toast" role="status"><Info size={16} />{notice}<button onClick={() => setNotice("")}><X size={15} /></button></div>}

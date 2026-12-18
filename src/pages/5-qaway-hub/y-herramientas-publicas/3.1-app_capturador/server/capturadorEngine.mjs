@@ -34,6 +34,7 @@ const ALT_PREVIEWS_DIR = path.join(REPO_ROOT, 'public', 'assets', 'previews')
 const DOWNLOADS_DIR = path.join(os.homedir(), 'Downloads')
 
 const DEFAULT_BASE_URL = process.env.PREVIEW_BASE_URL || 'http://localhost:4100'
+const MAX_FULLPAGE_HEIGHT = 18000
 
 /** Destinos permitidos. Nada fuera de esta lista puede escribirse desde la API. */
 const DESTINATIONS = {
@@ -316,13 +317,106 @@ async function hideFloatingNoise(page, { hideCookies, hideChats, hideScroll }) {
 async function autoScrollPage(page) {
   await page.evaluate(async () => {
     const step = 600
-    const total = document.body.scrollHeight
-    for (let y = 0; y <= total; y += step) {
+    const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+    const docTotal = Math.max(document.documentElement?.scrollHeight || 0, document.body?.scrollHeight || 0)
+    for (let y = 0; y <= docTotal; y += step) {
       window.scrollTo(0, y)
-      await new Promise((resolve) => setTimeout(resolve, 120))
+      await delay(120)
     }
+
+    const candidates = Array.from(document.querySelectorAll('#root, #root *, main, main *')).filter((el) => {
+      if (!(el instanceof HTMLElement)) return false
+      if (el.scrollHeight <= el.clientHeight + 20) return false
+      const style = window.getComputedStyle(el)
+      return ['auto', 'scroll', 'overlay'].includes(style.overflowY)
+    })
+
+    candidates.sort((a, b) => b.scrollHeight - b.clientHeight - (a.scrollHeight - a.clientHeight))
+    for (const container of candidates.slice(0, 3)) {
+      const total = container.scrollHeight
+      for (let y = 0; y <= total; y += step) {
+        container.scrollTop = y
+        await delay(120)
+      }
+      container.scrollTop = 0
+    }
+
     window.scrollTo(0, 0)
   })
+}
+
+async function prepareFullPageViewport(page, { width, height }) {
+  const realHeight = await page.evaluate(
+    async ({ baseHeight, maxHeight }) => {
+      const getDocHeight = () =>
+        Math.max(document.documentElement?.scrollHeight || 0, document.body?.scrollHeight || 0)
+
+      const getInternalMaxHeight = () => {
+        let max = 0
+        document.querySelectorAll('#root, #root *, main, main *').forEach((el) => {
+          if (!(el instanceof HTMLElement)) return
+          const style = window.getComputedStyle(el)
+          if (style.position === 'fixed') return
+          if (el.scrollHeight > max) max = el.scrollHeight
+        })
+        return max
+      }
+
+      const initialDocHeight = getDocHeight()
+      const initialInternalHeight = getInternalMaxHeight()
+      const initialMax = Math.max(initialDocHeight, initialInternalHeight)
+
+      const roots = [document.documentElement, document.body, document.getElementById('root')].filter(Boolean)
+      const wrappers = Array.from(document.querySelectorAll('#root *, main, main *')).filter((el) => {
+        if (!(el instanceof HTMLElement)) return false
+        const style = window.getComputedStyle(el)
+        if (style.position === 'fixed') return false
+        const cls = typeof el.className === 'string' ? el.className : ''
+        const hasConstraintClass =
+          /\b(h-screen|max-h-screen|overflow-hidden|overflow-y-auto|overflow-y-scroll|overflow-x-hidden)\b/.test(cls)
+        const hasScrollOverflow = style.overflowY === 'auto' || style.overflowY === 'scroll'
+        const hasHiddenOverflow = style.overflowY === 'hidden' && el.scrollHeight > el.clientHeight + 20
+        return hasConstraintClass || hasScrollOverflow || hasHiddenOverflow || el.scrollHeight > el.clientHeight + 20
+      })
+
+      const isRestricted =
+        initialDocHeight <= baseHeight + 40 &&
+        (initialInternalHeight > initialDocHeight + 20 || wrappers.length > 0)
+
+      if (isRestricted || initialInternalHeight > initialDocHeight + 20) {
+        for (const el of [...roots, ...wrappers]) {
+          if (el instanceof HTMLElement) {
+            el.setAttribute('data-cap-fullpage-expand', '1')
+          }
+        }
+
+        const prevStyle = document.getElementById('__cap_fullpage_expand')
+        if (prevStyle) prevStyle.remove()
+
+        const styleEl = document.createElement('style')
+        styleEl.id = '__cap_fullpage_expand'
+        styleEl.textContent =
+          'html, body, #root, [data-cap-fullpage-expand="1"] {' +
+          '  height: auto !important;' +
+          '  max-height: none !important;' +
+          '  overflow: visible !important;' +
+          '}'
+        document.head.appendChild(styleEl)
+
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      }
+
+      const finalHeight = Math.max(getDocHeight(), getInternalMaxHeight(), initialMax)
+      return Math.min(maxHeight, Math.max(baseHeight, Math.ceil(finalHeight)))
+    },
+    { baseHeight: height, maxHeight: MAX_FULLPAGE_HEIGHT },
+  )
+
+  if (realHeight > height) {
+    await page.setViewport({ width, height: realHeight, deviceScaleFactor: 1 })
+    await sleep(150)
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -358,6 +452,9 @@ async function captureWithBrowser(browser, rawOptions) {
     }
     await hideFloatingNoise(page, options)
     await sleep(200)
+    if (options.fullPage) {
+      await prepareFullPageViewport(page, options)
+    }
 
     const pngBuffer = await page.screenshot({ fullPage: options.fullPage })
     const buffer =
@@ -589,6 +686,9 @@ async function runCli(argv) {
         }
         await hideFloatingNoise(page, { hideCookies: true, hideChats: true, hideScroll: true })
         await sleep(200)
+        if (args.full) {
+          await prepareFullPageViewport(page, { width: args.width, height: args.height })
+        }
         const png = await page.screenshot({ fullPage: args.full })
         if (args.webp || dest.toLowerCase().endsWith('.webp')) {
           await sharp(png).webp({ quality: 86 }).toFile(dest)

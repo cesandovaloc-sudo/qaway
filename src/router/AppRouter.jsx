@@ -81,6 +81,7 @@ const RestauracionFotografica2Page = lazy(() => import('@/pages/8-landings/6-res
 const DesarrolloWebQawayPage = lazy(() => import('@/pages/8-landings/8-desarollo web/DesarrolloWebQawayPage.jsx'))
 const StaticLandingFrame = lazy(() => import('@/pages/8-landings/StaticLandingFrame.jsx'))
 const MondayInventarioLandingPage = lazy(() => import('@/pages/8-landings/0-hub/3-inventario/MondayInventarioLandingPage.jsx'))
+const CrmLandingPage = lazy(() => import('@/pages/8-landings/0-hub/1-crm/CrmLandingPage.jsx'))
 // Landings y vistas migradas al sistema visual principal (.qw-v2)
 const DesarrolloWebV2Page = lazy(() => import('@/pages/14-web-v2/landings/desarrollo-web/DesarrolloWebV2Page.jsx'))
 const AcademyV2Page = lazy(() => import('@/pages/14-web-v2/academy/AcademyV2Page.jsx'))
@@ -308,6 +309,10 @@ export default function AppRouter() {
         <Route
           path="/landings/inventario"
           element={renderPublicPathRoute('landings', '/landings/inventario', <MondayInventarioLandingPage />)}
+        />
+        <Route
+          path="/landings/crm"
+          element={renderPublicPathRoute('landings', '/landings/crm', <CrmLandingPage />)}
         />
         <Route
           path="/landings/gestor-proyectos"
