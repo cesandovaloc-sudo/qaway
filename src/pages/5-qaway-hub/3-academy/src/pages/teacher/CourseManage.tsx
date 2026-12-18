@@ -2027,10 +2027,10 @@ export default function CourseManage() {
                                   src={`https://img.youtube.com/vi/${ytId}/hqdefault.jpg`}
                                   alt={lesson.title}
                                   onError={() => setBrokenThumbs((prev) => ({ ...prev, [ytId]: true }))}
-                                  className="h-24 w-40 shrink-0 rounded-[10px] border border-surface-200 object-cover shadow-xs"
+                                  className="h-32 w-56 shrink-0 rounded-[10px] border border-surface-200 object-cover shadow-xs"
                                 />
                               ) : (
-                                <div className="flex h-24 w-40 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-primary-600 to-primary-800 text-white shadow-xs">
+                                <div className="flex h-32 w-56 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-primary-600 to-primary-800 text-white shadow-xs">
                                   <Play className="h-8 w-8" />
                                 </div>
                               )}
@@ -2042,9 +2042,9 @@ export default function CourseManage() {
                                       Video de la lección
                                     </h3>
                                     {lesson.video_url ? (
-                                      <span className="badge-success">Video cargado</span>
+                                      <span className="badge-success shrink-0 whitespace-nowrap rounded-full">Video cargado</span>
                                     ) : (
-                                      <span className="badge-warning">Sin video</span>
+                                      <span className="badge-warning shrink-0 whitespace-nowrap rounded-full">Sin video</span>
                                     )}
                                   </div>
                                   {lesson.transcript_status === 'auto' && (
@@ -2057,7 +2057,7 @@ export default function CourseManage() {
                                 <p className="content-meta truncate">
                                   {lesson.video_url || 'Agrega una URL de YouTube o video para esta lección.'}
                                 </p>
-                                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                                <div className="flex flex-col items-start gap-2 pt-0.5">
                                   <button
                                     type="button"
                                     onClick={() => {
