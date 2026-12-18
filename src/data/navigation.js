@@ -18,7 +18,7 @@ export const navItems = [
     label: 'Academy',
     path: '/academy',
     items: [
-      { label: 'Acceder', path: '/login?redirect=/academy/app/panel', newTab: true },
+      { label: 'Acceder', path: '/login?redirect=/academy/app', newTab: true },
       { label: 'Cursos', path: '/academy/app/cursos', newTab: true },
     ],
   },

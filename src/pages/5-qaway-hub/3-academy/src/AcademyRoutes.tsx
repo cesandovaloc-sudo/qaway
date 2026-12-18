@@ -82,8 +82,37 @@ function withSuspense(element: ReactElement) {
 function RedirectToHubAuth({ base = '/login' }: { base?: string }) {
   const [searchParams] = useSearchParams()
   const raw = searchParams.get('redirect')
-  const safe = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/academy/app/panel'
+  const safe = raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/academy/app'
   return <Navigate to={`${base}?redirect=${encodeURIComponent(safe)}`} replace />
+}
+
+/**
+ * Entrada neutral de Academy. Resuelve el panel inicial según el cargo real del
+ * usuario (`admin`, `teacher`, `student`) para que los enlaces genéricos
+ * ("Acceder", "Mi panel", waffle del Hub) no caigan en la vista de estudiante.
+ * Las rutas profundas (/panel/cursos/:slug, /docente/..., /admin/...) siguen
+ * intactas: nadie es redirigido desde una URL explícita.
+ */
+function RoleAwareHome({ mode }: { mode: AcademyMode }) {
+  const { user, profile, loading } = useAuth()
+  const isHub = mode === 'hub'
+
+  if (loading) return <PageFallback />
+
+  if (!user) {
+    return <Navigate to={isHub ? '/academy/app/cursos' : 'cursos'} replace />
+  }
+
+  const prefix = isHub ? '/academy/app' : ''
+  const roleRoutes: Record<string, string> = {
+    admin: `${prefix}/admin`,
+    support: `${prefix}/admin`,
+    teacher: `${prefix}/docente`,
+    editor: `${prefix}/docente`,
+    student: `${prefix}/panel`,
+  }
+  const target = roleRoutes[profile?.role || ''] || `${prefix}/panel`
+  return <Navigate to={target} replace />
 }
 
 /**
@@ -136,10 +165,7 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
   return (
     <>
       <Routes>
-      <Route
-        index
-        element={isHub ? <Navigate to="/academy/app/cursos" replace /> : <Navigate to="cursos" replace />}
-      />
+      <Route index element={<RoleAwareHome mode={mode} />} />
 
       {/* Público: en el Hub el layout global ya da navbar/footer; standalone usa SimpleLayout */}
       {isHub ? (

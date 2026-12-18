@@ -29,7 +29,7 @@ export const NAV_LINKS = [
     label: 'Academy',
     path: V2_ROUTES.academy,
     items: [
-      { label: 'Acceder', path: '/login?redirect=/academy/app/panel', newTab: true },
+      { label: 'Acceder', path: '/login?redirect=/academy/app', newTab: true },
       { label: 'Cursos', path: '/academy/app/cursos', newTab: true },
     ],
   },

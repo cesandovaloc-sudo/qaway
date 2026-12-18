@@ -73,7 +73,7 @@ const routes = [
     icon: Star,
     title: 'Academy (LMS Cursos & Certificaciones)',
     description: 'Plataforma educativa integral: Catalogo de cursos, reproductor de lecciones, tareas, quizzes, certificados, panel de estudiante y docente.',
-    path: '/academy/app/panel',
+    path: '/academy/app',
     appSlug: 'academia',
     landingPath: '/academy',
     access: 'pro',

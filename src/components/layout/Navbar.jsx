@@ -143,7 +143,7 @@ export default function Navbar({ variant: explicitVariant, links = NAV_LINKS }) 
         ...link,
         items: link.items.map((item) =>
           item.label === 'Acceder'
-            ? { label: 'Mi panel', path: '/academy/app/panel', newTab: true }
+            ? { label: 'Mi panel', path: '/academy/app', newTab: true }
             : item
         ),
       }

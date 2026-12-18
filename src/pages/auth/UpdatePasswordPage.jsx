@@ -11,6 +11,7 @@ const APP_ROUTE_BY_SLUG = {
   agenda: '/hub/agenda',
   blog: '/hub/blog-editor',
   marketing: '/hub/marketing',
+  academia: '/academy/app',
 }
 
 async function resolvePostUpdateTarget(supabase, rawRedirect) {

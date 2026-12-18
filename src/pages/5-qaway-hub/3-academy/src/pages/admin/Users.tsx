@@ -801,7 +801,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
   }, [staffUsers, debouncedSearch, roleFilter, statusFilter])
 
   const handleCopyCredentials = async (c: { label: string; email?: string | null; password: string }) => {
-    const redirectPath = isGlobalTenantsView ? '/academy/app/admin' : '/academy/app/panel'
+    const redirectPath = isGlobalTenantsView ? '/academy/app/admin' : '/academy/app'
     const message = buildCredentialsMessage(c.label, c.email, c.password, redirectPath)
     await navigator.clipboard?.writeText(message)
     setCopiedCreds(true)
@@ -1185,7 +1185,7 @@ export function UsersManagementView({ embedded = false, mode = 'auto' }: UsersPr
     )
   }
 
-  const credsRedirectPath = isGlobalTenantsView ? '/academy/app/admin' : '/academy/app/panel'
+  const credsRedirectPath = isGlobalTenantsView ? '/academy/app/admin' : '/academy/app'
   const credsMessage = creds
     ? buildCredentialsMessage(creds.label, creds.email, creds.password, credsRedirectPath)
     : ''

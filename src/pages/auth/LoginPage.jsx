@@ -58,7 +58,7 @@ export default function LoginPage() {
     agenda: '/hub/agenda',
     blog: '/hub/blog-editor',
     marketing: '/hub/marketing',
-    academia: '/academy/app/panel',
+    academia: '/academy/app',
     clinica: '/hub/clinica',
   }
 

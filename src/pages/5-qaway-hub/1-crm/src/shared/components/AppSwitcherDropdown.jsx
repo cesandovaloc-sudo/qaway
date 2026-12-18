@@ -85,7 +85,7 @@ export function AppSwitcherDropdown({ isOpen, onClose, allowedAppSlugs = null })
       slug: "academia",
       name: "Qaway Academy",
       desc: "LMS de cursos, lecciones y certificados",
-      path: "/academy/app/panel",
+      path: "/academy/app",
       icon: GraduationCap,
       badge: "LMS"
     },

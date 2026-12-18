@@ -899,7 +899,7 @@ export function PersonDetailView({ mode = 'teacher' }: { mode?: PersonDetailMode
   }, [person?.activityLogs])
 
   const handleCopyCredentials = async (c: { label: string; email?: string | null; password: string }) => {
-    const loginUrl = `${window.location.origin}/login?redirect=/academy/app/panel`
+    const loginUrl = `${window.location.origin}/login?redirect=/academy/app`
     const message = [
       `Hola ${c.label},`,
       '',

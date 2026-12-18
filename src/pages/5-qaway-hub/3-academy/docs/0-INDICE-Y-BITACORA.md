@@ -51,7 +51,10 @@
     - `2-Plan_de_accion.md` — plan mínimo aprobado: 2 columnas, ruta interna + URL firmada en lote, sin bucket/política nueva ni rediseño.
     - `3-Cambios_y_validacion.md` — migrate `[EJECUTADO Y VALIDADO — 2026-12-18]`, `13.212 ms / 705 buffers`, 6 pruebas negativas (rechazos RLS `42501` en Storage y tabla), typecheck exit 0 y deuda declarada.
    - `1-Plan_pruebas_E2E.md` — protocolo completo con `playwright-cli` en dos bloques: Modo Tenant/Admin (creación de tenant, curso, docente, asignación) → Modo Usuario/Estudiante (`LessonV2`, progreso, tareas, quiz, certificado, verificación pública y responsive móvil).
-13. `18-Primer_acceso_tenant_admin/` — **Verificación sin cambios de código.** El enlace de primer acceso generado por `NewTenantModal` usa `/academy/app/admin` y conserva ese `redirect` a través del login y del cambio de contraseña obligatorio; `AuthContext` resuelve `admin` y `AdminLayout` lo admite. Se documentan las entradas genéricas que aún apuntan a `/academy/app/panel` como observación secundaria, no corregida en modo visual A.
+13. `18-Primer_acceso_tenant_admin/` — **Verificación sin cambios de código.** El enlace de primer acceso generado por `NewTenantModal` usa `/academy/app/admin` y conserva ese `redirect` a través del login y del cambio de contraseña obligatorio; `AuthContext` resuelve `admin` y `AdminLayout` lo admite. La observación secundaria sobre entradas genéricas que apuntaban a `/academy/app/panel` quedó corregida en la carpeta 20.
+14. `20-Redireccion_por_cargo/` — **Fix ejecutado en modo visual A (sin rediseño).** Entrada neutral `/academy/app` con índice `role-aware` y enlaces genéricos redirigidos a esa entrada; deep links y el primer acceso admin quedan intactos.
+    - `1-Diagnostico_y_cambios.md` — reproducción del bug (docente → `Vista: Estudiante`), decisión por cargo, tabla de archivos cambiados, invariantes y validación estática.
+    - `2-Validacion_E2E.md` — cuatro recorridos reales: docente, admin tenant, alumno y sin sesión; 0 errores de consola.
 
 ## Bitácora — 2026-12-13: shell unificado de plataforma y corrección de runtime
 
@@ -239,7 +242,7 @@ pruebas Tenant A/B ni la ruta estudiante E2E sin datos de prueba observables.
 - **Estado:** verificación completada, **sin cambios de código**. E2E autenticado ejecutado el 2026-12-18 contra `localhost:4100` con credenciales fuera del repo (`C:\Users\csand\.qaway-e2e\credentials.env`); URL final `/academy/app/admin` y shell `Administrador`.
 - **Resultado:** el link entregado por `NewTenantModal` para `academia` es `/login?redirect=/academy/app/admin`; el `redirect` explícito gana en `LoginPage.jsx` y se conserva en `/update-password?redirect=/academy/app/admin`; `UpdatePasswordPage.jsx` devuelve a `/academy/app/admin`. `AuthContext.resolveRole` produce `admin` y `AdminLayout` admite `admin`/`support`.
 - **Evidencia de datos:** en Supabase Central, los tenants `prueba-01`, `trenta`, `trento` y el admin de `academia-e2e-qaway` tienen `admin` en `core_users`, `core_tenant_memberships` y `core_user_app_roles` para la app `academia`.
-- **Observación no corregida:** entradas genéricas (`APP_ROUTE_BY_SLUG.academia`, waffle, navbar, enlaces públicos y credenciales fuera de la vista global) siguen apuntando a `/academy/app/panel`. No se tocan en modo visual A; se propone normalizarlas en una ronda separada revisando deep links.
+- **Observación resuelta en la carpeta 20:** las entradas genéricas (`APP_ROUTE_BY_SLUG.academia`, waffle, navbar, enlaces públicos y credenciales fuera de la vista global) apuntaban a `/academy/app/panel`; se normalizaron a `/academy/app`, que resuelve por cargo. El `redirect` explícito del primer acceso se conservó.
 - **Archivo:** `1-Diagnostico.md` — traza completa, evidencia SQL y deuda declarada.
 
 ## 19. 2026-12-18 — Cuotas por empresa e importación XLSX de estudiantes (`19-Cuotas_e_importacion_estudiantes/`)
@@ -248,3 +251,11 @@ pruebas Tenant A/B ni la ruta estudiante E2E sin datos de prueba observables.
 - **Importación:** solo `.xlsx`/`.xlsm`; plantilla de marca con hoja Portada + hoja Estudiantes (tabla de Excel, cabecera azul `#1557C0`, fila de encabezados 4, datos desde fila 5). Lotes de 40 filas; hasta 100 por invocación.
 - **Seguridad:** borrador de migración `supabase/migrations/20261218120000_core_tenants_protect_features_limits.sql` (pendiente de aplicar) protege `features.limits` frente a admins de empresa.
 - **Archivos:** `studentQuota.ts`, `studentsExcel.ts`, `StudentsImportModal.tsx`, `Students.tsx`, `admin-provision-user/index.ts`, `EmpresasModule.jsx`.
+
+## 20. 2026-12-18 — Redirección de accesos genéricos según el cargo (`20-Redireccion_por_cargo/`)
+- **Estado:** fix ejecutado y validado en navegador real; sin cambios de diseño (modo visual A). `npm run typecheck` exit `0`, lint con 0 errores y `git diff --cached --check` limpio. No se ejecutó `npm run build`.
+- **Cambio central:** `RoleAwareHome` en `AcademyRoutes.tsx` resuelve `/academy/app` según `profile.role`: `admin`/`support` → `/admin`, `teacher`/`editor` → `/docente`, `student` → `/panel`, sin sesión → `/cursos`. `RedirectToHubAuth` usa `/academy/app` por defecto.
+- **Enlaces normalizados:** navbar (`Mi panel`), `Acceder` de `navigation.js` y web v2, `LoginPage`, `UpdatePasswordPage`, waffle del Hub, tarjeta de `HubPage`, switchers de CRM e Inventario y 5 vistas de credenciales de `admin/`. La vista global de tenants conserva `/academy/app/admin`.
+- **Invariantes:** deep links intactos; `NewTenantModal` sigue enviando `/login?redirect=/academy/app/admin`; sin DDL, RLS ni bucket nuevo; hunks concurrentes ajenos en `AcademyRoutes.tsx` dejados fuera del commit.
+- **E2E:** docente desde `/academy/app/cursos` → `/academy/app/docente` (`Vista: Docente`); admin tenant → `/academy/app/admin`; alumno → `/academy/app/panel`; sin sesión → `/academy/app/cursos` y `Acceder` → `/login?redirect=/academy/app`. 0 errores de consola; warnings preexistentes de GoTrue y Recharts.
+- **Credenciales:** leídas de `C:\Users\csand\.qaway-e2e\credentials.env`, fuera del repo; ningún valor copiado a código o documentación. Sesiones de navegador cerradas al terminar.
