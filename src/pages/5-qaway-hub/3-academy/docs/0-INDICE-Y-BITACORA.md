@@ -45,6 +45,11 @@
    - `2-Plan_de_accion.md` — plan por fases (Fases 1–5 en `teacher/`, Fases 6–7 en `admin/`) con reglas CSS, `useTenant()` y criterios de validación.
    - `3-Cambios_y_validacion.md` — cierre de Fases 1–7 (`teacher/` y `admin/`) con `typecheck` y `git diff --check` en verde.
 10. `9-Validacion_E2E_Playwright_y_Tenant/` — **Plan E2E listo (esperando `"aplica"` y datos de acceso para ejecutar en navegador real).**
+11. `10-Rendimiento_app_y_supabase/` a `16-Arquitectura_staff_members_y_permisos/` — carpetas correlativas documentadas en la bitácora inferior (secciones 11 a 16).
+12. `17-Tareas_adjuntos_docente/` — **Mejora puntual ejecutada, sin cambios de diseño.** Adjuntos y edición de tareas en el panel docente bajo `qaway-app-bootstrap` (modo visual A) + `qaway-validation-gate` + `security-audit` guiado.
+    - `1-Diagnostico.md` — editor solo creaba/eliminaba, `acad_tasks` sin columnas de adjunto, bucket `acad_resources` ya con políticas de prefijo `<course_id>`, línea base `41.448 ms / 705 buffers` y URL pública verificada.
+    - `2-Plan_de_accion.md` — plan mínimo aprobado: 2 columnas, ruta interna + URL firmada en lote, sin bucket/política nueva ni rediseño.
+    - `3-Cambios_y_validacion.md` — migrate `[EJECUTADO Y VALIDADO — 2026-12-18]`, `13.212 ms / 705 buffers`, 6 pruebas negativas (rechazos RLS `42501` en Storage y tabla), typecheck exit 0 y deuda declarada.
    - `1-Plan_pruebas_E2E.md` — protocolo completo con `playwright-cli` en dos bloques: Modo Tenant/Admin (creación de tenant, curso, docente, asignación) → Modo Usuario/Estudiante (`LessonV2`, progreso, tareas, quiz, certificado, verificación pública y responsive móvil).
 
 ## Bitácora — 2026-12-13: shell unificado de plataforma y corrección de runtime
@@ -218,3 +223,11 @@ pruebas Tenant A/B ni la ruta estudiante E2E sin datos de prueba observables.
   - `supabase/migrations/20261217100000_acad_staff_members_and_permissions.sql` — tabla `public.acad_staff_members`, RLS, triggers, corrección de `s.admin@qawaylab.com` (`admin/staff`) y backfill inicial (`staff/active: 5`, `teacher/active: 11`, antes de limpiar la fila huérfana; estado final en la migración siguiente: `teacher/active: 10`).
   - `supabase/migrations/20261217110000_acad_security_and_redundancy_fixes.sql` (`[EJECUTADO Y VALIDADO — 2026-12-17]`) — corrige `acad_profiles_guard` / `core_tenant_memberships_role_guard` (`session_user`), RLS de `acad_role_permissions`, FK a `core_users`, limpieza de fila huérfana (`teacher/active: 10`), migración de vistas legacy a `core_*` y limpieza de columnas redundantes en `acad_profiles` (`id, role, bio, created_at, updated_at`).
 - **Código actualizado:** `permissions.ts` (merge global/tenant y `select-then-update/insert` sin `42P10`), `useAcademyPermissions.ts` (caché con `tenantId`), `AuthContext.tsx` + `types.ts`, `Users.tsx` y `TeacherPerformance.tsx`.
+
+## 17. 2026-12-18 — Adjuntos y edición de tareas docentes (`17-Tareas_adjuntos_docente/`)
+- **Estado:** Mejora puntual ejecutada bajo `qaway-app-bootstrap` (modo visual A, sin rediseño), con `qaway-validation-gate` y `security-audit` guiado. Typecheck exit `0`; `npm run build` no ejecutado.
+- **Migración acreditada (`[EJECUTADO Y VALIDADO — 2026-12-18]`):**
+  - `supabase/migrations/00024_acad_task_attachment_columns.sql` (remoto `20261218123000_acad_task_attachment_columns`) — columnas `attachment_path` y `attachment_name` en `public.acad_tasks` + `COMMENT ON COLUMN`. Sin bucket, política, trigger ni función nueva.
+- **Cambios:** `tasks.ts` (ruta interna + URL firmada en lote, límite 20 MB, create/edit/remove/delete con rollback), `TaskEditor.tsx` (editar, subir/reemplazar/quitar archivo), `CourseManage.tsx` (pasa `courseId` en 2 montajes) y `TaskSubmitter.tsx` (enlace de lectura para el alumno).
+- **Evidencia:** `EXPLAIN (ANALYZE, BUFFERS)` antes `41.448 ms / 705 buffers` y después `13.212 ms / 705 buffers`; 10 tareas sin alterar. Seis pruebas negativas con `ROLLBACK`: docente propio escribe, docente ajeno y alumno no, `anon` rechazado (`42501`), insert en Storage de curso ajeno rechazado (`42501`). `probe_rows = 0`, `probe_objects = 0`.
+- **Deuda declarada:** E2E con sesión real pendiente, subida de archivos por alumno fuera de esta ronda, limpieza de huérfanos si la tarea se borra fuera de la app.

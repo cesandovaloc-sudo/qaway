@@ -112,6 +112,23 @@ export default function TaskSubmitter({ lessonId }: TaskSubmitterProps) {
                 {task.description && (
                   <p className="mt-1 text-[13.5px] text-surface-600">{task.description}</p>
                 )}
+                {task.attachment_name && (
+                  <p className="mt-1 text-[13px]">
+                    <span className="font-semibold text-surface-600">Archivo de la tarea: </span>
+                    {task.attachment_url ? (
+                      <a
+                        href={task.attachment_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-primary-600 hover:underline"
+                      >
+                        {task.attachment_name}
+                      </a>
+                    ) : (
+                      <span className="text-surface-500">{task.attachment_name} · no disponible</span>
+                    )}
+                  </p>
+                )}
               </div>
               {badge && (
                 <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badge.cls}`}>

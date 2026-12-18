@@ -1,23 +1,34 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ChevronDown, ChevronUp, ClipboardCheck, GripVertical, Plus, Trash2 } from 'lucide-react'
-import { getLessonTasks, createLessonTask, deleteLessonTask, type TaskItem } from '@/lib/services/tasks'
+import { ChevronDown, ChevronUp, ClipboardCheck, GripVertical, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react'
+import {
+  createLessonTaskWithAttachment,
+  deleteLessonTaskWithAttachment,
+  getLessonTasks,
+  removeTaskAttachment,
+  updateLessonTaskWithAttachment,
+  type TaskItem,
+} from '@/lib/services/tasks'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 
 const lessonTasksCache = new Map<string, TaskItem[]>()
 
 interface TaskEditorProps {
   lessonId: string
+  courseId: string
   defaultCollapsed?: boolean
 }
 
-export default function TaskEditor({ lessonId, defaultCollapsed = false }: TaskEditorProps) {
+export default function TaskEditor({ lessonId, courseId, defaultCollapsed = false }: TaskEditorProps) {
   const [tasks, setTasks] = useState<TaskItem[]>(() => lessonTasksCache.get(lessonId) ?? [])
   const [loading, setLoading] = useState(() => !lessonTasksCache.has(lessonId))
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
   const [adding, setAdding] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
+  const [formVersion, setFormVersion] = useState(0)
   const [dialogLoading, setDialogLoading] = useState(false)
   const [dialogState, setDialogState] = useState<{
     open: boolean
@@ -28,6 +39,8 @@ export default function TaskEditor({ lessonId, defaultCollapsed = false }: TaskE
     hideCancel?: boolean
     onConfirm?: () => Promise<void> | void
   }>({ open: false, title: '', message: '', variant: 'primary' })
+
+  const editingTask = tasks.find((task) => task.id === editingId) ?? null
 
   function showAlert(alertTitle: string, message: string, variant: 'primary' | 'danger' | 'info' = 'danger') {
     setDialogState({
@@ -80,28 +93,79 @@ export default function TaskEditor({ lessonId, defaultCollapsed = false }: TaskE
     }
   }, [lessonId])
 
-  async function handleCreate(e: FormEvent) {
+  function resetForm() {
+    setAdding(false)
+    setEditingId(null)
+    setTitle('')
+    setDescription('')
+    setAttachmentFile(null)
+    setFormVersion((version) => version + 1)
+  }
+
+  function startEdit(task: TaskItem) {
+    setEditingId(task.id)
+    setTitle(task.title)
+    setDescription(task.description || '')
+    setAttachmentFile(null)
+    setAdding(true)
+    setCollapsed(false)
+    setFormVersion((version) => version + 1)
+  }
+
+  function applyTask(next: TaskItem, taskId?: string) {
+    setTasks((prev) => {
+      const updated = taskId ? prev.map((task) => (task.id === taskId ? { ...task, ...next } : task)) : [...prev, next]
+      lessonTasksCache.set(lessonId, updated)
+      return updated
+    })
+  }
+
+  async function handleSave(e: FormEvent) {
     e.preventDefault()
-    if (!title.trim()) return
+    const cleanTitle = title.trim()
+    if (!cleanTitle) return
     setSaving(true)
     try {
-      const created = await createLessonTask(lessonId, { title, description })
-      setTasks((prev) => {
-        const next = [...prev, created]
-        lessonTasksCache.set(lessonId, next)
-        return next
-      })
-      setTitle('')
-      setDescription('')
-      setAdding(false)
+      if (editingId) {
+        const saved = await updateLessonTaskWithAttachment({
+          courseId,
+          taskId: editingId,
+          title: cleanTitle,
+          description,
+          file: attachmentFile,
+          previousPath: editingTask?.attachment_path,
+        })
+        applyTask(saved, editingId)
+      } else {
+        const saved = await createLessonTaskWithAttachment(
+          lessonId,
+          courseId,
+          { title: cleanTitle, description },
+          attachmentFile,
+        )
+        applyTask(saved)
+      }
+      resetForm()
     } catch (err) {
-      showAlert('Error al crear tarea', 'Error al crear tarea: ' + (err instanceof Error ? err.message : String(err)))
+      showAlert('Error al guardar tarea', 'Error al guardar tarea: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
       setSaving(false)
     }
   }
 
-  function handleDelete(taskId: string) {
+  async function handleRemoveAttachment(task: TaskItem) {
+    setSaving(true)
+    try {
+      const updated = await removeTaskAttachment(task.id, task.attachment_path)
+      applyTask(updated, task.id)
+    } catch (err) {
+      showAlert('Error al quitar archivo', 'No se pudo quitar el archivo: ' + (err instanceof Error ? err.message : String(err)))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  function handleDelete(task: TaskItem) {
     setDialogState({
       open: true,
       title: 'Eliminar tarea',
@@ -111,8 +175,13 @@ export default function TaskEditor({ lessonId, defaultCollapsed = false }: TaskE
       hideCancel: false,
       onConfirm: async () => {
         try {
-          await deleteLessonTask(taskId)
-          setTasks((prev) => prev.filter((t) => t.id !== taskId))
+          await deleteLessonTaskWithAttachment(task.id, task.attachment_path)
+          setTasks((prev) => {
+            const updated = prev.filter((item) => item.id !== task.id)
+            lessonTasksCache.set(lessonId, updated)
+            return updated
+          })
+          if (editingId === task.id) resetForm()
           setDialogState((prev) => ({ ...prev, open: false }))
         } catch (err) {
           showAlert('Error al eliminar tarea', 'Error al eliminar tarea: ' + (err instanceof Error ? err.message : String(err)))
@@ -144,6 +213,7 @@ export default function TaskEditor({ lessonId, defaultCollapsed = false }: TaskE
             <button
               type="button"
               onClick={() => {
+                resetForm()
                 setCollapsed(false)
                 setAdding(true)
               }}
@@ -171,12 +241,38 @@ export default function TaskEditor({ lessonId, defaultCollapsed = false }: TaskE
               <div className="min-w-0">
                 <p className="text-[13px] font-medium text-surface-800 truncate">{t.title}</p>
                 {t.description && <p className="content-meta mt-0.5 truncate">{t.description}</p>}
+                {t.attachment_name && (
+                  <div className="mt-1 flex items-center gap-1.5">
+                    <Paperclip className="h-3.5 w-3.5 shrink-0 text-surface-400" />
+                    {t.attachment_url ? (
+                      <a
+                        href={t.attachment_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="truncate text-xs font-medium text-primary-600 hover:underline"
+                      >
+                        {t.attachment_name}
+                      </a>
+                    ) : (
+                      <span className="content-meta truncate">{t.attachment_name} · no disponible</span>
+                    )}
+                  </div>
+                )}
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <span className="badge-primary">Tarea</span>
                 <button
                   type="button"
-                  onClick={() => handleDelete(t.id)}
+                  onClick={() => startEdit(t)}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-surface-400 hover:bg-primary-50 hover:text-primary-600 transition-colors cursor-pointer"
+                  data-tooltip="Editar tarea"
+                  aria-label="Editar tarea"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(t)}
                   className="inline-flex h-7 w-7 items-center justify-center rounded-md text-surface-400 hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer"
                   data-tooltip="Eliminar tarea"
                   aria-label="Eliminar tarea"
@@ -191,7 +287,8 @@ export default function TaskEditor({ lessonId, defaultCollapsed = false }: TaskE
 
       {!collapsed && adding && (
         <form
-          onSubmit={handleCreate}
+          key={formVersion}
+          onSubmit={handleSave}
           className={`space-y-2.5 bg-surface-50/40 p-3.5 ${tasks.length > 0 ? 'border-t border-surface-100' : ''}`}
         >
           <input
@@ -209,12 +306,37 @@ export default function TaskEditor({ lessonId, defaultCollapsed = false }: TaskE
             onChange={(e) => setDescription(e.target.value)}
             className="input-field text-[13px] py-1.5 resize-none"
           />
+          {editingTask?.attachment_name && (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-surface-200 bg-white px-2.5 py-1.5">
+              <span className="truncate text-xs text-surface-600">
+                Archivo actual: {editingTask.attachment_name}
+              </span>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleRemoveAttachment(editingTask)}
+                className="shrink-0 text-xs font-semibold text-red-600 hover:underline cursor-pointer"
+              >
+                Quitar
+              </button>
+            </div>
+          )}
+          <div>
+            <label className="label-field mb-1 block text-xs">
+              {editingId ? 'Reemplazar archivo (opcional)' : 'Archivo de la tarea (opcional, máx. 20 MB)'}
+            </label>
+            <input
+              type="file"
+              onChange={(e) => setAttachmentFile(e.target.files?.[0] ?? null)}
+              className="input-field text-[13px] py-1.5"
+            />
+          </div>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setAdding(false)} className="btn-secondary !min-h-0 h-8 !py-0 px-3 text-[13px]">
+            <button type="button" onClick={resetForm} className="btn-secondary !min-h-0 h-8 !py-0 px-3 text-[13px]">
               Cancelar
             </button>
             <button type="submit" disabled={saving} className="btn-primary !min-h-0 h-8 !py-0 px-3 text-[13px]">
-              {saving ? 'Guardando...' : 'Guardar tarea'}
+              {saving ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Guardar tarea'}
             </button>
           </div>
         </form>

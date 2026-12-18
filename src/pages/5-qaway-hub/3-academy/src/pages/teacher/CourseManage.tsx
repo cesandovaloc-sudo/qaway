@@ -1630,7 +1630,7 @@ export default function CourseManage() {
                       })()}
 
                       <div className={lessonTab === 'all' || lessonTab === 'tasks' ? '' : 'hidden'}>
-                        <TaskEditor lessonId={lesson.id} defaultCollapsed={lessonTab === 'all'} />
+                        <TaskEditor lessonId={lesson.id} courseId={course.id} defaultCollapsed={lessonTab === 'all'} />
                       </div>
 
                       <div className={lessonTab === 'all' || lessonTab === 'quiz' ? '' : 'hidden'}>
@@ -1959,7 +1959,7 @@ export default function CourseManage() {
                   </div>
                 </div>
                 <div className="p-5 space-y-3">
-                  <TaskEditor lessonId={lesson.id} />
+                  <TaskEditor lessonId={lesson.id} courseId={course.id} />
                   <QuizEditor lessonId={lesson.id} />
                 </div>
               </div>
