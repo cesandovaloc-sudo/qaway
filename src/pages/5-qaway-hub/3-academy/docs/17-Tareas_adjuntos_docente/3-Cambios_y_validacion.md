@@ -1,6 +1,6 @@
 # 3 · Cambios y validación — adjuntos y edición de tareas docentes
 
-**Fecha:** 2026-12-18 · **Commit:** pendiente de registrar tras el cierre
+**Fecha:** 2026-12-18 · **Commit de implementación:** `c08aa973`
 
 ## 1. Nivel BD compartida (Supabase Central `qrusdsqgygfolxfrafyd`)
 
