@@ -5,6 +5,7 @@ import { Check, ChevronDown, Search } from 'lucide-react'
 export interface AcademySelectOption {
   value: string
   label: string
+  description?: string
   searchText?: string
 }
 
@@ -128,7 +129,7 @@ export default function AcademySelect({
   }, [disabled, open])
 
   return (
-    <div ref={wrapRef} className={`relative ${className}`}>
+    <div ref={wrapRef} data-acad-menu className={`relative ${className}`}>
       <button
         id={id}
         type="button"
@@ -162,6 +163,7 @@ export default function AcademySelect({
         <div
           ref={menuRef}
           role="listbox"
+          data-acad-menu
           style={{
             position: 'fixed',
             top: menuPos.top,
@@ -212,7 +214,18 @@ export default function AcademySelect({
                         : 'text-surface-700 hover:bg-surface-50 hover:text-surface-900'
                     }`}
                   >
-                    <span className="truncate">{opt.label}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{opt.label}</span>
+                      {opt.description && (
+                        <span
+                          className={`mt-0.5 block text-[11.5px] font-normal leading-snug ${
+                            isSelected ? 'text-primary-600/90' : 'text-surface-500'
+                          }`}
+                        >
+                          {opt.description}
+                        </span>
+                      )}
+                    </span>
                     {isSelected && <Check className="h-4 w-4 shrink-0 text-primary-600" />}
                   </button>
                 )

@@ -89,6 +89,34 @@ const COURSE_STATUS_META: Record<string, { label: string; badge: string }> = {
   draft: { label: 'Borrador', badge: 'badge-warning' },
 }
 
+const LESSON_ITEM_TYPE_OPTIONS: Array<{ value: string; label: string; description: string }> = [
+  {
+    value: '',
+    label: 'Detectar automáticamente',
+    description: 'Según lo que agregues (video, tarea o quiz).',
+  },
+  {
+    value: 'video',
+    label: 'Video',
+    description: 'Muestra el reproductor de video.',
+  },
+  {
+    value: 'reading',
+    label: 'Lectura',
+    description: 'Carátula de lectura sin video.',
+  },
+  {
+    value: 'task',
+    label: 'Tarea',
+    description: 'Carátula que lleva a la entrega.',
+  },
+  {
+    value: 'quiz',
+    label: 'Evaluación / Quiz',
+    description: 'Carátula que lleva al quiz.',
+  },
+]
+
 const MAX_TRANSCRIPT_CHARS = 50_000
 
 function formatErrorMsg(err: unknown, fallback: string): string {
@@ -1385,7 +1413,7 @@ export default function CourseManage() {
                         >
                           <Play className="h-3 w-3" />
                         </span>
-                        <span className="text-[13px] font-medium truncate">
+                        <span className="text-[13px] font-bold truncate">
                           {formatLessonDisplayTitle(lesson.title, lIdx + 1)}
                         </span>
                       </div>
@@ -2237,6 +2265,10 @@ export default function CourseManage() {
             ) : (
               (() => {
                 const { lesson } = selectedLessonEntry
+                const currentItemTypeValue = lesson.item_type ?? ''
+                const activeItemTypeOption =
+                  LESSON_ITEM_TYPE_OPTIONS.find((opt) => opt.value === currentItemTypeValue) ||
+                  LESSON_ITEM_TYPE_OPTIONS[0]
                 return (
                   <>
                     <div className="acad-lesson-aside-header">
@@ -2246,27 +2278,19 @@ export default function CourseManage() {
 
                     <div className="acad-lesson-aside-field">
                       <label htmlFor={`lesson-item-type-${lesson.id}`} className="label-field">
-                        Tipo en vista alumno
+                        Tipo de contenido
                       </label>
-                      <select
+                      <AcademySelect
                         id={`lesson-item-type-${lesson.id}`}
-                        aria-label={`Tipo de ítem de ${lesson.title}`}
-                        value={lesson.item_type ?? ''}
-                        onChange={(e) => {
-                          const val = e.target.value as LessonItemType | ''
+                        ariaLabel={`Tipo de contenido de ${lesson.title}`}
+                        value={currentItemTypeValue}
+                        onChange={(nextVal) => {
+                          const val = nextVal as LessonItemType | ''
                           void handleUpdateLessonItemType(lesson.id, val === '' ? null : val)
                         }}
-                        className="input-field"
-                      >
-                        <option value="">Automático</option>
-                        <option value="video">Video</option>
-                        <option value="reading">Lectura</option>
-                        <option value="task">Tarea</option>
-                        <option value="quiz">Evaluación / Quiz</option>
-                      </select>
-                      <p className="content-meta">
-                        Define si el alumno ve video o carátula de lectura, tarea o evaluación. «Automático» lo detecta solo.
-                      </p>
+                        options={LESSON_ITEM_TYPE_OPTIONS}
+                      />
+                      <p className="content-meta">{activeItemTypeOption.description}</p>
                     </div>
 
                     <div className="acad-lesson-aside-field">
@@ -2305,15 +2329,19 @@ export default function CourseManage() {
                     </div>
 
                     <div className="acad-lesson-aside-footer">
-                      <a
-                        href={academyRoutes.courseDetail(course.slug)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-secondary btn-sm w-full"
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleConfirmLeaveTeacherView(
+                            academyRoutes.studentLesson(course.slug, lesson.id),
+                            `Vista previa: ${lesson.title}`
+                          )
+                        }
+                        className="btn-secondary btn-sm w-full cursor-pointer"
                       >
-                        <ExternalLink className="h-3.5 w-3.5" />
+                        <Eye className="h-3.5 w-3.5" />
                         Vista previa
-                      </a>
+                      </button>
                       <p className="content-meta">Los cambios se guardan automáticamente.</p>
                     </div>
                   </>
