@@ -16,4 +16,10 @@
 - `src/pages/5-qaway-hub/docs/bitacora.md`: añadidas entradas `2026-12-17` y `2026-12-18`.
 
 ## Validación
-- Pendiente de ejecución por `qa-visual-check` (`typecheck` + verificación de source sin `:root`/`#root`/`document.documentElement` en los archivos modificados).
+- `qa-visual-check` detectó un corte en el `@import url(...)` y `#root` residual en `qaway-creative-studio-react/qaway-creative-studio-react/src/styles.css`; **corregido** (`@import` restaurado y `#root` reemplazado por `.creative-studio-v1`).
+- `Header.tsx`: 0 ocurrencias de `document.documentElement`.
+- `BrandingSettings.tsx`: 0 ocurrencias de `font-mono`.
+- `qaway-mascota-react/src/styles.css`: 0 ocurrencias de `#root`/`:root`.
+- `npm run typecheck`: exit 0 — 0 errores, 0 advertencias.
+- `npm --prefix "src/pages/5-qaway-hub/3-academy" run typecheck`: exit 0 — 0 errores.
+- `8-inventario/tsconfig.app.json`: 0 errores en `Header.tsx`, `BrandingSettings.tsx` y `aiSuggestionService.ts` (5 errores preexistentes fuera de alcance en `Sidebar.tsx`, `navigation.ts` y `routes.ts`).
