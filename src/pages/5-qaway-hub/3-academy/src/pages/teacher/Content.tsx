@@ -21,6 +21,7 @@ import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTenant } from '@/contexts/TenantContext'
 import { supabase } from '@/lib/supabase'
+import { buildModuleTree } from '@/lib/services/courses'
 import AcademySelect from '@/components/common/AcademySelect'
 import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
 
@@ -36,9 +37,11 @@ interface RawLesson {
 
 interface RawModule {
   id: string
+  parent_id: string | null
   title: string
   sort_order: number | null
   lessons: RawLesson[] | null
+  submodules?: RawModule[] | null
 }
 
 interface RawCourse {
@@ -67,6 +70,7 @@ interface EnrichedLesson extends RawLesson {
 
 interface EnrichedModule extends RawModule {
   lessons: EnrichedLesson[]
+  submodules: EnrichedModule[]
 }
 
 interface EnrichedCourse extends RawCourse {
@@ -124,7 +128,7 @@ async function loadContentDashboard(
     .select(`
       id, title, slug, status, image_url, duration,
       modules:acad_modules (
-        id, title, sort_order,
+        id, parent_id, title, sort_order,
         lessons:acad_lessons (
           id, title, sort_order, status, duration, video_url, transcript_status
         )
@@ -194,59 +198,59 @@ async function loadContentDashboard(
     let cTranscript = 0
     let cPublished = 0
 
-    const modules: EnrichedModule[] = (course.modules || [])
-      .slice()
-      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
-      .map((mod) => {
-        const lessons: EnrichedLesson[] = (mod.lessons || [])
-          .slice()
-          .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
-          .map((lesson) => {
-            const rCount = resourceCountMap[lesson.id] || 0
-            const qId = quizMap[lesson.id] || null
-            const hasQ = Boolean(qId)
-            const hasVid = Boolean(lesson.video_url)
-            const hasTrans =
-              lesson.transcript_status !== 'none' && lesson.transcript_status !== null
+    const enrichModuleNode = (mod: RawModule): EnrichedModule => {
+      const lessons: EnrichedLesson[] = (mod.lessons || [])
+        .slice()
+        .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
+        .map((lesson) => {
+          const rCount = resourceCountMap[lesson.id] || 0
+          const qId = quizMap[lesson.id] || null
+          const hasQ = Boolean(qId)
+          const hasVid = Boolean(lesson.video_url)
+          const hasTrans =
+            lesson.transcript_status !== 'none' && lesson.transcript_status !== null
 
-            cLessons += 1
-            totalLessons += 1
-            if (hasVid) {
-              cVideo += 1
-              withVideo += 1
-            }
-            if (rCount > 0) {
-              cResources += 1
-              withResources += 1
-            }
-            if (hasQ) {
-              cQuiz += 1
-              withQuiz += 1
-            }
-            if (hasTrans) cTranscript += 1
-            if (lesson.status === 'published') {
-              cPublished += 1
-              publishedLessons += 1
-            }
+          cLessons += 1
+          totalLessons += 1
+          if (hasVid) {
+            cVideo += 1
+            withVideo += 1
+          }
+          if (rCount > 0) {
+            cResources += 1
+            withResources += 1
+          }
+          if (hasQ) {
+            cQuiz += 1
+            withQuiz += 1
+          }
+          if (hasTrans) cTranscript += 1
+          if (lesson.status === 'published') {
+            cPublished += 1
+            publishedLessons += 1
+          }
 
-            return {
-              ...lesson,
-              courseId: course.id,
-              courseTitle: course.title,
-              courseSlug: course.slug,
-              moduleTitle: mod.title,
-              moduleId: mod.id,
-              resourceCount: rCount,
-              hasQuiz: hasQ,
-              quizId: qId,
-              questionCount: qId ? questionCountMap[qId] || 0 : 0,
-              hasVideo: hasVid,
-              hasTranscript: hasTrans,
-            }
-          })
+          return {
+            ...lesson,
+            courseId: course.id,
+            courseTitle: course.title,
+            courseSlug: course.slug,
+            moduleTitle: mod.title,
+            moduleId: mod.id,
+            resourceCount: rCount,
+            hasQuiz: hasQ,
+            quizId: qId,
+            questionCount: qId ? questionCountMap[qId] || 0 : 0,
+            hasVideo: hasVid,
+            hasTranscript: hasTrans,
+          }
+        })
 
-        return { ...mod, lessons }
-      })
+      const submodules = (mod.submodules || []).map(enrichModuleNode)
+      return { ...mod, lessons, submodules }
+    }
+
+    const modules: EnrichedModule[] = buildModuleTree(course.modules || []).map(enrichModuleNode)
 
     const hasMissing =
       cLessons === 0 || cVideo < cLessons || cPublished < cLessons
@@ -356,7 +360,12 @@ export default function TeacherContent() {
       return c.modules.some(
         (m) =>
           m.title.toLowerCase().includes(q) ||
-          m.lessons.some((l) => l.title.toLowerCase().includes(q))
+          m.lessons.some((l) => l.title.toLowerCase().includes(q)) ||
+          m.submodules.some(
+            (sub) =>
+              sub.title.toLowerCase().includes(q) ||
+              sub.lessons.some((l) => l.title.toLowerCase().includes(q))
+          )
       )
     })
   }, [courses, readinessFilter, statusFilter, searchQuery])
@@ -685,12 +694,15 @@ export default function TeacherContent() {
                       )}
 
                       {isCourseOpen &&
-                        course.modules.map((mod) => {
+                        course.modules.map((mod, modIdx) => {
                           const isModOpen = expandedModules[mod.id] ?? true
+                          const modTotalLessons =
+                            mod.lessons.length +
+                            mod.submodules.reduce((sum, s) => sum + s.lessons.length, 0)
                           return (
                             <Fragment key={mod.id}>
                               <tr className="bg-surface-50/80">
-                                <td colSpan={7} className="py-2.5 pl-12 pr-3">
+                                <td colSpan={6} className="py-2.5 pl-12 pr-3">
                                   <button
                                     type="button"
                                     onClick={() => toggleModule(mod.id)}
@@ -702,11 +714,11 @@ export default function TeacherContent() {
                                       <ChevronRight className="h-3.5 w-3.5 text-surface-500" />
                                     )}
                                     <FolderOpen className="h-3.5 w-3.5 text-primary-600" />
-                                    <span>{mod.title}</span>
+                                    <span>{modIdx + 1}. {mod.title}</span>
                                   </button>
                                 </td>
                                 <td className="py-2.5 pl-3 pr-4 text-right content-meta">
-                                  {mod.lessons.length} {mod.lessons.length === 1 ? 'lección' : 'lecciones'}
+                                  {modTotalLessons} {modTotalLessons === 1 ? 'lección' : 'lecciones'}
                                 </td>
                               </tr>
 
@@ -747,6 +759,72 @@ export default function TeacherContent() {
                                     <td className="py-2 pl-3 pr-4 text-right" />
                                   </tr>
                                 ))}
+
+                              {isModOpen &&
+                                mod.submodules.map((sub, subIdx) => {
+                                  const isSubOpen = expandedModules[sub.id] ?? true
+                                  return (
+                                    <Fragment key={sub.id}>
+                                      <tr className="bg-surface-50/50">
+                                        <td colSpan={6} className="py-2 pl-16 pr-3">
+                                          <button
+                                            type="button"
+                                            onClick={() => toggleModule(sub.id)}
+                                            className="inline-flex items-center gap-2 text-[13px] font-semibold text-surface-700 hover:text-primary-600 cursor-pointer"
+                                          >
+                                            {isSubOpen ? (
+                                              <ChevronDown className="h-3.5 w-3.5 text-surface-400" />
+                                            ) : (
+                                              <ChevronRight className="h-3.5 w-3.5 text-surface-400" />
+                                            )}
+                                            <Layers className="h-3.5 w-3.5 text-primary-500" />
+                                            <span>{modIdx + 1}.{subIdx + 1} {sub.title}</span>
+                                          </button>
+                                        </td>
+                                        <td className="py-2 pl-3 pr-4 text-right content-meta">
+                                          {sub.lessons.length} {sub.lessons.length === 1 ? 'lección' : 'lecciones'}
+                                        </td>
+                                      </tr>
+                                      {isSubOpen &&
+                                        sub.lessons.map((lesson) => (
+                                          <tr key={lesson.id} className="bg-white/70">
+                                            <td className="py-2 pl-24 pr-3">
+                                              <div className="flex items-center gap-2 text-[13px] text-surface-700">
+                                                <Play className="h-3.5 w-3.5 shrink-0 text-primary-500" />
+                                                <span className="truncate font-medium">
+                                                  {lesson.title}
+                                                </span>
+                                              </div>
+                                            </td>
+                                            <td className="py-2 px-3 text-center">
+                                              <LessonCheck ok={lesson.hasVideo} />
+                                            </td>
+                                            <td className="py-2 px-3 text-center">
+                                              <LessonCheck ok={lesson.resourceCount > 0} />
+                                            </td>
+                                            <td className="py-2 px-3 text-center">
+                                              <LessonCheck ok={lesson.hasQuiz} />
+                                            </td>
+                                            <td className="py-2 px-3 text-center">
+                                              <LessonCheck ok={lesson.hasTranscript} />
+                                            </td>
+                                            <td className="py-2 px-3 text-center">
+                                              <span
+                                                className={
+                                                  lesson.status === 'published'
+                                                    ? 'badge-success'
+                                                    : 'badge-warning'
+                                                }
+                                              >
+                                                {lesson.status === 'published' ? 'Publicado' : 'Borrador'}
+                                              </span>
+                                            </td>
+                                            <td className="py-2 pl-3 pr-4 text-right" />
+                                          </tr>
+                                        ))}
+                                    </Fragment>
+                                  )
+                                })}
                             </Fragment>
                           )
                         })}

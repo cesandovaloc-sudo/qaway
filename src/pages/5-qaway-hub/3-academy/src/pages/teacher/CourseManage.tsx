@@ -28,6 +28,8 @@ import {
   Youtube,
 } from 'lucide-react'
 import {
+  buildModuleTree,
+  flattenLessonsFromTree,
   getCourseBySlug,
   updateCourse,
   createModule,
@@ -335,11 +337,17 @@ export default function CourseManage() {
   })
   const [savingSettings, setSavingSettings] = useState(false)
 
-  // Module creation state
+  // Module & submodule creation / rename state
   const [creatingModule, setCreatingModule] = useState(false)
   const [moduleTitle, setModuleTitle] = useState('')
   const [moduleDescription, setModuleDescription] = useState('')
   const [moduleSaving, setModuleSaving] = useState(false)
+  const [creatingSubmoduleFor, setCreatingSubmoduleFor] = useState<string | null>(null)
+  const [submoduleTitle, setSubmoduleTitle] = useState('')
+  const [submoduleSaving, setSubmoduleSaving] = useState(false)
+  const [editingModuleId, setEditingModuleId] = useState<string | null>(null)
+  const [editModuleTitle, setEditModuleTitle] = useState('')
+  const [editModuleSaving, setEditModuleSaving] = useState(false)
 
   // Lesson creation state
   const [creatingLessonFor, setCreatingLessonFor] = useState<string | null>(null)
@@ -689,13 +697,13 @@ export default function CourseManage() {
     }
   }
 
-  /* ─── Module CRUD ─── */
+  /* ─── Module & Submodule CRUD ─── */
   async function handleCreateModule(e: FormEvent) {
     e.preventDefault()
     if (!moduleTitle.trim() || !course) return
     setModuleSaving(true)
     try {
-      await createModule(course.id, moduleTitle.trim(), moduleDescription.trim())
+      await createModule(course.id, moduleTitle.trim(), moduleDescription.trim(), null)
       setModuleTitle('')
       setModuleDescription('')
       setCreatingModule(false)
@@ -704,6 +712,36 @@ export default function CourseManage() {
       showAlert('Error al crear módulo', 'Error al crear módulo: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
       setModuleSaving(false)
+    }
+  }
+
+  async function handleCreateSubmodule(parentId: string) {
+    if (!submoduleTitle.trim() || !course) return
+    setSubmoduleSaving(true)
+    try {
+      await createModule(course.id, submoduleTitle.trim(), '', parentId)
+      setSubmoduleTitle('')
+      setCreatingSubmoduleFor(null)
+      await loadCourse()
+    } catch (err) {
+      showAlert('Error al crear submódulo', 'Error al crear submódulo: ' + (err instanceof Error ? err.message : String(err)))
+    } finally {
+      setSubmoduleSaving(false)
+    }
+  }
+
+  async function handleRenameModule(moduleId: string) {
+    if (!editModuleTitle.trim()) return
+    setEditModuleSaving(true)
+    try {
+      await updateModule(moduleId, { title: editModuleTitle.trim() })
+      setEditingModuleId(null)
+      setEditModuleTitle('')
+      await loadCourse()
+    } catch (err) {
+      showAlert('Error al renombrar', 'No se pudo renombrar: ' + (err instanceof Error ? err.message : String(err)))
+    } finally {
+      setEditModuleSaving(false)
     }
   }
 
@@ -785,11 +823,13 @@ export default function CourseManage() {
     })
   }
 
-  function handleDeleteModule(moduleId: string) {
+  function handleDeleteModule(moduleId: string, isSubmodule = false) {
     setDialogState({
       open: true,
-      title: 'Eliminar módulo',
-      message: '¿Eliminar este módulo y todas sus lecciones?',
+      title: isSubmodule ? 'Eliminar submódulo' : 'Eliminar módulo',
+      message: isSubmodule
+        ? '¿Eliminar este submódulo y todas sus lecciones?'
+        : '¿Eliminar este módulo, sus submódulos y todas sus lecciones?',
       variant: 'danger',
       confirmLabel: 'Eliminar',
       hideCancel: false,
@@ -800,31 +840,54 @@ export default function CourseManage() {
           setDialogState((prev) => ({ ...prev, open: false }))
         } catch (err) {
           showAlert(
-            'Error al eliminar módulo',
-            'Error al eliminar módulo: ' + (err instanceof Error ? err.message : String(err))
+            isSubmodule ? 'Error al eliminar submódulo' : 'Error al eliminar módulo',
+            (isSubmodule ? 'Error al eliminar submódulo: ' : 'Error al eliminar módulo: ') +
+              (err instanceof Error ? err.message : String(err))
           )
         }
       },
     })
   }
 
-  async function handleDropModule(targetModuleId: string) {
+  async function handleDropModule(targetModuleId: string, parentId: string | null = null) {
     if (!dragModuleId || dragModuleId === targetModuleId || !course?.modules) {
       setDragModuleId(null)
       return
     }
-    const list = [...course.modules]
-    const fromIdx = list.findIndex((m) => m.id === dragModuleId)
-    const toIdx = list.findIndex((m) => m.id === targetModuleId)
+    const allMods = course.modules
+    const dragMod = allMods.find((m) => m.id === dragModuleId)
+    const targetMod = allMods.find((m) => m.id === targetModuleId)
+    const dragParent = dragMod?.parent_id ?? null
+    const targetParent = targetMod?.parent_id ?? parentId ?? null
+    if (!dragMod || !targetMod || dragParent !== targetParent) {
+      setDragModuleId(null)
+      return
+    }
+
+    const siblings = allMods
+      .filter((m) => (m.parent_id ?? null) === targetParent)
+      .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+    const fromIdx = siblings.findIndex((m) => m.id === dragModuleId)
+    const toIdx = siblings.findIndex((m) => m.id === targetModuleId)
     setDragModuleId(null)
     if (fromIdx < 0 || toIdx < 0) return
 
-    const [moved] = list.splice(fromIdx, 1)
-    list.splice(toIdx, 0, moved)
-    const reordered = list.map((m, idx) => ({ ...m, sort_order: idx + 1 }))
-    setCourse((prev) => (prev ? { ...prev, modules: reordered } : prev))
+    const [moved] = siblings.splice(fromIdx, 1)
+    siblings.splice(toIdx, 0, moved)
+    const reorderedMap = new Map(siblings.map((m, idx) => [m.id, idx + 1]))
+
+    setCourse((prev) =>
+      prev
+        ? {
+            ...prev,
+            modules: (prev.modules || []).map((m) =>
+              reorderedMap.has(m.id) ? { ...m, sort_order: reorderedMap.get(m.id)! } : m
+            ),
+          }
+        : prev
+    )
     try {
-      await Promise.all(reordered.map((m, idx) => updateModule(m.id, { sort_order: idx + 1 })))
+      await Promise.all(siblings.map((m, idx) => updateModule(m.id, { sort_order: idx + 1 })))
     } catch (err) {
       showAlert(
         'Error al reordenar módulos',
@@ -834,42 +897,78 @@ export default function CourseManage() {
     }
   }
 
-  async function handleDropLesson(moduleId: string, targetLessonId: string) {
-    if (
-      !dragLesson ||
-      dragLesson.moduleId !== moduleId ||
-      dragLesson.lessonId === targetLessonId ||
-      !course?.modules
-    ) {
+  async function handleDropLesson(targetModuleId: string, targetLessonId: string | null) {
+    if (!dragLesson || !course?.modules) {
       setDragLesson(null)
       return
     }
-    const mod = course.modules.find((m) => m.id === moduleId)
-    if (!mod?.lessons) {
+    if (dragLesson.moduleId === targetModuleId && dragLesson.lessonId === targetLessonId) {
       setDragLesson(null)
       return
     }
-    const list = [...mod.lessons]
-    const fromIdx = list.findIndex((l) => l.id === dragLesson.lessonId)
-    const toIdx = list.findIndex((l) => l.id === targetLessonId)
-    setDragLesson(null)
-    if (fromIdx < 0 || toIdx < 0) return
 
-    const [moved] = list.splice(fromIdx, 1)
-    list.splice(toIdx, 0, moved)
-    const reordered = list.map((l, idx) => ({ ...l, sort_order: idx + 1 }))
+    const sourceMod = course.modules.find((m) => m.id === dragLesson.moduleId)
+    const targetMod = course.modules.find((m) => m.id === targetModuleId)
+    if (!sourceMod || !targetMod) {
+      setDragLesson(null)
+      return
+    }
+
+    const sameModule = dragLesson.moduleId === targetModuleId
+    const sourceList = [...(sourceMod.lessons || [])].sort(
+      (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
+    )
+    const fromIdx = sourceList.findIndex((l) => l.id === dragLesson.lessonId)
+    if (fromIdx < 0) {
+      setDragLesson(null)
+      return
+    }
+
+    const [movedLesson] = sourceList.splice(fromIdx, 1)
+    const targetList = sameModule
+      ? sourceList
+      : [...(targetMod.lessons || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+
+    let toIdx = targetList.length
+    if (targetLessonId) {
+      const idx = targetList.findIndex((l) => l.id === targetLessonId)
+      if (idx >= 0) toIdx = idx
+    }
+    targetList.splice(toIdx, 0, { ...movedLesson, module_id: targetModuleId })
+
+    const updatedTarget = targetList.map((l, idx) => ({
+      ...l,
+      module_id: targetModuleId,
+      sort_order: idx + 1,
+    }))
+    const updatedSource = sameModule
+      ? updatedTarget
+      : sourceList.map((l, idx) => ({ ...l, sort_order: idx + 1 }))
+
+    setDragLesson(null)
     setCourse((prev) =>
       prev
         ? {
             ...prev,
-            modules: (prev.modules || []).map((m) =>
-              m.id === moduleId ? { ...m, lessons: reordered } : m
-            ),
+            modules: (prev.modules || []).map((m) => {
+              if (m.id === targetModuleId) return { ...m, lessons: updatedTarget }
+              if (!sameModule && m.id === dragLesson.moduleId) return { ...m, lessons: updatedSource }
+              return m
+            }),
           }
         : prev
     )
+
     try {
-      await Promise.all(reordered.map((l, idx) => updateLesson(l.id, { sort_order: idx + 1 })))
+      const updates: Promise<unknown>[] = updatedTarget.map((l, idx) =>
+        updateLesson(l.id, { module_id: targetModuleId, sort_order: idx + 1 })
+      )
+      if (!sameModule) {
+        updates.push(
+          ...updatedSource.map((l, idx) => updateLesson(l.id, { sort_order: idx + 1 }))
+        )
+      }
+      await Promise.all(updates)
     } catch (err) {
       showAlert(
         'Error al reordenar lecciones',
@@ -879,29 +978,33 @@ export default function CourseManage() {
     }
   }
 
+  const moduleTree = useMemo(() => buildModuleTree(course?.modules || []), [course?.modules])
+
   const allLessons = useMemo(
-    () => (course?.modules || []).flatMap((m) => (m.lessons || []).map((l) => ({ ...l, moduleTitle: m.title }))),
-    [course?.modules]
+    () =>
+      flattenLessonsFromTree(moduleTree).map((item) => ({
+        ...item.lesson,
+        moduleId: item.moduleId,
+        parentModuleId: item.parentModuleId,
+        parentModuleTitle: item.parentModuleTitle,
+        submoduleTitle: item.submoduleTitle,
+        label: item.label,
+        moduleTitle: item.submoduleTitle
+          ? `${item.parentModuleTitle} / ${item.submoduleTitle}`
+          : item.parentModuleTitle,
+        lIdx: item.lessonIndexInNode,
+      })),
+    [moduleTree]
   )
 
   const selectedLessonEntry = useMemo(() => {
-    const mods = course?.modules || []
-    for (let mIdx = 0; mIdx < mods.length; mIdx += 1) {
-      const m = mods[mIdx]
-      const list = m.lessons || []
-      for (let lIdx = 0; lIdx < list.length; lIdx += 1) {
-        if (list[lIdx].id === selectedLessonId) {
-          return { mod: m, modIdx: mIdx, lesson: list[lIdx], lIdx }
-        }
-      }
-    }
-    for (let mIdx = 0; mIdx < mods.length; mIdx += 1) {
-      const m = mods[mIdx]
-      const list = m.lessons || []
-      if (list.length > 0) return { mod: m, modIdx: mIdx, lesson: list[0], lIdx: 0 }
-    }
-    return null
-  }, [course?.modules, selectedLessonId])
+    if (allLessons.length === 0) return null
+    const found = selectedLessonId
+      ? allLessons.find((item) => item.id === selectedLessonId)
+      : null
+    const chosen = found || allLessons[0]
+    return { lesson: chosen, lIdx: chosen.lIdx, label: chosen.label }
+  }, [allLessons, selectedLessonId])
 
   const allResourcesFlat = useMemo(() => {
     const items: Array<StudentResource & { lessonTitle: string }> = []
@@ -932,7 +1035,7 @@ export default function CourseManage() {
     )
   }
 
-  const modulesCount = course.modules?.length || 0
+  const modulesCount = moduleTree.length
   const lessonsCount = allLessons.length
   const resourcesCount = allResourcesFlat.length
   const statusMeta = COURSE_STATUS_META[course.status || 'draft'] || COURSE_STATUS_META.draft
@@ -1151,16 +1254,108 @@ export default function CourseManage() {
                 </form>
               )}
 
-              {(course.modules || []).length === 0 && !creatingModule && (
+              {moduleTree.length === 0 && !creatingModule && (
                 <div className="rounded-[10px] border border-dashed border-surface-200 p-6 text-center text-[13px] text-surface-400">
                   Aún no hay módulos. Pulsa <strong>+ Módulo</strong> para comenzar.
                 </div>
               )}
 
-              {(course.modules || []).map((mod: Module, modIdx: number) => {
+              {moduleTree.map((mod: Module, modIdx: number) => {
                 const isCollapsed = Boolean(collapsedModules[mod.id])
                 const modLessons = mod.lessons || []
+                const submodules = mod.submodules || []
                 const cleanModTitle = formatModuleDisplayTitle(mod.title, modIdx + 1)
+
+                const renderLessonItem = (ownerId: string, lesson: Lesson, lIdx: number) => {
+                  const isSelected = selectedLessonEntry?.lesson.id === lesson.id
+                  return (
+                    <div
+                      key={lesson.id}
+                      draggable
+                      onDragStart={(e) => {
+                        e.stopPropagation()
+                        setDragLesson({ moduleId: ownerId, lessonId: lesson.id })
+                      }}
+                      onDragOver={(e) => {
+                        if (dragLesson && dragLesson.lessonId !== lesson.id) {
+                          e.preventDefault()
+                        }
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        void handleDropLesson(ownerId, lesson.id)
+                      }}
+                      onDragEnd={() => setDragLesson(null)}
+                      onClick={() => {
+                        setSelectedLessonId(lesson.id)
+                        setEditingLesson(null)
+                        setLessonMenuOpen(false)
+                      }}
+                      className={`group flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 cursor-pointer transition-colors ${
+                        isSelected
+                          ? 'bg-primary-50 border border-primary-200 text-primary-700'
+                          : 'border border-transparent text-surface-700 hover:bg-surface-50'
+                      } ${dragLesson?.lessonId === lesson.id ? 'opacity-60' : ''}`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <GripVertical className="h-3.5 w-3.5 shrink-0 text-surface-300 cursor-grab active:cursor-grabbing" />
+                        <span
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${
+                            isSelected
+                              ? 'bg-primary-600 text-white'
+                              : 'bg-primary-50 text-primary-600'
+                          }`}
+                        >
+                          <Play className="h-3 w-3" />
+                        </span>
+                        <span className="text-[13px] font-medium truncate">
+                          {formatLessonDisplayTitle(lesson.title, lIdx + 1)}
+                        </span>
+                      </div>
+                    </div>
+                  )
+                }
+
+                const renderCreateLessonForm = (ownerId: string) => (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      handleCreateLesson(ownerId)
+                    }}
+                    className="p-2 space-y-2 rounded-lg border border-primary-200 bg-primary-50/30"
+                  >
+                    <input
+                      type="text"
+                      value={lessonTitle}
+                      onChange={(e) => setLessonTitle(e.target.value)}
+                      placeholder="Título de la lección..."
+                      className="input-field text-[13px]"
+                      autoFocus
+                      required
+                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="submit"
+                        disabled={lessonSaving}
+                        className="btn-primary btn-sm"
+                      >
+                        {lessonSaving ? '...' : 'Crear'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCreatingLessonFor(null)
+                          setLessonTitle('')
+                        }}
+                        className="btn-secondary btn-sm"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </form>
+                )
+
                 return (
                   <div
                     key={mod.id}
@@ -1170,11 +1365,17 @@ export default function CourseManage() {
                       setDragModuleId(mod.id)
                     }}
                     onDragOver={(e) => {
-                      if (dragModuleId && dragModuleId !== mod.id) e.preventDefault()
+                      if (dragModuleId && dragModuleId !== mod.id) {
+                        const dragMod = (course.modules || []).find((m) => m.id === dragModuleId)
+                        if (dragMod && !dragMod.parent_id) e.preventDefault()
+                      } else if (dragLesson) {
+                        e.preventDefault()
+                      }
                     }}
                     onDrop={(e) => {
                       e.preventDefault()
-                      void handleDropModule(mod.id)
+                      if (dragModuleId) void handleDropModule(mod.id, null)
+                      else if (dragLesson) void handleDropLesson(mod.id, null)
                     }}
                     onDragEnd={() => setDragModuleId(null)}
                     className={`rounded-[10px] border border-surface-200 bg-white overflow-hidden transition-shadow ${
@@ -1182,156 +1383,323 @@ export default function CourseManage() {
                     }`}
                   >
                     <div className="relative flex items-center justify-between gap-2 bg-primary-50 px-3 py-2.5 border-b border-primary-100">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setCollapsedModules((prev) => ({ ...prev, [mod.id]: !prev[mod.id] }))
-                        }
-                        className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
-                      >
-                        <span
-                          className="inline-flex cursor-grab active:cursor-grabbing text-surface-400 hover:text-primary-600"
-                          data-tooltip="Arrastra para reordenar módulo"
+                      {editingModuleId === mod.id ? (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault()
+                            void handleRenameModule(mod.id)
+                          }}
+                          className="flex flex-1 items-center gap-2 min-w-0"
                         >
-                          <GripVertical className="h-3.5 w-3.5 shrink-0" />
-                        </span>
-                        {isCollapsed ? (
-                          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-surface-500" />
-                        ) : (
-                          <ChevronUp className="h-3.5 w-3.5 shrink-0 text-surface-500" />
-                        )}
-                        <FolderOpen className="h-4 w-4 shrink-0 text-primary-600" />
-                        <span className="text-[13px] font-semibold text-surface-900 truncate">
-                          {cleanModTitle}
-                        </span>
-                      </button>
+                          <input
+                            type="text"
+                            value={editModuleTitle}
+                            onChange={(e) => setEditModuleTitle(e.target.value)}
+                            className="input-field text-[13px] py-1"
+                            autoFocus
+                            required
+                          />
+                          <button type="submit" disabled={editModuleSaving} className="btn-primary btn-sm">
+                            {editModuleSaving ? '...' : 'Guardar'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingModuleId(null)
+                              setEditModuleTitle('')
+                            }}
+                            className="btn-secondary btn-sm"
+                          >
+                            Cancelar
+                          </button>
+                        </form>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCollapsedModules((prev) => ({ ...prev, [mod.id]: !prev[mod.id] }))
+                            }
+                            className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                          >
+                            <span
+                              className="inline-flex cursor-grab active:cursor-grabbing text-surface-400 hover:text-primary-600"
+                              data-tooltip="Arrastra para reordenar módulo"
+                            >
+                              <GripVertical className="h-3.5 w-3.5 shrink-0" />
+                            </span>
+                            {isCollapsed ? (
+                              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-surface-500" />
+                            ) : (
+                              <ChevronUp className="h-3.5 w-3.5 shrink-0 text-surface-500" />
+                            )}
+                            <FolderOpen className="h-4 w-4 shrink-0 text-primary-600" />
+                            <span className="text-[13px] font-semibold text-surface-900 truncate">
+                              {cleanModTitle}
+                            </span>
+                          </button>
 
-                      <div className="relative shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => setModuleMenuId((prev) => (prev === mod.id ? null : mod.id))}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-surface-500 hover:bg-white/80 hover:text-surface-900 cursor-pointer"
-                          aria-label="Opciones del módulo"
-                        >
-                          <MoreHorizontal className="h-4 w-4" />
-                        </button>
-                        {moduleMenuId === mod.id && (
-                          <div className="absolute right-0 mt-1 w-44 rounded-xl border border-surface-200 bg-white p-1.5 shadow-lg z-30">
+                          <div className="relative shrink-0">
                             <button
                               type="button"
-                              onClick={() => {
-                                setModuleMenuId(null)
-                                setCollapsedModules((prev) => ({ ...prev, [mod.id]: false }))
-                                setCreatingLessonFor(mod.id)
-                              }}
-                              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-surface-700 hover:bg-surface-50 cursor-pointer"
+                              onClick={() => setModuleMenuId((prev) => (prev === mod.id ? null : mod.id))}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-surface-500 hover:bg-white/80 hover:text-surface-900 cursor-pointer"
+                              aria-label="Opciones del módulo"
                             >
-                              <Plus className="h-3.5 w-3.5 text-primary-600" />
-                              Añadir lección
+                              <MoreHorizontal className="h-4 w-4" />
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setModuleMenuId(null)
-                                handleDeleteModule(mod.id)
-                              }}
-                              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-red-600 hover:bg-red-50 cursor-pointer"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              Eliminar módulo
-                            </button>
+                            {moduleMenuId === mod.id && (
+                              <div className="absolute right-0 mt-1 w-48 rounded-xl border border-surface-200 bg-white p-1.5 shadow-lg z-30">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setModuleMenuId(null)
+                                    setCollapsedModules((prev) => ({ ...prev, [mod.id]: false }))
+                                    setCreatingSubmoduleFor(mod.id)
+                                  }}
+                                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-surface-700 hover:bg-surface-50 cursor-pointer"
+                                >
+                                  <Layers className="h-3.5 w-3.5 text-primary-600" />
+                                  Añadir submódulo
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setModuleMenuId(null)
+                                    setCollapsedModules((prev) => ({ ...prev, [mod.id]: false }))
+                                    setCreatingLessonFor(mod.id)
+                                  }}
+                                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-surface-700 hover:bg-surface-50 cursor-pointer"
+                                >
+                                  <Plus className="h-3.5 w-3.5 text-primary-600" />
+                                  Añadir lección
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setModuleMenuId(null)
+                                    setEditingModuleId(mod.id)
+                                    setEditModuleTitle(mod.title)
+                                  }}
+                                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-surface-700 hover:bg-surface-50 cursor-pointer"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                  Renombrar módulo
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setModuleMenuId(null)
+                                    handleDeleteModule(mod.id, false)
+                                  }}
+                                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-red-600 hover:bg-red-50 cursor-pointer"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                  Eliminar módulo
+                                </button>
+                              </div>
+                            )}
                           </div>
-                        )}
-                      </div>
+                        </>
+                      )}
                     </div>
 
                     {!isCollapsed && (
-                      <div className="p-2 space-y-1">
-                        {modLessons.map((lesson: Lesson, lIdx: number) => {
-                          const isSelected = selectedLessonEntry?.lesson.id === lesson.id
+                      <div className="p-2 space-y-2">
+                        {modLessons.length > 0 && (
+                          <div className="space-y-1">
+                            {modLessons.map((lesson: Lesson, lIdx: number) =>
+                              renderLessonItem(mod.id, lesson, lIdx)
+                            )}
+                          </div>
+                        )}
+
+                        {submodules.map((sub: Module, subIdx: number) => {
+                          const isSubCollapsed = Boolean(collapsedModules[sub.id])
+                          const subLessons = sub.lessons || []
                           return (
                             <div
-                              key={lesson.id}
+                              key={sub.id}
                               draggable
                               onDragStart={(e) => {
                                 e.stopPropagation()
-                                setDragLesson({ moduleId: mod.id, lessonId: lesson.id })
+                                setDragModuleId(sub.id)
                               }}
                               onDragOver={(e) => {
-                                if (
-                                  dragLesson &&
-                                  dragLesson.moduleId === mod.id &&
-                                  dragLesson.lessonId !== lesson.id
-                                ) {
+                                if (dragModuleId && dragModuleId !== sub.id) {
+                                  const dragMod = (course.modules || []).find((m) => m.id === dragModuleId)
+                                  if (dragMod && dragMod.parent_id === mod.id) e.preventDefault()
+                                } else if (dragLesson) {
                                   e.preventDefault()
                                 }
                               }}
                               onDrop={(e) => {
                                 e.preventDefault()
                                 e.stopPropagation()
-                                void handleDropLesson(mod.id, lesson.id)
+                                if (dragModuleId) void handleDropModule(sub.id, mod.id)
+                                else if (dragLesson) void handleDropLesson(sub.id, null)
                               }}
-                              onDragEnd={() => setDragLesson(null)}
-                              onClick={() => {
-                                setSelectedLessonId(lesson.id)
-                                setEditingLesson(null)
-                                setLessonMenuOpen(false)
-                              }}
-                              className={`group flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 cursor-pointer transition-colors ${
-                                isSelected
-                                  ? 'bg-primary-50 border border-primary-200 text-primary-700'
-                                  : 'border border-transparent text-surface-700 hover:bg-surface-50'
-                              } ${dragLesson?.lessonId === lesson.id ? 'opacity-60' : ''}`}
+                              onDragEnd={() => setDragModuleId(null)}
+                              className={`rounded-lg border border-surface-200 bg-surface-50/40 overflow-hidden transition-shadow ${
+                                dragModuleId === sub.id ? 'opacity-60 ring-2 ring-primary-400/50' : ''
+                              }`}
                             >
-                              <div className="flex items-center gap-2 min-w-0">
-                                <GripVertical className="h-3.5 w-3.5 shrink-0 text-surface-300 cursor-grab active:cursor-grabbing" />
-                                <span
-                                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${
-                                    isSelected
-                                      ? 'bg-primary-600 text-white'
-                                      : 'bg-primary-50 text-primary-600'
-                                  }`}
-                                >
-                                  <Play className="h-3 w-3" />
-                                </span>
-                                <span className="text-[13px] font-medium truncate">
-                                  {formatLessonDisplayTitle(lesson.title, lIdx + 1)}
-                                </span>
+                              <div className="relative flex items-center justify-between gap-2 bg-surface-100/80 px-2.5 py-2 border-b border-surface-200/80">
+                                {editingModuleId === sub.id ? (
+                                  <form
+                                    onSubmit={(e) => {
+                                      e.preventDefault()
+                                      void handleRenameModule(sub.id)
+                                    }}
+                                    className="flex flex-1 items-center gap-1.5 min-w-0"
+                                  >
+                                    <input
+                                      type="text"
+                                      value={editModuleTitle}
+                                      onChange={(e) => setEditModuleTitle(e.target.value)}
+                                      className="input-field text-[12px] py-1"
+                                      autoFocus
+                                      required
+                                    />
+                                    <button type="submit" disabled={editModuleSaving} className="btn-primary btn-sm">
+                                      {editModuleSaving ? '...' : 'Ok'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingModuleId(null)
+                                        setEditModuleTitle('')
+                                      }}
+                                      className="btn-secondary btn-sm"
+                                    >
+                                      No
+                                    </button>
+                                  </form>
+                                ) : (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setCollapsedModules((prev) => ({ ...prev, [sub.id]: !prev[sub.id] }))
+                                      }
+                                      className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
+                                    >
+                                      <GripVertical className="h-3.5 w-3.5 shrink-0 text-surface-400 cursor-grab active:cursor-grabbing" />
+                                      {isSubCollapsed ? (
+                                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-surface-500" />
+                                      ) : (
+                                        <ChevronUp className="h-3.5 w-3.5 shrink-0 text-surface-500" />
+                                      )}
+                                      <span className="inline-flex items-center rounded bg-primary-50 px-1.5 py-0.5 text-[11px] font-bold text-primary-700 tabular-nums shrink-0">
+                                        {modIdx + 1}.{subIdx + 1}
+                                      </span>
+                                      <span className="text-[12.5px] font-semibold text-surface-800 truncate">
+                                        {sub.title}
+                                      </span>
+                                    </button>
+
+                                    <div className="relative shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => setModuleMenuId((prev) => (prev === sub.id ? null : sub.id))}
+                                        className="inline-flex h-6 w-6 items-center justify-center rounded-md text-surface-500 hover:bg-white hover:text-surface-900 cursor-pointer"
+                                        aria-label="Opciones del submódulo"
+                                      >
+                                        <MoreHorizontal className="h-3.5 w-3.5" />
+                                      </button>
+                                      {moduleMenuId === sub.id && (
+                                        <div className="absolute right-0 mt-1 w-44 rounded-xl border border-surface-200 bg-white p-1.5 shadow-lg z-30">
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setModuleMenuId(null)
+                                              setCollapsedModules((prev) => ({ ...prev, [sub.id]: false }))
+                                              setCreatingLessonFor(sub.id)
+                                            }}
+                                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-surface-700 hover:bg-surface-50 cursor-pointer"
+                                          >
+                                            <Plus className="h-3.5 w-3.5 text-primary-600" />
+                                            Añadir lección
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setModuleMenuId(null)
+                                              setEditingModuleId(sub.id)
+                                              setEditModuleTitle(sub.title)
+                                            }}
+                                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-surface-700 hover:bg-surface-50 cursor-pointer"
+                                          >
+                                            <Pencil className="h-3.5 w-3.5" />
+                                            Renombrar submódulo
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              setModuleMenuId(null)
+                                              handleDeleteModule(sub.id, true)
+                                            }}
+                                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-red-600 hover:bg-red-50 cursor-pointer"
+                                          >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                            Eliminar submódulo
+                                          </button>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </>
+                                )}
                               </div>
+
+                              {!isSubCollapsed && (
+                                <div className="p-1.5 space-y-1 bg-white">
+                                  {subLessons.map((lesson: Lesson, lIdx: number) =>
+                                    renderLessonItem(sub.id, lesson, lIdx)
+                                  )}
+                                  {creatingLessonFor === sub.id ? (
+                                    renderCreateLessonForm(sub.id)
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => setCreatingLessonFor(sub.id)}
+                                      className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-primary-600 hover:bg-primary-50/60 transition-colors cursor-pointer"
+                                    >
+                                      <Plus className="h-3.5 w-3.5" />
+                                      Añadir lección
+                                    </button>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           )
                         })}
 
-                        {creatingLessonFor === mod.id ? (
+                        {creatingSubmoduleFor === mod.id && (
                           <form
                             onSubmit={(e) => {
                               e.preventDefault()
-                              handleCreateLesson(mod.id)
+                              void handleCreateSubmodule(mod.id)
                             }}
                             className="p-2 space-y-2 rounded-lg border border-primary-200 bg-primary-50/30"
                           >
                             <input
                               type="text"
-                              value={lessonTitle}
-                              onChange={(e) => setLessonTitle(e.target.value)}
-                              placeholder="Título de la lección..."
+                              value={submoduleTitle}
+                              onChange={(e) => setSubmoduleTitle(e.target.value)}
+                              placeholder="Título del submódulo..."
                               className="input-field text-[13px]"
                               autoFocus
                               required
                             />
                             <div className="flex items-center gap-2">
-                              <button
-                                type="submit"
-                                disabled={lessonSaving}
-                                className="btn-primary btn-sm"
-                              >
-                                {lessonSaving ? '...' : 'Crear'}
+                              <button type="submit" disabled={submoduleSaving} className="btn-primary btn-sm">
+                                {submoduleSaving ? 'Creando...' : 'Crear submódulo'}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setCreatingLessonFor(null)
-                                  setLessonTitle('')
+                                  setCreatingSubmoduleFor(null)
+                                  setSubmoduleTitle('')
                                 }}
                                 className="btn-secondary btn-sm"
                               >
@@ -1339,15 +1707,29 @@ export default function CourseManage() {
                               </button>
                             </div>
                           </form>
+                        )}
+
+                        {creatingLessonFor === mod.id ? (
+                          renderCreateLessonForm(mod.id)
                         ) : (
-                          <button
-                            type="button"
-                            onClick={() => setCreatingLessonFor(mod.id)}
-                            className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-primary-600 hover:bg-primary-50/60 transition-colors cursor-pointer"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                            Añadir lección
-                          </button>
+                          <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                            <button
+                              type="button"
+                              onClick={() => setCreatingLessonFor(mod.id)}
+                              className="flex flex-1 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-primary-600 hover:bg-primary-50/60 transition-colors cursor-pointer"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              Añadir lección
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setCreatingSubmoduleFor(mod.id)}
+                              className="btn-secondary btn-sm cursor-pointer"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              Submódulo
+                            </button>
+                          </div>
                         )}
                       </div>
                     )}
@@ -2287,181 +2669,201 @@ export default function CourseManage() {
           categoryOptions.unshift({ value: settingsForm.category, label: settingsForm.category })
         }
         return (
-          <form onSubmit={handleSaveSettings} className="card p-6 space-y-5 max-w-3xl">
-            <div>
-              <h2 className="card-title">Configuración del curso</h2>
-              <p className="card-subtitle">Actualiza los datos generales, precios y visibilidad de tu curso.</p>
+          <form onSubmit={handleSaveSettings} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+            {/* Columna izquierda: Datos generales (patrón CourseNew) */}
+            <div className="card p-6 space-y-5">
+              <div className="flex items-center gap-3 border-b border-surface-100 pb-4">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
+                  <Settings className="h-5 w-5" />
+                </div>
+                <div>
+                  <h2 className="card-title">Información general</h2>
+                  <p className="card-subtitle">Actualiza los datos principales, categoría y estado del curso.</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="label-field">Título del curso</label>
+                  <input
+                    type="text"
+                    required
+                    value={settingsForm.title}
+                    onChange={(e) => setSettingsForm((p) => ({ ...p, title: e.target.value }))}
+                    className="input-field"
+                  />
+                </div>
+                <div>
+                  <label className="label-field">Slug (URL del curso)</label>
+                  <input
+                    type="text"
+                    required
+                    value={settingsForm.slug}
+                    onChange={(e) => setSettingsForm((p) => ({ ...p, slug: e.target.value }))}
+                    className="input-field"
+                    placeholder="ej-mi-curso"
+                  />
+                </div>
+                <div>
+                  <label className="label-field">Descripción corta</label>
+                  <textarea
+                    rows={2}
+                    value={settingsForm.short_description}
+                    onChange={(e) => setSettingsForm((p) => ({ ...p, short_description: e.target.value }))}
+                    className="input-field resize-y"
+                    placeholder="Resumen breve para tarjetas"
+                  />
+                </div>
+                <div>
+                  <label className="label-field">Descripción completa</label>
+                  <textarea
+                    rows={4}
+                    value={settingsForm.description}
+                    onChange={(e) => setSettingsForm((p) => ({ ...p, description: e.target.value }))}
+                    className="input-field acad-desc-textarea"
+                    placeholder="Describe en detalle el contenido y objetivos del curso"
+                  />
+                </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="label-field">Categoría</label>
+                    <AcademySelect
+                      ariaLabel="Categoría del curso"
+                      searchable={categoryOptions.length > 6}
+                      searchPlaceholder="Buscar categoría..."
+                      emptyMessage="Aún no hay categorías"
+                      placeholder="Seleccionar"
+                      value={settingsForm.category}
+                      onChange={(val) => setSettingsForm((p) => ({ ...p, category: val }))}
+                      options={categoryOptions}
+                    />
+                  </div>
+                  <div>
+                    <label className="label-field">Duración estimada</label>
+                    <input
+                      type="text"
+                      value={settingsForm.duration}
+                      onChange={(e) => setSettingsForm((p) => ({ ...p, duration: e.target.value }))}
+                      className="input-field"
+                      placeholder="Ej. 4 h"
+                    />
+                  </div>
+                  <div>
+                    <label className="label-field">Nivel</label>
+                    <AcademySelect
+                      ariaLabel="Nivel del curso"
+                      value={settingsForm.level}
+                      onChange={(val) => setSettingsForm((p) => ({ ...p, level: val }))}
+                      options={[
+                        { value: 'Principiante', label: 'Principiante' },
+                        { value: 'Intermedio', label: 'Intermedio' },
+                        { value: 'Avanzado', label: 'Avanzado' },
+                      ]}
+                    />
+                  </div>
+                  <div>
+                    <label className="label-field">Estado de publicación</label>
+                    <AcademySelect
+                      ariaLabel="Estado del curso"
+                      value={settingsForm.status}
+                      onChange={(val) => setSettingsForm((p) => ({ ...p, status: val }))}
+                      options={[
+                        { value: 'draft', label: 'Borrador' },
+                        { value: 'review', label: 'En revisión' },
+                        { value: 'published', label: 'Publicado' },
+                        { value: 'archived', label: 'Archivado' },
+                      ]}
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label className="label-field">Título del curso</label>
-                <input
-                  type="text"
-                  required
-                  value={settingsForm.title}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, title: e.target.value }))}
-                  className="input-field"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="label-field">Slug (URL del curso)</label>
-                <input
-                  type="text"
-                  required
-                  value={settingsForm.slug}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, slug: e.target.value }))}
-                  className="input-field"
-                  placeholder="ej-mi-curso"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="label-field">Descripción corta</label>
-                <textarea
-                  rows={2}
-                  value={settingsForm.short_description}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, short_description: e.target.value }))}
-                  className="input-field resize-y"
-                  placeholder="Resumen breve para tarjetas"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="label-field">Descripción completa</label>
-                <textarea
-                  rows={4}
-                  value={settingsForm.description}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, description: e.target.value }))}
-                  className="input-field min-h-[100px] resize-y"
-                  placeholder="Describe en detalle el contenido y objetivos del curso"
-                />
-              </div>
-              <div>
-                <label className="label-field">Categoría</label>
-                <AcademySelect
-                  ariaLabel="Categoría del curso"
-                  searchable={categoryOptions.length > 6}
-                  searchPlaceholder="Buscar categoría..."
-                  emptyMessage="Aún no hay categorías"
-                  placeholder="Seleccionar"
-                  value={settingsForm.category}
-                  onChange={(val) => setSettingsForm((p) => ({ ...p, category: val }))}
-                  options={categoryOptions}
-                />
-              </div>
-              <div>
-                <label className="label-field">Duración estimada</label>
-                <input
-                  type="text"
-                  value={settingsForm.duration}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, duration: e.target.value }))}
-                  className="input-field"
-                  placeholder="Ej. 4 h"
-                />
-              </div>
-              <div>
-                <label className="label-field">Nivel</label>
-                <AcademySelect
-                  ariaLabel="Nivel del curso"
-                  value={settingsForm.level}
-                  onChange={(val) => setSettingsForm((p) => ({ ...p, level: val }))}
-                  options={[
-                    { value: 'Principiante', label: 'Principiante' },
-                    { value: 'Intermedio', label: 'Intermedio' },
-                    { value: 'Avanzado', label: 'Avanzado' },
-                  ]}
-                />
-              </div>
-              <div>
-                <label className="label-field">Estado de publicación</label>
-                <AcademySelect
-                  ariaLabel="Estado del curso"
-                  value={settingsForm.status}
-                  onChange={(val) => setSettingsForm((p) => ({ ...p, status: val }))}
-                  options={[
-                    { value: 'draft', label: 'Borrador' },
-                    { value: 'review', label: 'En revisión' },
-                    { value: 'published', label: 'Publicado' },
-                    { value: 'archived', label: 'Archivado' },
-                  ]}
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="label-field">Imagen de portada</label>
+
+            {/* Columna derecha: Portada + Precio y visibilidad */}
+            <div className="flex flex-col gap-5">
+              <div className="card p-5 space-y-3.5">
+                <h2 className="card-title">Imagen de portada</h2>
                 <CourseCoverField
                   value={settingsForm.image_url}
                   onChange={(url) => setSettingsForm((p) => ({ ...p, image_url: url }))}
                   tenantId={course.tenant_id ?? tenantId}
                 />
               </div>
-              <div className="flex flex-col gap-1 pt-1">
-                <div className="flex items-center gap-3">
+
+              <div className="card p-5 space-y-4">
+                <h2 className="card-title">Precio y visibilidad</h2>
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="checkbox"
+                      id="settings-is-free"
+                      disabled={!canManagePricing}
+                      checked={settingsForm.is_free}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          is_free: e.target.checked,
+                          ...(e.target.checked ? { price: '' } : {}),
+                        }))
+                      }
+                      className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500 disabled:opacity-50"
+                    />
+                    <label htmlFor="settings-is-free" className="text-[13px] font-medium text-surface-700">
+                      Curso gratuito
+                    </label>
+                  </div>
+                  {!canManagePricing && (
+                    <p className="text-xs text-surface-500">
+                      Requiere permiso de precios (Administrador).
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label className="label-field">Precio</label>
+                  <input
+                    type="text"
+                    disabled={!canManagePricing || settingsForm.is_free}
+                    value={settingsForm.price}
+                    onChange={(e) => setSettingsForm((p) => ({ ...p, price: e.target.value }))}
+                    className="input-field disabled:bg-surface-100 disabled:text-surface-400"
+                    placeholder={settingsForm.is_free ? 'Gratis' : 'Ej. 49.99'}
+                  />
+                </div>
+                <div className="flex items-center gap-3 border-t border-surface-100 pt-3">
                   <input
                     type="checkbox"
-                    id="settings-is-free"
-                    disabled={!canManagePricing}
-                    checked={settingsForm.is_free}
+                    id="settings-featured"
+                    checked={settingsForm.featured}
+                    onChange={(e) => setSettingsForm((p) => ({ ...p, featured: e.target.checked }))}
+                    className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500"
+                  />
+                  <label htmlFor="settings-featured" className="text-[13px] font-medium text-surface-700">
+                    Curso destacado
+                  </label>
+                </div>
+                <div>
+                  <label className="label-field">Lecciones de vista previa gratis</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={99}
+                    value={settingsForm.free_preview_lessons}
                     onChange={(e) =>
                       setSettingsForm((p) => ({
                         ...p,
-                        is_free: e.target.checked,
-                        ...(e.target.checked ? { price: '' } : {}),
+                        free_preview_lessons: parseInt(e.target.value, 10) || 0,
                       }))
                     }
-                    className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500 disabled:opacity-50"
+                    className="input-field w-28"
                   />
-                  <label htmlFor="settings-is-free" className="text-[13px] font-medium text-surface-700">
-                    Curso gratuito
-                  </label>
                 </div>
-                {!canManagePricing && (
-                  <p className="text-xs text-surface-500">
-                    Requiere permiso de precios (Administrador).
-                  </p>
-                )}
               </div>
-              <div>
-                <label className="label-field">Precio</label>
-                <input
-                  type="text"
-                  disabled={!canManagePricing || settingsForm.is_free}
-                  value={settingsForm.price}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, price: e.target.value }))}
-                  className="input-field disabled:bg-surface-100 disabled:text-surface-400"
-                  placeholder={settingsForm.is_free ? 'Gratis' : 'Ej. 49.99'}
-                />
+
+              <div className="flex justify-end">
+                <button type="submit" disabled={savingSettings} className="btn-primary w-full justify-center">
+                  {savingSettings ? 'Guardando...' : 'Guardar cambios'}
+                </button>
               </div>
-              <div className="flex items-center gap-3 pt-1">
-                <input
-                  type="checkbox"
-                  id="settings-featured"
-                  checked={settingsForm.featured}
-                  onChange={(e) => setSettingsForm((p) => ({ ...p, featured: e.target.checked }))}
-                  className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500"
-                />
-                <label htmlFor="settings-featured" className="text-[13px] font-medium text-surface-700">
-                  Curso destacado
-                </label>
-              </div>
-              <div>
-                <label className="label-field">Lecciones de vista previa gratis</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={99}
-                  value={settingsForm.free_preview_lessons}
-                  onChange={(e) =>
-                    setSettingsForm((p) => ({
-                      ...p,
-                      free_preview_lessons: parseInt(e.target.value, 10) || 0,
-                    }))
-                  }
-                  className="input-field w-28"
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-3 border-t border-surface-100 pt-4">
-              <button type="submit" disabled={savingSettings} className="btn-primary">
-                {savingSettings ? 'Guardando...' : 'Guardar cambios'}
-              </button>
             </div>
           </form>
         )

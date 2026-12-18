@@ -82,7 +82,12 @@ function timeAgo(dateStr: string | null | undefined) {
   })
 }
 
-async function loadAdminCourses(tenantId: string | null): Promise<AdminCourseRow[]> {
+async function loadAdminCourses(
+  tenantId: string | null,
+  isPlatformAdmin: boolean
+): Promise<AdminCourseRow[]> {
+  if (!isPlatformAdmin && !tenantId) return []
+
   let query = supabase
     .from('acad_courses')
     .select(`
@@ -169,16 +174,19 @@ async function loadAdminCourses(tenantId: string | null): Promise<AdminCourseRow
 }
 
 export default function AdminCourses() {
-  const { tenantId } = useTenant()
+  const { tenantId, loading: tenantLoading, isPlatformAdmin } = useTenant()
   const [statusTab, setStatusTab] = useState<StatusTab>('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [viewMode, setViewMode] = useState<AcademyViewMode>('table')
   const [page, setPage] = useState(1)
 
+  const tenantResolved = !tenantLoading && (Boolean(tenantId) || isPlatformAdmin)
   const { data, loading, error } = useData(
-    () => loadAdminCourses(tenantId),
-    [tenantId]
+    () => loadAdminCourses(tenantId, isPlatformAdmin),
+    [tenantId, isPlatformAdmin],
+    null,
+    { enabled: tenantResolved }
   )
 
   const courses = data || []

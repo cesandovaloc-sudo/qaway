@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase'
-import type { Course } from '@/lib/types'
+import type { Course, Lesson, Module } from '@/lib/types'
 import { getQuery, invalidateQuery, tenantCacheKey } from './queryCache'
 import { getScopedTenantId } from './tenantScope'
 
@@ -200,7 +200,7 @@ export function getCourseBySlug(slug: string): Promise<Course> {
           duration, price, is_free, image_url, status, featured, free_preview_lessons,
           what_you_learn, requirements, target_audience,
           modules:acad_modules (
-            id, title, description, sort_order,
+            id, parent_id, title, description, sort_order,
             lessons:acad_lessons (
               id, title, content, duration, video_url, sort_order, status,
               transcript, transcript_status,
@@ -261,14 +261,130 @@ export async function deleteCourse(id: string) {
   invalidateQuery('course:')
 }
 
+export interface FlattenedLesson {
+  lesson: Lesson
+  number: number
+  moduleId: string
+  parentModuleId: string
+  parentModuleTitle: string
+  parentModuleIndex: number
+  submoduleId: string | null
+  submoduleTitle: string | null
+  submoduleIndex: number | null
+  lessonIndexInNode: number
+  label: string
+}
+
+function sortByOrder<T extends { sort_order?: number | null }>(items: T[]): T[] {
+  return [...items].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+}
+
+export function buildModuleTree<
+  T extends {
+    id: string
+    parent_id?: string | null
+    sort_order?: number | null
+    lessons?: Array<{ sort_order?: number | null }> | null
+    submodules?: T[] | null
+  } = Module,
+>(modules: T[] | null | undefined): T[] {
+  if (!modules || modules.length === 0) return []
+  const roots: T[] = []
+  const childrenByParent = new Map<string, T[]>()
+
+  for (const raw of modules) {
+    const node: T = {
+      ...raw,
+      lessons: sortByOrder(raw.lessons || []),
+      submodules: [],
+    }
+    if (node.parent_id) {
+      const list = childrenByParent.get(node.parent_id) || []
+      list.push(node)
+      childrenByParent.set(node.parent_id, list)
+    } else {
+      roots.push(node)
+    }
+  }
+
+  const rootIds = new Set(roots.map((r) => r.id))
+  for (const [parentId, subs] of childrenByParent.entries()) {
+    if (!rootIds.has(parentId)) {
+      roots.push(...subs)
+    }
+  }
+
+  return sortByOrder(roots).map((root) => ({
+    ...root,
+    submodules: sortByOrder(childrenByParent.get(root.id) || []),
+  }))
+}
+
+export function flattenLessonsFromTree(modules: Module[] | null | undefined): FlattenedLesson[] {
+  const tree = buildModuleTree(modules)
+  const flat: FlattenedLesson[] = []
+  let number = 0
+
+  tree.forEach((root, mIdx) => {
+    const rootNumber = mIdx + 1
+    ;(root.lessons || []).forEach((lesson, lIdx) => {
+      number += 1
+      flat.push({
+        lesson,
+        number,
+        moduleId: root.id,
+        parentModuleId: root.id,
+        parentModuleTitle: root.title,
+        parentModuleIndex: mIdx,
+        submoduleId: null,
+        submoduleTitle: null,
+        submoduleIndex: null,
+        lessonIndexInNode: lIdx,
+        label: `${rootNumber}.${lIdx + 1}`,
+      })
+    })
+
+    ;(root.submodules || []).forEach((sub, sIdx) => {
+      const subNumber = `${rootNumber}.${sIdx + 1}`
+      ;(sub.lessons || []).forEach((lesson, lIdx) => {
+        number += 1
+        flat.push({
+          lesson,
+          number,
+          moduleId: sub.id,
+          parentModuleId: root.id,
+          parentModuleTitle: root.title,
+          parentModuleIndex: mIdx,
+          submoduleId: sub.id,
+          submoduleTitle: sub.title,
+          submoduleIndex: sIdx,
+          lessonIndexInNode: lIdx,
+          label: `${subNumber}.${lIdx + 1}`,
+        })
+      })
+    })
+  })
+
+  return flat
+}
+
 /* ─── Modules ─── */
 
-export async function createModule(courseId: string, title: string, description = '') {
+export async function createModule(
+  courseId: string,
+  title: string,
+  description = '',
+  parentId: string | null = null,
+) {
   // Get the next sort_order
-  const { data: existing } = await supabase
+  let existingQuery = supabase
     .from('acad_modules')
     .select('sort_order')
     .eq('course_id', courseId)
+  existingQuery = parentId
+    ? existingQuery.eq('parent_id', parentId)
+    : existingQuery.is('parent_id', null)
+  const { data: existing } = await existingQuery
     .order('sort_order', { ascending: false })
     .limit(1)
 
@@ -278,6 +394,7 @@ export async function createModule(courseId: string, title: string, description 
     .from('acad_modules')
     .insert({
       course_id: courseId,
+      parent_id: parentId,
       title,
       description,
       sort_order: nextOrder,

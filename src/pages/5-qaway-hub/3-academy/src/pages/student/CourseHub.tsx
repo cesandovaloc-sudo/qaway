@@ -17,7 +17,7 @@ import {
   User,
 } from 'lucide-react'
 import { useData } from '@/hooks/useData'
-import { getCourseBySlug, getCourseProgress } from '@/lib/services'
+import { buildModuleTree, flattenLessonsFromTree, getCourseBySlug, getCourseProgress } from '@/lib/services'
 import { getCourseStudentResources, type StudentResource } from '@/lib/services/resources'
 import { ResourceTypeIcon } from '@/shared/icons/ResourceTypeIcon'
 import { useAuth } from '@/contexts/AuthContext'
@@ -71,22 +71,28 @@ export default function CourseHub() {
   const progress = sideData?.progress ?? null
   const courseResources = sideData?.resources || []
 
-  const modules = useMemo(() => courseData?.modules || [], [courseData?.modules])
+  const modules = useMemo(() => buildModuleTree(courseData?.modules || []), [courseData?.modules])
   const completedIds = useMemo(() => new Set(progress?.completedIds || []), [progress?.completedIds])
 
-  const { moduleMap, flatTotalLessons } = useMemo(() => {
-    let counter = 0
-    const mapped = modules.map((mod) =>
-      (mod.lessons || []).map((lesson) => {
-        counter += 1
-        return {
-          index: counter,
-          id: lesson.id,
-          completed: completedIds.has(lesson.id),
-        }
+  const { flatLessons, lessonInfoById, moduleMap, flatTotalLessons } = useMemo(() => {
+    const flat = flattenLessonsFromTree(modules)
+    const infoById = new Map<string, { index: number; id: string; completed: boolean; label: string }>()
+    for (const item of flat) {
+      infoById.set(item.lesson.id, {
+        index: item.number,
+        id: item.lesson.id,
+        completed: completedIds.has(item.lesson.id),
+        label: item.label,
       })
-    )
-    return { moduleMap: mapped, flatTotalLessons: counter }
+    }
+    const mapped = modules.map((mod) => {
+      const direct = (mod.lessons || []).map((l) => infoById.get(l.id)!).filter(Boolean)
+      const fromSubs = (mod.submodules || []).flatMap((sub) =>
+        (sub.lessons || []).map((l) => infoById.get(l.id)!).filter(Boolean)
+      )
+      return [...direct, ...fromSubs]
+    })
+    return { flatLessons: flat, lessonInfoById: infoById, moduleMap: mapped, flatTotalLessons: flat.length }
   }, [modules, completedIds])
 
   const totalLessons = progress?.total || flatTotalLessons
@@ -95,18 +101,12 @@ export default function CourseHub() {
   const minutesWatched = progress?.minutesWatched || 0
   const hasProgress = completedCount > 0
 
-  let firstUncompleted = 1
-  let foundNext = false
-  for (const moduleLessons of moduleMap) {
-    for (const lesson of moduleLessons) {
-      if (!lesson.completed) {
-        firstUncompleted = lesson.index
-        foundNext = true
-        break
-      }
+  const firstUncompleted = useMemo(() => {
+    for (const item of flatLessons) {
+      if (!completedIds.has(item.lesson.id)) return item.number
     }
-    if (foundNext) break
-  }
+    return 1
+  }, [flatLessons, completedIds])
 
   if (loading) {
     return (
@@ -268,10 +268,74 @@ export default function CourseHub() {
               {modules.map((mod, moduleIndex) => {
                 const isOpen = openModule === moduleIndex
                 const modLessons = moduleMap[moduleIndex] || []
-                const lessonCount = mod.lessons?.length || 0
+                const lessonCount = modLessons.length
                 const modCompleted = modLessons.filter((l) => l.completed).length
                 const isModuleCompleted = lessonCount > 0 && modCompleted === lessonCount
                 const isModuleInProgress = modCompleted > 0 && modCompleted < lessonCount
+                const submodules = mod.submodules || []
+
+                const renderLessonRow = (
+                  lesson: NonNullable<typeof mod.lessons>[number],
+                  fallbackKey: string,
+                  fallbackLabel: string
+                ) => {
+                  const info = lessonInfoById.get(lesson.id)
+                  const isCompleted = info?.completed || false
+                  const isNext = info?.index === firstUncompleted && !isCompleted
+                  const label = info?.label || fallbackLabel
+
+                  return (
+                    <Link
+                      key={lesson.id || fallbackKey}
+                      to={`/academy/app/panel/cursos/${slug}/leccion/${info?.index || 1}`}
+                      className={`flex items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 transition-colors ${
+                        isNext
+                          ? 'bg-[#eff6ff] hover:bg-[#dbeafe]/70'
+                          : 'hover:bg-surface-50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {isCompleted ? (
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                          </span>
+                        ) : (
+                          <span
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                              isNext
+                                ? 'bg-[#0066ff] text-white'
+                                : 'bg-surface-100 text-surface-500'
+                            }`}
+                          >
+                            <Play className="h-3 w-3 fill-current" />
+                          </span>
+                        )}
+                        <p
+                          className={`text-[13px] truncate ${
+                            isNext
+                              ? 'font-bold text-[#19283b]'
+                              : isCompleted
+                                ? 'font-medium text-surface-600'
+                                : 'font-medium text-[#19283b]'
+                          }`}
+                        >
+                          {label} {lesson.title}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        {isCompleted && (
+                          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                            Completado
+                          </span>
+                        )}
+                        <span className="text-xs text-surface-400 tabular-nums">
+                          {lesson.duration || '—'}
+                        </span>
+                      </div>
+                    </Link>
+                  )
+                }
 
                 return (
                   <div
@@ -335,66 +399,54 @@ export default function CourseHub() {
                     </button>
 
                     {isOpen && (
-                      <div className="border-t border-surface-100 bg-surface-50/40 py-2.5 pl-11 pr-4 sm:pl-14 sm:pr-5">
-                        <div className="space-y-1">
-                          {(mod.lessons || []).map((lesson, lessonIndex) => {
-                            const info = modLessons[lessonIndex]
-                            const isCompleted = info?.completed || false
-                            const isNext = info?.index === firstUncompleted && !isCompleted
+                      <div className="border-t border-surface-100 bg-surface-50/40 py-2.5 pl-6 pr-4 sm:pl-12 sm:pr-5 space-y-3">
+                        {(mod.lessons || []).length > 0 && (
+                          <div className="space-y-1">
+                            {(mod.lessons || []).map((lesson, lessonIndex) =>
+                              renderLessonRow(
+                                lesson,
+                                `${moduleIndex}-${lessonIndex}`,
+                                `${moduleIndex + 1}.${lessonIndex + 1}`
+                              )
+                            )}
+                          </div>
+                        )}
 
-                            return (
-                              <Link
-                                key={lesson.id || `${moduleIndex}-${lessonIndex}`}
-                                to={`/academy/app/panel/cursos/${slug}/leccion/${info?.index || 1}`}
-                                className={`flex items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 transition-colors ${
-                                  isNext
-                                    ? 'bg-[#eff6ff] hover:bg-[#dbeafe]/70'
-                                    : 'hover:bg-surface-50'
-                                }`}
-                              >
-                                <div className="flex items-center gap-3 min-w-0">
-                                  {isCompleted ? (
-                                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                                      <CheckCircle2 className="h-3.5 w-3.5" />
-                                    </span>
-                                  ) : (
-                                    <span
-                                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
-                                        isNext
-                                          ? 'bg-[#0066ff] text-white'
-                                          : 'bg-surface-100 text-surface-500'
-                                      }`}
-                                    >
-                                      <Play className="h-3 w-3 fill-current" />
-                                    </span>
-                                  )}
-                                  <p
-                                    className={`text-[13px] truncate ${
-                                      isNext
-                                        ? 'font-bold text-[#19283b]'
-                                        : isCompleted
-                                          ? 'font-medium text-surface-600'
-                                          : 'font-medium text-[#19283b]'
-                                    }`}
-                                  >
-                                    {moduleIndex + 1}.{lessonIndex + 1} {lesson.title}
-                                  </p>
-                                </div>
-
-                                <div className="flex items-center gap-2.5 shrink-0">
-                                  {isCompleted && (
-                                    <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-                                      Completado
-                                    </span>
-                                  )}
-                                  <span className="text-xs text-surface-400 tabular-nums">
-                                    {lesson.duration || '—'}
+                        {submodules.map((sub, subIndex) => {
+                          const subLessons = sub.lessons || []
+                          const subDone = subLessons.filter((l) => completedIds.has(l.id)).length
+                          return (
+                            <div
+                              key={sub.id || `${moduleIndex}-sub-${subIndex}`}
+                              className="rounded-lg border border-surface-200/80 bg-white overflow-hidden"
+                            >
+                              <div className="flex items-center justify-between gap-2 bg-surface-50/90 px-3.5 py-2 border-b border-surface-100">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span className="inline-flex items-center rounded-md bg-primary-50 px-1.5 py-0.5 text-[11px] font-bold text-[#0066ff] tabular-nums">
+                                    {moduleIndex + 1}.{subIndex + 1}
                                   </span>
+                                  <h3 className="text-[13px] font-semibold text-[#19283b] truncate">
+                                    {sub.title}
+                                  </h3>
                                 </div>
-                              </Link>
-                            )
-                          })}
-                        </div>
+                                <span className="text-[11px] font-medium text-surface-500 tabular-nums shrink-0">
+                                  {subDone}/{subLessons.length}
+                                </span>
+                              </div>
+                              {subLessons.length > 0 && (
+                                <div className="p-1.5 space-y-1">
+                                  {subLessons.map((lesson, lessonIndex) =>
+                                    renderLessonRow(
+                                      lesson,
+                                      `${moduleIndex}-${subIndex}-${lessonIndex}`,
+                                      `${moduleIndex + 1}.${subIndex + 1}.${lessonIndex + 1}`
+                                    )
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          )
+                        })}
                       </div>
                     )}
                   </div>

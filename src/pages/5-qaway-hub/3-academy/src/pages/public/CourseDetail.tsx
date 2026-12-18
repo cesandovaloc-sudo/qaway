@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { BookOpen, Clock, User } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/hooks/useData'
-import { addCourseToCart, enrollStudent, getCourseBySlug, getEnrollment, resolveUserCourseAccess } from '@/lib/services'
+import { addCourseToCart, buildModuleTree, enrollStudent, flattenLessonsFromTree, getCourseBySlug, getEnrollment, resolveUserCourseAccess } from '@/lib/services'
 import type { Course } from '@/lib/types'
 
 function formatPrice(course: Course | null | undefined) {
@@ -90,17 +90,10 @@ export default function CourseDetail() {
     )
   }
 
-  const modules = courseData.modules || []
-  const totalLessons = modules.reduce((sum, module) => sum + (module.lessons?.length || 0), 0)
-  
-  // Pre-compute flat lesson index (1-based) across all modules
-  let flatCounter = 0
-  const lessonIndexMap = modules.map(mod =>
-    (mod.lessons || []).map(() => {
-      flatCounter += 1
-      return flatCounter
-    })
-  )
+  const modules = buildModuleTree(courseData.modules || [])
+  const flatLessons = flattenLessonsFromTree(modules)
+  const totalLessons = flatLessons.length
+  const lessonInfoById = new Map(flatLessons.map((item) => [item.lesson.id, item]))
 
   return (
     <div>
@@ -180,6 +173,55 @@ export default function CourseDetail() {
                 <div className="space-y-3">
                   {modules.map((module, moduleIndex) => {
                     const isExpanded = openModule === moduleIndex
+                    const submodules = module.submodules || []
+                    const moduleLessonsCount =
+                      (module.lessons?.length || 0) +
+                      submodules.reduce((sum, sub) => sum + (sub.lessons?.length || 0), 0)
+
+                    const renderLessonRow = (
+                      lesson: NonNullable<typeof module.lessons>[number],
+                      key: string,
+                      isSubPreview = false
+                    ) => {
+                      const info = lessonInfoById.get(lesson.id)
+                      const globalLessonIdx = info?.number || 1
+                      const isPreview = Boolean(
+                        (lesson as any).is_preview ||
+                        (module as any).is_preview ||
+                        isSubPreview ||
+                        globalLessonIdx <= (courseData.free_preview_lessons || 0)
+                      )
+                      const lessonContent = (
+                        <div className="flex items-center justify-between w-full">
+                          <div>
+                            <p className="content-item-title">
+                              {info?.label ? `${info.label} ` : ''}{lesson.title}
+                            </p>
+                            <p className="content-meta">{lesson.duration || 'Duración por definir'}</p>
+                          </div>
+                          {isPreview && (
+                            <span className="inline-flex items-center rounded-lg bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">Vista previa gratis</span>
+                          )}
+                        </div>
+                      )
+                      if (isPreview) {
+                        return (
+                          <Link
+                            key={key}
+                            to={`/academy/app/panel/cursos/${slug}/leccion/${globalLessonIdx}`}
+                            className="flex items-center justify-between rounded-lg bg-surface-50 px-4 py-3 hover:bg-primary-50 transition-colors"
+                          >
+                            {lessonContent}
+                          </Link>
+                        )
+                      }
+                      return (
+                        <div key={key} className="flex items-center justify-between rounded-lg bg-surface-50 px-4 py-3 opacity-60">
+                          {lessonContent}
+                        </div>
+                      )
+                    }
+
                     return (
                       <div key={module.id || module.title} className={`card card-soft overflow-hidden ${isExpanded ? 'card-open' : ''}`}>
                         <button
@@ -190,7 +232,7 @@ export default function CourseDetail() {
                             <span className={`flex h-8 w-8 items-center justify-center rounded-lg text-sm font-semibold ${isExpanded ? 'bg-primary-100 text-primary-700' : 'bg-primary-50 text-primary-700'}`}>{moduleIndex + 1}</span>
                             <div>
                               <h3 className="font-medium text-surface-900">{module.title}</h3>
-                              <p className="content-meta">{module.lessons?.length || 0} lecciones</p>
+                              <p className="content-meta">{moduleLessonsCount} lecciones</p>
                             </div>
                           </div>
                           <svg
@@ -203,52 +245,40 @@ export default function CourseDetail() {
                           </svg>
                         </button>
                         {isExpanded && (
-                          <div className="border-t border-surface-100 px-5 py-3 space-y-2">
-                            {(module.lessons || []).map((lesson, lessonIndex) => {
-                              const globalLessonIdx = lessonIndexMap[moduleIndex]?.[lessonIndex]
-                              const isPreview = Boolean(
-                                (lesson as any).is_preview ||
-                                (module as any).is_preview ||
-                                globalLessonIdx <= (courseData.free_preview_lessons || 0)
-                              )
-                              const lessonContent = (
-                                <div className="flex items-center justify-between">
-                                  <div>
-                                    <p className="content-item-title">{lesson.title}</p>
-                                    <p className="content-meta">{lesson.duration || 'Duración por definir'}</p>
+                          <div className="border-t border-surface-100 px-5 py-3 space-y-3">
+                            {(module.lessons || []).length > 0 && (
+                              <div className="space-y-2">
+                                {(module.lessons || []).map((lesson, lessonIndex) =>
+                                  renderLessonRow(lesson, lesson.id || `${moduleIndex}-${lessonIndex}`)
+                                )}
+                              </div>
+                            )}
+                            {submodules.map((sub, subIndex) => (
+                              <div key={sub.id || `${moduleIndex}-sub-${subIndex}`} className="rounded-lg border border-surface-200 bg-white p-3 space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                  <h4 className="text-sm font-semibold text-surface-900">
+                                    {moduleIndex + 1}.{subIndex + 1} {sub.title}
+                                  </h4>
+                                  <span className="content-meta">{sub.lessons?.length || 0} lecciones</span>
+                                </div>
+                                {(sub.lessons || []).length > 0 && (
+                                  <div className="space-y-2">
+                                    {(sub.lessons || []).map((lesson, lessonIndex) =>
+                                      renderLessonRow(
+                                        lesson,
+                                        lesson.id || `${moduleIndex}-${subIndex}-${lessonIndex}`,
+                                        Boolean((sub as any).is_preview)
+                                      )
+                                    )}
                                   </div>
-                                  {isPreview && (
-                                    <span className="inline-flex items-center rounded-lg bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">Vista previa gratis</span>
-                                  )}
-                                </div>
-                              )
-                              if (isPreview) {
-                                return (
-                                  <Link
-                                    key={lesson.id || `${moduleIndex}-${lessonIndex}`}
-                                    to={`/academy/app/panel/cursos/${slug}/leccion/${globalLessonIdx}`}
-                                    className="flex items-center justify-between rounded-lg bg-surface-50 px-4 py-3 hover:bg-primary-50 transition-colors"
-                                  >
-                                    {lessonContent}
-                                  </Link>
-                                )
-                              }
-                              return (
-                                <div key={lesson.id || `${moduleIndex}-${lessonIndex}`} className="flex items-center justify-between rounded-lg bg-surface-50 px-4 py-3 opacity-60">
-                                  {lessonContent}
-                                </div>
-                              )
-                            })}
+                                )}
+                              </div>
+                            ))}
                           </div>
                         )}
                       </div>
                     )
                   })}
-                </div>
-              </div>
-
-              <div className="grid gap-8 sm:grid-cols-2">
-                <div>
                   <h2 className="text-xl font-bold text-surface-900 mb-4">Requisitos</h2>
                   <ul className="space-y-2">
                     {(courseData.requirements || []).map((item) => (

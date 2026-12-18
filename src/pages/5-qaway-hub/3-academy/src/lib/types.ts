@@ -58,10 +58,12 @@ export interface Lesson {
 export interface Module {
   id: string
   course_id: string
+  parent_id?: string | null
   title: string
   description?: string | null
   sort_order?: number | null
   lessons?: Lesson[] | null
+  submodules?: Module[] | null
   created_at?: string
 }
 

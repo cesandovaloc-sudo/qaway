@@ -33,7 +33,7 @@ import {
   VolumeX,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
-import { getCourseBySlug, getCourseProgress, getLessonNote, resolveUserCourseAccess, saveLessonNote } from '@/lib/services'
+import { buildModuleTree, flattenLessonsFromTree, getCourseBySlug, getCourseProgress, getLessonNote, resolveUserCourseAccess, saveLessonNote } from '@/lib/services'
 import { getLessonResources, type StudentResource } from '@/lib/services/resources'
 import { useVideoProgressV2 } from '@/hooks/useVideoProgressV2'
 import { ResourceTypeIcon } from '@/shared/icons/ResourceTypeIcon'
@@ -48,6 +48,12 @@ interface FlatLesson extends Lesson {
   moduleTitle: string
   moduleIndex: number
   lessonIndexInModule: number
+  parentModuleId: string
+  parentModuleTitle: string
+  submoduleId: string | null
+  submoduleTitle: string | null
+  submoduleIndex: number | null
+  label: string
 }
 
 type LessonTab = 'contenido' | 'transcripcion' | 'notas' | 'preguntas'
@@ -89,6 +95,7 @@ export default function LessonV2() {
   const [accessError, setAccessError] = useState(false)
 
   const [openModuleIdx, setOpenModuleIdx] = useState(0)
+  const [openSubmoduleId, setOpenSubmoduleId] = useState<string | null>(null)
   const [showLeftPanel, setShowLeftPanel] = useState(true)
   const [showRightPanel, setShowRightPanel] = useState(true)
   const [activeTab, setActiveTab] = useState<LessonTab>('contenido')
@@ -209,27 +216,21 @@ export default function LessonV2() {
         setAccessDenied(false)
         setAccessError(false)
 
-        const modules = [...(courseData.modules || [])].sort(
-          (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
-        )
-        const flat: FlatLesson[] = []
-        let counter = 0
-        modules.forEach((mod, mIdx) => {
-          const sortedLessons = [...(mod.lessons || [])].sort(
-            (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)
-          )
-          sortedLessons.forEach((l, lIdx) => {
-            counter += 1
-            flat.push({
-              ...l,
-              number: counter,
-              moduleId: mod.id,
-              moduleTitle: mod.title,
-              moduleIndex: mIdx,
-              lessonIndexInModule: lIdx,
-            })
-          })
-        })
+        const modules = buildModuleTree(courseData.modules || [])
+        const flat: FlatLesson[] = flattenLessonsFromTree(modules).map((item) => ({
+          ...item.lesson,
+          number: item.number,
+          moduleId: item.moduleId,
+          moduleTitle: item.submoduleTitle || item.parentModuleTitle,
+          moduleIndex: item.parentModuleIndex,
+          lessonIndexInModule: item.lessonIndexInNode,
+          parentModuleId: item.parentModuleId,
+          parentModuleTitle: item.parentModuleTitle,
+          submoduleId: item.submoduleId,
+          submoduleTitle: item.submoduleTitle,
+          submoduleIndex: item.submoduleIndex,
+          label: item.label,
+        }))
 
         const parsedNum = Number(lessonId)
         const byIdIdx = lessonId ? flat.findIndex((item) => item.id === lessonId) : -1
@@ -247,6 +248,7 @@ export default function LessonV2() {
         setCurrentLessonIndex(targetIdx)
         if (flat[targetIdx]) {
           setOpenModuleIdx(flat[targetIdx].moduleIndex)
+          setOpenSubmoduleId(flat[targetIdx].submoduleId)
         }
         setLoading(false)
 
@@ -474,11 +476,51 @@ export default function LessonV2() {
               </div>
             </div>
 
-            {/* Acordeones de módulos */}
+            {/* Acordeones de módulos y submódulos */}
             <div className="space-y-2 max-h-[540px] overflow-y-auto pr-0.5">
               {(course.modules || []).map((mod, mIdx) => {
                 const isOpen = openModuleIdx === mIdx
-                const modLessons = flatLessons.filter((l) => l.moduleIndex === mIdx)
+                const directLessons = flatLessons.filter(
+                  (l) => l.moduleIndex === mIdx && !l.submoduleId
+                )
+                const submodules = mod.submodules || []
+
+                const renderSidebarLesson = (l: FlatLesson) => {
+                  const isActive = l.id === currentLesson.id
+                  const isDone = completedIds.has(l.id)
+                  return (
+                    <Link
+                      key={l.id}
+                      to={`/academy/app/panel/cursos/${slug}/leccion/${l.number}`}
+                      className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[13px] transition-colors ${
+                        isActive
+                          ? 'bg-[#eff6ff] font-bold text-[#0066ff]'
+                          : 'font-medium text-surface-600 hover:bg-surface-50 hover:text-[#19283b]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {isDone ? (
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                        ) : isActive ? (
+                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#0066ff] text-white">
+                            <Play className="h-2.5 w-2.5 fill-current" />
+                          </span>
+                        ) : (
+                          <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-surface-300" />
+                        )}
+                        <span className="truncate">
+                          {l.label} {l.title}
+                        </span>
+                      </div>
+                      {l.duration && (
+                        <span className="text-[11px] text-surface-400 shrink-0 tabular-nums">
+                          {l.duration}
+                        </span>
+                      )}
+                    </Link>
+                  )
+                }
+
                 return (
                   <div key={mod.id || mIdx} className="rounded-lg border border-surface-200/80 bg-white">
                     <button
@@ -497,40 +539,39 @@ export default function LessonV2() {
                     </button>
 
                     {isOpen && (
-                      <div className="border-t border-surface-100 p-1.5 space-y-1">
-                        {modLessons.map((l) => {
-                          const isActive = l.id === currentLesson.id
-                          const isDone = completedIds.has(l.id)
+                      <div className="border-t border-surface-100 p-1.5 space-y-1.5">
+                        {directLessons.map(renderSidebarLesson)}
+
+                        {submodules.map((sub, sIdx) => {
+                          const subLessons = flatLessons.filter(
+                            (l) => l.moduleIndex === mIdx && l.submoduleId === sub.id
+                          )
+                          const isSubOpen = openSubmoduleId === sub.id
                           return (
-                            <Link
-                              key={l.id}
-                               to={`/academy/app/panel/cursos/${slug}/leccion/${l.number}`}
-                              className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-[13px] transition-colors ${
-                                isActive
-                                  ? 'bg-[#eff6ff] font-bold text-[#0066ff]'
-                                  : 'font-medium text-surface-600 hover:bg-surface-50 hover:text-[#19283b]'
-                              }`}
+                            <div
+                              key={sub.id || `${mIdx}-sub-${sIdx}`}
+                              className="rounded-md border border-surface-200/70 bg-surface-50/40"
                             >
-                              <div className="flex items-center gap-2 min-w-0">
-                                {isDone ? (
-                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                                ) : isActive ? (
-                                  <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#0066ff] text-white">
-                                    <Play className="h-2.5 w-2.5 fill-current" />
-                                  </span>
-                                ) : (
-                                  <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-surface-300" />
-                                )}
+                              <button
+                                type="button"
+                                onClick={() => setOpenSubmoduleId(isSubOpen ? null : sub.id)}
+                                className="flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left text-[12.5px] font-semibold text-[#19283b] hover:bg-surface-100/70 transition-colors"
+                              >
                                 <span className="truncate">
-                                  {mIdx + 1}.{l.lessonIndexInModule + 1} {l.title}
+                                  {mIdx + 1}.{sIdx + 1} {sub.title}
                                 </span>
-                              </div>
-                              {l.duration && (
-                                <span className="text-[11px] text-surface-400 shrink-0 tabular-nums">
-                                  {l.duration}
-                                </span>
+                                <ChevronDown
+                                  className={`h-3.5 w-3.5 shrink-0 text-surface-400 transition-transform ${
+                                    isSubOpen ? 'rotate-180' : ''
+                                  }`}
+                                />
+                              </button>
+                              {isSubOpen && subLessons.length > 0 && (
+                                <div className="border-t border-surface-100 p-1 space-y-1 bg-white rounded-b-md">
+                                  {subLessons.map(renderSidebarLesson)}
+                                </div>
                               )}
-                            </Link>
+                            </div>
                           )
                         })}
                       </div>
