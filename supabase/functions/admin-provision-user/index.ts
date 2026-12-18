@@ -43,6 +43,39 @@ function alreadyRegisteredError(err: { code?: string; status?: number; message?:
     || detail.includes('duplicate')
 }
 
+// ─── Cupo de estudiantes por empresa (Academy) ───
+// Se guarda en core_tenants.features.limits.academy_students:
+// ausente/vacío = 100 (por defecto), entero > 0 = límite, 0 = sin límite.
+const DEFAULT_STUDENT_QUOTA = 100
+
+function resolveStudentQuota(features: unknown): number | null {
+  const limits = features && typeof features === 'object'
+    ? ((features as { limits?: Record<string, unknown> }).limits || {})
+    : {}
+  const raw = limits.academy_students
+  if (raw === 0 || raw === '0') return null
+  if (raw === null || raw === undefined || raw === '') return DEFAULT_STUDENT_QUOTA
+  const n = Number(raw)
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : DEFAULT_STUDENT_QUOTA
+}
+
+async function countStudentSeats(admin: any, tenantId: string): Promise<number> {
+  const [membersRes, invitesRes] = await Promise.all([
+    admin.from('core_tenant_memberships')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', tenantId).eq('role', 'viewer').eq('status', 'active'),
+    admin.from('core_user_invites')
+      .select('id', { count: 'exact', head: true })
+      .eq('tenant_id', tenantId).eq('role', 'viewer').is('accepted_at', null)
+      .gt('expires_at', new Date().toISOString()),
+  ])
+  return (membersRes.count || 0) + (invitesRes.count || 0)
+}
+
+function quotaExceededMessage(quota: number): string {
+  return `Esta empresa alcanzó su cupo de ${quota} estudiantes. Amplía el cupo desde el panel de empresas para agregar más.`
+}
+
 serve(async (req: Request) => {
   try {
     if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -77,6 +110,7 @@ serve(async (req: Request) => {
       tenant_id,
       role = 'viewer',
       app_slugs = [],
+      students,
       full_name,
       last_name,
       password,
@@ -101,7 +135,7 @@ serve(async (req: Request) => {
       }
 
       // Misma validación de marca que invite-user: activa o en arranque.
-      const { data: tenant } = await admin.from('core_tenants').select('id, status').eq('id', tenant_id).single()
+      const { data: tenant } = await admin.from('core_tenants').select('id, status, features').eq('id', tenant_id).single()
       if (!tenant || !['active', 'draft'].includes(tenant.status)) return json({ error: 'La empresa destino no es válida.' })
 
       const rawSedeId = sede_id ?? unidad_id ?? null
@@ -134,6 +168,21 @@ serve(async (req: Request) => {
       const { data: apps } = await admin.from('hub_app_catalog_c').select('slug').in('slug', app_slugs)
       const validSlugs = (apps || []).map((a: { slug: string }) => a.slug)
       if (!validSlugs.length) return json({ error: 'Selecciona al menos una aplicación válida.' })
+
+      if (role === 'viewer') {
+        const quota = resolveStudentQuota(tenant.features)
+        if (quota !== null) {
+          const used = await countStudentSeats(admin, tenant_id)
+          if (used >= quota) {
+            return json({
+              ok: false,
+              status: 'quota_exceeded',
+              error: quotaExceededMessage(quota),
+              quota: { max: quota, used },
+            })
+          }
+        }
+      }
 
       const inviteEmail = String(email).toLowerCase()
       const fullName = typeof full_name === 'string' && full_name.trim()
@@ -336,6 +385,137 @@ serve(async (req: Request) => {
       }
 
       return json({ ok: true, user_id: created.user.id, email: inviteEmail, provisional_password: finalPassword })
+    }
+
+    // ─── Acción: importar estudiantes en lote desde Excel ───
+    if (action === 'import_students') {
+      if (!tenant_id) return json({ error: 'Selecciona una empresa destino.' })
+      if (!isGlobalAdmin && tenant_id !== callerRow.tenant_id) {
+        return json({ error: 'No tienes permisos para realizar esta acción.' }, 403)
+      }
+      const rows = Array.isArray(students) ? students : []
+      if (!rows.length) return json({ error: 'El archivo no contiene estudiantes para importar.' })
+      if (rows.length > 100) return json({ error: 'El lote supera el máximo de 100 estudiantes. Divide el archivo.' })
+
+      const { data: tenant } = await admin.from('core_tenants').select('id, status, features').eq('id', tenant_id).single()
+      if (!tenant || !['active', 'draft'].includes(tenant.status)) return json({ error: 'La empresa destino no es válida.' })
+
+      const { data: academiaApp } = await admin.from('hub_app_catalog_c').select('id, slug').eq('slug', 'academia').maybeSingle()
+      if (!academiaApp?.id) return json({ error: 'La aplicación Academy no está configurada.' })
+
+      const quota = resolveStudentQuota(tenant.features)
+      let used = await countStudentSeats(admin, tenant_id)
+      const createdRows: Array<{ full_name: string; email: string; user_id?: string; provisional_password: string | null; status: string }> = []
+      const skippedRows: Array<{ full_name: string; email: string; reason: string }> = []
+
+      for (const raw of rows) {
+        const row = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+        const email = String(row.email ?? '').trim().toLowerCase()
+        const fullName = String(row.full_name ?? '').trim().slice(0, 120)
+        const phoneRaw = typeof row.phone === 'string' ? row.phone.trim() : ''
+        const cleanPhone = phoneRaw ? phoneRaw.slice(0, 30) : null
+        const passwordRaw = typeof row.password === 'string' ? row.password : ''
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          skippedRows.push({ full_name: fullName || '—', email, reason: 'Correo inválido' })
+          continue
+        }
+        if (fullName.length < 2) {
+          skippedRows.push({ full_name: '—', email, reason: 'Nombre completo obligatorio' })
+          continue
+        }
+        if (passwordRaw && passwordRaw.length < MIN_PASSWORD) {
+          skippedRows.push({ full_name: fullName, email, reason: `La contraseña debe tener al menos ${MIN_PASSWORD} caracteres` })
+          continue
+        }
+
+        if (quota !== null && used >= quota) {
+          skippedRows.push({ full_name: fullName, email, reason: `Cupo de estudiantes alcanzado (${quota})` })
+          continue
+        }
+
+        const { data: existingCore } = await admin.from('core_users').select('id, tenant_id').ilike('email', email).maybeSingle()
+        if (existingCore) {
+          const { data: membership } = await admin.from('core_tenant_memberships')
+            .select('id, status').eq('user_id', existingCore.id).eq('tenant_id', tenant_id).maybeSingle()
+          if (membership?.status === 'active') {
+            skippedRows.push({ full_name: fullName, email, reason: 'Ya pertenece a esta empresa' })
+            continue
+          }
+          const { data: otherMembership } = await admin.from('core_tenant_memberships')
+            .select('id').eq('user_id', existingCore.id).neq('tenant_id', tenant_id)
+            .in('status', ['active', 'invited']).limit(1).maybeSingle()
+          if ((existingCore.tenant_id && existingCore.tenant_id !== tenant_id) || otherMembership) {
+            skippedRows.push({ full_name: fullName, email, reason: 'El correo pertenece a otra empresa de Qaway Hub' })
+            continue
+          }
+
+          const { error: memberErr } = await admin.from('core_tenant_memberships').upsert(
+            {
+              user_id: existingCore.id, tenant_id, role: 'viewer', status: 'invited', is_default: false,
+              invited_by: caller.id, updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'user_id,tenant_id' },
+          )
+          if (memberErr) {
+            skippedRows.push({ full_name: fullName, email, reason: 'No se pudo vincular a la empresa' })
+            continue
+          }
+          if (!existingCore.tenant_id) {
+            await admin.from('core_users').update({ tenant_id, role: 'viewer' }).eq('id', existingCore.id)
+          }
+          await admin.from('core_user_app_roles').upsert(
+            { user_id: existingCore.id, tenant_id, app_id: academiaApp.id, role: 'viewer' },
+            { onConflict: 'user_id,tenant_id,app_id' },
+          )
+          used += 1
+          createdRows.push({ full_name: fullName, email, user_id: existingCore.id, provisional_password: null, status: 'member_invited' })
+          continue
+        }
+
+        const finalPassword = passwordRaw && passwordRaw.length >= MIN_PASSWORD ? passwordRaw : provisionalPassword()
+        const { error: invErr } = await admin.from('core_user_invites').upsert(
+          {
+            email, tenant_id, role: 'viewer', app_slugs: ['academia'], sede_id: null, area_id: null,
+            expires_at: new Date(Date.now() + INVITE_TTL_MS).toISOString(),
+            accepted_at: null, created_by: caller.id,
+          },
+          { onConflict: 'email,tenant_id' },
+        )
+        if (invErr) {
+          skippedRows.push({ full_name: fullName, email, reason: 'No se pudo preparar el alta' })
+          continue
+        }
+
+        const { data: createdUser, error: createErr } = await admin.auth.admin.createUser({
+          email,
+          password: finalPassword,
+          email_confirm: true,
+          user_metadata: { full_name: fullName, must_change_password: true },
+        })
+        if (createErr || !createdUser?.user) {
+          await admin.from('core_user_invites').delete().eq('email', email).eq('tenant_id', tenant_id)
+          skippedRows.push({
+            full_name: fullName,
+            email,
+            reason: alreadyRegisteredError(createErr) ? 'El correo ya está registrado en Qaway' : 'No se pudo crear la cuenta',
+          })
+          continue
+        }
+
+        try {
+          const patch: Record<string, unknown> = { must_change_password: true }
+          if (cleanPhone) patch.phone = cleanPhone
+          await admin.from('core_users').update(patch).eq('id', createdUser.user.id)
+        } catch {
+          // No bloquear el alta si falla el guardado de teléfono
+        }
+
+        used += 1
+        createdRows.push({ full_name: fullName, email, user_id: createdUser.user.id, provisional_password: finalPassword, status: 'created' })
+      }
+
+      return json({ ok: true, created: createdRows, skipped: skippedRows, quota: { max: quota, used } })
     }
 
     // ─── Acción: restablecer contraseña perdida ───

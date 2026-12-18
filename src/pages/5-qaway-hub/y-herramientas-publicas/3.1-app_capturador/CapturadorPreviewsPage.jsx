@@ -4,7 +4,7 @@ import {
   UserRound, Trash2, Database, Check, ChevronDown, ChevronUp, Monitor,
   File, Smartphone, SlidersHorizontal,
   Eye, Crop, Hand, ZoomIn, ZoomOut, Maximize2, Download,
-  History, Info, ShieldCheck, CheckCircle2, AlertCircle, RotateCcw
+  History, Info, ShieldCheck, CheckCircle2, AlertCircle, RotateCcw, Loader2
 } from "lucide-react";
 import "./CapturadorPreviewsPage.css";
 
@@ -415,7 +415,7 @@ export default function CapturadorPreviewsPage() {
           {module === "capture" && <>
             <div className="cap-module-heading"><Camera size={22} /><div><h2>Captura</h2><p>Define el tamaño y encuadre de la captura.</p></div></div>
             <SectionTitle icon={Monitor} open={true} onClick={() => {}}>Tamaño de captura</SectionTitle>
-            <div className="cap-preset-list">{PRESETS.map(({ id, label, dimensions: size, icon: Icon, tag }) => <button key={id} className={`cap-preset ${preset === id ? "selected" : ""}`} onClick={() => handlePresetChange(id)}><span className="cap-radio">{preset === id && <i />}</span><Icon size={22} /><span className="cap-preset-text"><b>{label}</b><small>{size}</small></span>{tag && <em>{tag}</em>}</button>)}</div>
+            <div className="cap-preset-list">{PRESETS.map(({ id, label, dimensions: size, icon: Icon, tag }) => <button key={id} className={`cap-preset ${preset === id ? "selected" : ""}`} onClick={() => handlePresetChange(id)} disabled={previewBusy || captureBusy}><span className="cap-radio">{preset === id && <i />}</span><Icon size={22} /><span className="cap-preset-text"><b>{label}</b><small>{size}</small></span>{tag && <em>{tag}</em>}</button>)}</div>
             {preset === "custom" && <div className="cap-custom-dim"><label>Ancho<input type="number" min="100" value={customWidth} onChange={(e) => setCustomWidth(Number(e.target.value))} /></label><span>×</span><label>Alto<input type="number" min="100" value={customHeight} onChange={(e) => setCustomHeight(Number(e.target.value))} /></label></div>}
             <button className="cap-btn cap-btn-primary cap-action" onClick={capture} disabled={captureBusy}><Camera size={19} /> {captureBusy ? "Capturando…" : "Capturar y Optimizar"}</button>
           </>}
@@ -445,7 +445,7 @@ export default function CapturadorPreviewsPage() {
 
           {module === "settings" && <>
             <div className="cap-module-heading"><Settings2 size={22} /><div><h2>Configuración</h2><p>Ajustes de captura, scroll y renderizado.</p></div></div>
-            <label className="cap-field"><b>Tipo de captura</b><select value={preset} onChange={(e) => handlePresetChange(e.target.value)}>{PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label} · {p.dimensions}</option>)}</select></label>
+            <label className="cap-field"><b>Tipo de captura</b><select value={preset} onChange={(e) => handlePresetChange(e.target.value)} disabled={previewBusy || captureBusy}>{PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label} · {p.dimensions}</option>)}</select></label>
             <div className="cap-settings-group"><b>Comportamiento</b><Toggle checked={autoScroll} onChange={setAutoScroll} label="Auto-scroll para captura completa" /><label className="cap-field compact"><span>Velocidad de scroll</span><select value={scrollSpeed} onChange={(e) => setScrollSpeed(e.target.value)}><option>Media (recomendada)</option><option>Lenta</option><option>Rápida</option></select></label><label className="cap-field compact"><span>Pausa entre secciones</span><select value={pause} onChange={(e) => setPause(e.target.value)}><option>0.5 s</option><option>1.0 s</option><option>1.5 s</option><option>2.0 s</option></select></label><Toggle checked={renderDynamic} onChange={setRenderDynamic} label="Renderizar contenido dinámico" /></div>
             <div className="cap-advanced-accordion"><button onClick={() => setAdvancedOpen(!advancedOpen)}><SlidersHorizontal size={18} /> Avanzado {advancedOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>{advancedOpen && <div className="cap-advanced-content"><Toggle checked={true} onChange={() => {}} label="Esperar fuentes y recursos" /><Toggle checked={true} onChange={() => {}} label="Respetar navegación y aside" /><label className="cap-field compact"><span>Tiempo máximo de espera</span><select><option>30 segundos</option><option>60 segundos</option><option>90 segundos</option></select></label></div>}</div>
             <button className="cap-btn cap-btn-primary cap-action" onClick={() => setNotice("Configuración local aplicada.")}><Check size={18} /> Aplicar configuración</button>
@@ -457,14 +457,26 @@ export default function CapturadorPreviewsPage() {
             <div className="cap-preview-tabs">
               <button className={tab === "select" ? "active" : ""} onClick={() => setTab("select")}><Crop size={18} /> 1. Selector / Encuadre</button>
               <button className={tab === "review" ? "active" : ""} onClick={() => setTab("review")}><ImageIcon size={18} /> 2. Revisión Final</button>
-              {realDimensionsLabel && (
+              {previewBusy ? (
+                <span className="cap-tabs-dim" title="Actualizando vista previa">Actualizando…</span>
+              ) : realDimensionsLabel ? (
                 <span className="cap-tabs-dim" title="Dimensiones reales capturadas">{realDimensionsLabel}</span>
-              )}
+              ) : null}
             </div>
             {tab === "select" ? (
               <div className={`cap-canvas ${isFullPage ? "full" : ""} ${realPreview ? "has-real" : ""}`}>
+                {(previewBusy || captureBusy) && (
+                  <div className="cap-canvas-loading" role="status" aria-live="polite">
+                    <div className="cap-canvas-loading-pill">
+                      <Loader2 className="cap-spin" size={18} />
+                      <span>
+                        {`Capturando vista previa (${captureDimensions().width} × ${isFullPage ? "Full Page" : captureDimensions().height} px)…`}
+                      </span>
+                    </div>
+                  </div>
+                )}
                 {realPreview ? (
-                  <div className={`cap-real-preview ${isFullPage || (realPreviewMeta?.height > realPreviewMeta?.width) ? "is-tall" : ""}`}>
+                  <div className={`cap-real-preview ${isFullPage || (realPreviewMeta?.height > realPreviewMeta?.width) ? "is-tall" : ""} ${previewBusy || captureBusy ? "is-loading" : ""}`}>
                     <img src={realPreview} alt="Captura real de la vista seleccionada" />
                   </div>
                 ) : (
@@ -478,15 +490,17 @@ export default function CapturadorPreviewsPage() {
                     <b>Navigator</b>
                     <div className="cap-navigator-thumb">
                       {realPreview ? (
-                        <img src={realPreview} alt="Vista miniatura" className="cap-navigator-img" />
+                        <img src={realPreview} alt="Vista miniatura" className={`cap-navigator-img ${previewBusy || captureBusy ? "is-loading" : ""}`} />
                       ) : (
                         <PreviewSite fullPage />
                       )}
                     </div>
                     <small>
-                      {realPreview && realPreviewMeta?.height
-                        ? `Altura: ${realPreviewMeta.height.toLocaleString("es-PE")} px`
-                        : "Altura: 6,420 px (aprox.)"}
+                      {previewBusy
+                        ? "Calculando altura…"
+                        : realPreview && realPreviewMeta?.height
+                          ? `Altura: ${realPreviewMeta.height.toLocaleString("es-PE")} px`
+                          : "Altura: 6,420 px (aprox.)"}
                     </small>
                   </div>
                 )}

@@ -149,6 +149,13 @@ function getPlanLabel(value) {
   return PLAN_META[key]?.label || value;
 }
 
+function getStudentQuotaLabel(features) {
+  const raw = features?.limits?.academy_students;
+  if (raw === 0 || raw === "0") return "Sin límite";
+  if (raw === null || raw === undefined || raw === "") return "100 (por defecto)";
+  return `${raw} estudiantes`;
+}
+
 function StatCard({ icon, tone, title, value, delta, deltaTone = "up", subtitle }) {
   return (
     <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs">
@@ -241,7 +248,7 @@ export default function EmpresasModule({
     isOpen: false,
     company: null,
     saving: false,
-    form: { name: "", sector: "", plan: "Básico", status: "active" },
+    form: { name: "", sector: "", plan: "Básico", status: "active", studentQuota: "" },
   });
 
   // Estado para flujo de importación estilo Inventario (ProductImport)
@@ -256,7 +263,7 @@ export default function EmpresasModule({
     setShowImportModal(false);
     setImportState({ fileName: null, rows: null, parsing: false, importing: false });
   };
-  const closeEditModal = () => setEditModal({ isOpen: false, company: null, saving: false, form: { name: "", sector: "", plan: "Básico", status: "active" } });
+  const closeEditModal = () => setEditModal({ isOpen: false, company: null, saving: false, form: { name: "", sector: "", plan: "Básico", status: "active", studentQuota: "" } });
   const closeDeleteModal = () => setDeleteModal({ isOpen: false, company: null, loading: false });
   const closeViewModal = () => setViewModal({ isOpen: false, company: null });
 
@@ -402,6 +409,12 @@ export default function EmpresasModule({
         sector: company.industry || company.sector || "General",
         plan: typeof company.plan === "string" ? company.plan : (company.plan?.label || "Básico"),
         status: company.status?.key || company.status || "active",
+        studentQuota: (() => {
+          const raw = company.features?.limits?.academy_students;
+          if (raw === 0 || raw === "0") return "0";
+          if (raw === null || raw === undefined || raw === "") return "";
+          return String(raw);
+        })(),
       },
     });
   };
@@ -415,6 +428,27 @@ export default function EmpresasModule({
       const companyId = editModal.company.id;
       const { form } = editModal;
 
+      const currentFeatures =
+        editModal.company.features && typeof editModal.company.features === "object"
+          ? editModal.company.features
+          : {};
+      const nextLimits = {
+        ...(currentFeatures.limits && typeof currentFeatures.limits === "object" ? currentFeatures.limits : {}),
+      };
+      const rawQuota = String(form.studentQuota ?? "").trim();
+      if (rawQuota === "") {
+        delete nextLimits.academy_students;
+      } else {
+        const parsedQuota = Number(rawQuota);
+        if (!Number.isFinite(parsedQuota) || parsedQuota < 0 || !Number.isInteger(parsedQuota)) {
+          throw new Error("El cupo de estudiantes debe ser un número entero mayor o igual a 0.");
+        }
+        nextLimits.academy_students = parsedQuota;
+      }
+      const nextFeatures = { ...currentFeatures };
+      if (Object.keys(nextLimits).length > 0) nextFeatures.limits = nextLimits;
+      else delete nextFeatures.limits;
+
       const { error: updateErr } = await supabase
         .from("core_tenants")
         .update({
@@ -422,6 +456,7 @@ export default function EmpresasModule({
           industry: form.sector,
           plan: form.plan,
           status: form.status,
+          features: nextFeatures,
         })
         .eq("id", companyId);
 
@@ -436,6 +471,7 @@ export default function EmpresasModule({
                 sector: form.sector,
                 industry: form.sector,
                 plan: form.plan,
+                features: nextFeatures,
                 status: normalizeStatus(form.status),
               }
             : c
@@ -444,7 +480,7 @@ export default function EmpresasModule({
 
       setNotice(`Empresa "${form.name}" actualizada correctamente.`);
       setTimeout(() => setNotice(""), 3500);
-      setEditModal({ isOpen: false, company: null, saving: false, form: { name: "", sector: "", plan: "Básico", status: "active" } });
+      setEditModal({ isOpen: false, company: null, saving: false, form: { name: "", sector: "", plan: "Básico", status: "active", studentQuota: "" } });
     } catch (err) {
       console.error("Error actualizando empresa:", err);
       setNotice("Error al actualizar la empresa: " + err.message);
@@ -1524,10 +1560,24 @@ export default function EmpresasModule({
                 </div>
               </div>
 
+              <div>
+                <label className="block font-bold text-zinc-700 mb-1">Cupo de estudiantes (Academy)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={editModal.form.studentQuota}
+                  onChange={(e) => setEditModal((prev) => ({ ...prev, form: { ...prev.form, studentQuota: e.target.value } }))}
+                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-xs text-zinc-900 font-semibold focus:border-[#ff4b0b] focus:outline-none focus:bg-white"
+                  placeholder="100 por defecto"
+                />
+                <p className="mt-1 text-[11px] text-zinc-400">Vacío = 100 estudiantes por defecto. Escribe 0 para sin límite.</p>
+              </div>
+
               <div className="flex items-center justify-end gap-2 border-t border-zinc-100 pt-4 mt-6">
                 <button
                   type="button"
-                  onClick={() => setEditModal({ isOpen: false, company: null, saving: false, form: { name: "", sector: "", plan: "Básico", status: "active" } })}
+                  onClick={() => setEditModal({ isOpen: false, company: null, saving: false, form: { name: "", sector: "", plan: "Básico", status: "active", studentQuota: "" } })}
                   className="rounded-xl border border-zinc-200 px-4 py-2 text-xs font-bold text-zinc-600 hover:bg-zinc-50"
                 >
                   Cancelar
@@ -1636,6 +1686,11 @@ export default function EmpresasModule({
               <div className="rounded-xl border border-zinc-100 bg-zinc-50 p-3">
                 <p className="text-xs font-bold text-zinc-400 uppercase">Aplicaciones activas</p>
                 <p className="mt-1 font-extrabold text-zinc-900">{viewModal.company.applicationCount ?? 1} módulos</p>
+              </div>
+
+              <div className="col-span-2 rounded-xl border border-zinc-100 bg-zinc-50 p-3">
+                <p className="text-xs font-bold text-zinc-400 uppercase">Cupo de estudiantes (Academy)</p>
+                <p className="mt-1 font-extrabold text-zinc-900">{getStudentQuotaLabel(viewModal.company.features)}</p>
               </div>
             </div>
 

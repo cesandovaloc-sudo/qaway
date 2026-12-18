@@ -1,9 +1,11 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
-import { Check, Copy, Search } from 'lucide-react'
+import { Check, Copy, Search, Upload } from 'lucide-react'
 import { useData } from '@/hooks/useData'
 import { supabase } from '@/lib/supabase'
 import { useTenant } from '@/contexts/TenantContext'
 import { adminEnrollStudent } from '@/lib/services/enrollments'
+import { getStudentQuota, type StudentQuota } from '@/lib/services/studentQuota'
+import StudentsImportModal from '@/components/admin/StudentsImportModal'
 import AcademySelect from '@/components/common/AcademySelect'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 import AcademyAvatar from '@/components/common/AcademyAvatar'
@@ -65,6 +67,7 @@ export default function Students() {
   const [updating, setUpdating] = useState<string | null>(null)
   const [assigning, setAssigning] = useState<string | null>(null)
   const [showCreateModal, setShowCreateModal] = useState(false)
+  const [showImportModal, setShowImportModal] = useState(false)
   const [createForm, setCreateForm] = useState({ full_name: '', email: '', password: '' })
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState('')
@@ -95,8 +98,18 @@ export default function Students() {
     setCopiedCreds(true)
     window.setTimeout(() => setCopiedCreds(false), 2500)
   }
-  const { tenantId } = useTenant()
+  const { tenant, tenantId } = useTenant()
   const { data: users, loading, error, refetch } = useData(() => loadUsers(tenantId), [tenantId])
+  const { data: quota, refetch: refetchQuota } = useData<StudentQuota | null>(
+    () => (tenantId ? getStudentQuota(tenantId) : Promise.resolve(null)),
+    [tenantId]
+  )
+  const quotaFull = Boolean(quota && quota.max !== null && quota.remaining !== null && quota.remaining <= 0)
+  const quotaLabel = quota
+    ? quota.max === null
+      ? `${quota.used} estudiantes · Sin límite`
+      : `${quota.used} / ${quota.max} estudiantes`
+    : null
 
   const filtered = (users || []).filter(s => {
     const matchName = s.full_name?.toLowerCase().includes(search.toLowerCase())
@@ -121,6 +134,7 @@ export default function Students() {
           if (error) throw error
           setDialogState((prev) => ({ ...prev, open: false }))
           refetch()
+          void refetchQuota()
         } catch (err) {
           setDialogState({
             open: true,
@@ -234,6 +248,7 @@ export default function Students() {
       setShowCreateModal(false)
       setCreateForm({ full_name: '', email: '', password: '' })
       refetch()
+      void refetchQuota()
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : String(err) || 'Error al crear estudiante')
     } finally {
@@ -259,11 +274,48 @@ export default function Students() {
 
   return (
     <div>
-      <div className="mb-8 flex items-center justify-between">
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="section-title">Usuarios</h1>
           <p className="section-subtitle mt-1">Gestiona todos los usuarios y sus roles en la plataforma</p>
-          <button type="button" onClick={() => setShowCreateModal(true)} className="btn-primary text-sm mt-3">+ Nuevo Estudiante</button>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              disabled={quotaFull}
+              title={quotaFull ? 'Cupo de estudiantes completo' : undefined}
+              className="btn-primary text-sm disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              + Nuevo Estudiante
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowImportModal(true)}
+              disabled={quotaFull || !tenantId}
+              title={quotaFull ? 'Cupo de estudiantes completo' : 'Importar estudiantes desde Excel (.xlsx)'}
+              className="btn-secondary text-sm inline-flex items-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Upload className="h-3.5 w-3.5" />
+              Importar Excel
+            </button>
+            {quota && (
+              <span
+                className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${
+                  quotaFull
+                    ? 'border-red-200 bg-red-50 text-red-700'
+                    : 'border-[#cbd5e1] bg-[#f8fafc] text-[#475569]'
+                }`}
+                title={quota.defaulted ? 'Cupo por defecto de la empresa' : undefined}
+              >
+                Cupo: {quotaLabel}{quotaFull ? ' · Completo' : ''}
+              </span>
+            )}
+          </div>
+          {quotaFull && (
+            <p className="mt-2 text-xs font-medium text-red-600">
+              Se alcanzó el cupo de estudiantes de esta empresa. Amplía el límite desde el panel de empresas para agregar más.
+            </p>
+          )}
         </div>
       </div>
 
@@ -441,6 +493,20 @@ export default function Students() {
             </form>
           </div>
         </div>
+      )}
+
+      {tenantId && (
+        <StudentsImportModal
+          open={showImportModal}
+          onClose={() => setShowImportModal(false)}
+          tenantId={tenantId}
+          empresaName={tenant?.name || 'Empresa'}
+          quota={quota}
+          onImported={() => {
+            refetch()
+            void refetchQuota()
+          }}
+        />
       )}
 
       <AcademyConfirmModal
