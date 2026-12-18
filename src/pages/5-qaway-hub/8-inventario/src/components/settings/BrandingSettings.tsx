@@ -61,7 +61,7 @@ export function BrandingSettings() {
 
       {/* Logo */}
       <div className="bg-white border border-zinc-200 rounded-xl p-4">
-        <label className="block text-xs font-mono uppercase tracking-wider text-muted mb-3">Logo</label>
+        <label className="block text-xs uppercase tracking-wider text-muted mb-3">Logo</label>
         <div className="flex items-center gap-4">
           {branding.logoUrl ? (
             <img src={branding.logoUrl} alt="Logo" className="w-16 h-16 rounded-lg object-contain bg-zinc-100" />
@@ -92,7 +92,7 @@ export function BrandingSettings() {
 
       {/* Color presets */}
       <div className="bg-white border border-zinc-200 rounded-xl p-4">
-        <label className="block text-xs font-mono uppercase tracking-wider text-muted mb-3">Temas Predefinidos</label>
+        <label className="block text-xs uppercase tracking-wider text-muted mb-3">Temas Predefinidos</label>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {colorPresets.map(preset => (
             <button
@@ -113,7 +113,7 @@ export function BrandingSettings() {
 
       {/* Custom colors */}
       <div className="bg-white border border-zinc-200 rounded-xl p-4">
-        <label className="block text-xs font-mono uppercase tracking-wider text-muted mb-3">Colores Personalizados</label>
+        <label className="block text-xs uppercase tracking-wider text-muted mb-3">Colores Personalizados</label>
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           <div>
             <label className="block text-xs text-muted mb-1">Color Principal</label>
@@ -128,7 +128,7 @@ export function BrandingSettings() {
                 type="text"
                 value={branding.primaryColor}
                 onChange={(e) => updateBranding({ primaryColor: e.target.value })}
-                className="flex-1 px-3 py-2 bg-white border border-zinc-200 rounded-lg text-ink text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand/50"
+                className="flex-1 px-3 py-2 bg-white border border-zinc-200 rounded-lg text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand/50"
               />
             </div>
           </div>
@@ -145,7 +145,7 @@ export function BrandingSettings() {
                 type="text"
                 value={branding.secondaryColor}
                 onChange={(e) => updateBranding({ secondaryColor: e.target.value })}
-                className="flex-1 px-3 py-2 bg-white border border-zinc-200 rounded-lg text-ink text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand/50"
+                className="flex-1 px-3 py-2 bg-white border border-zinc-200 rounded-lg text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand/50"
               />
             </div>
           </div>
@@ -162,7 +162,7 @@ export function BrandingSettings() {
                 type="text"
                 value={branding.accentColor}
                 onChange={(e) => updateBranding({ accentColor: e.target.value })}
-                className="flex-1 px-3 py-2 bg-white border border-zinc-200 rounded-lg text-ink text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand/50"
+                className="flex-1 px-3 py-2 bg-white border border-zinc-200 rounded-lg text-ink text-sm focus:outline-none focus:ring-2 focus:ring-brand/50"
               />
             </div>
           </div>
@@ -171,7 +171,7 @@ export function BrandingSettings() {
 
       {/* Border radius */}
       <div className="bg-white border border-zinc-200 rounded-xl p-4">
-        <label className="block text-xs font-mono uppercase tracking-wider text-muted mb-3">Estilos</label>
+        <label className="block text-xs uppercase tracking-wider text-muted mb-3">Estilos</label>
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-xs text-muted mb-1">Border Radius ({branding.borderRadius}px)</label>
@@ -200,7 +200,7 @@ export function BrandingSettings() {
 
       {/* Preview */}
       <div className="bg-white border border-zinc-200 rounded-xl p-4">
-        <label className="block text-xs font-mono uppercase tracking-wider text-muted mb-3">Vista Previa</label>
+        <label className="block text-xs uppercase tracking-wider text-muted mb-3">Vista Previa</label>
         <div className="flex items-center gap-4 p-4 rounded-lg" style={{ backgroundColor: branding.backgroundColor }}>
           <div 
             className="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold"

@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useState, useEffect, useCallback, useMemo, type FormEvent, type ChangeEvent } from 'react'
 import {
   ArrowLeft,
@@ -36,6 +36,7 @@ import {
   deleteLesson,
   deleteModule,
 } from '@/lib/services/courses'
+import { getCategories } from '@/lib/services/categories'
 import { useTeacherPreview } from '@/contexts/TeacherPreviewContext'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTenant } from '@/contexts/TenantContext'
@@ -57,7 +58,7 @@ import TaskEditor from '@/components/teacher/TaskEditor'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 import AcademySelect from '@/components/common/AcademySelect'
 import AcademyViewModeToggle, { type AcademyViewMode } from '@/components/common/AcademyViewModeToggle'
-import type { Course, Module, Lesson } from '@/lib/types'
+import type { Course, Module, Lesson, Category } from '@/lib/types'
 
 type ManageTab = 'content' | 'videos' | 'resources' | 'assessments' | 'students' | 'settings'
 
@@ -205,7 +206,7 @@ function UploadForm({ courseId, lessonId, onUploaded, onCancel }: UploadFormProp
           <input
             type="file"
             onChange={handleFileChange}
-            className="block w-full text-sm text-surface-500 file:mr-3 file:rounded-lg file:border-0 file:bg-primary-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-primary-700 hover:file:bg-primary-200"
+            className="acad-file-input"
           />
         </div>
       </div>
@@ -213,10 +214,10 @@ function UploadForm({ courseId, lessonId, onUploaded, onCancel }: UploadFormProp
       {error && <p className="text-[13px] text-red-600">{error}</p>}
 
       <div className="flex items-center gap-2 pt-1">
-        <button type="submit" disabled={uploading} className="btn-primary !min-h-0 h-8 !py-0 px-3.5 text-[13px]">
+        <button type="submit" disabled={uploading} className="btn-primary btn-sm">
           {uploading ? 'Subiendo...' : 'Subir recurso'}
         </button>
-        <button type="button" onClick={onCancel} className="btn-ghost !min-h-0 h-8 !py-0 px-3 text-[13px]">
+        <button type="button" onClick={onCancel} className="btn-ghost btn-sm">
           Cancelar
         </button>
       </div>
@@ -226,11 +227,16 @@ function UploadForm({ courseId, lessonId, onUploaded, onCancel }: UploadFormProp
 
 export default function CourseManage() {
   const { slug } = useParams<{ slug: string }>()
+  const location = useLocation()
   const navigate = useNavigate()
+  const isAdminRoute = location.pathname.includes('/admin/')
+  const backRoute = isAdminRoute ? academyRoutes.adminCourses() : academyRoutes.teacherCourses()
+  const backLabel = isAdminRoute ? 'Gestión de Cursos' : 'Cursos Docentes'
   const { setCourseData } = useTeacherPreview()
   const { user } = useAuth()
   const { tenantId } = useTenant()
   const [course, setCourse] = useState<Course | null>(null)
+  const [categories, setCategories] = useState<Category[]>([])
   const [resources, setResources] = useState<Record<string, StudentResource[]>>({})
   const [uploadOpenFor, setUploadOpenFor] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -258,10 +264,17 @@ export default function CourseManage() {
   // Settings tab state
   const [settingsForm, setSettingsForm] = useState({
     title: '',
+    slug: '',
     short_description: '',
+    description: '',
     category: '',
     level: 'Principiante',
     duration: '',
+    image_url: '',
+    is_free: true,
+    price: '',
+    featured: false,
+    free_preview_lessons: 1,
     status: 'draft',
   })
   const [savingSettings, setSavingSettings] = useState(false)
@@ -381,10 +394,17 @@ export default function CourseManage() {
   const syncSettingsFromCourse = useCallback((data: Course) => {
     setSettingsForm({
       title: data.title || '',
-      short_description: data.short_description || data.description || '',
+      slug: data.slug || '',
+      short_description: data.short_description || '',
+      description: data.description || '',
       category: data.category || '',
       level: data.level || 'Principiante',
       duration: data.duration || '',
+      image_url: data.image_url || '',
+      is_free: data.is_free ?? (!data.price || Number(data.price) === 0),
+      price: data.is_free ? '' : data.price != null ? String(data.price) : '',
+      featured: Boolean(data.featured),
+      free_preview_lessons: data.free_preview_lessons ?? 1,
       status: data.status || 'draft',
     })
   }, [])
@@ -429,6 +449,12 @@ export default function CourseManage() {
     if (!slug) return
     loadCourse()
   }, [slug, loadCourse])
+
+  useEffect(() => {
+    getCategories({ activeOnly: true })
+      .then((data) => setCategories(data || []))
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     if (activeTab !== 'students' || studentsLoaded || !course?.id) return
@@ -558,19 +584,45 @@ export default function CourseManage() {
   async function handleSaveSettings(e: FormEvent) {
     e.preventDefault()
     if (!course || !settingsForm.title.trim()) return
+    const nextSlug = settingsForm.slug.trim() || course.slug
+    const parsedPrice = settingsForm.is_free
+      ? null
+      : settingsForm.price.trim()
+        ? parseFloat(settingsForm.price.replace(/[^0-9.]/g, ''))
+        : null
+    const finalPrice = parsedPrice !== null && !Number.isNaN(parsedPrice) ? parsedPrice : null
+    const finalIsFree = settingsForm.is_free || finalPrice === null
     setSavingSettings(true)
     try {
       const payload = {
         title: settingsForm.title.trim(),
+        slug: nextSlug,
         short_description: settingsForm.short_description.trim() || null,
+        description: settingsForm.description.trim() || null,
         category: settingsForm.category.trim() || null,
         level: settingsForm.level || null,
         duration: settingsForm.duration.trim() || null,
+        image_url: settingsForm.image_url.trim() || null,
+        is_free: finalIsFree,
+        price: finalIsFree ? null : finalPrice,
+        featured: Boolean(settingsForm.featured),
+        free_preview_lessons: Math.max(
+          0,
+          Math.min(99, parseInt(String(settingsForm.free_preview_lessons), 10) || 0)
+        ),
         status: settingsForm.status || 'draft',
       }
       await updateCourse(course.id, payload)
       setCourse((prev) => (prev ? { ...prev, ...payload } : prev))
       showAlert('Cambios guardados', 'La información del curso se actualizó correctamente.', 'info')
+      if (nextSlug !== course.slug) {
+        navigate(
+          isAdminRoute
+            ? academyRoutes.adminCourseEdit(nextSlug)
+            : academyRoutes.teacherCourseManage(nextSlug),
+          { replace: true }
+        )
+      }
     } catch (err) {
       showAlert('Error al guardar', 'No se pudo actualizar: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
@@ -814,8 +866,8 @@ export default function CourseManage() {
     return (
       <div className="card p-10 text-center">
         <p className="text-red-500">{error || 'Curso no encontrado'}</p>
-        <Link to={academyRoutes.teacherCourses()} className="btn-primary mt-4 inline-block">
-          Volver a Cursos Docentes
+        <Link to={backRoute} className="btn-primary mt-4 inline-block">
+          Volver a {backLabel}
         </Link>
       </div>
     )
@@ -832,14 +884,14 @@ export default function CourseManage() {
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 content-meta">
         <Link
-          to={academyRoutes.teacherCourses()}
+          to={backRoute}
           className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-surface-900"
-          aria-label="Volver a Cursos Docentes"
+          aria-label={`Volver a ${backLabel}`}
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
-        <Link to={academyRoutes.teacherCourses()} className="hover:text-surface-900">
-          Cursos Docentes
+        <Link to={backRoute} className="hover:text-surface-900">
+          {backLabel}
         </Link>
         <span>/</span>
         <span className="font-semibold text-surface-900 truncate">{course.title}</span>
@@ -982,12 +1034,12 @@ export default function CourseManage() {
         <div className="grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)] xl:grid-cols-[410px_minmax(0,1fr)] items-start">
           {/* Panel izquierdo: Árbol de módulos y lecciones */}
           <aside className="card overflow-hidden min-w-0">
-            <div className="flex items-center justify-between gap-2 border-b border-surface-200 px-4 py-3.5 bg-surface-50/70">
+            <div className="flex items-center justify-between gap-2 border-b border-surface-200 px-4 py-3.5 bg-surface-100">
               <h2 className="card-title">Contenido del curso</h2>
               <button
                 type="button"
                 onClick={() => setCreatingModule((prev) => !prev)}
-                className="btn-secondary !min-h-0 h-8 !py-0 px-3 text-[13px] cursor-pointer"
+                className="btn-secondary btn-sm cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Módulo
@@ -998,7 +1050,7 @@ export default function CourseManage() {
               {creatingModule && (
                 <form
                   onSubmit={handleCreateModule}
-                  className="rounded-xl border border-primary-200 bg-primary-50/30 p-3 space-y-2.5"
+                  className="rounded-[10px] border border-primary-200 bg-primary-50/30 p-3 space-y-2.5"
                 >
                   <input
                     type="text"
@@ -1020,7 +1072,7 @@ export default function CourseManage() {
                     <button
                       type="submit"
                       disabled={moduleSaving}
-                      className="btn-primary !min-h-0 h-8 !py-0 px-3 text-[13px]"
+                      className="btn-primary btn-sm"
                     >
                       {moduleSaving ? 'Creando...' : 'Crear módulo'}
                     </button>
@@ -1031,7 +1083,7 @@ export default function CourseManage() {
                         setModuleTitle('')
                         setModuleDescription('')
                       }}
-                      className="btn-ghost !min-h-0 h-8 !py-0 px-2.5 text-[13px]"
+                      className="btn-ghost btn-sm"
                     >
                       Cancelar
                     </button>
@@ -1040,7 +1092,7 @@ export default function CourseManage() {
               )}
 
               {(course.modules || []).length === 0 && !creatingModule && (
-                <div className="rounded-xl border border-dashed border-surface-200 p-6 text-center text-[13px] text-surface-400">
+                <div className="rounded-[10px] border border-dashed border-surface-200 p-6 text-center text-[13px] text-surface-400">
                   Aún no hay módulos. Pulsa <strong>+ Módulo</strong> para comenzar.
                 </div>
               )}
@@ -1065,11 +1117,11 @@ export default function CourseManage() {
                       void handleDropModule(mod.id)
                     }}
                     onDragEnd={() => setDragModuleId(null)}
-                    className={`rounded-xl border border-surface-200 bg-white overflow-hidden transition-shadow ${
+                    className={`rounded-[10px] border border-surface-200 bg-white overflow-hidden transition-shadow ${
                       dragModuleId === mod.id ? 'opacity-60 ring-2 ring-primary-400/50' : ''
                     }`}
                   >
-                    <div className="relative flex items-center justify-between gap-2 bg-[#f0f6ff] px-3 py-2.5 border-b border-primary-100">
+                    <div className="relative flex items-center justify-between gap-2 bg-primary-50 px-3 py-2.5 border-b border-primary-100">
                       <button
                         type="button"
                         onClick={() =>
@@ -1211,7 +1263,7 @@ export default function CourseManage() {
                               <button
                                 type="submit"
                                 disabled={lessonSaving}
-                                className="btn-primary !min-h-0 h-8 !py-0 px-3 text-[13px]"
+                                className="btn-primary btn-sm"
                               >
                                 {lessonSaving ? '...' : 'Crear'}
                               </button>
@@ -1221,7 +1273,7 @@ export default function CourseManage() {
                                   setCreatingLessonFor(null)
                                   setLessonTitle('')
                                 }}
-                                className="btn-ghost !min-h-0 h-8 !py-0 px-2.5 text-[13px]"
+                                className="btn-ghost btn-sm"
                               >
                                 Cancelar
                               </button>
@@ -1263,12 +1315,12 @@ export default function CourseManage() {
                 return (
                   <div className="card overflow-hidden">
                     {/* Cabecera de lección seleccionada */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-200 bg-[#f8fafc] px-5 py-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-200 bg-surface-100 px-5 py-4">
                       <div className="flex items-center gap-3 min-w-0">
                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
                           <Play className="h-4 w-4" />
                         </span>
-                        <h2 className="text-base font-bold text-surface-900 truncate">
+                        <h2 className="card-title truncate">
                           {formatLessonDisplayTitle(lesson.title, lIdx + 1)}
                         </h2>
                       </div>
@@ -1370,7 +1422,7 @@ export default function CourseManage() {
                     {/* Cuerpo del editor de lección */}
                     <div className="p-5 space-y-4">
                       {(lessonTab === 'all' || lessonTab === 'video') && (
-                        <div className="rounded-xl border border-surface-200 bg-surface-50/50 p-4 space-y-3">
+                        <div className="rounded-[10px] border border-surface-200 bg-surface-100/60 p-4 space-y-3">
                           {isEditing ? (
                             <div className="space-y-3">
                               <div>
@@ -1398,14 +1450,14 @@ export default function CourseManage() {
                                   type="button"
                                   onClick={() => handleUpdateLesson(lesson.id)}
                                   disabled={editSaving}
-                                  className="btn-primary !min-h-0 h-8 !py-0 px-3.5 text-[13px]"
+                                  className="btn-primary btn-sm"
                                 >
                                   {editSaving ? 'Guardando...' : 'Guardar cambios'}
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setEditingLesson(null)}
-                                  className="btn-ghost !min-h-0 h-8 !py-0 px-3 text-[13px]"
+                                  className="btn-ghost btn-sm"
                                 >
                                   Cancelar
                                 </button>
@@ -1413,16 +1465,16 @@ export default function CourseManage() {
                             </div>
                           ) : (
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                              <div className="flex h-24 w-40 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary-600 to-primary-800 text-white shadow-xs">
+                              <div className="flex h-24 w-40 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-primary-600 to-primary-800 text-white shadow-xs">
                                 <Play className="h-8 w-8" />
                               </div>
                               <div className="min-w-0 flex-1 space-y-2">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <div className="flex items-center gap-2 min-w-0">
                                     <Video className="h-4 w-4 text-primary-600 shrink-0" />
-                                    <span className="text-[14px] font-semibold text-surface-900">
+                                    <h3 className="content-item-title">
                                       Video de la lección
-                                    </span>
+                                    </h3>
                                     {lesson.video_url ? (
                                       <span className="badge-success">Video cargado</span>
                                     ) : (
@@ -1512,7 +1564,7 @@ export default function CourseManage() {
                           !!expandedResources[lesson.id] ||
                           uploadOpenFor === lesson.id
                         return (
-                        <div className="rounded-xl border border-surface-200 bg-white overflow-hidden">
+                        <div className="rounded-[10px] border border-surface-200 bg-white overflow-hidden">
                           <div
                             className={`flex items-center justify-between gap-2 bg-sky-50/70 px-3.5 py-2.5 ${
                               isResourcesExpanded &&
@@ -1522,6 +1574,7 @@ export default function CourseManage() {
                             }`}
                           >
                             <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-surface-900">
+                              <GripVertical className="h-3.5 w-3.5 text-surface-400" />
                               <FileText className="h-4 w-4 text-sky-600" />
                               Recursos ({lessonResources.length})
                             </span>
@@ -1582,7 +1635,7 @@ export default function CourseManage() {
                                         </span>
                                       </div>
                                       <div className="flex items-center gap-2 shrink-0">
-                                        <span className="rounded-md border border-surface-200 bg-surface-50 px-2.5 py-0.5 text-[13px] font-medium text-surface-600">
+                                        <span className="badge border-surface-200 bg-surface-100 text-surface-600">
                                           {r.type || 'Archivo'}
                                           {r.file_size ? ` · ${r.file_size}` : ''}
                                         </span>
@@ -2150,87 +2203,199 @@ export default function CourseManage() {
       })()}
 
       {/* TAB 5: CONFIGURACIÓN */}
-      {activeTab === 'settings' && (
-        <form onSubmit={handleSaveSettings} className="card p-6 space-y-5 max-w-3xl">
-          <div>
-            <h2 className="card-title">Configuración del curso</h2>
-            <p className="card-subtitle">Actualiza los datos generales y visibilidad de tu curso.</p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label className="label-field">Título del curso</label>
-              <input
-                type="text"
-                required
-                value={settingsForm.title}
-                onChange={(e) => setSettingsForm((p) => ({ ...p, title: e.target.value }))}
-                className="input-field"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="label-field">Descripción corta</label>
-              <textarea
-                rows={3}
-                value={settingsForm.short_description}
-                onChange={(e) => setSettingsForm((p) => ({ ...p, short_description: e.target.value }))}
-                className="input-field resize-y"
-              />
-            </div>
+      {activeTab === 'settings' && (() => {
+        const categoryOptions = categories.map((cat) => ({ value: cat.name, label: cat.name }))
+        if (
+          settingsForm.category &&
+          !categoryOptions.some((opt) => opt.value === settingsForm.category)
+        ) {
+          categoryOptions.unshift({ value: settingsForm.category, label: settingsForm.category })
+        }
+        return (
+          <form onSubmit={handleSaveSettings} className="card p-6 space-y-5 max-w-3xl">
             <div>
-              <label className="label-field">Categoría</label>
-              <input
-                type="text"
-                value={settingsForm.category}
-                onChange={(e) => setSettingsForm((p) => ({ ...p, category: e.target.value }))}
-                className="input-field"
-                placeholder="Ej. Inteligencia Artificial"
-              />
+              <h2 className="card-title">Configuración del curso</h2>
+              <p className="card-subtitle">Actualiza los datos generales, precios y visibilidad de tu curso.</p>
             </div>
-            <div>
-              <label className="label-field">Duración estimada</label>
-              <input
-                type="text"
-                value={settingsForm.duration}
-                onChange={(e) => setSettingsForm((p) => ({ ...p, duration: e.target.value }))}
-                className="input-field"
-                placeholder="Ej. 4 h"
-              />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="label-field">Título del curso</label>
+                <input
+                  type="text"
+                  required
+                  value={settingsForm.title}
+                  onChange={(e) => setSettingsForm((p) => ({ ...p, title: e.target.value }))}
+                  className="input-field"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="label-field">Slug (URL del curso)</label>
+                <input
+                  type="text"
+                  required
+                  value={settingsForm.slug}
+                  onChange={(e) => setSettingsForm((p) => ({ ...p, slug: e.target.value }))}
+                  className="input-field"
+                  placeholder="ej-mi-curso"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="label-field">Descripción corta</label>
+                <textarea
+                  rows={2}
+                  value={settingsForm.short_description}
+                  onChange={(e) => setSettingsForm((p) => ({ ...p, short_description: e.target.value }))}
+                  className="input-field resize-y"
+                  placeholder="Resumen breve para tarjetas"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="label-field">Descripción completa</label>
+                <textarea
+                  rows={4}
+                  value={settingsForm.description}
+                  onChange={(e) => setSettingsForm((p) => ({ ...p, description: e.target.value }))}
+                  className="input-field min-h-[100px] resize-y"
+                  placeholder="Describe en detalle el contenido y objetivos del curso"
+                />
+              </div>
+              <div>
+                <label className="label-field">Categoría</label>
+                <AcademySelect
+                  ariaLabel="Categoría del curso"
+                  searchable={categoryOptions.length > 6}
+                  searchPlaceholder="Buscar categoría..."
+                  emptyMessage="Aún no hay categorías"
+                  placeholder="Seleccionar"
+                  value={settingsForm.category}
+                  onChange={(val) => setSettingsForm((p) => ({ ...p, category: val }))}
+                  options={categoryOptions}
+                />
+              </div>
+              <div>
+                <label className="label-field">Duración estimada</label>
+                <input
+                  type="text"
+                  value={settingsForm.duration}
+                  onChange={(e) => setSettingsForm((p) => ({ ...p, duration: e.target.value }))}
+                  className="input-field"
+                  placeholder="Ej. 4 h"
+                />
+              </div>
+              <div>
+                <label className="label-field">Nivel</label>
+                <AcademySelect
+                  ariaLabel="Nivel del curso"
+                  value={settingsForm.level}
+                  onChange={(val) => setSettingsForm((p) => ({ ...p, level: val }))}
+                  options={[
+                    { value: 'Principiante', label: 'Principiante' },
+                    { value: 'Intermedio', label: 'Intermedio' },
+                    { value: 'Avanzado', label: 'Avanzado' },
+                  ]}
+                />
+              </div>
+              <div>
+                <label className="label-field">Estado de publicación</label>
+                <AcademySelect
+                  ariaLabel="Estado del curso"
+                  value={settingsForm.status}
+                  onChange={(val) => setSettingsForm((p) => ({ ...p, status: val }))}
+                  options={[
+                    { value: 'draft', label: 'Borrador' },
+                    { value: 'review', label: 'En revisión' },
+                    { value: 'published', label: 'Publicado' },
+                    { value: 'archived', label: 'Archivado' },
+                  ]}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="label-field">URL de imagen de portada</label>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <input
+                    type="text"
+                    value={settingsForm.image_url}
+                    onChange={(e) => setSettingsForm((p) => ({ ...p, image_url: e.target.value }))}
+                    className="input-field flex-1"
+                    placeholder="https://..."
+                  />
+                  {settingsForm.image_url.trim() && (
+                    <div className="h-14 w-24 shrink-0 overflow-hidden rounded-lg border border-surface-200 bg-surface-100">
+                      <img
+                        src={settingsForm.image_url.trim()}
+                        alt="Vista previa de portada"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="flex items-center gap-3 pt-1">
+                <input
+                  type="checkbox"
+                  id="settings-is-free"
+                  checked={settingsForm.is_free}
+                  onChange={(e) =>
+                    setSettingsForm((p) => ({
+                      ...p,
+                      is_free: e.target.checked,
+                      ...(e.target.checked ? { price: '' } : {}),
+                    }))
+                  }
+                  className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500"
+                />
+                <label htmlFor="settings-is-free" className="text-[13px] font-medium text-surface-700">
+                  Curso gratuito
+                </label>
+              </div>
+              <div>
+                <label className="label-field">Precio</label>
+                <input
+                  type="text"
+                  disabled={settingsForm.is_free}
+                  value={settingsForm.price}
+                  onChange={(e) => setSettingsForm((p) => ({ ...p, price: e.target.value }))}
+                  className="input-field disabled:bg-surface-100 disabled:text-surface-400"
+                  placeholder={settingsForm.is_free ? 'Gratis' : 'Ej. 49.99'}
+                />
+              </div>
+              <div className="flex items-center gap-3 pt-1">
+                <input
+                  type="checkbox"
+                  id="settings-featured"
+                  checked={settingsForm.featured}
+                  onChange={(e) => setSettingsForm((p) => ({ ...p, featured: e.target.checked }))}
+                  className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500"
+                />
+                <label htmlFor="settings-featured" className="text-[13px] font-medium text-surface-700">
+                  Curso destacado
+                </label>
+              </div>
+              <div>
+                <label className="label-field">Lecciones de vista previa gratis</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={99}
+                  value={settingsForm.free_preview_lessons}
+                  onChange={(e) =>
+                    setSettingsForm((p) => ({
+                      ...p,
+                      free_preview_lessons: parseInt(e.target.value, 10) || 0,
+                    }))
+                  }
+                  className="input-field w-28"
+                />
+              </div>
             </div>
-            <div>
-              <label className="label-field">Nivel</label>
-              <AcademySelect
-                ariaLabel="Nivel del curso"
-                value={settingsForm.level}
-                onChange={(val) => setSettingsForm((p) => ({ ...p, level: val }))}
-                options={[
-                  { value: 'Principiante', label: 'Principiante' },
-                  { value: 'Intermedio', label: 'Intermedio' },
-                  { value: 'Avanzado', label: 'Avanzado' },
-                ]}
-              />
+            <div className="flex justify-end gap-3 border-t border-surface-100 pt-4">
+              <button type="submit" disabled={savingSettings} className="btn-primary">
+                {savingSettings ? 'Guardando...' : 'Guardar cambios'}
+              </button>
             </div>
-            <div>
-              <label className="label-field">Estado de publicación</label>
-              <AcademySelect
-                ariaLabel="Estado del curso"
-                value={settingsForm.status}
-                onChange={(val) => setSettingsForm((p) => ({ ...p, status: val }))}
-                options={[
-                  { value: 'draft', label: 'Borrador' },
-                  { value: 'review', label: 'En revisión' },
-                  { value: 'published', label: 'Publicado' },
-                  { value: 'archived', label: 'Archivado' },
-                ]}
-              />
-            </div>
-          </div>
-          <div className="flex justify-end gap-3 border-t border-surface-100 pt-4">
-            <button type="submit" disabled={savingSettings} className="btn-primary">
-              {savingSettings ? 'Guardando...' : 'Guardar cambios'}
-            </button>
-          </div>
-        </form>
-      )}
+          </form>
+        )
+      })()}
 
       <AcademyConfirmModal
         open={dialogState.open}

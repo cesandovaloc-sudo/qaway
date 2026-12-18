@@ -24,6 +24,7 @@ import { supabase } from '@/lib/supabase'
 import AcademySelect from '@/components/common/AcademySelect'
 import AcademyViewModeToggle, { type AcademyViewMode } from '@/components/common/AcademyViewModeToggle'
 import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
+import { academyRoutes } from '@/lib/routes'
 
 interface AdminCourseRow {
   id: string
@@ -428,7 +429,7 @@ export default function AdminCourses() {
                           </div>
                           <div className="min-w-0">
                             <Link
-                              to={`/academy/app/admin/cursos/${c.slug}/editar`}
+                              to={academyRoutes.adminCourseEdit(c.slug)}
                               className="content-item-title hover:text-primary-600 transition-colors line-clamp-1"
                             >
                               {c.title}
@@ -497,7 +498,7 @@ export default function AdminCourses() {
                       <td className="py-3.5 pl-3 pr-4 text-right">
                         <div className="inline-flex items-center gap-1.5">
                           <Link
-                            to={`/academy/cursos/${c.slug}`}
+                            to={academyRoutes.courseDetail(c.slug)}
                             data-tooltip="Vista previa"
                             aria-label={`Vista previa de ${c.title}`}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
@@ -505,7 +506,7 @@ export default function AdminCourses() {
                             <Eye className="h-4 w-4" />
                           </Link>
                           <Link
-                            to={`/academy/app/admin/cursos/${c.slug}/editar`}
+                            to={academyRoutes.adminCourseEdit(c.slug)}
                             data-tooltip="Editar curso"
                             aria-label={`Editar ${c.title}`}
                             className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
@@ -582,7 +583,7 @@ export default function AdminCourses() {
 
                     <div className="flex flex-1 flex-col p-4">
                       <Link
-                        to={`/academy/app/admin/cursos/${c.slug}/editar`}
+                        to={academyRoutes.adminCourseEdit(c.slug)}
                         className="content-item-title hover:text-primary-600 transition-colors line-clamp-2"
                       >
                         {c.title}
@@ -635,14 +636,14 @@ export default function AdminCourses() {
 
                         <div className="flex shrink-0 items-center gap-1.5">
                           <Link
-                            to={`/academy/cursos/${c.slug}`}
+                            to={academyRoutes.courseDetail(c.slug)}
                             className="inline-flex h-8 items-center gap-1 rounded-lg border border-surface-200 bg-white px-2.5 text-[13px] font-medium text-surface-700 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
                           >
                             <Eye className="h-3.5 w-3.5" />
                             Ver
                           </Link>
                           <Link
-                            to={`/academy/app/admin/cursos/${c.slug}/editar`}
+                            to={academyRoutes.adminCourseEdit(c.slug)}
                             className="inline-flex h-8 items-center gap-1 rounded-lg border border-surface-200 bg-white px-2.5 text-[13px] font-medium text-surface-700 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -718,7 +719,7 @@ export default function AdminCourses() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
-                            to={`/academy/app/admin/cursos/${c.slug}/editar`}
+                            to={academyRoutes.adminCourseEdit(c.slug)}
                             className="content-item-title hover:text-primary-600 transition-colors line-clamp-1"
                           >
                             {c.title}
@@ -753,14 +754,14 @@ export default function AdminCourses() {
 
                     <div className="flex shrink-0 items-center gap-2 sm:justify-end">
                       <Link
-                        to={`/academy/cursos/${c.slug}`}
+                        to={academyRoutes.courseDetail(c.slug)}
                         className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-medium text-surface-700 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
                       >
                         <Eye className="h-3.5 w-3.5" />
                         Ver
                       </Link>
                       <Link
-                        to={`/academy/app/admin/cursos/${c.slug}/editar`}
+                        to={academyRoutes.adminCourseEdit(c.slug)}
                         className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-medium text-surface-700 transition-colors hover:border-primary-200 hover:bg-primary-50 hover:text-primary-700"
                       >
                         <Pencil className="h-3.5 w-3.5" />

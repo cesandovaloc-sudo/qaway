@@ -1,6 +1,20 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { ChevronDown, ChevronUp, ClipboardCheck, GripVertical, Paperclip, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ClipboardCheck,
+  GripVertical,
+  Loader2,
+  Paperclip,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react'
+import {
+  MAX_TASK_ATTACHMENT_BYTES,
   createLessonTaskWithAttachment,
   deleteLessonTaskWithAttachment,
   getLessonTasks,
@@ -11,6 +25,12 @@ import {
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 
 const lessonTasksCache = new Map<string, TaskItem[]>()
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+}
 
 interface TaskEditorProps {
   lessonId: string
@@ -28,7 +48,10 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
+  const [fileError, setFileError] = useState<string | null>(null)
+  const [successMsg, setSuccessMsg] = useState<string | null>(null)
   const [formVersion, setFormVersion] = useState(0)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [dialogLoading, setDialogLoading] = useState(false)
   const [dialogState, setDialogState] = useState<{
     open: boolean
@@ -71,6 +94,12 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
   }, [defaultCollapsed, lessonId])
 
   useEffect(() => {
+    if (!successMsg) return
+    const timer = window.setTimeout(() => setSuccessMsg(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [successMsg])
+
+  useEffect(() => {
     let active = true
     const cached = lessonTasksCache.get(lessonId)
     if (cached) {
@@ -93,20 +122,43 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
     }
   }, [lessonId])
 
+  function clearSelectedFile() {
+    setAttachmentFile(null)
+    setFileError(null)
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
+  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] ?? null
+    setFileError(null)
+    if (!file) {
+      setAttachmentFile(null)
+      return
+    }
+    if (file.size > MAX_TASK_ATTACHMENT_BYTES) {
+      setAttachmentFile(null)
+      setFileError(`El archivo supera el límite de 20 MB (${formatFileSize(file.size)}).`)
+      e.target.value = ''
+      return
+    }
+    setAttachmentFile(file)
+  }
+
   function resetForm() {
     setAdding(false)
     setEditingId(null)
     setTitle('')
     setDescription('')
-    setAttachmentFile(null)
+    clearSelectedFile()
     setFormVersion((version) => version + 1)
   }
 
   function startEdit(task: TaskItem) {
+    setSuccessMsg(null)
     setEditingId(task.id)
     setTitle(task.title)
     setDescription(task.description || '')
-    setAttachmentFile(null)
+    clearSelectedFile()
     setAdding(true)
     setCollapsed(false)
     setFormVersion((version) => version + 1)
@@ -124,6 +176,9 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
     e.preventDefault()
     const cleanTitle = title.trim()
     if (!cleanTitle) return
+    const hadAttachment = Boolean(attachmentFile)
+    setFileError(null)
+    setSuccessMsg(null)
     setSaving(true)
     try {
       if (editingId) {
@@ -146,8 +201,9 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
         applyTask(saved)
       }
       resetForm()
+      setSuccessMsg(hadAttachment ? 'Tarea y archivo subidos correctamente' : 'Tarea guardada')
     } catch (err) {
-      showAlert('Error al guardar tarea', 'Error al guardar tarea: ' + (err instanceof Error ? err.message : String(err)))
+      setFileError('Error al guardar tarea: ' + (err instanceof Error ? err.message : String(err)))
     } finally {
       setSaving(false)
     }
@@ -194,7 +250,7 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
     return <div className="mt-2 text-[13px] text-surface-400">Cargando tareas...</div>
   }
 
-  const hasBody = tasks.length > 0 || adding
+  const hasBody = tasks.length > 0 || adding || Boolean(successMsg)
 
   return (
     <div className="rounded-xl border border-surface-200 bg-white overflow-hidden">
@@ -213,6 +269,7 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
             <button
               type="button"
               onClick={() => {
+                setSuccessMsg(null)
                 resetForm()
                 setCollapsed(false)
                 setAdding(true)
@@ -233,6 +290,26 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
           </button>
         </div>
       </div>
+
+      {!collapsed && successMsg && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 border-b border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-800"
+        >
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <span className="truncate">{successMsg}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setSuccessMsg(null)}
+            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer"
+            aria-label="Cerrar aviso"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
 
       {!collapsed && tasks.length > 0 && (
         <div className="divide-y divide-surface-100">
@@ -326,17 +403,84 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
               {editingId ? 'Reemplazar archivo (opcional)' : 'Archivo de la tarea (opcional, máx. 20 MB)'}
             </label>
             <input
+              ref={fileInputRef}
               type="file"
-              onChange={(e) => setAttachmentFile(e.target.files?.[0] ?? null)}
-              className="input-field text-[13px] py-1.5"
+              onChange={handleFileChange}
+              className="sr-only"
             />
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => fileInputRef.current?.click()}
+                className="shrink-0 rounded-lg border border-primary-200 bg-primary-50 px-3 py-1.5 text-[13px] font-semibold text-primary-700 transition-colors hover:border-primary-300 hover:bg-primary-100 cursor-pointer disabled:opacity-50"
+              >
+                Seleccionar archivo
+              </button>
+              {attachmentFile ? (
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                  <span className="truncate text-[13px] font-medium text-emerald-700">
+                    {attachmentFile.name}
+                  </span>
+                  <span className="shrink-0 text-xs text-surface-400">
+                    ({formatFileSize(attachmentFile.size)})
+                  </span>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={clearSelectedFile}
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-surface-400 transition-colors hover:bg-red-50 hover:text-red-600 cursor-pointer disabled:opacity-50"
+                    aria-label="Quitar archivo seleccionado"
+                    title="Quitar archivo seleccionado"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <span className="text-[13px] text-surface-400">
+                  Sin archivo seleccionado
+                </span>
+              )}
+            </div>
+            {fileError && (
+              <div
+                role="alert"
+                className="mt-2 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs text-red-700"
+              >
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />
+                <span className="min-w-0 flex-1 font-medium">{fileError}</span>
+                <button
+                  type="button"
+                  onClick={() => setFileError(null)}
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-red-600 hover:bg-red-100 transition-colors cursor-pointer"
+                  aria-label="Cerrar error"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={resetForm} className="btn-secondary !min-h-0 h-8 !py-0 px-3 text-[13px]">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={resetForm}
+              className="btn-secondary !min-h-0 h-8 !py-0 px-3 text-[13px]"
+            >
               Cancelar
             </button>
             <button type="submit" disabled={saving} className="btn-primary !min-h-0 h-8 !py-0 px-3 text-[13px]">
-              {saving ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Guardar tarea'}
+              {saving ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  {attachmentFile ? 'Subiendo archivo…' : 'Guardando…'}
+                </>
+              ) : editingId ? (
+                'Guardar cambios'
+              ) : (
+                'Guardar tarea'
+              )}
             </button>
           </div>
         </form>

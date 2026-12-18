@@ -237,7 +237,8 @@ export function fileToDataUrl(file: File): Promise<string> {
 // ── Helper to upload image to Supabase Storage ──
 export async function uploadImageToStorage(
   file: File,
-  bucket: string = 'products'
+  bucket: string = 'products',
+  tenantId?: string | null
 ): Promise<string | null> {
   try {
     const { supabase } = await import('@/config/supabase')
@@ -247,7 +248,18 @@ export async function uploadImageToStorage(
     const archivo = optimizado?.blob ?? file
     const ext = optimizado ? 'webp' : (file.name.split('.').pop() || 'bin')
     const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`
-    const filePath = `original/${fileName}`
+
+    let resolvedTenantId = tenantId?.trim() || null
+    if (!resolvedTenantId && bucket === 'products') {
+      const { data: rpcTenantId } = await supabase.rpc('get_auth_tenant_id')
+      if (typeof rpcTenantId === 'string' && rpcTenantId.trim()) {
+        resolvedTenantId = rpcTenantId.trim()
+      }
+    }
+
+    const filePath = resolvedTenantId
+      ? `${resolvedTenantId}/original/${fileName}`
+      : `original/${fileName}`
 
     const { error } = await supabase.storage
       .from(bucket)

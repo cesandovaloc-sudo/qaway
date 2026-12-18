@@ -8,6 +8,7 @@ import StudentLayout from '@/layouts/StudentLayout'
 import TeacherLayout from '@/layouts/TeacherLayout'
 import AdminLayout from '@/layouts/AdminLayout'
 import { useAuth } from '@/contexts/AuthContext'
+import { TeacherPreviewProvider } from '@/contexts/TeacherPreviewContext'
 import { hasPendingPasswordChange } from '../../../../components/auth/UpdatePasswordCard'
 
 export type AcademyMode = 'hub' | 'standalone'
@@ -55,7 +56,6 @@ const AdminTeacherPerformance = lazy(() => import('@/pages/admin/TeacherPerforma
 const AdminTeacherDetail = lazy(() => import('@/pages/admin/TeacherDetail'))
 const AdminCourses = lazy(() => import('@/pages/admin/Courses'))
 const CourseNew = lazy(() => import('@/pages/admin/CourseNew'))
-const CourseEdit = lazy(() => import('@/pages/admin/CourseEdit'))
 const Permissions = lazy(() => import('@/pages/admin/Permissions'))
 const AdminCategories = lazy(() => import('@/pages/admin/Categories'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
@@ -241,7 +241,14 @@ export default function AcademyRoutes({ mode = 'hub' }: { mode?: AcademyMode }) 
         <Route path="docentes/:id" element={<AdminTeacherDetail />} />
         <Route path="cursos" element={<AdminCourses />} />
         <Route path="cursos/nuevo" element={<CourseNew />} />
-        <Route path="cursos/:slug/editar" element={<CourseEdit />} />
+        <Route
+          path="cursos/:slug/editar"
+          element={
+            <TeacherPreviewProvider>
+              <CourseManage />
+            </TeacherPreviewProvider>
+          }
+        />
         <Route path="permisos" element={<Permissions />} />
         <Route path="categorias" element={<AdminCategories />} />
       </Route>

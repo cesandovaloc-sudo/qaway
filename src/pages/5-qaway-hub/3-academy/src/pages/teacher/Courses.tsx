@@ -22,6 +22,7 @@ import { useTenant } from '@/contexts/TenantContext'
 import { supabase } from '@/lib/supabase'
 import AcademySelect from '@/components/common/AcademySelect'
 import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
+import { academyRoutes } from '@/lib/routes'
 
 interface TeacherCourseRow {
   id: string
@@ -471,14 +472,14 @@ export default function TeacherCourses() {
 
                     <div className="mt-3 flex items-center justify-between gap-2 border-t border-surface-100 pt-2.5 content-meta">
                       <Link
-                        to={`/academy/app/admin/cursos/${course.slug}/editar`}
+                        to={academyRoutes.adminCourseEdit(course.slug)}
                         className="inline-flex items-center gap-1 font-medium text-surface-600 hover:text-primary-600 transition-colors"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                         Editar ficha
                       </Link>
                       <Link
-                        to={`/academy/cursos/${course.slug}`}
+                        to={academyRoutes.courseDetail(course.slug)}
                         className="inline-flex items-center gap-1 font-medium text-surface-600 hover:text-primary-600 transition-colors"
                       >
                         <Eye className="h-3.5 w-3.5" />
@@ -558,7 +559,7 @@ export default function TeacherCourses() {
                       Gestionar
                     </Link>
                     <Link
-                      to={`/academy/app/admin/cursos/${course.slug}/editar`}
+                      to={academyRoutes.adminCourseEdit(course.slug)}
                       className="btn-secondary px-3 py-2"
                     >
                       <Pencil className="h-3.5 w-3.5" />

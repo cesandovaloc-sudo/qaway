@@ -343,6 +343,14 @@
   transform: scale(0.98);
 }
 
+.academy-app-root .btn-sm {
+  min-height: 32px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+  line-height: 1;
+}
+
 /* ==========================================================================
    Formularios, Tarjetas y Badges (tokens GP)
    ========================================================================== */
@@ -374,6 +382,33 @@
   font-weight: 600;
   color: var(--text-body);
   margin-bottom: 0.375rem;
+}
+
+.academy-app-root .acad-file-input {
+  display: block;
+  width: 100%;
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.academy-app-root .acad-file-input::file-selector-button {
+  margin-right: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-primary-200, #bfdbfe);
+  background-color: var(--color-primary-50, #eff6ff);
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-primary-700, #1d4ed8);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.academy-app-root .acad-file-input::file-selector-button:hover {
+  background-color: var(--color-primary-100, #dbeafe);
+  border-color: var(--color-primary-300, #93c5fd);
 }
 
 .academy-app-root .card {

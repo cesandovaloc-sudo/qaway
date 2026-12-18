@@ -123,7 +123,7 @@ function App() {
   const [mood, setMood] = useState("normal");
 
   return (
-    <main className="page">
+    <main className="mascota-v1 page">
       <header className="top">
         <div className="brand"><span className="brand-dot" /> Qaway <b>Lab</b></div>
         <span className="tag">React + SVG + Motion</span>

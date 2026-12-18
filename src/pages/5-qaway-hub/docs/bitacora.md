@@ -37,3 +37,18 @@ El anillo de carga (`RouteLoading` en `src/router/RouteSuspense.jsx`) seguía en
 - Apps del Hub (`/hub/agentes`, `/hub/inventario`, `/hub/crm`, …): siguen en naranja.
 - Academy (`/v2/academy`, `/academy`): no se toca; sigue desactivada en modo público.
 - Landings (`8-landings/`, `14-web-v2/landings/`): no se tocan.
+
+## 2026-12-17 — Endurecimiento de seguridad `core_tenants` / `storage.objects` y CSS Scoped (`8-inventario`)
+
+- `ad8bf3ea`: migración `20261217180000_core_tenants_and_logos_rls_hardening.sql` (`trg_core_tenants_protect_sensitive_cols` y RLS por `tenant_id`/rol en `resources/logos/*`).
+- `72e7eb4d`: `8-inventario` migrado a `scopeRef` en `BrandingContext.tsx` y `.liq-app` en `LiquidationsPanel.css`.
+- `c40d859a`: migración `20261217190000_storage_other_policies_hardening.sql` (`acad_covers` y `acad_resources`).
+
+## 2026-12-18 — Cierre de CSS Scoped, `products` path, `.gitignore` de credenciales y doc `3-...`
+
+- Verificado estado real en Supabase (`qrusdsqgygfolxfrafyd`) y código.
+- Eliminado fallback `|| document.documentElement` en `8-inventario/src/components/header/Header.tsx`.
+- Eliminadas las 8 ocurrencias de `font-mono` en `8-inventario/src/components/settings/BrandingSettings.tsx`.
+- `8-inventario/src/services/aiSuggestionService.ts`: subida en bucket `products` ahora antepone `<tenant_id>/` (resolviendo `get_auth_tenant_id()` si no se pasa `tenantId`).
+- Encapsulados `qaway-mascota-react` (`.mascota-v1`) y `qaway-creative-studio-react` (`.creative-studio-v1`).
+- Completado `src/pages/5-qaway-hub/docs/.gitignore` con filtros de credenciales y creada carpeta `3-Endurecimiento_seguridad_branding_y_scoped/`.

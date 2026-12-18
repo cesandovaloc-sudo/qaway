@@ -215,15 +215,28 @@ export default function QuizEditor({
               <HelpCircle className="h-4 w-4 text-violet-600" />
               Quiz (0)
             </span>
-            <button
-              type="button"
-              onClick={handleCreateQuiz}
-              disabled={saving}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-medium text-primary-600 hover:bg-primary-50/50 transition-colors cursor-pointer disabled:opacity-50"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              {saving ? 'Creando...' : 'Crear quiz'}
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setCollapsed(false)
+                  void handleCreateQuiz()
+                }}
+                disabled={saving}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-medium text-primary-600 hover:bg-primary-50/50 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {saving ? 'Creando...' : 'Crear quiz'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCollapsed((prev) => !prev)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-surface-500 hover:bg-white/70 transition-colors cursor-pointer"
+                aria-label={collapsed ? 'Expandir quiz' : 'Contraer quiz'}
+              >
+                {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
         </div>
         {confirmModal}
