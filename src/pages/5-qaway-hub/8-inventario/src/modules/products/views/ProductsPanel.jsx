@@ -1246,7 +1246,7 @@ export default function ProductosPanel() {
     try {
       const uploaded = [];
       for (const file of imageFiles) {
-        const url = await uploadImageToStorage(file, "products");
+        const url = await uploadImageToStorage(file, "products", activeTenantId);
         if (url) uploaded.push({ original_url: url, processed_url: url });
       }
       if (uploaded.length === 0) throw new Error("No se pudieron subir las imágenes");

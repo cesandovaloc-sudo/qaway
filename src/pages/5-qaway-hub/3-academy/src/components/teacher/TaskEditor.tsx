@@ -250,7 +250,7 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
     return <div className="mt-2 text-[13px] text-surface-400">Cargando tareas...</div>
   }
 
-  const hasBody = tasks.length > 0 || adding || Boolean(successMsg)
+  const hasBody = tasks.length > 0 || adding
 
   return (
     <div className="rounded-xl border border-surface-200 bg-white overflow-hidden">
@@ -259,11 +259,22 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
           !collapsed && hasBody ? 'border-b border-emerald-100' : ''
         }`}
       >
-        <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-surface-900">
-          <GripVertical className="h-3.5 w-3.5 text-surface-400" />
-          <ClipboardCheck className="h-4 w-4 text-emerald-600" />
-          Tareas ({tasks.length})
-        </span>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-surface-900">
+            <GripVertical className="h-3.5 w-3.5 text-surface-400" />
+            <ClipboardCheck className="h-4 w-4 text-emerald-600" />
+            Tareas ({tasks.length})
+          </span>
+          {successMsg && (
+            <span
+              role="status"
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              {successMsg}
+            </span>
+          )}
+        </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {!adding && (
             <button
@@ -290,26 +301,6 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
           </button>
         </div>
       </div>
-
-      {!collapsed && successMsg && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-2 border-b border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-800"
-        >
-          <span className="inline-flex min-w-0 items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-            <span className="truncate">{successMsg}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setSuccessMsg(null)}
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-emerald-700 hover:bg-emerald-100 transition-colors cursor-pointer"
-            aria-label="Cerrar aviso"
-          >
-            <X className="h-3 w-3" />
-          </button>
-        </div>
-      )}
 
       {!collapsed && tasks.length > 0 && (
         <div className="divide-y divide-surface-100">

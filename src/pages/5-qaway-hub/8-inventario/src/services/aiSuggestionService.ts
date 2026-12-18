@@ -246,18 +246,29 @@ export async function uploadImageToStorage(
     const esImagen = /^image\/(png|jpe?g|webp)$/i.test(file.type) || /\.(png|jpe?g|webp)$/i.test(file.name)
     const optimizado = esImagen ? await optimizarProducto(file) : null
     const archivo = optimizado?.blob ?? file
-    const ext = optimizado ? 'webp' : (file.name.split('.').pop() || 'bin')
+    const rawExt = file.name.includes('.') ? file.name.split('.').pop() : ''
+    const ext = optimizado ? 'webp' : (rawExt || 'bin')
     const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`
 
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
     let resolvedTenantId = tenantId?.trim() || null
     if (!resolvedTenantId && bucket === 'products') {
-      const { data: rpcTenantId } = await supabase.rpc('get_auth_tenant_id')
+      const { data: rpcTenantId, error: rpcError } = await supabase.rpc('get_auth_tenant_id')
+      if (rpcError) {
+        console.error('Tenant resolution error:', rpcError)
+        return null
+      }
       if (typeof rpcTenantId === 'string' && rpcTenantId.trim()) {
         resolvedTenantId = rpcTenantId.trim()
       }
     }
 
-    const filePath = resolvedTenantId
+    if (bucket === 'products' && (!resolvedTenantId || !UUID_RE.test(resolvedTenantId))) {
+      console.error('Upload blocked: missing or invalid tenant UUID for products bucket')
+      return null
+    }
+
+    const filePath = resolvedTenantId && UUID_RE.test(resolvedTenantId)
       ? `${resolvedTenantId}/original/${fileName}`
       : `original/${fileName}`
 

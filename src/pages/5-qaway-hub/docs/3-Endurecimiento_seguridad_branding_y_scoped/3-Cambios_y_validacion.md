@@ -4,7 +4,7 @@
 **Estado de migraciones previas:**
 - `supabase/migrations/20261217180000_core_tenants_and_logos_rls_hardening.sql` — **[EJECUTADO Y VALIDADO]** en Supabase (`qrusdsqgygfolxfrafyd`).
 - `supabase/migrations/20261217190000_storage_other_policies_hardening.sql` — **[EJECUTADO Y VALIDADO]** en Supabase (`qrusdsqgygfolxfrafyd`).
-- Borrador SQL `products_authenticated_insert` (ver `2-Plan_de_accion.md`) — **[PENDIENTE DE DESPLIEGUE DE FRONTEND]** antes de ejecutar en BD.
+- `supabase/migrations/20261218141000_products_storage_rls_hardening.sql` — **[EJECUTADO Y VALIDADO]** en Supabase (`qrusdsqgygfolxfrafyd`). `ProductsPanel.jsx` y `NewProductPage.tsx` pasan `activeTenantId`, y `aiSuggestionService.ts` valida UUID, `rpcError` y extensión.
 
 ## Archivos modificados en esta sesión
 - `src/pages/5-qaway-hub/8-inventario/src/components/header/Header.tsx`: eliminado fallback `|| document.documentElement`; solo muta `.qaway-inventario-root` si existe.

@@ -4,6 +4,7 @@ import { Package } from 'lucide-react'
 import ProductDraftForm, { type ProductDraftData } from '@/components/capture/ProductDraftForm'
 import { productService } from '@/services/productService'
 import { uploadImageToStorage, type AIAnalysisResult } from '@/services/aiSuggestionService'
+import { useTenant } from '@/context/TenantContext'
 
 const initialAnalysis: AIAnalysisResult = {
   name: '',
@@ -22,6 +23,7 @@ const initialAnalysis: AIAnalysisResult = {
 
 export default function NewProductPage() {
   const navigate = useNavigate()
+  const { activeTenantId } = useTenant()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -36,7 +38,7 @@ export default function NewProductPage() {
     try {
       let imageUrl: string | null = null
       if (data.imageFile) {
-        imageUrl = await uploadImageToStorage(data.imageFile, 'products')
+        imageUrl = await uploadImageToStorage(data.imageFile, 'products', activeTenantId)
       }
 
       const product = await productService.createProduct({

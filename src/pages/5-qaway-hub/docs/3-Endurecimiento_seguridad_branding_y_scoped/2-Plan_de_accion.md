@@ -22,11 +22,12 @@
    - Completar `src/pages/5-qaway-hub/docs/.gitignore` con los 7 filtros de credenciales.
    - Actualizar `src/pages/5-qaway-hub/docs/bitacora.md`.
 
-## C. Borrador SQL pendiente para `products` (NO ejecutar hasta desplegar el uploader actualizado)
+## C. Migración de `products` — **[EJECUTADO Y VALIDADO]** (`2026-12-18`)
+
+Registrada en `supabase/migrations/20261218141000_products_storage_rls_hardening.sql`.
+`ProductsPanel.jsx` y `NewProductPage.tsx` ahora pasan `activeTenantId`, y `aiSuggestionService.ts` valida `rpcError`, formato UUID y extensión antes de subir a `<tenant_id>/original/<archivo>`.
 
 ```sql
--- [PROPUESTA - NO EJECUTADA]
--- PRECONDICIÓN: el frontend con `<tenant_id>/original/...` debe estar desplegado.
 DROP POLICY IF EXISTS products_authenticated_insert ON storage.objects;
 
 CREATE POLICY products_authenticated_insert
