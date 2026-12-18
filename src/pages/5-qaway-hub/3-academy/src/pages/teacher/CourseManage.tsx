@@ -307,6 +307,9 @@ export default function CourseManage() {
   const [lessonMenuOpen, setLessonMenuOpen] = useState(false)
   const [moduleMenuId, setModuleMenuId] = useState<string | null>(null)
   const [expandedResources, setExpandedResources] = useState<Record<string, boolean>>({})
+  const [expandedVideoLessons, setExpandedVideoLessons] = useState<Record<string, boolean>>({})
+  const [expandedResourceLessons, setExpandedResourceLessons] = useState<Record<string, boolean>>({})
+  const [expandedAssessmentLessons, setExpandedAssessmentLessons] = useState<Record<string, boolean>>({})
   const [dragModuleId, setDragModuleId] = useState<string | null>(null)
   const [dragLesson, setDragLesson] = useState<{ moduleId: string; lessonId: string } | null>(null)
   const [showMoreMenu, setShowMoreMenu] = useState(false)
@@ -2166,10 +2169,26 @@ export default function CourseManage() {
             allLessons.map((lesson, idx) => {
               const ytId = extractVideoId(lesson.video_url)
               const hasTranscript = Boolean(lesson.transcript && lesson.transcript.trim())
+              const isVideoExpanded = expandedVideoLessons[lesson.id] ?? idx === 0
               return (
                 <div key={lesson.id} className="card overflow-hidden">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-200 bg-[#f8fafc] px-5 py-3.5">
-                    <div className="flex items-center gap-3 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedVideoLessons((prev) => ({
+                          ...prev,
+                          [lesson.id]: !(prev[lesson.id] ?? idx === 0),
+                        }))
+                      }
+                      className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
+                      aria-expanded={isVideoExpanded}
+                    >
+                      {isVideoExpanded ? (
+                        <ChevronUp className="h-4 w-4 shrink-0 text-surface-500" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 shrink-0 text-surface-500" />
+                      )}
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
                         <Play className="h-4 w-4" />
                       </span>
@@ -2192,7 +2211,7 @@ export default function CourseManage() {
                         </div>
                         <p className="content-meta">{lesson.moduleTitle}</p>
                       </div>
-                    </div>
+                    </button>
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       {lesson.video_url && (
                         <button
@@ -2245,7 +2264,8 @@ export default function CourseManage() {
                     </div>
                   </div>
 
-                  <div className="p-5 space-y-4">
+                  {isVideoExpanded && (
+                    <div className="p-5 space-y-4">
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
                     {/* Video preview */}
                     <div className="flex flex-col gap-2">
@@ -2323,6 +2343,7 @@ export default function CourseManage() {
                     </div>
                   </div>
                   </div>
+                  )}
                 </div>
               )
             })
@@ -2340,10 +2361,27 @@ export default function CourseManage() {
           ) : (
             allLessons.map((lesson, idx) => {
               const lessonResources = resources[lesson.id] || []
+              const isResourceExpanded =
+                (expandedResourceLessons[lesson.id] ?? (idx === 0 || uploadOpenFor === lesson.id))
               return (
                 <div key={lesson.id} className="card overflow-hidden">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-200 bg-[#f8fafc] px-5 py-3.5">
-                    <div className="flex items-center gap-3 min-w-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedResourceLessons((prev) => ({
+                          ...prev,
+                          [lesson.id]: !(prev[lesson.id] ?? idx === 0),
+                        }))
+                      }
+                      className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
+                      aria-expanded={isResourceExpanded}
+                    >
+                      {isResourceExpanded ? (
+                        <ChevronUp className="h-4 w-4 shrink-0 text-surface-500" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 shrink-0 text-surface-500" />
+                      )}
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
                         <Play className="h-4 w-4" />
                       </span>
@@ -2353,10 +2391,11 @@ export default function CourseManage() {
                         </p>
                         <p className="content-meta">{lesson.moduleTitle}</p>
                       </div>
-                    </div>
+                    </button>
                   </div>
 
-                  <div className="p-5 space-y-3">
+                  {isResourceExpanded && (
+                    <div className="p-5 space-y-3">
                     <div className="acad-section-card">
                     <div
                       className={`acad-section-header acad-section-header--resources ${
@@ -2372,7 +2411,10 @@ export default function CourseManage() {
                       {uploadOpenFor !== lesson.id && (
                         <button
                           type="button"
-                          onClick={() => setUploadOpenFor(lesson.id)}
+                          onClick={() => {
+                            setExpandedResourceLessons((prev) => ({ ...prev, [lesson.id]: true }))
+                            setUploadOpenFor(lesson.id)
+                          }}
                           className="inline-flex h-8 items-center gap-1 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-medium text-primary-600 hover:bg-primary-50/50 transition-colors cursor-pointer"
                         >
                           <Plus className="h-3.5 w-3.5" />
@@ -2438,6 +2480,7 @@ export default function CourseManage() {
                     )}
                     </div>
                   </div>
+                  )}
                 </div>
               )
             })
@@ -2453,27 +2496,47 @@ export default function CourseManage() {
               Crea al menos una lección en la pestaña Contenido para agregar tareas y quizzes.
             </div>
           ) : (
-            allLessons.map((lesson, idx) => (
-              <div key={lesson.id} className="card overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-200 bg-[#f8fafc] px-5 py-3.5">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-                      <Play className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="content-item-title">
-                        {formatLessonDisplayTitle(lesson.title, idx + 1)}
-                      </p>
-                      <p className="content-meta">{lesson.moduleTitle}</p>
-                    </div>
+            allLessons.map((lesson, idx) => {
+              const isAssessmentExpanded = expandedAssessmentLessons[lesson.id] ?? idx === 0
+              return (
+                <div key={lesson.id} className="card overflow-hidden">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-200 bg-[#f8fafc] px-5 py-3.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedAssessmentLessons((prev) => ({
+                          ...prev,
+                          [lesson.id]: !(prev[lesson.id] ?? idx === 0),
+                        }))
+                      }
+                      className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
+                      aria-expanded={isAssessmentExpanded}
+                    >
+                      {isAssessmentExpanded ? (
+                        <ChevronUp className="h-4 w-4 shrink-0 text-surface-500" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 shrink-0 text-surface-500" />
+                      )}
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
+                        <Play className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="content-item-title">
+                          {formatLessonDisplayTitle(lesson.title, idx + 1)}
+                        </p>
+                        <p className="content-meta">{lesson.moduleTitle}</p>
+                      </div>
+                    </button>
                   </div>
+                  {isAssessmentExpanded && (
+                    <div className="p-5 space-y-3">
+                      <TaskEditor lessonId={lesson.id} courseId={course.id} />
+                      <QuizEditor lessonId={lesson.id} />
+                    </div>
+                  )}
                 </div>
-                <div className="p-5 space-y-3">
-                  <TaskEditor lessonId={lesson.id} courseId={course.id} />
-                  <QuizEditor lessonId={lesson.id} />
-                </div>
-              </div>
-            ))
+              )
+            })
           )}
         </div>
       )}
