@@ -313,6 +313,7 @@ export default function CourseManage() {
   const [expandedVideoLessons, setExpandedVideoLessons] = useState<Record<string, boolean>>({})
   const [expandedResourceLessons, setExpandedResourceLessons] = useState<Record<string, boolean>>({})
   const [expandedAssessmentLessons, setExpandedAssessmentLessons] = useState<Record<string, boolean>>({})
+  const [videoSectionCollapsed, setVideoSectionCollapsed] = useState<Record<string, boolean>>({})
   const [dragModuleId, setDragModuleId] = useState<string | null>(null)
   const [dragLesson, setDragLesson] = useState<{ moduleId: string; lessonId: string } | null>(null)
   const [showMoreMenu, setShowMoreMenu] = useState(false)
@@ -1920,7 +1921,35 @@ export default function CourseManage() {
                     {/* Cuerpo del editor de lección */}
                     <div className="p-5 space-y-4">
                       {lessonTab === 'video' && (
-                        <div className="rounded-[10px] border border-surface-200 bg-surface-100/60 p-4 space-y-3">
+                        <div className="acad-section-card">
+                          <div className="acad-section-header">
+                            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setVideoSectionCollapsed((prev) => ({
+                                    ...prev,
+                                    [lesson.id]: !(prev[lesson.id] ?? false),
+                                  }))
+                                }
+                                className="acad-section-toggle"
+                                aria-expanded={!(videoSectionCollapsed[lesson.id] ?? false)}
+                                aria-label={
+                                  videoSectionCollapsed[lesson.id] ? 'Expandir video' : 'Contraer video'
+                                }
+                              >
+                                {videoSectionCollapsed[lesson.id] ? (
+                                  <ChevronDown className="acad-section-chevron" />
+                                ) : (
+                                  <ChevronUp className="acad-section-chevron" />
+                                )}
+                                <Video className="h-4 w-4 shrink-0 text-primary-600" />
+                                <span className="truncate">Video de la lección</span>
+                              </button>
+                            </div>
+                          </div>
+                          {!(videoSectionCollapsed[lesson.id] ?? false) && (
+                            <div className="p-4 space-y-3">
                           {isEditing ? (
                             <div className="space-y-3">
                               <div>
@@ -2003,7 +2032,10 @@ export default function CourseManage() {
                                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
                                   <button
                                     type="button"
-                                    onClick={() => startEditingLesson(lesson)}
+                                    onClick={() => {
+                                      startEditingLesson(lesson)
+                                      setVideoSectionCollapsed((prev) => ({ ...prev, [lesson.id]: false }))
+                                    }}
                                     className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-medium text-surface-700 hover:bg-surface-50 cursor-pointer"
                                   >
                                     <Pencil className="h-3.5 w-3.5" />
@@ -2065,6 +2097,8 @@ export default function CourseManage() {
                             </div>
                             )
                           })()}
+                            </div>
+                          )}
                         </div>
                       )}
 
