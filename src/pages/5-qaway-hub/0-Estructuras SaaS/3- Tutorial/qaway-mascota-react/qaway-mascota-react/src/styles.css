@@ -1,17 +1,17 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
 
-:root {
+#root {
   font-family: Inter, system-ui, sans-serif;
   color: #f8fafc;
   background: #090d12;
   font-synthesis: none;
 }
 
-* { box-sizing: border-box; }
+#root, #root * { box-sizing: border-box; }
 
-body { margin: 0; min-width: 320px; }
+#root { margin: 0; min-width: 320px; }
 
-button { font: inherit; }
+#root button { font: inherit; }
 
 .page {
   min-height: 100vh;

@@ -129,7 +129,7 @@ const RecursoVisorPage = lazy(() => import('@/pages/6-recursos/RecursoVisorPage.
 const RutasPage = lazy(() => import('@/pages/12-rutas/RutasPage.jsx'))
 const AcademyLegacyPage = lazy(() => import('@/pages/4-academy/AcademyPage.jsx'))
 const InicioPageLegacy = lazy(() => import('@/pages/1-inicio/InicioPageLegacy.jsx'))
-const InicioPageV3 = lazy(() => import('@/pages/1-inicio/InicioPageV3.jsx'))
+const InicioPageV3 = lazy(() => import('@/pages/8-landings/9-inicio-v3/InicioPageV3.jsx'))
 const ProyectosPageLegacy = lazy(() => import('@/pages/11-Proyectos/ProyectosPageLegacy.jsx'))
 const ProyectosPageV2 = lazy(() => import('@/pages/11-Proyectos/ProyectosPageV2.jsx'))
 const SistemasDigitalesPageLegacy = lazy(() => import('@/pages/3-sistemas-digitales/SistemasDigitalesPageLegacy.jsx'))
@@ -312,6 +312,10 @@ export default function AppRouter() {
         <Route
           path="/landings/gestor-proyectos"
           element={renderPublicPathRoute('landings', '/landings/gestor-proyectos', <GestorProyectosLandingV2Page />, <GestorRouteLoading />)}
+        />
+        <Route
+          path="/landings/inicio-v3"
+          element={renderPublicPathRoute('landings', '/landings/inicio-v3', <InicioPageV3 />)}
         />
         <Route
           path="/landings/jessica-ramirez/v1"
