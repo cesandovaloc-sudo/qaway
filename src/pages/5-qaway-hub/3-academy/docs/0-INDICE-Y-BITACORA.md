@@ -51,6 +51,7 @@
     - `2-Plan_de_accion.md` — plan mínimo aprobado: 2 columnas, ruta interna + URL firmada en lote, sin bucket/política nueva ni rediseño.
     - `3-Cambios_y_validacion.md` — migrate `[EJECUTADO Y VALIDADO — 2026-12-18]`, `13.212 ms / 705 buffers`, 6 pruebas negativas (rechazos RLS `42501` en Storage y tabla), typecheck exit 0 y deuda declarada.
    - `1-Plan_pruebas_E2E.md` — protocolo completo con `playwright-cli` en dos bloques: Modo Tenant/Admin (creación de tenant, curso, docente, asignación) → Modo Usuario/Estudiante (`LessonV2`, progreso, tareas, quiz, certificado, verificación pública y responsive móvil).
+13. `18-Primer_acceso_tenant_admin/` — **Verificación sin cambios de código.** El enlace de primer acceso generado por `NewTenantModal` usa `/academy/app/admin` y conserva ese `redirect` a través del login y del cambio de contraseña obligatorio; `AuthContext` resuelve `admin` y `AdminLayout` lo admite. Se documentan las entradas genéricas que aún apuntan a `/academy/app/panel` como observación secundaria, no corregida en modo visual A.
 
 ## Bitácora — 2026-12-13: shell unificado de plataforma y corrección de runtime
 
@@ -232,3 +233,11 @@ pruebas Tenant A/B ni la ruta estudiante E2E sin datos de prueba observables.
 - **Evidencia:** `EXPLAIN (ANALYZE, BUFFERS)` antes `41.448 ms / 705 buffers` y después `13.212 ms / 705 buffers`; 10 tareas sin alterar. Seis pruebas negativas con `ROLLBACK`: docente propio escribe, docente ajeno y alumno no, `anon` rechazado (`42501`), insert en Storage de curso ajeno rechazado (`42501`). `probe_rows = 0`, `probe_objects = 0`.
 - **Deuda declarada:** E2E con sesión real pendiente, subida de archivos por alumno fuera de esta ronda, limpieza de huérfanos si la tarea se borra fuera de la app.
 - **Commit de implementación:** `c08aa973` — `feat(academy): permite adjuntar y editar tareas desde el panel docente`.
+- **Cierre documental:** `b4c35f87` — `docs(academy): registra el cierre de adjuntos de tareas docentes`.
+
+## 18. 2026-12-18 — Verificación del primer acceso de un tenant con Academy (`18-Primer_acceso_tenant_admin/`)
+- **Estado:** verificación completada, **sin cambios de código**. E2E autenticado queda declarado como pendiente.
+- **Resultado:** el link entregado por `NewTenantModal` para `academia` es `/login?redirect=/academy/app/admin`; el `redirect` explícito gana en `LoginPage.jsx` y se conserva en `/update-password?redirect=/academy/app/admin`; `UpdatePasswordPage.jsx` devuelve a `/academy/app/admin`. `AuthContext.resolveRole` produce `admin` y `AdminLayout` admite `admin`/`support`.
+- **Evidencia de datos:** en Supabase Central, los tenants `prueba-01`, `trenta`, `trento` y el admin de `academia-e2e-qaway` tienen `admin` en `core_users`, `core_tenant_memberships` y `core_user_app_roles` para la app `academia`.
+- **Observación no corregida:** entradas genéricas (`APP_ROUTE_BY_SLUG.academia`, waffle, navbar, enlaces públicos y credenciales fuera de la vista global) siguen apuntando a `/academy/app/panel`. No se tocan en modo visual A; se propone normalizarlas en una ronda separada revisando deep links.
+- **Archivo:** `1-Diagnostico.md` — traza completa, evidencia SQL y deuda declarada.
