@@ -236,8 +236,15 @@ pruebas Tenant A/B ni la ruta estudiante E2E sin datos de prueba observables.
 - **Cierre documental:** `b4c35f87` — `docs(academy): registra el cierre de adjuntos de tareas docentes`.
 
 ## 18. 2026-12-18 — Verificación del primer acceso de un tenant con Academy (`18-Primer_acceso_tenant_admin/`)
-- **Estado:** verificación completada, **sin cambios de código**. E2E autenticado queda declarado como pendiente.
+- **Estado:** verificación completada, **sin cambios de código**. E2E autenticado ejecutado el 2026-12-18 contra `localhost:4100` con credenciales fuera del repo (`C:\Users\csand\.qaway-e2e\credentials.env`); URL final `/academy/app/admin` y shell `Administrador`.
 - **Resultado:** el link entregado por `NewTenantModal` para `academia` es `/login?redirect=/academy/app/admin`; el `redirect` explícito gana en `LoginPage.jsx` y se conserva en `/update-password?redirect=/academy/app/admin`; `UpdatePasswordPage.jsx` devuelve a `/academy/app/admin`. `AuthContext.resolveRole` produce `admin` y `AdminLayout` admite `admin`/`support`.
 - **Evidencia de datos:** en Supabase Central, los tenants `prueba-01`, `trenta`, `trento` y el admin de `academia-e2e-qaway` tienen `admin` en `core_users`, `core_tenant_memberships` y `core_user_app_roles` para la app `academia`.
 - **Observación no corregida:** entradas genéricas (`APP_ROUTE_BY_SLUG.academia`, waffle, navbar, enlaces públicos y credenciales fuera de la vista global) siguen apuntando a `/academy/app/panel`. No se tocan en modo visual A; se propone normalizarlas en una ronda separada revisando deep links.
 - **Archivo:** `1-Diagnostico.md` — traza completa, evidencia SQL y deuda declarada.
+
+## 19. 2026-12-18 — Cuotas por empresa e importación XLSX de estudiantes (`19-Cuotas_e_importacion_estudiantes/`)
+- **Estado:** implementado en código. Typecheck de Academy exit `0`. Pendiente desplegar Edge Function y aplicar migración SQL; prueba funcional en navegador pendiente.
+- **Cupo:** `core_tenants.features.limits.academy_students` (vacío = 100 por defecto, entero > 0 = límite, 0 = sin límite). Validado en `admin-provision-user` (`create` y nueva acción `import_students`) y mostrado en Academy y en el modal Gestionar Empresa del panel.
+- **Importación:** solo `.xlsx`/`.xlsm`; plantilla de marca con hoja Portada + hoja Estudiantes (tabla de Excel, cabecera azul `#1557C0`, fila de encabezados 4, datos desde fila 5). Lotes de 40 filas; hasta 100 por invocación.
+- **Seguridad:** borrador de migración `supabase/migrations/20261218120000_core_tenants_protect_features_limits.sql` (pendiente de aplicar) protege `features.limits` frente a admins de empresa.
+- **Archivos:** `studentQuota.ts`, `studentsExcel.ts`, `StudentsImportModal.tsx`, `Students.tsx`, `admin-provision-user/index.ts`, `EmpresasModule.jsx`.

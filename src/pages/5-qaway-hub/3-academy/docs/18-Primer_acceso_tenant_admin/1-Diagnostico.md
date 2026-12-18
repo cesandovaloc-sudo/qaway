@@ -63,7 +63,17 @@ Existen entradas genéricas que apuntan a `/academy/app/panel` y que **sí** pue
 
 No se modifican en esta ronda: el requerimiento era verificar el **primer acceso**, que ya es correcto, y el modo visual A pide no tocar rutas ni shell innecesariamente. Queda como propuesta de normalización futura (por ejemplo, mover esas entradas a `/academy/app` con un índice *role-aware*), con revisión de deep links antes de aplicarla.
 
+## Validación E2E ejecutada (2026-12-18)
+
+Credenciales tomadas de `C:\Users\csand\.qaway-e2e\credentials.env` (fuera del repo; **no se copian valores al repositorio**). Sesión `playwright-cli` contra `http://localhost:4100`:
+
+1. `open 'http://localhost:4100/login?redirect=/academy/app/admin'`.
+2. Snapshot → textbox de correo, textbox de contraseña y botón `Ingresar al Hub`. Se rechaza el aviso de cookies y se rellenan los campos con `ACADEMY_ADMIN_TENANT_EMAIL` / `ACADEMY_ADMIN_TENANT_PASS` de `academia-e2e-qaway`.
+3. Submit → espera de navegación. **URL final: `http://localhost:4100/academy/app/admin`**.
+4. Snapshot de la vista final: sidebar `qaway ACADEMY · Administrador`, sección `ADMINISTRACIÓN`, control `Vista: Administrador` y usuario `Admin Tenant E2E ... Administrador`. No aparece ni `/academy/app/docente` ni `/academy/app/panel`.
+5. Consola: **0 errores**; 6 warnings preexistentes (2 `Multiple GoTrueClient instances`, 4 de `recharts` por contenedor sin dimensiones).
+
 ## Deuda declarada
 
-- No se dispuso de una sesión autenticada real para repetir el recorrido en navegador; la verificación es de código + datos de Supabase. E2E autenticado queda pendiente.
 - No se ejecutaron `build`, `push`, `reset`, `clean`, `restore` ni `revert`. No se tocaron los cambios ajenos de `CapturadorPreviewsPage.css` / `.jsx`.
+- El E2E cubre únicamente el primer acceso del admin tenant; el plan completo de `9-Validacion_E2E_Playwright_y_Tenant/` sigue pendiente.
