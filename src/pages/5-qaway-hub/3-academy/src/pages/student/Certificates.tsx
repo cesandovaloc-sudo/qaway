@@ -237,15 +237,11 @@ export default function Certificates() {
           </section>
 
           {/* Tabs de estado */}
-          <div className="flex flex-wrap items-center gap-1 border-b border-surface-200">
+          <div className="acad-tabs">
             <button
               type="button"
               onClick={() => setActiveTab('earned')}
-              className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-[13px] font-semibold transition-colors ${
-                activeTab === 'earned'
-                  ? 'border-primary-600 text-primary-600'
-                  : 'border-transparent text-surface-500 hover:text-surface-900'
-              }`}
+              className={`acad-tab ${activeTab === 'earned' ? 'is-active' : ''}`}
             >
               <CheckCircle2 className="h-4 w-4" />
               Mis Certificaciones ({certificates.length})
@@ -253,11 +249,7 @@ export default function Certificates() {
             <button
               type="button"
               onClick={() => setActiveTab('available')}
-              className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-[13px] font-semibold transition-colors ${
-                activeTab === 'available'
-                  ? 'border-primary-600 text-primary-600'
-                  : 'border-transparent text-surface-500 hover:text-surface-900'
-              }`}
+              className={`acad-tab ${activeTab === 'available' ? 'is-active' : ''}`}
             >
               <Layers className="h-4 w-4" />
               Disponibles ({availableCourses.length})
@@ -265,11 +257,7 @@ export default function Certificates() {
             <button
               type="button"
               onClick={() => setActiveTab('in_progress')}
-              className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-[13px] font-semibold transition-colors ${
-                activeTab === 'in_progress'
-                  ? 'border-primary-600 text-primary-600'
-                  : 'border-transparent text-surface-500 hover:text-surface-900'
-              }`}
+              className={`acad-tab ${activeTab === 'in_progress' ? 'is-active' : ''}`}
             >
               <Clock className="h-4 w-4" />
               En Progreso ({inProgressEnrollments.length})

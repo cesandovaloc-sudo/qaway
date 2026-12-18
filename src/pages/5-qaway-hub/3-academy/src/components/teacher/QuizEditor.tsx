@@ -1,7 +1,28 @@
-import { useState, useEffect, useCallback } from 'react'
-import { ChevronDown, ChevronUp, GripVertical, HelpCircle, Pencil, Plus, Trash2 } from 'lucide-react'
-import { getLessonQuiz, createQuiz, deleteQuiz, addQuestion, deleteQuestion, updateQuiz, type QuizQuestionInput } from '@/lib/services/quizzes'
-import type { Quiz } from '@/lib/types'
+import { useState, useEffect, useCallback, type FormEvent } from 'react'
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  HelpCircle,
+  Loader2,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react'
+import {
+  addQuestion,
+  createQuiz,
+  deleteQuestion,
+  deleteQuiz,
+  getLessonQuiz,
+  updateQuestion,
+  updateQuiz,
+  type QuizQuestionInput,
+} from '@/lib/services/quizzes'
+import type { Quiz, QuizQuestion } from '@/lib/types'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 
 const lessonQuizCache = new Map<string, Quiz | null>()
@@ -16,9 +37,13 @@ export default function QuizEditor({
   const [quiz, setQuiz] = useState<Quiz | null>(() => lessonQuizCache.get(lessonId) ?? null)
   const [loading, setLoading] = useState(() => !lessonQuizCache.has(lessonId))
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
-  const [editing, setEditing] = useState(false)
-  const [showNewQuestion, setShowNewQuestion] = useState(false)
+  const [editingSettings, setEditingSettings] = useState(false)
+  const [formOpen, setFormOpen] = useState(false)
+  const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null)
+  const [expandedQuestionIds, setExpandedQuestionIds] = useState<Record<string, boolean>>({})
   const [saving, setSaving] = useState(false)
+  const [successMsg, setSuccessMsg] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [dialogLoading, setDialogLoading] = useState(false)
   const [dialogState, setDialogState] = useState<{
     open: boolean
@@ -58,6 +83,21 @@ export default function QuizEditor({
     setCollapsed(defaultCollapsed)
   }, [defaultCollapsed, lessonId])
 
+  useEffect(() => {
+    setFormOpen(false)
+    setEditingQuestionId(null)
+    setExpandedQuestionIds({})
+    setEditingSettings(false)
+    setSuccessMsg(null)
+    setActionError(null)
+  }, [lessonId])
+
+  useEffect(() => {
+    if (!successMsg) return
+    const timer = window.setTimeout(() => setSuccessMsg(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [successMsg])
+
   const loadQuiz = useCallback(async () => {
     const cached = lessonQuizCache.get(lessonId)
     if (cached !== undefined) {
@@ -70,8 +110,11 @@ export default function QuizEditor({
       const data = await getLessonQuiz(lessonId)
       lessonQuizCache.set(lessonId, data)
       setQuiz(data)
+      setActionError(null)
     } catch (err) {
       console.error('Error loading quiz:', err)
+      const message = err instanceof Error ? err.message : String(err) || 'Error desconocido'
+      setActionError('Error al cargar quiz: ' + message)
     } finally {
       setLoading(false)
     }
@@ -82,16 +125,42 @@ export default function QuizEditor({
     loadQuiz()
   }, [lessonId, loadQuiz])
 
+  function closeQuestionForm() {
+    setFormOpen(false)
+    setEditingQuestionId(null)
+  }
+
+  function toggleQuestionExpanded(questionId: string) {
+    setExpandedQuestionIds((prev) => ({
+      ...prev,
+      [questionId]: !prev[questionId],
+    }))
+  }
+
+  function applyQuizUpdate(updater: (prev: Quiz) => Quiz) {
+    setQuiz((prev) => {
+      if (!prev) return prev
+      const next = updater(prev)
+      lessonQuizCache.set(lessonId, next)
+      return next
+    })
+  }
+
   async function handleCreateQuiz() {
     setSaving(true)
+    setActionError(null)
+    setSuccessMsg(null)
     try {
       const data = await createQuiz(lessonId)
-      lessonQuizCache.set(lessonId, data)
-      setQuiz(data)
-      setEditing(true)
+      const normalized: Quiz = { ...data, questions: data.questions ?? [] }
+      lessonQuizCache.set(lessonId, normalized)
+      setQuiz(normalized)
+      setCollapsed(false)
+      setEditingSettings(false)
+      setSuccessMsg('Quiz creado correctamente')
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err) || 'Error desconocido'
-      showAlert('Error al crear quiz', 'Error al crear quiz: ' + message)
+      setActionError('Error al crear quiz: ' + message)
     } finally {
       setSaving(false)
     }
@@ -111,8 +180,10 @@ export default function QuizEditor({
         setSaving(true)
         try {
           await deleteQuiz(quizId)
+          lessonQuizCache.set(lessonId, null)
           setQuiz(null)
-          setEditing(false)
+          setEditingSettings(false)
+          closeQuestionForm()
           setDialogState((prev) => ({ ...prev, open: false }))
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err) || 'Error desconocido'
@@ -124,19 +195,40 @@ export default function QuizEditor({
     })
   }
 
-  async function handleAddQuestion(data: QuizQuestionInput) {
+  async function handleSaveQuestion(data: QuizQuestionInput) {
     if (!quiz) return
     setSaving(true)
+    setActionError(null)
+    setSuccessMsg(null)
+    const isEditing = Boolean(editingQuestionId)
     try {
-      await addQuestion(quiz.id, {
-        ...data,
-        sort_order: (quiz.questions?.length || 0),
-      })
-      await loadQuiz()
-      setShowNewQuestion(false)
+      if (editingQuestionId) {
+        const current = (quiz.questions || []).find((q) => q.id === editingQuestionId)
+        const updated = await updateQuestion(editingQuestionId, {
+          ...data,
+          sort_order: current?.sort_order ?? 0,
+        })
+        applyQuizUpdate((prev) => ({
+          ...prev,
+          questions: (prev.questions || []).map((q) => (q.id === editingQuestionId ? updated : q)),
+        }))
+      } else {
+        const created = await addQuestion(quiz.id, {
+          ...data,
+          sort_order: quiz.questions?.length || 0,
+        })
+        applyQuizUpdate((prev) => ({
+          ...prev,
+          questions: [...(prev.questions || []), created],
+        }))
+      }
+      closeQuestionForm()
+      setSuccessMsg(isEditing ? 'Pregunta actualizada correctamente' : 'Pregunta agregada correctamente')
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err) || 'Error desconocido'
-      showAlert('Error al agregar pregunta', 'Error al agregar pregunta: ' + message)
+      setActionError(
+        (isEditing ? 'Error al actualizar pregunta: ' : 'Error al agregar pregunta: ') + message,
+      )
     } finally {
       setSaving(false)
     }
@@ -152,13 +244,21 @@ export default function QuizEditor({
       hideCancel: false,
       onConfirm: async () => {
         setSaving(true)
+        setActionError(null)
+        setSuccessMsg(null)
         try {
           await deleteQuestion(questionId)
-          await loadQuiz()
+          if (editingQuestionId === questionId) closeQuestionForm()
+          applyQuizUpdate((prev) => ({
+            ...prev,
+            questions: (prev.questions || []).filter((q) => q.id !== questionId),
+          }))
+          setSuccessMsg('Pregunta eliminada')
           setDialogState((prev) => ({ ...prev, open: false }))
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err) || 'Error desconocido'
-          showAlert('Error al eliminar', 'Error al eliminar: ' + message)
+          setActionError('Error al eliminar pregunta: ' + message)
+          setDialogState((prev) => ({ ...prev, open: false }))
         } finally {
           setSaving(false)
         }
@@ -166,18 +266,26 @@ export default function QuizEditor({
     })
   }
 
-  async function handleUpdateSettings(passingScore: number, maxAttempts: number) {
+  async function handleUpdateSettings(updates: {
+    title: string
+    passing_score: number
+    max_attempts: number
+  }) {
     if (!quiz) return
     setSaving(true)
+    setActionError(null)
+    setSuccessMsg(null)
     try {
-      await updateQuiz(quiz.id, {
-        passing_score: passingScore || 70,
-        max_attempts: maxAttempts || 0,
-      })
-      await loadQuiz()
+      const updated = await updateQuiz(quiz.id, updates)
+      applyQuizUpdate((prev) => ({
+        ...prev,
+        ...updated,
+        questions: prev.questions,
+      }))
+      setSuccessMsg('Ajustes del quiz guardados correctamente')
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err) || 'Error desconocido'
-      showAlert('Error al actualizar', 'Error al actualizar: ' + message)
+      setActionError('Error al actualizar ajustes del quiz: ' + message)
     } finally {
       setSaving(false)
     }
@@ -205,17 +313,48 @@ export default function QuizEditor({
     />
   )
 
+  const feedbackBanner = (
+    <>
+      {successMsg && (
+        <div className="px-3.5 pt-2.5 pb-1">
+          <div
+            role="status"
+            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+            <span>{successMsg}</span>
+          </div>
+        </div>
+      )}
+      {actionError && (
+        <div className="px-3.5 pt-2.5 pb-1">
+          <InlineError message={actionError} onClose={() => setActionError(null)} />
+        </div>
+      )}
+    </>
+  )
+
   if (!quiz && !loading) {
     return (
       <div>
-        <div className="rounded-xl border border-surface-200 bg-white overflow-hidden">
-          <div className="flex items-center justify-between gap-2 bg-violet-50/70 px-3.5 py-2.5">
-            <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-surface-900">
-              <GripVertical className="h-3.5 w-3.5 text-surface-400" />
-              <HelpCircle className="h-4 w-4 text-violet-600" />
-              Quiz (0)
-            </span>
-            <div className="flex items-center gap-1.5 shrink-0">
+        <div className="acad-section-card">
+          <div className="acad-section-header acad-section-header--quiz">
+            <button
+              type="button"
+              onClick={() => setCollapsed((prev) => !prev)}
+              className="acad-section-toggle"
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? 'Expandir quiz' : 'Contraer quiz'}
+            >
+              {collapsed ? (
+                <ChevronDown className="acad-section-chevron" />
+              ) : (
+                <ChevronUp className="acad-section-chevron" />
+              )}
+              <HelpCircle className="h-4 w-4 shrink-0 text-violet-600" />
+              <span className="truncate">Quiz (0)</span>
+            </button>
+            <div className="acad-section-actions">
               <button
                 type="button"
                 onClick={() => {
@@ -225,19 +364,21 @@ export default function QuizEditor({
                 disabled={saving}
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-medium text-primary-600 hover:bg-primary-50/50 transition-colors cursor-pointer disabled:opacity-50"
               >
-                <Plus className="h-3.5 w-3.5" />
-                {saving ? 'Creando...' : 'Crear quiz'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setCollapsed((prev) => !prev)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-surface-500 hover:bg-white/70 transition-colors cursor-pointer"
-                aria-label={collapsed ? 'Expandir quiz' : 'Contraer quiz'}
-              >
-                {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+                {saving ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Creando…
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-3.5 w-3.5" />
+                    Crear quiz
+                  </>
+                )}
               </button>
             </div>
           </div>
+          {feedbackBanner}
         </div>
         {confirmModal}
       </div>
@@ -247,171 +388,227 @@ export default function QuizEditor({
   if (!quiz) return null
 
   const questionCount = quiz.questions?.length || 0
+  const editingQuestion: QuizQuestion | null =
+    editingQuestionId ? (quiz.questions || []).find((q) => q.id === editingQuestionId) ?? null : null
 
   return (
     <div>
-      <div className="rounded-xl border border-surface-200 bg-white overflow-hidden">
+      <div className="acad-section-card">
         {/* Header */}
         <div
-          className={`flex items-center justify-between gap-2 bg-violet-50/70 px-3.5 py-2.5 ${
-            !collapsed ? 'border-b border-violet-100' : ''
+          className={`acad-section-header acad-section-header--quiz ${
+            !collapsed ? 'is-open' : ''
           }`}
         >
-          <div className="flex items-center gap-2 min-w-0">
-            <GripVertical className="h-3.5 w-3.5 text-surface-400 shrink-0" />
-            <HelpCircle className="h-4 w-4 text-violet-600 shrink-0" />
-            <span className="text-[13px] font-semibold text-surface-900 truncate">
-              Quiz: {quiz.title}
-            </span>
-            <span className="rounded-md border border-violet-200 bg-white px-2.5 py-0.5 text-[13px] font-medium text-violet-700 shrink-0">
-              {questionCount} {questionCount === 1 ? 'pregunta' : 'preguntas'}
+          <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setCollapsed((prev) => !prev)}
+              className="acad-section-toggle"
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? 'Expandir quiz' : 'Contraer quiz'}
+            >
+              {collapsed ? (
+                <ChevronDown className="acad-section-chevron" />
+              ) : (
+                <ChevronUp className="acad-section-chevron" />
+              )}
+              <HelpCircle className="h-4 w-4 text-violet-600 shrink-0" />
+              <span className="truncate">Quiz ({questionCount})</span>
+            </button>
+            <span className="content-meta shrink-0">
+              · {quiz.passing_score}% ·{' '}
+              {quiz.max_attempts === 0 ? 'Ilimitados' : `${quiz.max_attempts} int.`}
             </span>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="acad-section-actions">
+            {!formOpen && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSuccessMsg(null)
+                  setEditingQuestionId(null)
+                  setFormOpen(true)
+                  setCollapsed(false)
+                }}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-medium text-primary-600 hover:bg-primary-50/50 transition-colors cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Agregar pregunta
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
                 setCollapsed(false)
-                setEditing(!editing)
+                setEditingSettings((prev) => !prev)
               }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-medium text-surface-700 hover:bg-surface-50 transition-colors cursor-pointer"
+              className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition-colors cursor-pointer ${
+                editingSettings
+                  ? 'bg-primary-50 text-primary-600'
+                  : 'text-surface-400 hover:bg-primary-50 hover:text-primary-600'
+              }`}
+              title="Ajustes del quiz"
+              data-tooltip="Ajustes del quiz"
+              aria-label="Ajustes del quiz"
             >
               <Pencil className="h-3.5 w-3.5" />
-              {editing ? 'Listo' : 'Editar'}
             </button>
             <button
               type="button"
               onClick={handleDeleteQuiz}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-surface-400 hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-surface-400 hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer"
               data-tooltip="Eliminar quiz"
               aria-label="Eliminar quiz"
             >
-              <Trash2 className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setCollapsed((prev) => !prev)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-surface-500 hover:bg-white/70 transition-colors cursor-pointer"
-              aria-label={collapsed ? 'Expandir quiz' : 'Contraer quiz'}
-            >
-              {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+              <Trash2 className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
 
+        {feedbackBanner}
+
         {!collapsed && (
           <>
             {/* Settings */}
-            {editing && (
-              <div className="flex flex-wrap items-center gap-4 px-3.5 py-2.5 bg-surface-50/50 border-b border-surface-100">
-                <div>
-                  <label className="text-[13px] font-medium text-surface-600 block mb-0.5">Nota mínima (%)</label>
-                  <input
-                    type="number"
-                    defaultValue={quiz.passing_score ?? 70}
-                    min={0}
-                    max={100}
-                    className="input-field text-[13px] w-24 py-1"
-                    onBlur={e => handleUpdateSettings(Number(e.target.value), quiz.max_attempts ?? 0)}
-                  />
-                </div>
-                <div>
-                  <label className="text-[13px] font-medium text-surface-600 block mb-0.5">Intentos máx.</label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      defaultValue={quiz.max_attempts ?? 0}
-                      min={0}
-                      className="input-field text-[13px] w-24 py-1"
-                      onBlur={e => handleUpdateSettings(quiz.passing_score ?? 70, Number(e.target.value))}
-                    />
-                    <span className="text-[13px] text-surface-400">0 = ilimitado</span>
-                  </div>
-                </div>
-              </div>
+            {editingSettings && (
+              <QuizSettingsForm
+                key={quiz.id}
+                quiz={quiz}
+                saving={saving}
+                onSave={handleUpdateSettings}
+                onCancel={() => setEditingSettings(false)}
+              />
             )}
 
             {/* Questions list */}
             {quiz.questions && quiz.questions.length > 0 && (
               <div className="divide-y divide-surface-100">
-                {quiz.questions.map((q, idx) => (
-                  <div key={q.id} className="px-3.5 py-2.5 hover:bg-surface-50/70">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-[13px] font-medium text-surface-800 flex-1">
-                        {idx + 1}. {q.question}
-                      </p>
-                      {editing && (
+                {quiz.questions.map((q, idx) => {
+                  const isExpanded = Boolean(expandedQuestionIds[q.id])
+                  const nonEmptyOptions = (q.options || [])
+                    .map((opt, optIdx) => ({ opt: String(opt || ''), optIdx }))
+                    .filter(({ opt }) => opt.trim().length > 0)
+                  const correctIdx = q.correct_index ?? -1
+                  const correctOptionText =
+                    correctIdx >= 0 ? String(q.options?.[correctIdx] || '').trim() : ''
+                  return (
+                    <div key={q.id} className="acad-section-item">
+                      <div className="min-w-0 flex-1">
+                        <p className="acad-item-title">
+                          {idx + 1}. {q.question}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] font-normal leading-[1.5] text-surface-700">
+                          <span className="inline-flex min-w-0 items-center gap-1 font-medium text-emerald-700">
+                            <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                            <span className="truncate">{correctOptionText || 'Sin respuesta correcta'}</span>
+                          </span>
+                          <span className="shrink-0">
+                            · {nonEmptyOptions.length}{' '}
+                            {nonEmptyOptions.length === 1 ? 'alternativa' : 'alternativas'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleQuestionExpanded(q.id)}
+                            aria-expanded={isExpanded}
+                            className="ml-1 inline-flex shrink-0 cursor-pointer items-center gap-0.5 font-medium text-primary-600 hover:underline"
+                          >
+                            <span>{isExpanded ? 'Ocultar alternativas' : 'Ver alternativas'}</span>
+                            {isExpanded ? (
+                              <ChevronUp className="h-3.5 w-3.5" />
+                            ) : (
+                              <ChevronDown className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        </div>
+                        {isExpanded && (
+                          <div className="mt-2 space-y-1.5 border-l-2 border-surface-200 pl-3">
+                            {nonEmptyOptions.map(({ opt, optIdx }) => (
+                              <div
+                                key={optIdx}
+                                className={`flex items-center gap-1.5 text-[13px] ${
+                                  optIdx === q.correct_index ? 'font-medium text-emerald-700' : 'text-surface-500'
+                                }`}
+                              >
+                                <span
+                                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                                    optIdx === q.correct_index
+                                      ? 'bg-emerald-100 text-emerald-700'
+                                      : 'bg-surface-100 text-surface-500'
+                                  }`}
+                                >
+                                  {String.fromCharCode(65 + optIdx)}
+                                </span>
+                                <span>{opt}</span>
+                                {optIdx === q.correct_index && (
+                                  <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                                )}
+                              </div>
+                            ))}
+                            {q.explanation && (
+                              <p className="pt-1 text-[13px] italic text-surface-500">{q.explanation}</p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingQuestionId(q.id)
+                            setFormOpen(true)
+                            setCollapsed(false)
+                          }}
+                          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-surface-400 transition-colors hover:bg-primary-50 hover:text-primary-600"
+                          data-tooltip="Editar pregunta"
+                          aria-label="Editar pregunta"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteQuestion(q.id)}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-surface-400 hover:bg-red-50 hover:text-red-600 transition-colors shrink-0 cursor-pointer"
+                          className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-surface-400 transition-colors hover:bg-red-50 hover:text-red-600"
                           data-tooltip="Eliminar pregunta"
                           aria-label="Eliminar pregunta"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
-                      )}
+                      </div>
                     </div>
-                    <div className="mt-1.5 space-y-1">
-                      {(q.options || []).map((opt, optIdx) => {
-                        if (!String(opt || '').trim()) return null
-                        return (
-                          <div
-                            key={optIdx}
-                            className={`flex items-center gap-1.5 text-[13px] ${
-                              optIdx === q.correct_index ? 'text-emerald-700 font-medium' : 'text-surface-500'
-                            }`}
-                          >
-                            <span
-                              className={`w-5 h-5 rounded-full flex items-center justify-center text-[13px] font-semibold shrink-0 ${
-                                optIdx === q.correct_index
-                                  ? 'bg-emerald-100 text-emerald-700'
-                                  : 'bg-surface-100 text-surface-500'
-                              }`}
-                            >
-                              {String.fromCharCode(65 + optIdx)}
-                            </span>
-                            <span>{opt}</span>
-                            {optIdx === q.correct_index && <span className="text-emerald-500">✓</span>}
-                          </div>
-                        )
-                      })}
-                    </div>
-                    {q.explanation && (
-                      <p className="mt-1.5 text-[13px] text-surface-400 italic">{q.explanation}</p>
-                    )}
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             )}
 
-            {/* Add question button / form */}
-            {editing && !showNewQuestion && (
-              <div className={`px-3.5 py-2.5 ${questionCount > 0 ? 'border-t border-surface-100' : ''}`}>
-                <button
-                  type="button"
-                  onClick={() => setShowNewQuestion(true)}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-medium text-primary-600 hover:bg-primary-50/50 transition-colors cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Agregar pregunta
-                </button>
-              </div>
-            )}
-
-            {editing && showNewQuestion && (
-              <div className={`px-3.5 py-3 bg-surface-50/40 ${questionCount > 0 ? 'border-t border-surface-100' : ''}`}>
-                <NewQuestionForm
-                  onSave={handleAddQuestion}
-                  onCancel={() => setShowNewQuestion(false)}
+            {/* Question form */}
+            {formOpen && (
+              <div className={`px-3.5 py-3 bg-surface-100/60 ${questionCount > 0 ? 'border-t border-surface-100' : ''}`}>
+                <p className="mb-2 text-[13px] font-semibold text-surface-700">
+                  {editingQuestionId ? 'Editar pregunta' : 'Nueva pregunta'}
+                </p>
+                <QuestionForm
+                  key={editingQuestionId ?? 'new'}
+                  initial={
+                    editingQuestion
+                      ? {
+                          question: editingQuestion.question,
+                          options: editingQuestion.options || ['', '', '', ''],
+                          correct_index: editingQuestion.correct_index ?? 0,
+                          explanation: editingQuestion.explanation || '',
+                        }
+                      : undefined
+                  }
+                  onSave={handleSaveQuestion}
+                  onCancel={closeQuestionForm}
                   saving={saving}
                 />
               </div>
             )}
 
-            {!editing && questionCount === 0 && (
+            {questionCount === 0 && !formOpen && !editingSettings && (
               <p className="px-3.5 py-3 text-[13px] text-surface-400 text-center">
-                Sin preguntas aún. Edita para agregar.
+                Sin preguntas aún. Usa «+ Agregar pregunta» para empezar.
               </p>
             )}
           </>
@@ -422,44 +619,190 @@ export default function QuizEditor({
   )
 }
 
-function NewQuestionForm({
+function InlineError({ message, onClose }: { message: string; onClose: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs text-red-700"
+    >
+      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" />
+      <span className="min-w-0 flex-1 font-medium">{message}</span>
+      <button
+        type="button"
+        onClick={onClose}
+        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-red-600 hover:bg-red-100 transition-colors cursor-pointer"
+        aria-label="Cerrar error"
+      >
+        <X className="h-3 w-3" />
+      </button>
+    </div>
+  )
+}
+
+function QuizSettingsForm({
+  quiz,
+  saving,
+  onSave,
+  onCancel,
+}: {
+  quiz: Quiz
+  saving: boolean
+  onSave: (updates: { title: string; passing_score: number; max_attempts: number }) => Promise<void>
+  onCancel: () => void
+}) {
+  const [title, setTitle] = useState(quiz.title || 'Quiz de la lección')
+  const [passingScore, setPassingScore] = useState(String(quiz.passing_score ?? 70))
+  const [maxAttempts, setMaxAttempts] = useState(String(quiz.max_attempts ?? 0))
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    setTitle(quiz.title || 'Quiz de la lección')
+    setPassingScore(String(quiz.passing_score ?? 70))
+    setMaxAttempts(String(quiz.max_attempts ?? 0))
+  }, [quiz.title, quiz.passing_score, quiz.max_attempts])
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+
+    const cleanTitle = title.trim()
+    if (!cleanTitle) {
+      setError('Escribe un título para el quiz.')
+      return
+    }
+    const passing = Number(passingScore)
+    if (!Number.isFinite(passing) || passing < 0 || passing > 100) {
+      setError('El porcentaje para aprobar debe estar entre 0 y 100.')
+      return
+    }
+    const attempts = Number(maxAttempts)
+    if (!Number.isFinite(attempts) || attempts < 0 || !Number.isInteger(attempts)) {
+      setError('Los intentos máximos deben ser un número entero mayor o igual a 0.')
+      return
+    }
+
+    await onSave({
+      title: cleanTitle,
+      passing_score: Math.round(passing),
+      max_attempts: attempts,
+    })
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-3 border-b border-surface-100 bg-surface-100/60 px-3.5 py-3"
+    >
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="min-w-[220px] flex-1">
+          <label className="label-field text-[13px]">Título del quiz</label>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="input-field text-[13px] py-1.5"
+            placeholder="Ej: Comprueba tus conocimientos"
+          />
+        </div>
+        <div>
+          <label className="label-field text-[13px]">Porcentaje para aprobar (%)</label>
+          <input
+            type="number"
+            value={passingScore}
+            onChange={(e) => setPassingScore(e.target.value)}
+            min={0}
+            max={100}
+            className="input-field text-[13px] w-24 py-1.5"
+          />
+        </div>
+        <div>
+          <label className="label-field text-[13px]">Intentos máximos</label>
+          <input
+            type="number"
+            value={maxAttempts}
+            onChange={(e) => setMaxAttempts(e.target.value)}
+            min={0}
+            className="input-field text-[13px] w-24 py-1.5"
+          />
+        </div>
+        <div className="flex items-center gap-2">
+          <button type="submit" disabled={saving} className="btn-primary btn-sm">
+            {saving ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Guardando…
+              </>
+            ) : (
+              'Guardar ajustes'
+            )}
+          </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => {
+              setError('')
+              onCancel()
+            }}
+            className="btn-secondary btn-sm"
+          >
+            Cancelar
+          </button>
+        </div>
+      </div>
+      <p className="content-meta">
+        El porcentaje solo define si la práctica se muestra como aprobada y completa la lección al aprobar.
+        No asigna nota al curso. Usa 0 intentos para permitir intentos ilimitados.
+      </p>
+      {error && <InlineError message={error} onClose={() => setError('')} />}
+    </form>
+  )
+}
+
+function QuestionForm({
+  initial,
   onSave,
   onCancel,
   saving,
 }: {
-  onSave: (data: QuizQuestionInput) => void
+  initial?: QuizQuestionInput
+  onSave: (data: QuizQuestionInput) => Promise<void> | void
   onCancel: () => void
   saving: boolean
 }) {
-  const [question, setQuestion] = useState('')
-  const [options, setOptions] = useState(['', '', '', ''])
-  const [correctIndex, setCorrectIndex] = useState(0)
-  const [explanation, setExplanation] = useState('')
+  const [question, setQuestion] = useState(initial?.question || '')
+  const [options, setOptions] = useState<string[]>(() => {
+    const base = [...(initial?.options || ['', '', '', ''])]
+    while (base.length < 4) base.push('')
+    return base.slice(0, 4)
+  })
+  const [correctIndex, setCorrectIndex] = useState(initial?.correct_index ?? 0)
+  const [explanation, setExplanation] = useState(initial?.explanation || '')
   const [error, setError] = useState('')
 
   function handleOptionChange(idx: number, value: string) {
-    setOptions(prev => {
+    setOptions((prev) => {
       const next = [...prev]
       next[idx] = value
       return next
     })
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError('')
 
     if (!question.trim()) { setError('Escribe la pregunta'); return }
-    const validOptions = options.filter(o => o.trim())
+    const validOptions = options.filter((o) => o.trim())
     if (validOptions.length < 2) { setError('Agrega al menos 2 opciones'); return }
     if (correctIndex >= options.length || !options[correctIndex]?.trim()) {
       setError('Selecciona una respuesta correcta válida')
       return
     }
 
-    onSave({
+    const cleanOptions = options.map((o) => o.trim())
+    await onSave({
       question: question.trim(),
-      options,
+      options: cleanOptions,
       correct_index: correctIndex,
       explanation: explanation.trim(),
     })
@@ -471,9 +814,9 @@ function NewQuestionForm({
         <label className="label-field text-[13px]">Pregunta</label>
         <textarea
           value={question}
-          onChange={e => setQuestion(e.target.value)}
-          className="input-field text-[13px] py-1.5"
-          rows={2}
+          onChange={(e) => setQuestion(e.target.value)}
+          className="input-field acad-desc-textarea text-[13px] py-2"
+          rows={3}
           placeholder="¿Cuál es la capital de Francia?"
         />
       </div>
@@ -492,13 +835,14 @@ function NewQuestionForm({
                     : 'bg-surface-100 text-surface-500'
                 }`}
                 data-tooltip={`Opción ${String.fromCharCode(65 + idx)}${correctIndex === idx ? ' (correcta)' : ''}`}
+                aria-label={`Marcar opción ${String.fromCharCode(65 + idx)} como correcta`}
               >
                 {String.fromCharCode(65 + idx)}
               </button>
               <input
                 type="text"
                 value={opt}
-                onChange={e => handleOptionChange(idx, e.target.value)}
+                onChange={(e) => handleOptionChange(idx, e.target.value)}
                 className="input-field text-[13px] py-1.5 flex-1"
                 placeholder={`Opción ${String.fromCharCode(65 + idx)}`}
               />
@@ -515,19 +859,36 @@ function NewQuestionForm({
         <input
           type="text"
           value={explanation}
-          onChange={e => setExplanation(e.target.value)}
+          onChange={(e) => setExplanation(e.target.value)}
           className="input-field text-[13px] py-1.5"
           placeholder="Se muestra después de responder"
         />
       </div>
 
-      {error && <p className="text-[13px] text-red-600">{error}</p>}
+      {error && <InlineError message={error} onClose={() => setError('')} />}
 
       <div className="flex items-center gap-2">
-        <button type="submit" disabled={saving} className="btn-primary !min-h-0 h-8 !py-0 px-3.5 text-[13px]">
-          {saving ? 'Guardando...' : 'Agregar pregunta'}
+        <button type="submit" disabled={saving} className="btn-primary btn-sm">
+          {saving ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Guardando…
+            </>
+          ) : initial ? (
+            'Guardar pregunta'
+          ) : (
+            'Agregar pregunta'
+          )}
         </button>
-        <button type="button" onClick={onCancel} className="btn-secondary !min-h-0 h-8 !py-0 px-3 text-[13px]">
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => {
+            setError('')
+            onCancel()
+          }}
+          className="btn-secondary btn-sm"
+        >
           Cancelar
         </button>
       </div>

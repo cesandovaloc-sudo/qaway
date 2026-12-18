@@ -1114,25 +1114,25 @@ export function PersonDetailView({ mode = 'teacher' }: { mode?: PersonDetailMode
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 content-meta">
+      <nav className="acad-breadcrumb" aria-label="Ruta de navegación">
         <button
           type="button"
           onClick={() => navigate(backRoute)}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-surface-900"
+          className="acad-breadcrumb-back"
           aria-label={`Volver a ${entityPluralTitle.toLowerCase()}`}
         >
           <ArrowLeft className="h-4 w-4" />
         </button>
-        <Link to={academyRoutes.adminDashboard()} className="hover:text-surface-900">
+        <Link to={academyRoutes.adminDashboard()}>
           Administración
         </Link>
         <span>/</span>
-        <Link to={backRoute} className="hover:text-surface-900">
+        <Link to={backRoute}>
           {entityPluralTitle}
         </Link>
         <span>/</span>
-        <span className="font-semibold text-surface-900">{profileTitle}</span>
-      </div>
+        <span className="acad-breadcrumb-current">{profileTitle}</span>
+      </nav>
 
       {/* Título principal */}
       <div className="flex items-center gap-3.5">
@@ -1305,44 +1305,38 @@ export function PersonDetailView({ mode = 'teacher' }: { mode?: PersonDetailMode
       </div>
 
       {/* 4 Pestañas */}
-      <div className="border-b border-surface-200">
-        <nav className="-mb-px flex flex-wrap gap-6" role="tablist" aria-label="Secciones del perfil">
-          {(isStudent
-            ? [
-                { id: 'info' as ProfileTab, label: 'Información', icon: User },
-                { id: 'courses' as ProfileTab, label: `Cursos (${courseStats.total})`, icon: Layers },
-                { id: 'activity' as ProfileTab, label: 'Actividad', icon: Activity },
-                { id: 'subscriptions' as ProfileTab, label: 'Planes y suscripciones', icon: CreditCard },
-              ]
-            : [
-                { id: 'info' as ProfileTab, label: 'Información', icon: User },
-                { id: 'courses' as ProfileTab, label: `Cursos (${courseStats.total})`, icon: Layers },
-                { id: 'permissions' as ProfileTab, label: 'Permisos', icon: ShieldCheck },
-                { id: 'activity' as ProfileTab, label: 'Actividad', icon: Activity },
-              ]
-          ).map((tab) => {
-            const Icon = tab.icon
-            const active = activeTab === tab.id
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 border-b-2 pb-3 text-sm font-semibold transition-colors ${
-                  active
-                    ? 'border-primary-600 text-primary-600'
-                    : 'border-transparent text-surface-500 hover:border-surface-300 hover:text-surface-900'
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                <span>{tab.label}</span>
-              </button>
-            )
-          })}
-        </nav>
-      </div>
+      <nav className="acad-tabs" role="tablist" aria-label="Secciones del perfil">
+        {(isStudent
+          ? [
+              { id: 'info' as ProfileTab, label: 'Información', icon: User },
+              { id: 'courses' as ProfileTab, label: `Cursos (${courseStats.total})`, icon: Layers },
+              { id: 'activity' as ProfileTab, label: 'Actividad', icon: Activity },
+              { id: 'subscriptions' as ProfileTab, label: 'Planes y suscripciones', icon: CreditCard },
+            ]
+          : [
+              { id: 'info' as ProfileTab, label: 'Información', icon: User },
+              { id: 'courses' as ProfileTab, label: `Cursos (${courseStats.total})`, icon: Layers },
+              { id: 'permissions' as ProfileTab, label: 'Permisos', icon: ShieldCheck },
+              { id: 'activity' as ProfileTab, label: 'Actividad', icon: Activity },
+            ]
+        ).map((tab) => {
+          const Icon = tab.icon
+          const active = activeTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveTab(tab.id)}
+              className={`acad-tab ${active ? 'is-active' : ''}`}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{tab.label}</span>
+            </button>
+          )
+        })}
+      </nav>
 
       {/* TAB 1: INFORMACIÓN */}
       {activeTab === 'info' && (

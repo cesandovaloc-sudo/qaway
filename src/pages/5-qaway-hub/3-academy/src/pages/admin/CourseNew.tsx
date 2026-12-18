@@ -1,36 +1,26 @@
-import { useState, useEffect, useMemo, useRef, type ChangeEvent, type FormEvent } from 'react'
+import { useState, useEffect, useMemo, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import {
   ArrowRight,
   CheckCircle2,
   GraduationCap,
-  ImagePlus,
   Lightbulb,
   ListChecks,
   Plus,
-  Upload,
-  X,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTenant } from '@/contexts/TenantContext'
 import { createCourse, getCategories, getActiveAcademyTenants, createCategory, logActivity } from '@/lib/services'
-import { supabase } from '@/lib/supabase'
 import type { AcademyTenant, Category } from '@/lib/types'
 import AcademySelect from '@/components/common/AcademySelect'
+import CourseCoverField from '@/components/common/CourseCoverField'
+import { useAcademyPermissions } from '@/hooks/useAcademyPermissions'
 
 const STATUS_MAP: Record<string, string> = {
   Borrador: 'draft',
   Revisión: 'review',
   Publicado: 'published',
 }
-
-const CURRENCY_OPTIONS = [
-  { value: 'PEN', label: 'Perú (S/)' },
-  { value: 'USD', label: 'EE.UU. ($)' },
-  { value: 'EUR', label: 'Europa (€)' },
-  { value: 'MXN', label: 'México ($)' },
-  { value: 'COP', label: 'Colombia ($)' },
-]
 
 const STEPS = [
   { num: 1, label: 'Información general' },
@@ -39,44 +29,15 @@ const STEPS = [
   { num: 4, label: 'Publicación' },
 ]
 
-const ALLOWED_COVER_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
-const MAX_COVER_INPUT_BYTES = 10 * 1024 * 1024
-const MAX_COVER_OUTPUT_BYTES = 5 * 1024 * 1024
-
-async function optimizeImageToWebp(file: File, maxWidth = 1280, maxHeight = 720): Promise<Blob> {
-  const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, maxWidth / bitmap.width, maxHeight / bitmap.height)
-  const width = Math.round(bitmap.width * scale)
-  const height = Math.round(bitmap.height * scale)
-
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('No se pudo procesar la imagen')
-  ctx.drawImage(bitmap, 0, 0, width, height)
-  bitmap.close()
-
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (blob) resolve(blob)
-        else reject(new Error('No se pudo convertir a WebP'))
-      },
-      'image/webp',
-      0.85
-    )
-  })
-}
-
 export default function CourseNew() {
   const navigate = useNavigate()
   const location = useLocation()
   const { user } = useAuth()
   const { tenantId } = useTenant()
+  const { can } = useAcademyPermissions()
+  const canManagePricing = can('manage_pricing')
   const fromTeacher = location.pathname.startsWith('/academy/app/docente')
   const returnPath = fromTeacher ? '/academy/app/docente/cursos' : '/academy/app/admin/cursos'
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const [categories, setCategories] = useState<Category[]>([])
   const [selectedTenantId, setSelectedTenantId] = useState('')
@@ -90,24 +51,14 @@ export default function CourseNew() {
     level: 'Principiante',
     category: '',
     image_url: '',
-    currency: 'PEN',
     price: '',
     status: 'Borrador',
   })
   const [saving, setSaving] = useState(false)
-  const [uploadingCover, setUploadingCover] = useState(false)
-  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null)
-  const [coverError, setCoverError] = useState('')
   const [error, setError] = useState('')
   const [showNewCategory, setShowNewCategory] = useState(false)
   const [newCategoryName, setNewCategoryName] = useState('')
   const [creatingCategory, setCreatingCategory] = useState(false)
-
-  useEffect(() => {
-    return () => {
-      if (coverPreviewUrl) URL.revokeObjectURL(coverPreviewUrl)
-    }
-  }, [coverPreviewUrl])
 
   useEffect(() => {
     getCategories({ activeOnly: true, includeAllTenants: !tenantId }, true)
@@ -162,62 +113,6 @@ export default function CourseNew() {
     }
   }
 
-  async function handleCoverUpload(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setCoverError('')
-    setError('')
-
-    if (!ALLOWED_COVER_TYPES.has(file.type)) {
-      setCoverError('Formato no permitido. Usa JPG, PNG o WebP.')
-      if (fileInputRef.current) fileInputRef.current.value = ''
-      return
-    }
-
-    if (file.size > MAX_COVER_INPUT_BYTES) {
-      setCoverError('La imagen supera el límite de 10 MB antes de optimizar.')
-      if (fileInputRef.current) fileInputRef.current.value = ''
-      return
-    }
-
-    setUploadingCover(true)
-    try {
-      const webpBlob = await optimizeImageToWebp(file)
-      if (webpBlob.size > MAX_COVER_OUTPUT_BYTES) {
-        throw new Error('La imagen optimizada supera el límite de 5 MB permitido por el servidor.')
-      }
-
-      const localPreview = URL.createObjectURL(webpBlob)
-      setCoverPreviewUrl((prev) => {
-        if (prev) URL.revokeObjectURL(prev)
-        return localPreview
-      })
-
-      const fileName = `${effectiveTenantId || 'global'}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`
-      const { error: uploadErr } = await supabase.storage
-        .from('acad_covers')
-        .upload(fileName, webpBlob, { contentType: 'image/webp', upsert: false })
-
-      if (uploadErr) throw uploadErr
-      const { data: pub } = supabase.storage.from('acad_covers').getPublicUrl(fileName)
-      setForm((prev) => ({ ...prev, image_url: pub.publicUrl }))
-    } catch (err: unknown) {
-      setCoverError(err instanceof Error ? err.message : 'No se pudo subir la imagen de portada')
-    } finally {
-      setUploadingCover(false)
-      if (fileInputRef.current) fileInputRef.current.value = ''
-    }
-  }
-
-  function handleRemoveCover() {
-    setCoverError('')
-    setCoverPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev)
-      return null
-    })
-    setForm((prev) => ({ ...prev, image_url: '' }))
-  }
-
   async function handleCreateCategory() {
     const trimmed = newCategoryName.trim()
     if (!trimmed) return
@@ -259,7 +154,7 @@ export default function CourseNew() {
     setSaving(true)
     setError('')
 
-    const isFree = !form.price || form.price.trim().toLowerCase() === 'gratis'
+    const isFree = !canManagePricing || !form.price || form.price.trim().toLowerCase() === 'gratis'
     const price = isFree ? null : parseFloat(form.price.replace(/[^0-9.]/g, ''))
 
     try {
@@ -331,7 +226,7 @@ export default function CourseNew() {
                 }`}
               >
                 <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                     isActive
                       ? 'bg-primary-600 text-white'
                       : 'bg-white border border-surface-200 text-surface-500'
@@ -528,24 +423,22 @@ export default function CourseNew() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block text-[13px] font-semibold text-[#19283b]">
-                  Precio y moneda
+                  Precio
                 </label>
-                <div className="grid grid-cols-[155px_minmax(0,1fr)] gap-2">
-                  <AcademySelect
-                    ariaLabel="País / Moneda"
-                    value={form.currency}
-                    onChange={(v) => setForm((prev) => ({ ...prev, currency: v }))}
-                    options={CURRENCY_OPTIONS}
-                  />
-                  <input
-                    type="text"
-                    name="price"
-                    value={form.price}
-                    onChange={handleChange}
-                    placeholder="Gratis o monto"
-                    className="input-field w-full !text-[13px]"
-                  />
-                </div>
+                <input
+                  type="text"
+                  name="price"
+                  disabled={!canManagePricing}
+                  value={form.price}
+                  onChange={handleChange}
+                  placeholder={canManagePricing ? 'Gratis o monto (ej. 49.99)' : 'Requiere permiso de precios'}
+                  className="input-field w-full text-[13px] disabled:bg-surface-100 disabled:text-surface-400"
+                />
+                {!canManagePricing && (
+                  <p className="mt-1 text-xs text-surface-500">
+                    El curso se creará como gratuito. Solo un Administrador o rol con permiso de precios puede definir el monto.
+                  </p>
+                )}
               </div>
 
               <div>
@@ -571,95 +464,10 @@ export default function CourseNew() {
         <div className="flex flex-col gap-5 h-full">
           <div className="card p-5 space-y-3.5">
             <h2 className="card-title">Imagen de portada</h2>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handleCoverUpload}
-              className="hidden"
-            />
-
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={uploadingCover}
-                className="relative w-full overflow-hidden rounded-xl border border-dashed border-primary-300/80 bg-gradient-to-br from-[#dbeafe] via-[#eff6ff] to-white aspect-video flex flex-col items-center justify-center p-4 text-center text-[#19283b] cursor-pointer hover:border-primary-400 transition-colors disabled:opacity-60"
-              >
-                {coverPreviewUrl || form.image_url ? (
-                  <>
-                    <img
-                      src={coverPreviewUrl || form.image_url}
-                      alt="Vista previa de portada"
-                      onError={(e) => {
-                        if (coverPreviewUrl && e.currentTarget.src !== coverPreviewUrl) {
-                          e.currentTarget.src = coverPreviewUrl
-                        }
-                      }}
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/65 via-black/30 to-transparent px-3 py-2 text-xs text-white">
-                      <span className="font-medium">
-                        {uploadingCover ? 'Optimizando y subiendo WebP...' : 'Clic para cambiar portada'}
-                      </span>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/90 text-primary-600 shadow-xs mb-2.5">
-                      {uploadingCover ? (
-                        <Upload className="h-5 w-5 animate-bounce" />
-                      ) : (
-                        <ImagePlus className="h-5 w-5" />
-                      )}
-                    </div>
-                    <p className="text-sm font-bold text-[#19283b]">
-                      {uploadingCover ? 'Optimizando y subiendo WebP...' : 'Sube una imagen'}
-                    </p>
-                    <p className="text-xs text-surface-500 mt-0.5">
-                      JPG, PNG o WebP · Máx. 5 MB (1280 × 720 px WebP)
-                    </p>
-                  </>
-                )}
-              </button>
-
-              {(coverPreviewUrl || form.image_url) && !uploadingCover && (
-                <button
-                  type="button"
-                  onClick={handleRemoveCover}
-                  aria-label="Quitar imagen de portada"
-                  className="absolute right-2 top-2 z-10 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80 transition-colors cursor-pointer"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-
-            <p className="text-xs text-surface-500">
-              Formatos: JPG, PNG o WebP · Límite: 5 MB (10 MB máx. antes de optimizar a 1280 × 720 px).
-            </p>
-
-            {coverError && (
-              <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                {coverError}
-              </p>
-            )}
-
-            <input
-              type="url"
-              name="image_url"
+            <CourseCoverField
               value={form.image_url}
-              onChange={(e) => {
-                setCoverError('')
-                if (coverPreviewUrl) {
-                  URL.revokeObjectURL(coverPreviewUrl)
-                  setCoverPreviewUrl(null)
-                }
-                handleChange(e)
-              }}
-              placeholder="https://... (o pega URL de portada)"
-              className="input-field w-full text-xs"
+              onChange={(url) => setForm((prev) => ({ ...prev, image_url: url }))}
+              tenantId={effectiveTenantId}
             />
           </div>
 

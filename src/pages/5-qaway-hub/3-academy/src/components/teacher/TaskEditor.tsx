@@ -5,7 +5,6 @@ import {
   ChevronDown,
   ChevronUp,
   ClipboardCheck,
-  GripVertical,
   Loader2,
   Paperclip,
   Pencil,
@@ -47,6 +46,7 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
   const [saving, setSaving] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [dueDays, setDueDays] = useState('')
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [successMsg, setSuccessMsg] = useState<string | null>(null)
@@ -149,6 +149,7 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
     setEditingId(null)
     setTitle('')
     setDescription('')
+    setDueDays('')
     clearSelectedFile()
     setFormVersion((version) => version + 1)
   }
@@ -158,6 +159,7 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
     setEditingId(task.id)
     setTitle(task.title)
     setDescription(task.description || '')
+    setDueDays(task.due_days != null ? String(task.due_days) : '')
     clearSelectedFile()
     setAdding(true)
     setCollapsed(false)
@@ -176,6 +178,15 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
     e.preventDefault()
     const cleanTitle = title.trim()
     if (!cleanTitle) return
+    let parsedDueDays: number | null = null
+    if (dueDays.trim() !== '') {
+      const parsed = Number(dueDays)
+      if (!Number.isFinite(parsed) || parsed < 0 || !Number.isInteger(parsed)) {
+        setFileError('El plazo debe ser un número entero de días mayor o igual a 0.')
+        return
+      }
+      parsedDueDays = parsed
+    }
     const hadAttachment = Boolean(attachmentFile)
     setFileError(null)
     setSuccessMsg(null)
@@ -187,6 +198,7 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
           taskId: editingId,
           title: cleanTitle,
           description,
+          dueDays: parsedDueDays,
           file: attachmentFile,
           previousPath: editingTask?.attachment_path,
         })
@@ -195,7 +207,7 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
         const saved = await createLessonTaskWithAttachment(
           lessonId,
           courseId,
-          { title: cleanTitle, description },
+          { title: cleanTitle, description, due_days: parsedDueDays },
           attachmentFile,
         )
         applyTask(saved)
@@ -253,18 +265,28 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
   const hasBody = tasks.length > 0 || adding
 
   return (
-    <div className="rounded-xl border border-surface-200 bg-white overflow-hidden">
+    <div className="acad-section-card">
       <div
-        className={`flex items-center justify-between gap-2 bg-emerald-50/70 px-3.5 py-2.5 ${
-          !collapsed && hasBody ? 'border-b border-emerald-100' : ''
+        className={`acad-section-header acad-section-header--tasks ${
+          !collapsed && hasBody ? 'is-open' : ''
         }`}
       >
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-surface-900">
-            <GripVertical className="h-3.5 w-3.5 text-surface-400" />
-            <ClipboardCheck className="h-4 w-4 text-emerald-600" />
-            Tareas ({tasks.length})
-          </span>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setCollapsed((prev) => !prev)}
+            className="acad-section-toggle"
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Expandir tareas' : 'Contraer tareas'}
+          >
+            {collapsed ? (
+              <ChevronDown className="acad-section-chevron" />
+            ) : (
+              <ChevronUp className="acad-section-chevron" />
+            )}
+            <ClipboardCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+            <span className="truncate">Tareas ({tasks.length})</span>
+          </button>
           {successMsg && (
             <span
               role="status"
@@ -275,7 +297,7 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="acad-section-actions">
           {!adding && (
             <button
               type="button"
@@ -291,38 +313,37 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
               Crear tarea
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setCollapsed((prev) => !prev)}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-surface-500 hover:bg-white/70 transition-colors cursor-pointer"
-            aria-label={collapsed ? 'Expandir tareas' : 'Contraer tareas'}
-          >
-            {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
-          </button>
         </div>
       </div>
 
       {!collapsed && tasks.length > 0 && (
         <div className="divide-y divide-surface-100">
           {tasks.map((t) => (
-            <div key={t.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-surface-50/70">
+            <div key={t.id} className="acad-section-item">
               <div className="min-w-0">
-                <p className="text-[13px] font-medium text-surface-800 truncate">{t.title}</p>
-                {t.description && <p className="content-meta mt-0.5 truncate">{t.description}</p>}
+                <p className="acad-item-title truncate">{t.title}</p>
+                {t.description && (
+                  <p className="acad-item-desc-preview">{t.description}</p>
+                )}
+                {(t.due_days ?? 0) > 0 && (
+                  <p className="content-meta mt-1">
+                    Plazo sugerido: {t.due_days} {t.due_days === 1 ? 'día' : 'días'}
+                  </p>
+                )}
                 {t.attachment_name && (
-                  <div className="mt-1 flex items-center gap-1.5">
+                  <div className="mt-1.5 flex items-center gap-1.5">
                     <Paperclip className="h-3.5 w-3.5 shrink-0 text-surface-400" />
                     {t.attachment_url ? (
                       <a
                         href={t.attachment_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="truncate text-xs font-medium text-primary-600 hover:underline"
+                        className="truncate text-[13px] font-medium text-primary-600 hover:underline"
                       >
                         {t.attachment_name}
                       </a>
                     ) : (
-                      <span className="content-meta truncate">{t.attachment_name} · no disponible</span>
+                      <span className="truncate text-[13px] text-surface-500">{t.attachment_name} · no disponible</span>
                     )}
                   </div>
                 )}
@@ -357,7 +378,7 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
         <form
           key={formVersion}
           onSubmit={handleSave}
-          className={`space-y-2.5 bg-surface-50/40 p-3.5 ${tasks.length > 0 ? 'border-t border-surface-100' : ''}`}
+          className={`space-y-2.5 bg-surface-100/60 p-3.5 ${tasks.length > 0 ? 'border-t border-surface-100' : ''}`}
         >
           <input
             type="text"
@@ -368,12 +389,25 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
             className="input-field text-[13px] py-1.5"
           />
           <textarea
-            rows={2}
+            rows={4}
             placeholder="Instrucciones para el estudiante (opcional)"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="input-field text-[13px] py-1.5 resize-none"
+            className="input-field acad-desc-textarea text-[13px] py-2"
           />
+          <div>
+            <label className="label-field mb-1 block text-xs">Plazo en días (opcional)</label>
+            <input
+              type="number"
+              min={0}
+              step={1}
+              placeholder="Ej: 7"
+              value={dueDays}
+              onChange={(e) => setDueDays(e.target.value)}
+              className="input-field text-[13px] py-1.5 w-32"
+            />
+            <p className="content-meta mt-1">Vacío o 0 = sin plazo sugerido.</p>
+          </div>
           {editingTask?.attachment_name && (
             <div className="flex items-center justify-between gap-2 rounded-lg border border-surface-200 bg-white px-2.5 py-1.5">
               <span className="truncate text-xs text-surface-600">
@@ -457,11 +491,11 @@ export default function TaskEditor({ lessonId, courseId, defaultCollapsed = fals
               type="button"
               disabled={saving}
               onClick={resetForm}
-              className="btn-secondary !min-h-0 h-8 !py-0 px-3 text-[13px]"
+              className="btn-secondary btn-sm"
             >
               Cancelar
             </button>
-            <button type="submit" disabled={saving} className="btn-primary !min-h-0 h-8 !py-0 px-3 text-[13px]">
+            <button type="submit" disabled={saving} className="btn-primary btn-sm">
               {saving ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

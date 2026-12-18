@@ -9,6 +9,7 @@ export const ACADEMY_PERMISSION_KEYS = [
   'view_courses',
   'create_courses',
   'edit_courses',
+  'manage_pricing',
   'publish_courses',
   'archive_courses',
   'manage_users',

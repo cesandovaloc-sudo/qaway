@@ -9,6 +9,7 @@ import {
   ClipboardCheck,
   Clock,
   Download,
+  ExternalLink,
   Eye,
   FileText,
   FolderOpen,
@@ -43,6 +44,7 @@ import { useTenant } from '@/contexts/TenantContext'
 import { logActivity } from '@/lib/services/activity'
 import {
   MAX_RESOURCE_FILE_BYTES,
+  createLinkResource,
   getLessonResources,
   uploadResource,
   deleteResource,
@@ -57,7 +59,9 @@ import QuizEditor from '@/components/teacher/QuizEditor'
 import TaskEditor from '@/components/teacher/TaskEditor'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 import AcademySelect from '@/components/common/AcademySelect'
+import CourseCoverField from '@/components/common/CourseCoverField'
 import AcademyViewModeToggle, { type AcademyViewMode } from '@/components/common/AcademyViewModeToggle'
+import { useAcademyPermissions } from '@/hooks/useAcademyPermissions'
 import type { Course, Module, Lesson, Category } from '@/lib/types'
 
 type ManageTab = 'content' | 'videos' | 'resources' | 'assessments' | 'students' | 'settings'
@@ -119,8 +123,17 @@ function UploadForm({ courseId, lessonId, onUploaded, onCancel }: UploadFormProp
   const [title, setTitle] = useState('')
   const [type, setType] = useState('PDF')
   const [file, setFile] = useState<File | null>(null)
+  const [linkUrl, setLinkUrl] = useState('')
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
+  const isLink = type === 'Enlace'
+
+  function handleTypeChange(nextType: string) {
+    setType(nextType)
+    setError('')
+    if (nextType === 'Enlace') setFile(null)
+    else setLinkUrl('')
+  }
 
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]
@@ -141,26 +154,42 @@ function UploadForm({ courseId, lessonId, onUploaded, onCancel }: UploadFormProp
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
-    if (!file) {
-      setError('Selecciona un archivo')
-      return
-    }
     if (!title.trim()) {
       setError('Escribe un título')
+      return
+    }
+    if (isLink) {
+      if (!/^https?:\/\//i.test(linkUrl.trim())) {
+        setError('Escribe un enlace que empiece con http:// o https://')
+        return
+      }
+    } else if (!file) {
+      setError('Selecciona un archivo')
       return
     }
 
     setUploading(true)
     setError('')
     try {
-      await uploadResource({
-        courseId,
-        lessonId,
-        file,
-        title: title.trim(),
-        type,
-      })
-      setFile(null)
+      if (isLink) {
+        await createLinkResource({
+          courseId,
+          lessonId,
+          title: title.trim(),
+          url: linkUrl.trim(),
+          type,
+        })
+        setLinkUrl('')
+      } else if (file) {
+        await uploadResource({
+          courseId,
+          lessonId,
+          file,
+          title: title.trim(),
+          type,
+        })
+        setFile(null)
+      }
       setTitle('')
       onUploaded()
     } catch (err) {
@@ -188,7 +217,7 @@ function UploadForm({ courseId, lessonId, onUploaded, onCancel }: UploadFormProp
           <AcademySelect
             ariaLabel="Tipo de recurso"
             value={type}
-            onChange={setType}
+            onChange={handleTypeChange}
             options={[
               { value: 'PDF', label: 'PDF' },
               { value: 'Excel', label: 'Excel' },
@@ -202,12 +231,27 @@ function UploadForm({ courseId, lessonId, onUploaded, onCancel }: UploadFormProp
           />
         </div>
         <div>
-          <label className="label-field text-[13px]">Archivo (máx. 20 MB)</label>
-          <input
-            type="file"
-            onChange={handleFileChange}
-            className="acad-file-input"
-          />
+          {isLink ? (
+            <>
+              <label className="label-field text-[13px]">Enlace externo</label>
+              <input
+                type="url"
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                className="input-field text-sm"
+                placeholder="https://..."
+              />
+            </>
+          ) : (
+            <>
+              <label className="label-field text-[13px]">Archivo (máx. 20 MB)</label>
+              <input
+                type="file"
+                onChange={handleFileChange}
+                className="acad-file-input"
+              />
+            </>
+          )}
         </div>
       </div>
 
@@ -215,9 +259,17 @@ function UploadForm({ courseId, lessonId, onUploaded, onCancel }: UploadFormProp
 
       <div className="flex items-center gap-2 pt-1">
         <button type="submit" disabled={uploading} className="btn-primary btn-sm">
-          {uploading ? 'Subiendo...' : 'Subir recurso'}
+          {uploading ? 'Guardando...' : isLink ? 'Agregar enlace' : 'Subir recurso'}
         </button>
-        <button type="button" onClick={onCancel} className="btn-ghost btn-sm">
+        <button
+          type="button"
+          disabled={uploading}
+          onClick={() => {
+            setError('')
+            onCancel()
+          }}
+          className="btn-secondary btn-sm"
+        >
           Cancelar
         </button>
       </div>
@@ -235,7 +287,11 @@ export default function CourseManage() {
   const { setCourseData } = useTeacherPreview()
   const { user } = useAuth()
   const { tenantId } = useTenant()
+  const { can } = useAcademyPermissions()
+  const canManagePricing = can('manage_pricing')
   const [course, setCourse] = useState<Course | null>(null)
+  const [coverImgError, setCoverImgError] = useState(false)
+  const [brokenThumbs, setBrokenThumbs] = useState<Record<string, boolean>>({})
   const [categories, setCategories] = useState<Category[]>([])
   const [resources, setResources] = useState<Record<string, StudentResource[]>>({})
   const [uploadOpenFor, setUploadOpenFor] = useState<string | null>(null)
@@ -594,7 +650,7 @@ export default function CourseManage() {
     const finalIsFree = settingsForm.is_free || finalPrice === null
     setSavingSettings(true)
     try {
-      const payload = {
+      const payload: Record<string, unknown> = {
         title: settingsForm.title.trim(),
         slug: nextSlug,
         short_description: settingsForm.short_description.trim() || null,
@@ -603,8 +659,6 @@ export default function CourseManage() {
         level: settingsForm.level || null,
         duration: settingsForm.duration.trim() || null,
         image_url: settingsForm.image_url.trim() || null,
-        is_free: finalIsFree,
-        price: finalIsFree ? null : finalPrice,
         featured: Boolean(settingsForm.featured),
         free_preview_lessons: Math.max(
           0,
@@ -612,8 +666,13 @@ export default function CourseManage() {
         ),
         status: settingsForm.status || 'draft',
       }
+      if (canManagePricing) {
+        payload.is_free = finalIsFree
+        payload.price = finalIsFree ? null : finalPrice
+      }
       await updateCourse(course.id, payload)
       setCourse((prev) => (prev ? { ...prev, ...payload } : prev))
+      setCoverImgError(false)
       showAlert('Cambios guardados', 'La información del curso se actualizó correctamente.', 'info')
       if (nextSlug !== course.slug) {
         navigate(
@@ -882,28 +941,33 @@ export default function CourseManage() {
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 content-meta">
+      <nav className="acad-breadcrumb" aria-label="Ruta de navegación">
         <Link
           to={backRoute}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-surface-200 bg-white text-surface-600 transition-colors hover:bg-surface-50 hover:text-surface-900"
+          className="acad-breadcrumb-back"
           aria-label={`Volver a ${backLabel}`}
         >
           <ArrowLeft className="h-4 w-4" />
         </Link>
-        <Link to={backRoute} className="hover:text-surface-900">
+        <Link to={backRoute}>
           {backLabel}
         </Link>
         <span>/</span>
-        <span className="font-semibold text-surface-900 truncate">{course.title}</span>
-      </div>
+        <span className="acad-breadcrumb-current">{course.title}</span>
+      </nav>
 
       {/* Tarjeta resumen superior (patrón ficha TeacherDetail) */}
       <div className="card p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary-50 text-primary-600 border border-primary-100">
-              {course.image_url ? (
-                <img src={course.image_url} alt={course.title} className="h-full w-full object-cover" />
+            <div className="flex aspect-video w-28 sm:w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary-50 text-primary-600 border border-surface-200">
+              {course.image_url && !coverImgError ? (
+                <img
+                  src={course.image_url}
+                  alt={course.title}
+                  onError={() => setCoverImgError(true)}
+                  className="h-full w-full object-cover"
+                />
               ) : (
                 <BookOpen className="h-7 w-7" />
               )}
@@ -1001,7 +1065,7 @@ export default function CourseManage() {
       </div>
 
       {/* Pestañas transversales (patrón TeacherDetail) */}
-      <div className="flex flex-wrap items-center gap-1 border-b border-surface-200">
+      <div className="acad-tabs">
         {[
           { id: 'content' as const, label: 'Contenido', Icon: Layers },
           { id: 'videos' as const, label: 'Videos y Transcripciones', Icon: Video },
@@ -1016,11 +1080,7 @@ export default function CourseManage() {
               key={id}
               type="button"
               onClick={() => setActiveTab(id)}
-              className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-[13px] font-semibold transition-colors cursor-pointer ${
-                active
-                  ? 'border-primary-600 text-primary-600'
-                  : 'border-transparent text-surface-500 hover:text-surface-900'
-              }`}
+              className={`acad-tab ${active ? 'is-active' : ''}`}
             >
               <Icon className="h-4 w-4" />
               <span>{label}</span>
@@ -1031,9 +1091,9 @@ export default function CourseManage() {
 
       {/* TAB 1: CONTENIDO (Master-Detail: Índice izquierda + Editor derecha) */}
       {activeTab === 'content' && (
-        <div className="grid gap-6 lg:grid-cols-[380px_minmax(0,1fr)] xl:grid-cols-[410px_minmax(0,1fr)] items-start">
+        <div className="acad-master-detail">
           {/* Panel izquierdo: Árbol de módulos y lecciones */}
-          <aside className="card overflow-hidden min-w-0">
+          <aside className="card flex flex-col flex-1 min-w-0 overflow-hidden">
             <div className="flex items-center justify-between gap-2 border-b border-surface-200 px-4 py-3.5 bg-surface-100">
               <h2 className="card-title">Contenido del curso</h2>
               <button
@@ -1083,7 +1143,7 @@ export default function CourseManage() {
                         setModuleTitle('')
                         setModuleDescription('')
                       }}
-                      className="btn-ghost btn-sm"
+                      className="btn-secondary btn-sm"
                     >
                       Cancelar
                     </button>
@@ -1273,7 +1333,7 @@ export default function CourseManage() {
                                   setCreatingLessonFor(null)
                                   setLessonTitle('')
                                 }}
-                                className="btn-ghost btn-sm"
+                                className="btn-secondary btn-sm"
                               >
                                 Cancelar
                               </button>
@@ -1298,9 +1358,9 @@ export default function CourseManage() {
           </aside>
 
           {/* Panel derecho: Editor de la lección seleccionada */}
-          <div className="min-w-0">
+          <div className="min-w-0 flex flex-col">
             {!selectedLessonEntry ? (
-              <div className="card p-12 text-center space-y-2">
+              <div className="card flex-1 flex flex-col items-center justify-center p-12 text-center space-y-2">
                 <BookOpen className="mx-auto h-8 w-8 text-surface-300" />
                 <p className="content-item-title">Selecciona o crea una lección</p>
                 <p className="content-meta">
@@ -1313,7 +1373,7 @@ export default function CourseManage() {
                 const lessonResources = resources[lesson.id] || []
                 const isEditing = editingLesson === lesson.id
                 return (
-                  <div className="card overflow-hidden">
+                  <div className="card flex-1 flex flex-col overflow-hidden">
                     {/* Cabecera de lección seleccionada */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-200 bg-surface-100 px-5 py-4">
                       <div className="flex items-center gap-3 min-w-0">
@@ -1392,7 +1452,7 @@ export default function CourseManage() {
                     </div>
 
                     {/* Sub-pestañas de la lección */}
-                    <div className="flex flex-wrap items-center gap-1 border-b border-surface-200 px-5 bg-white">
+                    <div className="acad-tabs acad-tabs--sub">
                       {[
                         { id: 'all' as const, label: 'Contenido', Icon: CheckCircle2 },
                         { id: 'video' as const, label: 'Video', Icon: Video },
@@ -1406,11 +1466,7 @@ export default function CourseManage() {
                             key={id}
                             type="button"
                             onClick={() => setLessonTab(id)}
-                            className={`inline-flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-[13px] font-semibold transition-colors cursor-pointer ${
-                              active
-                                ? 'border-primary-600 text-primary-600'
-                                : 'border-transparent text-surface-500 hover:text-surface-900'
-                            }`}
+                            className={`acad-tab ${active ? 'is-active' : ''}`}
                           >
                             <Icon className="h-3.5 w-3.5" />
                             <span>{label}</span>
@@ -1457,17 +1513,28 @@ export default function CourseManage() {
                                 <button
                                   type="button"
                                   onClick={() => setEditingLesson(null)}
-                                  className="btn-ghost btn-sm"
+                                  className="btn-secondary btn-sm"
                                 >
                                   Cancelar
                                 </button>
                               </div>
                             </div>
-                          ) : (
+                          ) : (() => {
+                            const ytId = extractVideoId(lesson.video_url)
+                            return (
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                              <div className="flex h-24 w-40 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-primary-600 to-primary-800 text-white shadow-xs">
-                                <Play className="h-8 w-8" />
-                              </div>
+                              {ytId && !brokenThumbs[ytId] ? (
+                                <img
+                                  src={`https://img.youtube.com/vi/${ytId}/hqdefault.jpg`}
+                                  alt={lesson.title}
+                                  onError={() => setBrokenThumbs((prev) => ({ ...prev, [ytId]: true }))}
+                                  className="h-24 w-40 shrink-0 rounded-[10px] border border-surface-200 object-cover shadow-xs"
+                                />
+                              ) : (
+                                <div className="flex h-24 w-40 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-primary-600 to-primary-800 text-white shadow-xs">
+                                  <Play className="h-8 w-8" />
+                                </div>
+                              )}
                               <div className="min-w-0 flex-1 space-y-2">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <div className="flex items-center gap-2 min-w-0">
@@ -1554,7 +1621,8 @@ export default function CourseManage() {
                                 </div>
                               </div>
                             </div>
-                          )}
+                            )
+                          })()}
                         </div>
                       )}
 
@@ -1564,21 +1632,45 @@ export default function CourseManage() {
                           !!expandedResources[lesson.id] ||
                           uploadOpenFor === lesson.id
                         return (
-                        <div className="rounded-[10px] border border-surface-200 bg-white overflow-hidden">
+                        <div className="acad-section-card">
                           <div
-                            className={`flex items-center justify-between gap-2 bg-sky-50/70 px-3.5 py-2.5 ${
+                            className={`acad-section-header acad-section-header--resources ${
                               isResourcesExpanded &&
                               (lessonResources.length > 0 || uploadOpenFor === lesson.id)
-                                ? 'border-b border-sky-100'
+                                ? 'is-open'
                                 : ''
                             }`}
                           >
-                            <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-surface-900">
-                              <GripVertical className="h-3.5 w-3.5 text-surface-400" />
-                              <FileText className="h-4 w-4 text-sky-600" />
-                              Recursos ({lessonResources.length})
-                            </span>
-                            <div className="flex items-center gap-1.5 shrink-0">
+                            {lessonTab === 'all' ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedResources((prev) => ({
+                                    ...prev,
+                                    [lesson.id]: !prev[lesson.id],
+                                  }))
+                                }
+                                className="acad-section-toggle"
+                                aria-expanded={isResourcesExpanded}
+                                aria-label={
+                                  isResourcesExpanded ? 'Contraer recursos' : 'Expandir recursos'
+                                }
+                              >
+                                {isResourcesExpanded ? (
+                                  <ChevronUp className="acad-section-chevron" />
+                                ) : (
+                                  <ChevronDown className="acad-section-chevron" />
+                                )}
+                                <FileText className="h-4 w-4 shrink-0 text-sky-600" />
+                                <span className="truncate">Recursos ({lessonResources.length})</span>
+                              </button>
+                            ) : (
+                              <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-surface-900">
+                                <FileText className="h-4 w-4 text-sky-600" />
+                                Recursos ({lessonResources.length})
+                              </span>
+                            )}
+                            <div className="acad-section-actions">
                               {uploadOpenFor !== lesson.id && (
                                 <button
                                   type="button"
@@ -1595,27 +1687,6 @@ export default function CourseManage() {
                                   Subir recurso
                                 </button>
                               )}
-                              {lessonTab === 'all' && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setExpandedResources((prev) => ({
-                                      ...prev,
-                                      [lesson.id]: !prev[lesson.id],
-                                    }))
-                                  }
-                                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-surface-500 hover:bg-white/80 transition-colors cursor-pointer"
-                                  aria-label={
-                                    isResourcesExpanded ? 'Contraer recursos' : 'Expandir recursos'
-                                  }
-                                >
-                                  {isResourcesExpanded ? (
-                                    <ChevronUp className="h-4 w-4" />
-                                  ) : (
-                                    <ChevronDown className="h-4 w-4" />
-                                  )}
-                                </button>
-                              )}
                             </div>
                           </div>
 
@@ -1626,11 +1697,11 @@ export default function CourseManage() {
                                   {lessonResources.map((r) => (
                                     <div
                                       key={r.id}
-                                      className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-surface-50/70"
+                                      className="acad-section-item"
                                     >
                                       <div className="flex items-center gap-2.5 min-w-0">
                                         <FileText className="h-4 w-4 shrink-0 text-red-500" />
-                                        <span className="text-[13px] font-medium text-surface-800 truncate">
+                                        <span className="acad-item-title truncate">
                                           {r.title}
                                         </span>
                                       </div>
@@ -1645,10 +1716,14 @@ export default function CourseManage() {
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className="inline-flex h-7 w-7 items-center justify-center rounded-md text-surface-400 hover:bg-surface-100 hover:text-primary-600 transition-colors"
-                                            data-tooltip="Descargar recurso"
-                                            aria-label="Descargar recurso"
+                                            data-tooltip={r.type === 'Enlace' ? 'Abrir enlace' : 'Descargar recurso'}
+                                            aria-label={(r.type === 'Enlace' ? 'Abrir enlace ' : 'Descargar ') + r.title}
                                           >
-                                            <Download className="h-3.5 w-3.5" />
+                                            {r.type === 'Enlace' ? (
+                                              <ExternalLink className="h-3.5 w-3.5" />
+                                            ) : (
+                                              <Download className="h-3.5 w-3.5" />
+                                            )}
                                           </a>
                                         )}
                                         <button
@@ -1900,11 +1975,11 @@ export default function CourseManage() {
                   </div>
 
                   <div className="p-5 space-y-3">
-                    <div className="rounded-xl border border-surface-200 bg-white overflow-hidden">
+                    <div className="acad-section-card">
                     <div
-                      className={`flex items-center justify-between gap-2 bg-sky-50/70 px-3.5 py-2.5 ${
+                      className={`acad-section-header acad-section-header--resources ${
                         lessonResources.length > 0 || uploadOpenFor === lesson.id
-                          ? 'border-b border-sky-100'
+                          ? 'is-open'
                           : ''
                       }`}
                     >
@@ -1929,11 +2004,11 @@ export default function CourseManage() {
                         {lessonResources.map((r) => (
                           <div
                             key={r.id}
-                            className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-surface-50/70"
+                            className="acad-section-item"
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
                               <FileText className="h-4 w-4 shrink-0 text-red-500" />
-                              <span className="text-[13px] font-medium text-surface-800 truncate">
+                              <span className="acad-item-title truncate">
                                 {r.title}
                               </span>
                             </div>
@@ -2310,49 +2385,44 @@ export default function CourseManage() {
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="label-field">URL de imagen de portada</label>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <input
-                    type="text"
-                    value={settingsForm.image_url}
-                    onChange={(e) => setSettingsForm((p) => ({ ...p, image_url: e.target.value }))}
-                    className="input-field flex-1"
-                    placeholder="https://..."
-                  />
-                  {settingsForm.image_url.trim() && (
-                    <div className="h-14 w-24 shrink-0 overflow-hidden rounded-lg border border-surface-200 bg-surface-100">
-                      <img
-                        src={settingsForm.image_url.trim()}
-                        alt="Vista previa de portada"
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="flex items-center gap-3 pt-1">
-                <input
-                  type="checkbox"
-                  id="settings-is-free"
-                  checked={settingsForm.is_free}
-                  onChange={(e) =>
-                    setSettingsForm((p) => ({
-                      ...p,
-                      is_free: e.target.checked,
-                      ...(e.target.checked ? { price: '' } : {}),
-                    }))
-                  }
-                  className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500"
+                <label className="label-field">Imagen de portada</label>
+                <CourseCoverField
+                  value={settingsForm.image_url}
+                  onChange={(url) => setSettingsForm((p) => ({ ...p, image_url: url }))}
+                  tenantId={course.tenant_id ?? tenantId}
                 />
-                <label htmlFor="settings-is-free" className="text-[13px] font-medium text-surface-700">
-                  Curso gratuito
-                </label>
+              </div>
+              <div className="flex flex-col gap-1 pt-1">
+                <div className="flex items-center gap-3">
+                  <input
+                    type="checkbox"
+                    id="settings-is-free"
+                    disabled={!canManagePricing}
+                    checked={settingsForm.is_free}
+                    onChange={(e) =>
+                      setSettingsForm((p) => ({
+                        ...p,
+                        is_free: e.target.checked,
+                        ...(e.target.checked ? { price: '' } : {}),
+                      }))
+                    }
+                    className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500 disabled:opacity-50"
+                  />
+                  <label htmlFor="settings-is-free" className="text-[13px] font-medium text-surface-700">
+                    Curso gratuito
+                  </label>
+                </div>
+                {!canManagePricing && (
+                  <p className="text-xs text-surface-500">
+                    Requiere permiso de precios (Administrador).
+                  </p>
+                )}
               </div>
               <div>
                 <label className="label-field">Precio</label>
                 <input
                   type="text"
-                  disabled={settingsForm.is_free}
+                  disabled={!canManagePricing || settingsForm.is_free}
                   value={settingsForm.price}
                   onChange={(e) => setSettingsForm((p) => ({ ...p, price: e.target.value }))}
                   className="input-field disabled:bg-surface-100 disabled:text-surface-400"

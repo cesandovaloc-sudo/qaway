@@ -84,6 +84,8 @@ async function loadTeacherCourses(
   isAdminScope: boolean
 ): Promise<TeacherCourseRow[]> {
   if (!userId) return []
+  // Fail-closed: sin tenant resuelto, un usuario no-platform no consulta cursos globales (evita fuga cross-tenant)
+  if (!tenantId && !isAdminScope) return []
 
   let query = supabase
     .from('acad_courses')
@@ -156,7 +158,7 @@ async function loadTeacherCourses(
 
 export default function TeacherCourses() {
   const { user, profile, isPlatformAdmin } = useAuth()
-  const { tenantId } = useTenant()
+  const { tenantId, loading: tenantLoading } = useTenant()
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [sortBy, setSortBy] = useState('newest')
@@ -165,9 +167,14 @@ export default function TeacherCourses() {
   const isAdminScope =
     isPlatformAdmin || profile?.role === 'admin' || profile?.role === 'support'
 
+  // Fail-closed: solo consultar cuando el tenant esta resuelto (o es platform admin)
+  const tenantResolved = isPlatformAdmin || !tenantLoading
+
   const { data: coursesData, loading, error } = useData(
     () => loadTeacherCourses(user?.id, tenantId, isAdminScope),
-    [user?.id, tenantId, isAdminScope]
+    [user?.id, tenantId, isAdminScope],
+    undefined,
+    { enabled: !!user && tenantResolved }
   )
 
   const courses = coursesData || []
@@ -216,7 +223,7 @@ export default function TeacherCourses() {
     })
   }, [courses, statusFilter, searchQuery, sortBy])
 
-  if (loading) {
+  if (loading || (!isPlatformAdmin && tenantLoading)) {
     return (
       <div className="flex items-center justify-center py-20">
         <div className="text-center">

@@ -236,15 +236,11 @@ export default function CourseHub() {
         {/* Columna principal izquierda */}
         <div className="min-w-0 space-y-4">
           {/* Tabs */}
-          <div className="flex flex-wrap items-center gap-1 border-b border-surface-200">
+          <div className="acad-tabs">
             <button
               type="button"
               onClick={() => setActiveTab('content')}
-              className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-[13px] font-semibold transition-colors ${
-                activeTab === 'content'
-                  ? 'border-primary-600 text-primary-600'
-                  : 'border-transparent text-surface-500 hover:text-surface-900'
-              }`}
+              className={`acad-tab ${activeTab === 'content' ? 'is-active' : ''}`}
             >
               <ListChecks className="h-4 w-4" />
               Contenido del curso
@@ -252,11 +248,7 @@ export default function CourseHub() {
             <button
               type="button"
               onClick={() => setActiveTab('details')}
-              className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-[13px] font-semibold transition-colors ${
-                activeTab === 'details'
-                  ? 'border-primary-600 text-primary-600'
-                  : 'border-transparent text-surface-500 hover:text-surface-900'
-              }`}
+              className={`acad-tab ${activeTab === 'details' ? 'is-active' : ''}`}
             >
               <Info className="h-4 w-4" />
               Detalles
@@ -264,11 +256,7 @@ export default function CourseHub() {
             <button
               type="button"
               onClick={() => setActiveTab('resources')}
-              className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-[13px] font-semibold transition-colors ${
-                activeTab === 'resources'
-                  ? 'border-primary-600 text-primary-600'
-                  : 'border-transparent text-surface-500 hover:text-surface-900'
-              }`}
+              className={`acad-tab ${activeTab === 'resources' ? 'is-active' : ''}`}
             >
               <FolderOpen className="h-4 w-4" />
               Recursos ({courseResources.length})

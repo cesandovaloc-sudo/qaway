@@ -285,6 +285,48 @@ export async function uploadResource({
 }
 
 /**
+ * Crea un recurso de tipo enlace externo. La URL se guarda tal cual en
+ * `acad_resources.file_url` (http/https); no sube archivo a Storage.
+ */
+export async function createLinkResource({
+  courseId,
+  lessonId,
+  title,
+  url,
+  type = 'Enlace',
+}: {
+  courseId: string
+  lessonId: string
+  title: string
+  url: string
+  type?: string
+}): Promise<StudentResource> {
+  const cleanTitle = title.trim()
+  const cleanUrl = url.trim()
+  if (!cleanTitle) throw new Error('Escribe un título.')
+  if (!/^https?:\/\//i.test(cleanUrl)) {
+    throw new Error('El enlace debe empezar con http:// o https://.')
+  }
+
+  const { data, error } = await supabase
+    .from('acad_resources')
+    .insert({
+      lesson_id: lessonId,
+      course_id: courseId,
+      title: cleanTitle,
+      type: type.trim() || 'Enlace',
+      file_url: cleanUrl,
+      file_size: null,
+    })
+    .select('id, title, type, file_url, file_size, created_at')
+    .single()
+
+  if (error) throw error
+  invalidateQuery('resources:')
+  return data as StudentResource
+}
+
+/**
  * Delete a resource (from storage + DB).
  * Supports both storage paths and legacy URLs.
  */

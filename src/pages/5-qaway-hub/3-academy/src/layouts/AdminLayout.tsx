@@ -12,7 +12,7 @@ const ALLOWED_ROLES = ['admin', 'support']
 export default function AdminLayout({ mode = 'hub' }: { mode?: 'hub' | 'standalone' }) {
   const isHub = mode === 'hub'
   const { user, profile, loading, signOut, isPlatformAdmin } = useAuth()
-  const { tenantId } = useTenant()
+  const { tenantId, loading: tenantLoading } = useTenant()
   const { permissions } = useAcademyPermissions()
 
   const pending = !!user && hasPendingPasswordChange(user)
@@ -22,7 +22,7 @@ export default function AdminLayout({ mode = 'hub' }: { mode?: 'hub' | 'standalo
     }
   }, [pending, isHub])
 
-  if (loading) {
+  if (loading || tenantLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary-600 border-t-transparent" />

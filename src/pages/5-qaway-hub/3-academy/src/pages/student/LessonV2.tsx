@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Code2,
   Download,
+  ExternalLink,
   Eye,
   FileText,
   FolderOpen,
@@ -51,7 +52,7 @@ interface FlatLesson extends Lesson {
 
 type LessonTab = 'contenido' | 'transcripcion' | 'notas' | 'preguntas'
 
-const PREVIEWABLE_TYPES = ['PDF', 'Word', 'Excel']
+const PREVIEWABLE_TYPES = ['PDF']
 
 const RESOURCE_TYPE_STYLES: Record<string, { iconBg: string; iconText: string }> = {
   PDF:       { iconBg: 'bg-red-50',     iconText: 'text-red-600' },
@@ -329,6 +330,13 @@ export default function LessonV2() {
   const prevLesson = currentLessonIndex > 0 ? flatLessons[currentLessonIndex - 1] : null
   const nextLesson =
     currentLessonIndex < flatLessons.length - 1 ? flatLessons[currentLessonIndex + 1] : null
+
+  const refreshProgress = () => {
+    if (!user?.id || !course?.id) return
+    getCourseProgress(user.id, course.id)
+      .then((prog) => setCourseProgress(prog))
+      .catch(() => {})
+  }
 
   const handleSaveNote = async () => {
     if (!currentLesson?.id) return
@@ -929,7 +937,7 @@ export default function LessonV2() {
                 <TaskSubmitter lessonId={currentLesson.id} />
                 {!isQuiz && (
                   <div className="mt-5 border-t border-surface-100 pt-5">
-                    <QuizPlayer lessonId={currentLesson.id} />
+                    <QuizPlayer lessonId={currentLesson.id} onPassed={refreshProgress} />
                   </div>
                 )}
               </div>
@@ -1050,13 +1058,18 @@ export default function LessonV2() {
                           {r.file_url && (
                             <a
                               href={r.file_url}
-                              download
+                              {...(r.type === 'Enlace' ? {} : { download: true })}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="flex h-7 w-7 items-center justify-center rounded-md text-surface-600 hover:bg-white hover:text-[#0066ff]"
-                              data-tooltip="Descargar"
+                              data-tooltip={r.type === 'Enlace' ? 'Abrir enlace' : 'Descargar'}
+                              aria-label={r.type === 'Enlace' ? `Abrir enlace ${r.title}` : `Descargar ${r.title}`}
                             >
-                              <Download className="h-3.5 w-3.5" />
+                              {r.type === 'Enlace' ? (
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              ) : (
+                                <Download className="h-3.5 w-3.5" />
+                              )}
                             </a>
                           )}
                         </div>

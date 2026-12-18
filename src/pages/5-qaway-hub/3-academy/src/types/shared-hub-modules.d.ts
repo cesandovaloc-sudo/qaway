@@ -64,6 +64,7 @@ declare module '*/y-librerías/services/imageOptimization' {
     mode: 'avatar' | 'general'
   }
   export function esImagenPermitida(file: File): boolean
+  export function optimizarImagen(file: File, opciones?: Record<string, unknown>): Promise<ImagenOptimizada>
   export function optimizarAvatar(file: File, opciones?: Record<string, unknown>): Promise<ImagenOptimizada>
 }
 

@@ -1,8 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Calendar, Paperclip } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTenant } from '@/contexts/TenantContext'
-import { getLessonTasks, submitTask, type TaskItem, type Submission } from '@/lib/services/tasks'
+import {
+  getLessonTasks,
+  normalizeSubmissionStatus,
+  submitTask,
+  type Submission,
+  type SubmissionStatus,
+  type TaskItem,
+} from '@/lib/services/tasks'
 import { logActivity } from '@/lib/services/activity'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 
@@ -10,11 +18,24 @@ interface TaskSubmitterProps {
   lessonId: string
 }
 
-const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
-  pending: { label: 'Pendiente de revisión', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  approved: { label: 'Aprobado', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  needs_revision: { label: 'Por corregir', cls: 'bg-orange-50 text-orange-700 border-orange-200' },
-  returned: { label: 'Devuelta', cls: 'bg-red-50 text-red-700 border-red-200' },
+const STATUS_BADGE: Record<SubmissionStatus, { label: string; cls: string }> = {
+  pending: { label: 'Pendiente de revisión', cls: 'badge-warning' },
+  approved: { label: 'Aprobado', cls: 'badge-success' },
+  needs_changes: { label: 'Por corregir', cls: 'badge-warning' },
+  rejected: { label: 'Devuelta', cls: 'badge-danger' },
+}
+
+function formatSubmittedAt(value?: string | null): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleDateString('es-PE', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 
 export default function TaskSubmitter({ lessonId }: TaskSubmitterProps) {
@@ -69,6 +90,15 @@ export default function TaskSubmitter({ lessonId }: TaskSubmitterProps) {
     const notes = (notesByTask[taskId] || '').trim()
     const fileUrl = (urlByTask[taskId] || '').trim() || null
     if (!notes && !fileUrl) return
+    if (fileUrl && !/^https?:\/\//i.test(fileUrl)) {
+      setDialogState({
+        open: true,
+        title: 'Enlace no válido',
+        message: 'El enlace de entrega debe empezar con http:// o https://.',
+        variant: 'danger',
+      })
+      return
+    }
     setSubmittingId(taskId)
     try {
       const created = await submitTask(taskId, user.id, { file_url: fileUrl, notes })
@@ -100,21 +130,30 @@ export default function TaskSubmitter({ lessonId }: TaskSubmitterProps) {
 
   return (
     <div className="mt-5 space-y-4 border-t border-surface-100 pt-5">
-      <h3 className="text-[15px] font-bold text-[#19283b]">Tareas de la lección</h3>
+      <h3 className="card-title">Tareas de la lección</h3>
       {tasks.map((task) => {
         const sub = submissions[task.id]
-        const badge = sub?.status ? STATUS_BADGE[sub.status] || STATUS_BADGE.pending : null
+        const status = sub ? normalizeSubmissionStatus(sub.status) : null
+        const badge = status ? STATUS_BADGE[status] : null
+        const canResubmit = !sub || status === 'needs_changes' || status === 'rejected'
         return (
-          <div key={task.id} className="rounded-xl border border-surface-200 bg-surface-50/60 p-4 space-y-3">
+          <div key={task.id} className="card-soft space-y-3 p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <p className="text-[14.5px] font-semibold text-[#19283b]">{task.title}</p>
+              <div className="min-w-0">
+                <p className="card-title">{task.title}</p>
                 {task.description && (
-                  <p className="mt-1 text-[13.5px] text-surface-600">{task.description}</p>
+                  <p className="mt-1 content-list-item whitespace-pre-line">{task.description}</p>
+                )}
+                {(task.due_days ?? 0) > 0 && (
+                  <p className="content-meta mt-1 inline-flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5" />
+                    Plazo sugerido: {task.due_days} {task.due_days === 1 ? 'día' : 'días'}
+                  </p>
                 )}
                 {task.attachment_name && (
-                  <p className="mt-1 text-[13px]">
-                    <span className="font-semibold text-surface-600">Archivo de la tarea: </span>
+                  <p className="content-meta mt-1.5 inline-flex items-center gap-1.5">
+                    <Paperclip className="h-3.5 w-3.5 shrink-0" />
+                    <span className="font-semibold text-surface-600">Archivo de la tarea:</span>
                     {task.attachment_url ? (
                       <a
                         href={task.attachment_url}
@@ -125,53 +164,69 @@ export default function TaskSubmitter({ lessonId }: TaskSubmitterProps) {
                         {task.attachment_name}
                       </a>
                     ) : (
-                      <span className="text-surface-500">{task.attachment_name} · no disponible</span>
+                      <span>{task.attachment_name} · no disponible</span>
                     )}
                   </p>
                 )}
               </div>
               {badge && (
-                <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badge.cls}`}>
+                <span className={badge.cls}>
                   {badge.label}
-                  {typeof sub?.grade === 'number' ? ` · ${sub.grade}/100` : ''}
+                  {sub?.grade ? ` · ${sub.grade}` : ''}
                 </span>
               )}
             </div>
 
             {sub && (
               <div className="rounded-lg border border-surface-200 bg-white p-3 text-[13px] space-y-1">
-                {sub.notes && <p className="text-surface-700"><span className="font-semibold">Tu entrega:</span> {sub.notes}</p>}
-                {sub.file_url && <p className="text-primary-600 truncate">{sub.file_url}</p>}
+                {sub.notes && (
+                  <p className="text-surface-700">
+                    <span className="font-semibold">Tu entrega:</span> {sub.notes}
+                  </p>
+                )}
+                {sub.file_url && (
+                  <a
+                    href={sub.file_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block truncate font-medium text-primary-600 hover:underline"
+                  >
+                    {sub.file_url}
+                  </a>
+                )}
                 {sub.feedback && (
                   <p className="mt-1 text-emerald-700">
                     <span className="font-semibold">Retroalimentación docente:</span> {sub.feedback}
                   </p>
                 )}
+                {sub.submitted_at && (
+                  <p className="content-meta pt-1">Enviada: {formatSubmittedAt(sub.submitted_at)}</p>
+                )}
               </div>
             )}
 
-            {(!sub || sub.status === 'needs_revision' || sub.status === 'returned') && (
+            {canResubmit && (
               <form onSubmit={(e) => handleSubmit(e, task.id)} className="space-y-2.5">
                 <input
                   type="url"
                   placeholder="Enlace de entrega (opcional, ej. https://...)"
                   value={urlByTask[task.id] || ''}
                   onChange={(e) => setUrlByTask((prev) => ({ ...prev, [task.id]: e.target.value }))}
-                  className="input-field text-[13.5px]"
+                  className="input-field text-[13px]"
                 />
                 <textarea
-                  rows={2}
+                  rows={3}
                   required={!urlByTask[task.id]?.trim()}
                   placeholder="Escribe tu respuesta o comentario de entrega..."
                   value={notesByTask[task.id] || ''}
                   onChange={(e) => setNotesByTask((prev) => ({ ...prev, [task.id]: e.target.value }))}
-                  className="input-field text-[13.5px] resize-none"
+                  className="input-field acad-desc-textarea text-[13px] py-2"
                 />
                 <div className="flex justify-end">
                   <button
                     type="submit"
                     disabled={submittingId === task.id}
-                    className="btn-primary text-xs px-4 py-2"
+                    className="btn-primary btn-sm"
                   >
                     {submittingId === task.id ? 'Enviando...' : 'Enviar tarea'}
                   </button>

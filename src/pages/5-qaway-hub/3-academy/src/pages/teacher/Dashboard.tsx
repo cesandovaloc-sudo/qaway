@@ -227,7 +227,9 @@ async function loadTeacherData(
     if (s.status === 'pending') {
       pendingSubmissions += 1
       pendingByTask[s.task_id] = (pendingByTask[s.task_id] || 0) + 1
-    } else if (['reviewed', 'approved', 'returned'].includes(s.status || '')) {
+    } else if (
+      ['approved', 'needs_changes', 'reviewed', 'returned', 'rejected'].includes(s.status || '')
+    ) {
       reviewedSubmissions += 1
     }
   }

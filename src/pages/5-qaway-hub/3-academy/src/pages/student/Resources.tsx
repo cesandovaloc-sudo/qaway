@@ -21,7 +21,7 @@ import ResourcePreview from '@/components/student/ResourcePreview'
 import { academyRoutes } from '@/lib/routes'
 import type { Course, Module, Lesson } from '@/lib/types'
 
-const PREVIEWABLE_TYPES = ['PDF', 'Word', 'Excel']
+const PREVIEWABLE_TYPES = ['PDF']
 type ViewMode = 'grid' | 'list' | 'folders'
 
 /* ─── Type color config ─── */
@@ -193,13 +193,13 @@ function ResourceRow({ resource: r, onPreview }: { resource: StudentResource; on
         {r.file_url ? (
           <a
             href={r.file_url}
-            download
+            {...(r.type === 'Enlace' ? {} : { download: true })}
             target="_blank"
             rel="noopener noreferrer"
             className="btn-secondary px-3 py-1.5"
           >
             <Download className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Descargar</span>
+            <span className="hidden sm:inline">{r.type === 'Enlace' ? 'Abrir enlace' : 'Descargar'}</span>
           </a>
         ) : (
           <span className="content-meta px-2 italic">No disponible</span>
@@ -256,12 +256,12 @@ function ResourceGridCard({ resource: r, onPreview }: { resource: StudentResourc
           {r.file_url ? (
             <a
               href={r.file_url}
-              download
+              {...(r.type === 'Enlace' ? {} : { download: true })}
               target="_blank"
               rel="noopener noreferrer"
               className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary-200 bg-primary-50 text-primary-600 transition-colors hover:bg-primary-600 hover:text-white"
-              data-tooltip="Descargar recurso"
-              aria-label={`Descargar ${r.title}`}
+              data-tooltip={r.type === 'Enlace' ? 'Abrir enlace' : 'Descargar recurso'}
+              aria-label={(r.type === 'Enlace' ? 'Abrir enlace ' : 'Descargar ') + r.title}
             >
               <Download className="h-4 w-4" />
             </a>

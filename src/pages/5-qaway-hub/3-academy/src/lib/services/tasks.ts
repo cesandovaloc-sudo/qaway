@@ -19,6 +19,8 @@ export interface TaskItem {
   attachment_url?: string | null
 }
 
+export type SubmissionStatus = 'pending' | 'approved' | 'needs_changes' | 'rejected'
+
 export interface Submission {
   id: string
   file_url?: string | null
@@ -38,6 +40,20 @@ export interface Submission {
       } | null
     } | null
   } | null
+}
+
+/**
+ * Normaliza estados de entrega. La BD (`acad_submissions.status`) acepta
+ * `pending`, `approved`, `rejected` y `needs_changes`; algunas vistas antiguas
+ * usaban `reviewed`/`returned`/`needs_revision`, que se mapean a su equivalente.
+ */
+export function normalizeSubmissionStatus(status?: string | null): SubmissionStatus {
+  if (status === 'approved') return 'approved'
+  if (status === 'rejected' || status === 'returned') return 'rejected'
+  if (status === 'needs_changes' || status === 'reviewed' || status === 'needs_revision') {
+    return 'needs_changes'
+  }
+  return 'pending'
 }
 
 function safeFilePart(value: string): string {

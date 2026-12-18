@@ -1,0 +1,8 @@
+# Protección de credenciales en documentación de Academy
+*.secret*
+*.key
+*.env*
+*.pem
+*credential*
+*token*
+*password*

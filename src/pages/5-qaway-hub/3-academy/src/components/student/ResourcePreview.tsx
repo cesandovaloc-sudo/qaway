@@ -54,6 +54,7 @@ export default function ResourcePreview({ resource, onClose }: { resource: Stude
 }
 
 function ResourceOpenActions({ resource }: { resource: StudentResource }) {
+  const isLink = resource.type === 'Enlace'
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       <a
@@ -64,18 +65,21 @@ function ResourceOpenActions({ resource }: { resource: StudentResource }) {
       >
         Abrir en nueva pestaña
       </a>
-      <a
-        href={resource.file_url ?? undefined}
-        download
-        className="btn-primary text-xs"
-      >
-        Descargar
-      </a>
+      {!isLink && (
+        <a
+          href={resource.file_url ?? undefined}
+          download
+          className="btn-primary text-xs"
+        >
+          Descargar
+        </a>
+      )}
     </div>
   )
 }
 
 function ResourcePreviewHeader({ resource, onClose }: { resource: StudentResource; onClose: () => void }) {
+  const isLink = resource.type === 'Enlace'
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2 min-w-0">
@@ -88,12 +92,12 @@ function ResourcePreviewHeader({ resource, onClose }: { resource: StudentResourc
       <div className="flex items-center gap-2 shrink-0">
         <a
           href={resource.file_url ?? undefined}
-          download
+          {...(isLink ? {} : { download: true })}
           target="_blank"
           rel="noopener noreferrer"
           className="btn-ghost text-xs px-3 py-1.5 text-primary-600 font-semibold"
         >
-          Descargar
+          {isLink ? 'Abrir enlace' : 'Descargar'}
         </a>
         <button
           type="button"

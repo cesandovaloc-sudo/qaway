@@ -259,3 +259,20 @@ pruebas Tenant A/B ni la ruta estudiante E2E sin datos de prueba observables.
 - **Invariantes:** deep links intactos; `NewTenantModal` sigue enviando `/login?redirect=/academy/app/admin`; sin DDL, RLS ni bucket nuevo; hunks concurrentes ajenos en `AcademyRoutes.tsx` dejados fuera del commit.
 - **E2E:** docente desde `/academy/app/cursos` → `/academy/app/docente` (`Vista: Docente`); admin tenant → `/academy/app/admin`; alumno → `/academy/app/panel`; sin sesión → `/academy/app/cursos` y `Acceder` → `/login?redirect=/academy/app`. 0 errores de consola; warnings preexistentes de GoTrue y Recharts.
 - **Credenciales:** leídas de `C:\Users\csand\.qaway-e2e\credentials.env`, fuera del repo; ningún valor copiado a código o documentación. Sesiones de navegador cerradas al terminar.
+
+## 21. 2026-12-18 — Optimización de tareas, recursos y quizzes (`21-Optimizacion_tareas_recursos_quizzes/`)
+- **Estado:** implementado en código. Typecheck de Academy exit `0`. Sin DDL, sin `npm run build`, sin E2E y sin commit en esta ronda.
+- **Investigación:** patrones contrastados con euron-open-lms, Frappe LMS, Moodle, Canvas LMS, GoHyperLevel, LearnHouse y RAITHub (URLs y detalle en `2-Investigacion_referentes.md`).
+- **Quizzes:** `QuizPlayer` aplica `max_attempts` con intentos reales, muestra resumen inicial e intentos, exige responder todo para enviar, marca la lección completada al aprobar (`acad_update_lesson_progress`) y refresca el progreso en `LessonV2`; `QuizEditor` permite editar preguntas y ajustes validados (título, porcentaje 0–100, intentos).
+- **Tareas:** estados alineados al `CHECK` de `acad_submissions` (`pending`, `approved`, `needs_changes`, `rejected`) con normalización de valores legados; reenvío del alumno en `needs_changes`/`rejected`; `due_days` editable y visible; `grade` mostrado como texto.
+- **Recursos:** alta de recurso `Enlace` por URL (`createLinkResource`), acción "Abrir enlace", vista previa limitada a PDF.
+- **CSS:** reutilización de `.acad-section-*`, `.badge-*`, `.btn-*`, `.card`, `.card-soft`, `.input-field`, `.label-field`, `.acad-desc-textarea`, `.content-meta`, `.card-title`; sin reglas nuevas en `academy.css`.
+- **Archivos:** `1-Diagnostico.md`, `2-Investigacion_referentes.md`, `3-Plan_tecnico.md`, `4-Cambios_y_validacion.md`. Se agregó `.gitignore` en `3-academy/docs/` con filtros de credenciales.
+
+## 22. 2026-12-18 — Fuga cross-tenant por contexto de tenant (`22-Fuga_cross_tenant_contexto_tenant/`)
+- **Estado:** fix estructural aplicado en código. Sin DDL ni migración. Typecheck y tests pendientes de ejecución en esta ronda.
+- **Error nombrado:** cross-tenant data leakage por tenant-context resolution race (OWASP Multi-Tenant Security Cheat Sheet).
+- **Causa:** RLS permite leer globales publicados a authenticated; `useData` sin cancelación ni `enabled`; `AdminLayout` no esperaba carga de tenant; `teacher/Courses` caía en globales sin tenant.
+- **Fix estructural:** `useData` con cancelación por `requestId` y opción `enabled`; `AdminLayout` espera `useTenant().loading`; `teacher/Courses` fail-closed + gate `enabled`.
+- **Decisión de negocio:** catálogo público/estudiante de un tenant muestra solo sus cursos; los globales de Qaway Lab no se mezclan.
+- **Archivos:** `1-Diagnostico.md`, `2-Investigacion_referentes.md`, `3-Plan_tecnico.md`, `4-Cambios_y_validacion.md`.

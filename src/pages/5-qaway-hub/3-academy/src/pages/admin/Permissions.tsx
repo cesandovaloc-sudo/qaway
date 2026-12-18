@@ -69,8 +69,14 @@ const ACTION_CONFIG = [
   {
     action: 'edit_courses',
     label: 'Editar cursos',
-    desc: 'Modificar temarios, recursos, precios y metadatos existentes.',
+    desc: 'Modificar temarios, recursos, portadas y metadatos existentes.',
     icon: Pencil,
+  },
+  {
+    action: 'manage_pricing',
+    label: 'Gestionar precios',
+    desc: 'Asignar o modificar el precio y gratuidad de los cursos (permiso delicado).',
+    icon: KeyRound,
   },
   {
     action: 'publish_courses',
@@ -109,6 +115,7 @@ const DEFAULT_ROLE_PERMISSIONS: Record<string, Set<string>> = {
     'view_courses',
     'create_courses',
     'edit_courses',
+    'manage_pricing',
     'publish_courses',
     'archive_courses',
     'manage_users',
@@ -225,26 +232,18 @@ export default function Permissions() {
       </div>
 
       {/* Pestañas internas */}
-      <div className="border-b border-surface-200 flex items-center gap-1">
+      <div className="acad-tabs">
         <button
           type="button"
           onClick={() => setActiveTab('matrix')}
-          className={`px-4 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
-            activeTab === 'matrix'
-              ? 'border-b-2 border-primary-600 text-primary-600'
-              : 'text-surface-500 hover:text-surface-700'
-          }`}
+          className={`acad-tab ${activeTab === 'matrix' ? 'is-active' : ''}`}
         >
           Matriz de Permisos
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('users')}
-          className={`px-4 py-2.5 text-sm font-medium transition-colors cursor-pointer ${
-            activeTab === 'users'
-              ? 'border-b-2 border-primary-600 text-primary-600'
-              : 'text-surface-500 hover:text-surface-700'
-          }`}
+          className={`acad-tab ${activeTab === 'users' ? 'is-active' : ''}`}
         >
           Usuarios y Accesos
         </button>

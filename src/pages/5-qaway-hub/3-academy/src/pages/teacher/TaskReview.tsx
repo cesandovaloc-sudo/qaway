@@ -17,7 +17,7 @@ import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTenant } from '@/contexts/TenantContext'
 import { supabase } from '@/lib/supabase'
-import { reviewSubmission } from '@/lib/services/tasks'
+import { normalizeSubmissionStatus, reviewSubmission } from '@/lib/services/tasks'
 import AcademySelect from '@/components/common/AcademySelect'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 import AcademyKpiCard from '@/shared/components/AcademyKpiCard'
@@ -47,15 +47,15 @@ interface TaskReviewData {
   submissions: SubmissionRow[]
 }
 
-type StatusFilter = 'all' | 'pending' | 'reviewed' | 'approved' | 'returned'
+type StatusFilter = 'all' | 'pending' | 'needs_changes' | 'approved' | 'rejected'
 
 const PAGE_SIZE = 10
 
 const STATUS_META: Record<string, { label: string; cls: string }> = {
   pending: { label: 'Pendiente', cls: 'badge-warning' },
-  reviewed: { label: 'Por corregir', cls: 'badge-primary' },
+  needs_changes: { label: 'Por corregir', cls: 'badge-primary' },
   approved: { label: 'Aprobada', cls: 'badge-success' },
-  returned: { label: 'Devuelta', cls: 'badge-danger' },
+  rejected: { label: 'Devuelta', cls: 'badge-danger' },
 }
 
 function timeAgo(dateStr: string | null | undefined): string {
@@ -177,7 +177,7 @@ async function loadSubmissionsData(
     const courseId = tInfo?.courseId || ''
     return {
       id: s.id,
-      status: s.status,
+      status: normalizeSubmissionStatus(s.status),
       grade: s.grade,
       file_url: s.file_url,
       notes: s.notes,
@@ -232,16 +232,22 @@ export default function TaskReview() {
 
   const counts = useMemo(() => {
     let pending = 0
-    let reviewed = 0
+    let needsChanges = 0
     let approved = 0
-    let returned = 0
+    let rejected = 0
     for (const s of submissions) {
       if (s.status === 'pending') pending += 1
-      else if (s.status === 'reviewed') reviewed += 1
+      else if (s.status === 'needs_changes') needsChanges += 1
       else if (s.status === 'approved') approved += 1
-      else if (s.status === 'returned') returned += 1
+      else if (s.status === 'rejected') rejected += 1
     }
-    return { total: submissions.length, pending, reviewed, approved, returned }
+    return {
+      total: submissions.length,
+      pending,
+      needsChanges,
+      approved,
+      rejected,
+    }
   }, [submissions])
 
   const filtered = useMemo(() => {
@@ -271,8 +277,8 @@ export default function TaskReview() {
           reviewForm.grade === 'Aprobado'
             ? 'approved'
             : reviewForm.grade === 'Devuelta'
-              ? 'returned'
-              : 'reviewed',
+              ? 'rejected'
+              : 'needs_changes',
         grade: null,
         feedback: reviewForm.feedback.trim(),
       })
@@ -311,7 +317,7 @@ export default function TaskReview() {
     { label: 'Entregas totales', value: counts.total, Icon: FileText, cls: 'bg-primary-50 text-primary-600' },
     { label: 'Pendientes de revisión', value: counts.pending, Icon: Clock, cls: 'bg-amber-50 text-amber-600' },
     { label: 'Aprobadas', value: counts.approved, Icon: CheckCircle2, cls: 'bg-emerald-50 text-emerald-600' },
-    { label: 'Por corregir / Devueltas', value: counts.reviewed + counts.returned, Icon: RotateCcw, cls: 'bg-sky-50 text-sky-600' },
+    { label: 'Por corregir / Devueltas', value: counts.needsChanges + counts.rejected, Icon: RotateCcw, cls: 'bg-sky-50 text-sky-600' },
   ]
 
   return (
@@ -354,9 +360,9 @@ export default function TaskReview() {
             [
               { id: 'all', label: 'Todas', count: counts.total },
               { id: 'pending', label: 'Pendientes', count: counts.pending },
-              { id: 'reviewed', label: 'Por corregir', count: counts.reviewed },
+              { id: 'needs_changes', label: 'Por corregir', count: counts.needsChanges },
               { id: 'approved', label: 'Aprobadas', count: counts.approved },
-              { id: 'returned', label: 'Devueltas', count: counts.returned },
+              { id: 'rejected', label: 'Devueltas', count: counts.rejected },
             ] as const
           ).map((tab) => {
             const active = statusFilter === tab.id
@@ -488,9 +494,9 @@ export default function TaskReview() {
                             setReviewingSubmission(s)
                             setReviewForm({
                               grade:
-                                s.status === 'returned'
+                                s.status === 'rejected'
                                   ? 'Devuelta'
-                                  : s.status === 'reviewed'
+                                  : s.status === 'needs_changes'
                                     ? 'Corregir'
                                     : 'Aprobado',
                               feedback: s.feedback || '',
