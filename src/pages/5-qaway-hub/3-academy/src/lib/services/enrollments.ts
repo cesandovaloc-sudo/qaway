@@ -68,7 +68,7 @@ export async function getEnrollment(studentId: string, courseId: string): Promis
   return (data as unknown as Enrollment) || null
 }
 
-export type UserAccessType = 'free' | 'enrollment' | 'subscription' | 'none' | 'unknown'
+export type UserAccessType = 'free' | 'enrollment' | 'subscription' | 'preview' | 'none' | 'unknown'
 
 export interface UserAccessResult {
   hasAccess: boolean
@@ -76,18 +76,42 @@ export interface UserAccessResult {
 }
 
 /**
- * Resuelve de forma unificada si un estudiante tiene acceso a un curso:
+ * Resuelve en el servidor si una lección concreta pertenece a las primeras
+ * `free_preview_lessons` lecciones publicadas de un curso publicado.
+ */
+async function checkFreePreviewLesson(courseId: string, lessonId: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc('acad_is_free_preview_lesson', {
+      p_course_id: courseId,
+      p_lesson_id: lessonId,
+    })
+    if (error) {
+      console.warn('[resolveUserCourseAccess] Error comprobando vista previa gratuita', error)
+      return false
+    }
+    return data === true
+  } catch (err) {
+    console.warn('[resolveUserCourseAccess] RPC acad_is_free_preview_lesson no disponible', err)
+    return false
+  }
+}
+
+/**
+ * Resuelve de forma unificada si un estudiante tiene acceso a un curso (o a una
+ * lección específica de vista previa gratuita):
  * 1. Curso 100% gratuito (is_free = true)
  * 2. Inscripción activa / compra individual en enrollments
  * 3. Suscripción activa recurrente en Supabase Central (Commerce RPC)
+ * 4. Vista previa gratuita (`free_preview_lessons`) si se indica `lessonId`
  *
- * Las comprobaciones 2 y 3 corren en paralelo. Si alguna falla, se devuelve
- * `accessType: 'unknown'` en vez de asumir `none`: un fallo de red no debe
- * presentarse como "no tienes acceso".
+ * Las comprobaciones 2 y 3 corren en paralelo (o vía RPC unificada). Si alguna
+ * falla, se devuelve `accessType: 'unknown'` en vez de asumir `none`: un fallo
+ * de red no debe presentarse como "no tienes acceso".
  */
 export async function resolveUserCourseAccess(
   studentId: string | null | undefined,
   course: { id: string; is_free?: boolean | null } | null | undefined,
+  lessonId?: string | null,
 ): Promise<UserAccessResult> {
   if (!course) return { hasAccess: false, accessType: 'none' }
 
@@ -97,6 +121,9 @@ export async function resolveUserCourseAccess(
   }
 
   if (!studentId) {
+    if (lessonId && (await checkFreePreviewLesson(course.id, lessonId))) {
+      return { hasAccess: true, accessType: 'preview' }
+    }
     return { hasAccess: false, accessType: 'none' }
   }
 
@@ -110,9 +137,19 @@ export async function resolveUserCourseAccess(
     if (error) throw error
 
     const row = data as { has_access?: boolean; access_type?: UserAccessType } | null
-    if (row) {
+    if (row?.has_access) {
       return {
-        hasAccess: Boolean(row.has_access),
+        hasAccess: true,
+        accessType: (row.access_type || 'none') as UserAccessType,
+      }
+    }
+
+    if (row) {
+      if (lessonId && (await checkFreePreviewLesson(course.id, lessonId))) {
+        return { hasAccess: true, accessType: 'preview' }
+      }
+      return {
+        hasAccess: false,
         accessType: (row.access_type || 'none') as UserAccessType,
       }
     }
@@ -137,6 +174,10 @@ export async function resolveUserCourseAccess(
 
   if (subscriptionRes.status === 'fulfilled' && subscriptionRes.value) {
     return { hasAccess: true, accessType: 'subscription' }
+  }
+
+  if (lessonId && (await checkFreePreviewLesson(course.id, lessonId))) {
+    return { hasAccess: true, accessType: 'preview' }
   }
 
   const enrollmentFailed = enrollmentRes.status === 'rejected'

@@ -57,6 +57,7 @@ import { saveLessonTranscript, autoFetchTranscript } from '@/lib/services/transc
 import { extractVideoId } from '@/lib/services/video'
 import { supabase } from '@/lib/supabase'
 import { academyRoutes } from '@/lib/routes'
+import { getCurrencySymbol, resolveTenantCurrency } from '@/lib/currency'
 import QuizEditor from '@/components/teacher/QuizEditor'
 import TaskEditor from '@/components/teacher/TaskEditor'
 import VideoCheckpointsEditor from '@/components/teacher/VideoCheckpointsEditor'
@@ -322,6 +323,7 @@ export default function CourseManage() {
   const { can } = useAcademyPermissions()
   const canManagePricing = can('manage_pricing')
   const [course, setCourse] = useState<Course | null>(null)
+  const [currencyCode, setCurrencyCode] = useState('PEN')
   const [coverImgError, setCoverImgError] = useState(false)
   const [brokenThumbs, setBrokenThumbs] = useState<Record<string, boolean>>({})
   const [categories, setCategories] = useState<Category[]>([])
@@ -372,6 +374,7 @@ export default function CourseManage() {
     assessment_settings: normalizeAssessmentSettings(null),
   })
   const [savingSettings, setSavingSettings] = useState(false)
+  const [settingsView, setSettingsView] = useState<1 | 2>(1)
 
   // Module & submodule creation / rename state
   const [creatingModule, setCreatingModule] = useState(false)
@@ -550,6 +553,34 @@ export default function CourseManage() {
     if (!slug) return
     loadCourse()
   }, [slug, loadCourse])
+
+  const effectiveTenantId = course?.tenant_id || tenantId
+  useEffect(() => {
+    if (!effectiveTenantId) {
+      setCurrencyCode('PEN')
+      return
+    }
+    let active = true
+    supabase
+      .from('core_tenants')
+      .select('payment_settings')
+      .eq('id', effectiveTenantId)
+      .maybeSingle()
+      .then(
+        ({ data }) => {
+          if (!active) return
+          const settings = (data as { payment_settings?: Record<string, unknown> | null } | null)
+            ?.payment_settings
+          setCurrencyCode(resolveTenantCurrency(settings))
+        },
+        () => {
+          if (active) setCurrencyCode('PEN')
+        },
+      )
+    return () => {
+      active = false
+    }
+  }, [effectiveTenantId])
 
   useEffect(() => {
     getCategories({ activeOnly: true })
@@ -1972,7 +2003,7 @@ export default function CourseManage() {
                                   <ChevronUp className="acad-section-chevron" />
                                 )}
                                 <Video className="h-4 w-4 shrink-0 text-primary-600" />
-                                <span className="truncate">Video de la lección</span>
+                                <span className="whitespace-nowrap">Video de la lección</span>
                               </button>
                             </div>
                           </div>
@@ -2021,52 +2052,51 @@ export default function CourseManage() {
                           ) : (() => {
                             const ytId = extractVideoId(lesson.video_url)
                             return (
-                            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                              {ytId && !brokenThumbs[ytId] ? (
-                                <img
-                                  src={`https://img.youtube.com/vi/${ytId}/hqdefault.jpg`}
-                                  alt={lesson.title}
-                                  onError={() => setBrokenThumbs((prev) => ({ ...prev, [ytId]: true }))}
-                                  className="h-32 w-56 shrink-0 rounded-[10px] border border-surface-200 object-cover shadow-xs"
-                                />
-                              ) : (
-                                <div className="flex h-32 w-56 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-br from-primary-600 to-primary-800 text-white shadow-xs">
-                                  <Play className="h-8 w-8" />
-                                </div>
-                              )}
-                              <div className="min-w-0 flex-1 space-y-2">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <div className="flex items-center gap-2 min-w-0">
-                                    <Video className="h-4 w-4 text-primary-600 shrink-0" />
-                                    <h3 className="content-item-title">
-                                      Video de la lección
-                                    </h3>
-                                    {lesson.video_url ? (
-                                      <span className="badge-success shrink-0 whitespace-nowrap rounded-full">Video cargado</span>
-                                    ) : (
-                                      <span className="badge-warning shrink-0 whitespace-nowrap rounded-full">Sin video</span>
-                                    )}
-                                  </div>
+                            <div className="acad-video-card">
+                              <div className="acad-video-card-head">
+                                <div className="acad-video-card-badges">
+                                  {lesson.video_url ? (
+                                    <span className="badge-success shrink-0 whitespace-nowrap rounded-full">Video cargado</span>
+                                  ) : (
+                                    <span className="badge-warning shrink-0 whitespace-nowrap rounded-full">Sin video</span>
+                                  )}
                                   {lesson.transcript_status === 'auto' && (
-                                    <span className="badge-success">Transcripción automática</span>
+                                    <span className="badge-success shrink-0 whitespace-nowrap rounded-full">Transcripción automática</span>
                                   )}
                                   {lesson.transcript_status === 'manual' && (
-                                    <span className="badge-primary">Transcripción manual</span>
+                                    <span className="badge-primary shrink-0 whitespace-nowrap rounded-full">Transcripción manual</span>
                                   )}
                                 </div>
-                                <p className="content-meta truncate">
+                                <p
+                                  className="content-meta acad-video-card-url"
+                                  title={lesson.video_url || undefined}
+                                >
                                   {lesson.video_url || 'Agrega una URL de YouTube o video para esta lección.'}
                                 </p>
-                                <div className="flex flex-col items-start gap-2 pt-0.5">
+                              </div>
+                              <div className="acad-video-card-body">
+                                {ytId && !brokenThumbs[ytId] ? (
+                                  <img
+                                    src={`https://img.youtube.com/vi/${ytId}/hqdefault.jpg`}
+                                    alt={lesson.title}
+                                    onError={() => setBrokenThumbs((prev) => ({ ...prev, [ytId]: true }))}
+                                    className="acad-video-card-thumb shadow-xs"
+                                  />
+                                ) : (
+                                  <div className="acad-video-card-thumb flex items-center justify-center bg-gradient-to-br from-primary-600 to-primary-800 text-white shadow-xs">
+                                    <Play className="h-8 w-8" />
+                                  </div>
+                                )}
+                                <div className="acad-video-card-actions">
                                   <button
                                     type="button"
                                     onClick={() => {
                                       startEditingLesson(lesson)
                                       setVideoSectionCollapsed((prev) => ({ ...prev, [lesson.id]: false }))
                                     }}
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-medium text-surface-700 hover:bg-surface-50 cursor-pointer"
+                                    className="acad-video-card-btn text-surface-700"
                                   >
-                                    <Pencil className="h-3.5 w-3.5" />
+                                    <Pencil className="h-3.5 w-3.5 shrink-0" />
                                     {lesson.video_url ? 'Editar video / título' : 'Agregar video'}
                                   </button>
                                   {lesson.video_url && (
@@ -2098,9 +2128,9 @@ export default function CourseManage() {
                                           )
                                         }
                                       }}
-                                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-medium text-surface-700 hover:bg-surface-50 cursor-pointer"
+                                      className="acad-video-card-btn text-surface-700"
                                     >
-                                      <Youtube className="h-3.5 w-3.5 text-red-600" />
+                                      <Youtube className="h-3.5 w-3.5 shrink-0 text-red-600" />
                                       Obtener de YouTube
                                     </button>
                                   )}
@@ -2113,9 +2143,9 @@ export default function CourseManage() {
                                         text: lesson.transcript || '',
                                       })
                                     }
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-medium text-primary-600 hover:bg-primary-50/50 cursor-pointer"
+                                    className="acad-video-card-btn acad-video-card-btn--primary"
                                   >
-                                    <FileText className="h-3.5 w-3.5" />
+                                    <FileText className="h-3.5 w-3.5 shrink-0" />
                                     {lesson.transcript_status && lesson.transcript_status !== 'none'
                                       ? 'Reemplazar transcripción'
                                       : 'Subir transcripción'}
@@ -2244,7 +2274,11 @@ export default function CourseManage() {
                       </div>
 
                       <div className={lessonTab === 'quiz' ? '' : 'hidden'}>
-                        <QuizEditor lessonId={lesson.id} defaultCollapsed={false} />
+                        <QuizEditor
+                          lessonId={lesson.id}
+                          defaultCollapsed={false}
+                          assessmentSettings={normalizeAssessmentSettings(course.assessment_settings)}
+                        />
                       </div>
                     </div>
                   </div>
@@ -2725,7 +2759,10 @@ export default function CourseManage() {
                   {isAssessmentExpanded && (
                     <div className="p-5 space-y-3">
                       <TaskEditor lessonId={lesson.id} courseId={course.id} />
-                      <QuizEditor lessonId={lesson.id} />
+                      <QuizEditor
+                        lessonId={lesson.id}
+                        assessmentSettings={normalizeAssessmentSettings(course.assessment_settings)}
+                      />
                     </div>
                   )}
                 </div>
@@ -2925,238 +2962,416 @@ export default function CourseManage() {
         ) {
           categoryOptions.unshift({ value: settingsForm.category, label: settingsForm.category })
         }
+        const assessmentItems: Array<{
+          key: keyof CourseAssessmentSettings
+          label: string
+          description: string
+        }> = [
+          {
+            key: 'entry_exam',
+            label: 'Examen de entrada opcional',
+            description: 'Diagnóstico inicial para medir conocimientos previos.',
+          },
+          {
+            key: 'practice_quizzes',
+            label: 'Prácticas y evaluaciones intermedias',
+            description: 'Quizzes y ejercicios entre lecciones o módulos.',
+          },
+          {
+            key: 'final_exam',
+            label: 'Examen final / de salida',
+            description: 'Evaluación integradora al cierre del curso.',
+          },
+          {
+            key: 'video_checkpoints',
+            label: 'Pausas interactivas dentro del video',
+            description: 'Preguntas o hitos que aparecen durante la reproducción.',
+          },
+        ]
+        const settingsViews: Array<{ num: 1 | 2; label: string }> = [
+          { num: 1, label: 'Información general' },
+          { num: 2, label: 'Configuración y publicación' },
+        ]
         return (
-          <form onSubmit={handleSaveSettings} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
-            {/* Columna izquierda: Datos generales (patrón CourseNew) */}
-            <div className="card p-6 space-y-5">
-              <div className="flex items-center gap-3 border-b border-surface-100 pb-4">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-                  <Settings className="h-5 w-5" />
-                </div>
-                <div>
-                  <h2 className="card-title">Información general</h2>
-                  <p className="card-subtitle">Actualiza los datos principales, categoría y estado del curso.</p>
-                </div>
+          <form onSubmit={handleSaveSettings} className="acad-course-form">
+            <nav aria-label="Secciones de configuración" className="card p-2 sm:p-2.5">
+              <div className="acad-course-stepper">
+                {settingsViews.map((item) => {
+                  const isActive = settingsView === item.num
+                  return (
+                    <button
+                      key={item.num}
+                      type="button"
+                      onClick={() => setSettingsView(item.num)}
+                      aria-current={isActive ? 'step' : undefined}
+                      className={`acad-course-step${isActive ? ' is-active' : ''}`}
+                    >
+                      <span className="acad-course-step-num">{item.num}</span>
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  )
+                })}
               </div>
+            </nav>
 
-              <div className="space-y-4">
-                <div>
-                  <label className="label-field">Título del curso</label>
-                  <input
-                    type="text"
-                    required
-                    value={settingsForm.title}
-                    onChange={(e) => setSettingsForm((p) => ({ ...p, title: e.target.value }))}
-                    className="input-field"
-                  />
+            {settingsView === 1 ? (
+              <div className="acad-course-form-grid">
+                {/* Columna principal (izquierda) */}
+                <div className="acad-course-form-main">
+                  {/* 1. Información general */}
+                  <div className="card acad-course-form-card">
+                    <div className="acad-course-form-card-head">
+                      <div className="acad-course-form-icon">
+                        <Settings className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h2 className="card-title">Información general</h2>
+                        <p className="card-subtitle">Actualiza los datos principales, categoría y estado del curso.</p>
+                      </div>
+                    </div>
+
+                    <div className="acad-course-form-fields">
+                      <div className="acad-course-inline-field">
+                        <div className="acad-course-inline-label">
+                          <label className="label-field">Título del curso</label>
+                        </div>
+                        <div className="acad-course-inline-control">
+                          <input
+                            type="text"
+                            required
+                            value={settingsForm.title}
+                            onChange={(e) => setSettingsForm((p) => ({ ...p, title: e.target.value }))}
+                            className="input-field"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="acad-course-inline-field">
+                        <div className="acad-course-inline-label">
+                          <label className="label-field">Slug (URL)</label>
+                        </div>
+                        <div className="acad-course-inline-control">
+                          <input
+                            type="text"
+                            required
+                            value={settingsForm.slug}
+                            onChange={(e) => setSettingsForm((p) => ({ ...p, slug: e.target.value }))}
+                            className="input-field"
+                            placeholder="ej-mi-curso"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="acad-course-inline-field">
+                        <div className="acad-course-inline-label">
+                          <label className="label-field">Categoría</label>
+                        </div>
+                        <div className="acad-course-inline-control">
+                          <AcademySelect
+                            ariaLabel="Categoría del curso"
+                            searchable={categoryOptions.length > 6}
+                            searchPlaceholder="Buscar categoría..."
+                            emptyMessage="Aún no hay categorías"
+                            placeholder="Seleccionar"
+                            value={settingsForm.category}
+                            onChange={(val) => setSettingsForm((p) => ({ ...p, category: val }))}
+                            options={categoryOptions}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="acad-course-inline-field acad-course-inline-field--top">
+                        <div className="acad-course-inline-label">
+                          <label className="label-field">Descripción completa</label>
+                          <span className="acad-course-form-counter">
+                            {settingsForm.description.length} / 500
+                          </span>
+                        </div>
+                        <div className="acad-course-inline-control">
+                          <textarea
+                            rows={2}
+                            maxLength={500}
+                            value={settingsForm.description}
+                            onChange={(e) => setSettingsForm((p) => ({ ...p, description: e.target.value }))}
+                            className="input-field acad-course-form-textarea"
+                            placeholder="Describe en detalle el contenido y objetivos del curso"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="acad-course-inline-field acad-course-inline-field--top">
+                        <div className="acad-course-inline-label">
+                          <label className="label-field">Descripción corta</label>
+                          <span className="acad-course-form-counter">
+                            {settingsForm.short_description.length} / 120
+                          </span>
+                        </div>
+                        <div className="acad-course-inline-control">
+                          <textarea
+                            rows={2}
+                            maxLength={120}
+                            value={settingsForm.short_description}
+                            onChange={(e) => setSettingsForm((p) => ({ ...p, short_description: e.target.value }))}
+                            className="input-field acad-course-form-textarea acad-course-form-textarea--short"
+                            placeholder="Resumen breve (máx. 120 caracteres)"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="acad-course-inline-field">
+                        <div className="acad-course-inline-label">
+                          <label className="label-field">Nivel</label>
+                        </div>
+                        <div className="acad-course-inline-control acad-course-inline-control--split">
+                          <AcademySelect
+                            ariaLabel="Nivel del curso"
+                            value={settingsForm.level}
+                            onChange={(val) => setSettingsForm((p) => ({ ...p, level: val }))}
+                            options={[
+                              { value: 'Principiante', label: 'Principiante' },
+                              { value: 'Intermedio', label: 'Intermedio' },
+                              { value: 'Avanzado', label: 'Avanzado' },
+                            ]}
+                          />
+                          <div className="acad-course-inline-subfield">
+                            <label className="label-field">Duración estimada</label>
+                            <input
+                              type="text"
+                              value={settingsForm.duration}
+                              onChange={(e) => setSettingsForm((p) => ({ ...p, duration: e.target.value }))}
+                              className="input-field"
+                              placeholder="Ej. 4 h"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <label className="label-field">Slug (URL del curso)</label>
-                  <input
-                    type="text"
-                    required
-                    value={settingsForm.slug}
-                    onChange={(e) => setSettingsForm((p) => ({ ...p, slug: e.target.value }))}
-                    className="input-field"
-                    placeholder="ej-mi-curso"
-                  />
-                </div>
-                <div>
-                  <label className="label-field">Descripción corta</label>
-                  <textarea
-                    rows={2}
-                    value={settingsForm.short_description}
-                    onChange={(e) => setSettingsForm((p) => ({ ...p, short_description: e.target.value }))}
-                    className="input-field resize-y"
-                    placeholder="Resumen breve para tarjetas"
-                  />
-                </div>
-                <div>
-                  <label className="label-field">Descripción completa</label>
-                  <textarea
-                    rows={4}
-                    value={settingsForm.description}
-                    onChange={(e) => setSettingsForm((p) => ({ ...p, description: e.target.value }))}
-                    className="input-field acad-desc-textarea"
-                    placeholder="Describe en detalle el contenido y objetivos del curso"
-                  />
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="label-field">Categoría</label>
-                    <AcademySelect
-                      ariaLabel="Categoría del curso"
-                      searchable={categoryOptions.length > 6}
-                      searchPlaceholder="Buscar categoría..."
-                      emptyMessage="Aún no hay categorías"
-                      placeholder="Seleccionar"
-                      value={settingsForm.category}
-                      onChange={(val) => setSettingsForm((p) => ({ ...p, category: val }))}
-                      options={categoryOptions}
+
+                {/* Columna lateral (derecha): Imagen de portada */}
+                <div className="acad-course-form-aside">
+                  <div className="card acad-course-form-card--compact">
+                    <h2 className="card-title">Imagen de portada</h2>
+                    <CourseCoverField
+                      value={settingsForm.image_url}
+                      onChange={(url) => setSettingsForm((p) => ({ ...p, image_url: url }))}
+                      tenantId={course.tenant_id ?? tenantId}
                     />
                   </div>
-                  <div>
-                    <label className="label-field">Duración estimada</label>
-                    <input
-                      type="text"
-                      value={settingsForm.duration}
-                      onChange={(e) => setSettingsForm((p) => ({ ...p, duration: e.target.value }))}
-                      className="input-field"
-                      placeholder="Ej. 4 h"
-                    />
-                  </div>
-                  <div>
-                    <label className="label-field">Nivel</label>
-                    <AcademySelect
-                      ariaLabel="Nivel del curso"
-                      value={settingsForm.level}
-                      onChange={(val) => setSettingsForm((p) => ({ ...p, level: val }))}
-                      options={[
-                        { value: 'Principiante', label: 'Principiante' },
-                        { value: 'Intermedio', label: 'Intermedio' },
-                        { value: 'Avanzado', label: 'Avanzado' },
-                      ]}
-                    />
-                  </div>
-                  <div>
-                    <label className="label-field">Estado de publicación</label>
-                    <AcademySelect
-                      ariaLabel="Estado del curso"
-                      value={settingsForm.status}
-                      onChange={(val) => setSettingsForm((p) => ({ ...p, status: val }))}
-                      options={[
-                        { value: 'draft', label: 'Borrador' },
-                        { value: 'review', label: 'En revisión' },
-                        { value: 'published', label: 'Publicado' },
-                        { value: 'archived', label: 'Archivado' },
-                      ]}
-                    />
-                  </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="acad-course-form-grid">
+                {/* Columna principal (izquierda) */}
+                <div className="acad-course-form-main">
+                  {/* 2. Evaluaciones y dinámicas del curso */}
+                  <div className="card acad-course-form-card">
+                    <div className="acad-course-form-card-head">
+                      <div className="acad-course-form-icon">
+                        <ClipboardCheck className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h2 className="card-title">Evaluaciones y dinámicas del curso</h2>
+                        <p className="card-subtitle">Define qué dinámicas de evaluación se habilitan en este curso.</p>
+                      </div>
+                    </div>
 
-            {/* Columna derecha: Portada + Precio y visibilidad */}
-            <div className="flex flex-col gap-5">
-              <div className="card p-5 space-y-3.5">
-                <h2 className="card-title">Imagen de portada</h2>
-                <CourseCoverField
-                  value={settingsForm.image_url}
-                  onChange={(url) => setSettingsForm((p) => ({ ...p, image_url: url }))}
-                  tenantId={course.tenant_id ?? tenantId}
-                />
-              </div>
-
-              <div className="card p-5 space-y-4">
-                <h2 className="card-title">Precio y visibilidad</h2>
-                <div className="flex flex-col gap-1">
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      id="settings-is-free"
-                      disabled={!canManagePricing}
-                      checked={settingsForm.is_free}
-                      onChange={(e) =>
-                        setSettingsForm((p) => ({
-                          ...p,
-                          is_free: e.target.checked,
-                          ...(e.target.checked ? { price: '' } : {}),
-                        }))
-                      }
-                      className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500 disabled:opacity-50"
-                    />
-                    <label htmlFor="settings-is-free" className="text-[13px] font-medium text-surface-700">
-                      Curso gratuito
-                    </label>
+                    <div className="acad-course-check-grid">
+                      {assessmentItems.map(({ key, label, description }) => {
+                        const isChecked = settingsForm.assessment_settings[key]
+                        return (
+                          <label
+                            key={key}
+                            className={`acad-course-check-card${isChecked ? ' is-checked' : ''}`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={(e) =>
+                                setSettingsForm((p) => ({
+                                  ...p,
+                                  assessment_settings: {
+                                    ...p.assessment_settings,
+                                    [key]: e.target.checked,
+                                  },
+                                }))
+                              }
+                              className="acad-course-checkbox"
+                            />
+                            <span>
+                              <span className="acad-course-check-title">{label}</span>
+                              <span className="acad-course-check-desc">{description}</span>
+                            </span>
+                          </label>
+                        )
+                      })}
+                    </div>
                   </div>
-                  {!canManagePricing && (
-                    <p className="text-xs text-surface-500">
-                      Requiere permiso de precios (Administrador).
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label className="label-field">Precio</label>
-                  <input
-                    type="text"
-                    disabled={!canManagePricing || settingsForm.is_free}
-                    value={settingsForm.price}
-                    onChange={(e) => setSettingsForm((p) => ({ ...p, price: e.target.value }))}
-                    className="input-field disabled:bg-surface-100 disabled:text-surface-400"
-                    placeholder={settingsForm.is_free ? 'Gratis' : 'Ej. 49.99'}
-                  />
-                </div>
-                <div className="flex items-center gap-3 border-t border-surface-100 pt-3">
-                  <input
-                    type="checkbox"
-                    id="settings-featured"
-                    checked={settingsForm.featured}
-                    onChange={(e) => setSettingsForm((p) => ({ ...p, featured: e.target.checked }))}
-                    className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500"
-                  />
-                  <label htmlFor="settings-featured" className="text-[13px] font-medium text-surface-700">
-                    Curso destacado
-                  </label>
-                </div>
-                <div>
-                  <label className="label-field">Lecciones de vista previa gratis</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={99}
-                    value={settingsForm.free_preview_lessons}
-                    onChange={(e) =>
-                      setSettingsForm((p) => ({
-                        ...p,
-                        free_preview_lessons: parseInt(e.target.value, 10) || 0,
-                      }))
-                    }
-                    className="input-field w-28"
-                  />
-                </div>
-              </div>
 
-              <div className="card p-5 space-y-3">
-                <h2 className="card-title">Evaluaciones y dinámicas del curso</h2>
-                <p className="text-[13px] text-surface-500">
-                  Define qué dinámicas de evaluación se habilitan en este curso.
-                </p>
-                {(
-                  [
-                    { key: 'entry_exam', label: 'Examen de entrada opcional' },
-                    { key: 'practice_quizzes', label: 'Prácticas y evaluaciones intermedias' },
-                    { key: 'final_exam', label: 'Examen final / de salida' },
-                    { key: 'video_checkpoints', label: 'Pausas interactivas dentro del video' },
-                  ] as Array<{ key: keyof CourseAssessmentSettings; label: string }>
-                ).map(({ key, label }) => (
-                  <label
-                    key={key}
-                    className="flex items-center gap-3 text-[13px] font-medium text-surface-700 cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={settingsForm.assessment_settings[key]}
-                      onChange={(e) =>
-                        setSettingsForm((p) => ({
-                          ...p,
-                          assessment_settings: {
-                            ...p.assessment_settings,
-                            [key]: e.target.checked,
-                          },
-                        }))
-                      }
-                      className="h-4 w-4 rounded border-surface-300 text-primary-600 focus:ring-primary-500"
-                    />
-                    <span>{label}</span>
-                  </label>
-                ))}
-              </div>
+                  {/* 3. Precio y visibilidad */}
+                  <div className="card acad-course-form-card">
+                    <div className="acad-course-form-card-head">
+                      <div className="acad-course-form-icon">
+                        <Eye className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h2 className="card-title">Precio y visibilidad</h2>
+                        <p className="card-subtitle">Configura el acceso, precio, destacado y vista previa gratuita.</p>
+                      </div>
+                    </div>
 
-              <div className="flex justify-end">
-                <button type="submit" disabled={savingSettings} className="btn-primary w-full justify-center">
-                  {savingSettings ? 'Guardando...' : 'Guardar cambios'}
-                </button>
+                    <div className="acad-course-form-fields acad-course-form-fields--spaced">
+                      <div className="acad-course-form-row">
+                        <div>
+                          <label htmlFor="settings-is-free" className="acad-course-toggle-row">
+                            <input
+                              type="checkbox"
+                              id="settings-is-free"
+                              disabled={!canManagePricing}
+                              checked={settingsForm.is_free}
+                              onChange={(e) =>
+                                setSettingsForm((p) => ({
+                                  ...p,
+                                  is_free: e.target.checked,
+                                  ...(e.target.checked ? { price: '' } : {}),
+                                }))
+                              }
+                              className="acad-course-checkbox"
+                            />
+                            <span>Curso gratuito</span>
+                          </label>
+                          {!canManagePricing && (
+                            <p className="acad-course-form-note">
+                              Requiere permiso de precios (Administrador).
+                            </p>
+                          )}
+                        </div>
+
+                        <div>
+                          <label className="label-field">Precio</label>
+                          <div className="acad-price-input-wrap">
+                            <span className="acad-price-currency-prefix" aria-hidden="true">
+                              {getCurrencySymbol(currencyCode)}
+                            </span>
+                            <input
+                              type="text"
+                              disabled={!canManagePricing || settingsForm.is_free}
+                              value={settingsForm.price}
+                              onChange={(e) => setSettingsForm((p) => ({ ...p, price: e.target.value }))}
+                              className="input-field acad-price-input disabled:bg-surface-100 disabled:text-surface-400"
+                              placeholder={settingsForm.is_free ? 'Gratis' : 'Ej. 49.99'}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="acad-course-form-row">
+                        <div>
+                          <label htmlFor="settings-featured" className="acad-course-toggle-row">
+                            <input
+                              type="checkbox"
+                              id="settings-featured"
+                              checked={settingsForm.featured}
+                              onChange={(e) => setSettingsForm((p) => ({ ...p, featured: e.target.checked }))}
+                              className="acad-course-checkbox"
+                            />
+                            <span>Curso destacado</span>
+                          </label>
+                        </div>
+
+                        <div>
+                          <label className="label-field">Lecciones de vista previa gratis</label>
+                          <input
+                            type="number"
+                            min={0}
+                            max={99}
+                            value={settingsForm.free_preview_lessons}
+                            onChange={(e) =>
+                              setSettingsForm((p) => ({
+                                ...p,
+                                free_preview_lessons: parseInt(e.target.value, 10) || 0,
+                              }))
+                            }
+                            className="input-field acad-course-preview-input"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Columna lateral (derecha): Publicación y resumen */}
+                <div className="acad-course-form-aside">
+                  <div className="card acad-course-form-card--compact">
+                    <div className="acad-course-form-card-head">
+                      <div className="acad-course-form-icon">
+                        <Send className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <h2 className="card-title">Publicación</h2>
+                        <p className="card-subtitle">Elige el estado y confirma los datos.</p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="label-field">Estado</label>
+                      <AcademySelect
+                        ariaLabel="Estado del curso"
+                        value={settingsForm.status}
+                        onChange={(val) => setSettingsForm((p) => ({ ...p, status: val }))}
+                        options={[
+                          { value: 'draft', label: 'Borrador' },
+                          { value: 'review', label: 'En revisión' },
+                          { value: 'published', label: 'Publicado' },
+                          { value: 'archived', label: 'Archivado' },
+                        ]}
+                      />
+                    </div>
+
+                    <div className="acad-course-summary">
+                      {settingsForm.image_url && (
+                        <img
+                          src={settingsForm.image_url}
+                          alt={settingsForm.title || 'Portada del curso'}
+                          className="acad-course-summary-thumb"
+                        />
+                      )}
+                      <dl className="acad-course-summary-list">
+                        <div className="acad-course-summary-row">
+                          <dt>Título</dt>
+                          <dd>{settingsForm.title.trim() || '—'}</dd>
+                        </div>
+                        <div className="acad-course-summary-row">
+                          <dt>Slug</dt>
+                          <dd>{settingsForm.slug.trim() || '—'}</dd>
+                        </div>
+                        <div className="acad-course-summary-row">
+                          <dt>Categoría</dt>
+                          <dd>{settingsForm.category || '—'}</dd>
+                        </div>
+                        <div className="acad-course-summary-row">
+                          <dt>Nivel</dt>
+                          <dd>{settingsForm.level}</dd>
+                        </div>
+                        {settingsForm.duration.trim() && (
+                          <div className="acad-course-summary-row">
+                            <dt>Duración</dt>
+                            <dd>{settingsForm.duration.trim()}</dd>
+                          </div>
+                        )}
+                      </dl>
+                    </div>
+                  </div>
+                </div>
               </div>
+            )}
+
+            {/* Footer inferior */}
+            <div className="acad-course-form-footer acad-course-form-footer--end">
+              <button type="submit" disabled={savingSettings} className="btn-primary">
+                {savingSettings ? 'Guardando...' : 'Guardar cambios'}
+              </button>
             </div>
           </form>
         )

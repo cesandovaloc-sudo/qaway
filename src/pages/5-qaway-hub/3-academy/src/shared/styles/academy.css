@@ -189,6 +189,82 @@
   color: var(--text-body);
 }
 
+/* Variante compacta para tablas dentro de tarjetas de resumen (p. ej. Admin Dashboard) */
+.academy-app-root .acad-table-compact-scroll {
+  width: 100%;
+  min-width: 0;
+  max-height: 212px;
+  overflow-x: auto;
+  overflow-y: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background-color: var(--bg-surface);
+}
+
+.academy-app-root .acad-table-compact {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.academy-app-root .acad-table-compact thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--bg-surface-subtle);
+  border-bottom: 1px solid var(--border-light);
+  padding: 8px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.academy-app-root .acad-table-compact thead th:first-child,
+.academy-app-root .acad-table-compact tbody td:first-child {
+  padding-left: 10px;
+}
+
+.academy-app-root .acad-table-compact thead th:last-child,
+.academy-app-root .acad-table-compact tbody td:last-child {
+  padding-right: 10px;
+}
+
+.academy-app-root .acad-table-compact tbody td {
+  padding: 8px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border-light);
+  line-height: 1.35;
+}
+
+.academy-app-root .acad-table-compact tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.academy-app-root .acad-table-compact tbody tr:hover td {
+  background-color: var(--bg-surface-subtle);
+}
+
+.academy-app-root .acad-table-compact-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background-color: var(--color-primary-50);
+  color: var(--color-primary-700);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.academy-app-root .acad-table-compact .badge-success,
+.academy-app-root .acad-table-compact .badge-warning {
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
 .academy-app-root .view-tab {
   font-size: 12.5px;
   font-weight: 600;
@@ -1124,4 +1200,600 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+/* ==========================================================================
+   Tarjeta de video en la pestaña "Video" del editor de lección
+   ========================================================================== */
+.academy-app-root .acad-video-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.academy-app-root .acad-video-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.academy-app-root .acad-video-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.academy-app-root .acad-video-card-url {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.academy-app-root .acad-video-card-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  min-width: 0;
+}
+
+@container (min-width: 380px) {
+  .academy-app-root .acad-video-card-body {
+    grid-template-columns: minmax(160px, 320px) max-content;
+    gap: 16px;
+    align-items: start;
+  }
+}
+
+@container (min-width: 600px) {
+  .academy-app-root .acad-video-card-body {
+    grid-template-columns: minmax(260px, 380px) max-content;
+    gap: 20px;
+    align-items: center;
+  }
+}
+
+.academy-app-root .acad-video-card-thumb {
+  width: 100%;
+  max-width: 380px;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  object-fit: cover;
+  overflow: hidden;
+}
+
+.academy-app-root img.acad-video-card-thumb {
+  display: block;
+}
+
+.academy-app-root .acad-video-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.academy-app-root .acad-video-card-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  height: 34px;
+  width: 100%;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-surface);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.academy-app-root .acad-video-card-btn:hover {
+  background: var(--bg-surface-subtle);
+}
+
+.academy-app-root .acad-video-card-btn--primary {
+  color: var(--color-primary-600);
+}
+
+.academy-app-root .acad-video-card-btn--primary:hover {
+  background: var(--color-primary-50);
+}
+
+/* ==========================================================================
+   Formularios de curso unificados (CourseNew + CourseManage > Configuración)
+   ========================================================================== */
+.academy-app-root .acad-course-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.academy-app-root .acad-course-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+@media (min-width: 1024px) {
+  .academy-app-root .acad-course-form-grid {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+
+  .academy-app-root .acad-course-form-main > .acad-course-form-card:only-child,
+  .academy-app-root .acad-course-form-aside > .acad-course-form-card:only-child,
+  .academy-app-root .acad-course-form-aside > .acad-course-form-card--compact:only-child {
+    flex: 1;
+    height: 100%;
+  }
+}
+
+.academy-app-root .acad-course-form-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.academy-app-root .acad-course-form-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.academy-app-root .acad-course-form-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 20px;
+}
+
+.academy-app-root .acad-course-form-card--compact {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px;
+}
+
+.academy-app-root .acad-course-form-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.academy-app-root .acad-course-form-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  background-color: var(--color-primary-50);
+  color: var(--color-primary-600);
+}
+
+.academy-app-root .acad-course-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.academy-app-root .acad-course-form-fields--spaced {
+  gap: 14px;
+}
+
+.academy-app-root .acad-course-inline-field {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  align-items: start;
+}
+
+@media (min-width: 640px) {
+  .academy-app-root .acad-course-inline-field {
+    grid-template-columns: 165px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+  }
+
+  .academy-app-root .acad-course-inline-field--top {
+    align-items: start;
+  }
+
+  .academy-app-root .acad-course-inline-field--top .acad-course-inline-label {
+    padding-top: 8px;
+  }
+}
+
+.academy-app-root .acad-course-inline-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.academy-app-root .acad-course-inline-label .label-field {
+  margin-bottom: 0;
+}
+
+.academy-app-root .acad-course-inline-control {
+  min-width: 0;
+}
+
+.academy-app-root .acad-course-inline-control--split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+@media (min-width: 640px) {
+  .academy-app-root .acad-course-inline-control--split {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr);
+    gap: 12px;
+  }
+}
+
+.academy-app-root .acad-course-inline-subfield {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .academy-app-root .acad-course-inline-subfield {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+  }
+}
+
+.academy-app-root .acad-course-inline-subfield .label-field {
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+.academy-app-root .acad-course-field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 0.375rem;
+}
+
+.academy-app-root .acad-course-field-head .label-field {
+  margin-bottom: 0;
+}
+
+.academy-app-root .acad-course-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px 16px;
+  align-items: start;
+}
+
+@media (min-width: 640px) {
+  .academy-app-root .acad-course-form-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.academy-app-root .acad-course-form-textarea {
+  min-height: 62px;
+  max-height: 110px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.academy-app-root .acad-course-form-textarea--short {
+  min-height: 54px;
+  max-height: 92px;
+}
+
+.academy-app-root .acad-course-form-counter {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.academy-app-root .acad-course-form-note {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.academy-app-root .acad-course-check-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 640px) {
+  .academy-app-root .acad-course-check-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.academy-app-root .acad-course-check-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background-color: var(--bg-surface-subtle);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.academy-app-root .acad-course-check-card:hover {
+  border-color: var(--color-primary-200);
+  background-color: var(--bg-surface);
+}
+
+.academy-app-root .acad-course-check-card.is-checked {
+  border-color: var(--color-primary-300);
+  background-color: var(--color-primary-50);
+}
+
+.academy-app-root .acad-course-check-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-main);
+}
+
+.academy-app-root .acad-course-check-desc {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.academy-app-root .acad-course-toggle-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.academy-app-root .acad-course-checkbox {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  border-radius: 4px;
+  accent-color: var(--blue);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.academy-app-root .acad-course-check-card .acad-course-checkbox {
+  align-self: flex-start;
+  margin: 2px 0 0;
+}
+
+.academy-app-root .acad-course-toggle-row .acad-course-checkbox {
+  margin: 0;
+}
+
+.academy-app-root .acad-course-checkbox:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.academy-app-root .acad-course-preview-input {
+  max-width: 128px;
+}
+
+.academy-app-root .acad-course-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-primary-100);
+  background-color: var(--color-primary-50);
+}
+
+.academy-app-root .acad-course-tips-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.academy-app-root .acad-course-tips-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--text-body);
+}
+
+.academy-app-root .acad-course-tips-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.45;
+}
+
+.academy-app-root .acad-course-form-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-light);
+}
+
+.academy-app-root .acad-course-form-footer--end {
+  justify-content: flex-end;
+}
+
+.academy-app-root .acad-course-stepper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .academy-app-root .acad-course-stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.academy-app-root .acad-course-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background-color: var(--bg-surface-subtle);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.academy-app-root .acad-course-step:hover {
+  border-color: var(--border-light);
+  color: var(--text-main);
+}
+
+.academy-app-root .acad-course-step.is-active {
+  background-color: var(--color-primary-50);
+  border-color: var(--color-primary-200);
+  color: var(--color-primary-700);
+}
+
+.academy-app-root .acad-course-step.is-completed {
+  background-color: var(--bg-surface);
+  border-color: var(--border-light);
+  color: var(--text-main);
+}
+
+.academy-app-root .acad-course-step-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-light);
+  background-color: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.academy-app-root .acad-course-step.is-active .acad-course-step-num,
+.academy-app-root .acad-course-step.is-completed .acad-course-step-num {
+  border-color: var(--color-primary-600);
+  background-color: var(--color-primary-600);
+  color: #ffffff;
+}
+
+.academy-app-root .acad-course-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
+}
+
+.academy-app-root .acad-course-summary-thumb {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background-color: var(--bg-surface-subtle);
+}
+
+.academy-app-root .acad-course-summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.academy-app-root .acad-course-summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.academy-app-root .acad-course-summary-row dt {
+  color: var(--text-muted);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.academy-app-root .acad-course-summary-row dd {
+  margin: 0;
+  color: var(--text-main);
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+}
+
+.academy-app-root .acad-price-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.academy-app-root .acad-price-currency-prefix {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  pointer-events: none;
+  user-select: none;
+  line-height: 1;
+}
+
+.academy-app-root .acad-price-input {
+  padding-left: 38px;
 }

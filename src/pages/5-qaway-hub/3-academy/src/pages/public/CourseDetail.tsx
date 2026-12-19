@@ -4,14 +4,11 @@ import { BookOpen, Clock, User } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useData } from '@/hooks/useData'
 import { addCourseToCart, buildModuleTree, enrollStudent, flattenLessonsFromTree, getCourseBySlug, getEnrollment, resolveUserCourseAccess } from '@/lib/services'
+import { formatCoursePrice } from '@/lib/currency'
 import type { Course } from '@/lib/types'
 
 function formatPrice(course: Course | null | undefined) {
-  if (course?.is_free) return 'Gratis'
-  if (course?.price == null || course.price === '') return 'Consultar'
-  if (typeof course.price === 'number') return `S/ ${course.price}`
-  const str = String(course.price).replace(/^\$/, '').trim()
-  return `S/ ${str}`
+  return formatCoursePrice(course?.price, course?.is_free)
 }
 
 export default function CourseDetail() {

@@ -45,7 +45,17 @@ import QuizPlayer from '@/components/student/QuizPlayer'
 import TaskSubmitter from '@/components/student/TaskSubmitter'
 import ResourcePreview from '@/components/student/ResourcePreview'
 import LessonItemCover, { type LessonItemKind } from '@/components/student/LessonItemCover'
-import type { Course, CourseProgress, Lesson, Quiz, VideoCheckpoint } from '@/lib/types'
+import type { Course, CourseAssessmentSettings, CourseProgress, Lesson, Quiz, QuizExamKind, VideoCheckpoint } from '@/lib/types'
+
+function isQuizExamKindEnabled(
+  examKind: QuizExamKind | null | undefined,
+  settings: CourseAssessmentSettings,
+): boolean {
+  const kind: QuizExamKind = examKind ?? 'practice'
+  if (kind === 'entry') return settings.entry_exam
+  if (kind === 'final') return settings.final_exam
+  return settings.practice_quizzes
+}
 
 interface FlatLesson extends Lesson {
   number: number
@@ -148,7 +158,8 @@ export default function LessonV2() {
 
   const currentLesson = flatLessons[currentLessonIndex] || null
   const hasVideo = Boolean(currentLesson?.video_url)
-  const checkpointsEnabled = normalizeAssessmentSettings(course?.assessment_settings).video_checkpoints
+  const assessmentSettings = normalizeAssessmentSettings(course?.assessment_settings)
+  const checkpointsEnabled = assessmentSettings.video_checkpoints
 
   const {
     playerContainerRef,
@@ -241,17 +252,6 @@ export default function LessonV2() {
         const courseData = await getCourseBySlug(slug)
         if (!active || !courseData) return
 
-        const access = await resolveUserCourseAccess(user?.id, courseData)
-        if (!active) return
-        if (!access.hasAccess) {
-          setAccessDenied(access.accessType !== 'unknown')
-          setAccessError(access.accessType === 'unknown')
-          setLoading(false)
-          return
-        }
-        setAccessDenied(false)
-        setAccessError(false)
-
         const modules = buildModuleTree(courseData.modules || [])
         const flat: FlatLesson[] = flattenLessonsFromTree(modules).map((item) => ({
           ...item.lesson,
@@ -276,6 +276,18 @@ export default function LessonV2() {
             : !Number.isNaN(parsedNum) && parsedNum >= 1 && parsedNum <= flat.length
               ? parsedNum - 1
               : 0
+
+        const targetLessonId = flat[targetIdx]?.id ?? null
+        const access = await resolveUserCourseAccess(user?.id, courseData, targetLessonId)
+        if (!active) return
+        if (!access.hasAccess) {
+          setAccessDenied(access.accessType !== 'unknown')
+          setAccessError(access.accessType === 'unknown')
+          setLoading(false)
+          return
+        }
+        setAccessDenied(false)
+        setAccessError(false)
 
         // Todo lo imprescindible para pintar la lección se aplica en un solo
         // lote: el spinner desaparece exactamente cuando hay lección.
@@ -506,6 +518,11 @@ export default function LessonV2() {
   const sanitizedHtml = currentLesson.content ? DOMPurify.sanitize(currentLesson.content) : ''
   const isQuiz = currentLesson.type === 'quiz'
   const itemMetaReady = itemMeta.lessonId === currentLesson.id
+  const activeQuiz =
+    itemMeta.quiz && isQuizExamKindEnabled(itemMeta.quiz.exam_kind, assessmentSettings)
+      ? itemMeta.quiz
+      : null
+  const isQuizDisabledBySettings = Boolean(itemMeta.quiz && !activeQuiz)
   // Tipo efectivo del ítem: respeta currentLesson.item_type si está definido;
   // si es null/undefined, deriva por prioridad video > evaluación > tarea > lectura.
   const explicitItemType = currentLesson.item_type
@@ -519,7 +536,7 @@ export default function LessonV2() {
         ? 'video'
         : !itemMetaReady
           ? null
-          : isQuiz || itemMeta.quiz
+          : isQuiz || activeQuiz
             ? 'quiz'
             : itemMeta.tasks.length > 0
               ? 'task'
@@ -730,8 +747,8 @@ export default function LessonV2() {
                 kind={itemKind}
                 label={currentLesson.label}
                 title={currentLesson.title}
-                quiz={itemMeta.quiz}
-                examKind={itemMeta.quiz?.exam_kind}
+                quiz={activeQuiz}
+                examKind={activeQuiz?.exam_kind}
                 tasks={itemMeta.tasks}
                 resourcesCount={resources.length}
                 content={currentLesson.content}
@@ -742,7 +759,7 @@ export default function LessonV2() {
             ))}
 
           {/* Único montaje de QuizPlayer cuando el ítem es una evaluación */}
-          {quizInCover && showQuiz && (
+          {quizInCover && showQuiz && !isQuizDisabledBySettings && (
             <div ref={quizRef} className="card p-5 scroll-mt-4">
               <QuizPlayer lessonId={currentLesson.id} onPassed={refreshProgress} />
             </div>
@@ -1220,7 +1237,7 @@ export default function LessonV2() {
                   <TaskSubmitter lessonId={currentLesson.id} />
                 </div>
                 {/* Práctica de una lección con video: único montaje de QuizPlayer en ese caso */}
-                {!quizInCover && itemMetaReady && itemMeta.quiz && (
+                {!quizInCover && itemMetaReady && activeQuiz && (
                   <div className="mt-5 border-t border-surface-100 pt-5">
                     <QuizPlayer lessonId={currentLesson.id} onPassed={refreshProgress} />
                   </div>

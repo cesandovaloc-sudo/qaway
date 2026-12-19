@@ -913,13 +913,13 @@ export default function AdminDashboard() {
       {/* Bloque inferior: Organizaciones + Actividad reciente + Accesos rápidos */}
       <section className="grid gap-5 lg:grid-cols-[minmax(0,44fr)_minmax(0,30fr)_minmax(0,26fr)]">
         {/* Organizaciones (vista global) o Cursos de la empresa (tenantId activo) */}
-        <div className="card p-5 space-y-4 min-w-0 h-full flex flex-col justify-start">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-base font-bold text-surface-900">
+        <div className="card p-5 min-w-0 h-full flex flex-col gap-3">
+          <div className="flex items-start justify-between gap-2 shrink-0">
+            <div className="min-w-0">
+              <h2 className="card-title">
                 {isGlobalPlatformView ? 'Empresas' : 'Cursos de la empresa'}
               </h2>
-              <p className="text-xs text-surface-500">
+              <p className="card-subtitle mt-0.5">
                 {isGlobalPlatformView
                   ? 'Empresas con suscripción activa a Academy'
                   : 'Cursos recientes y total de inscritos'}
@@ -929,14 +929,14 @@ export default function AdminDashboard() {
               <button
                 type="button"
                 onClick={() => setConfirmHubOpen(true)}
-                className="text-xs font-semibold text-primary-600 hover:text-primary-700 cursor-pointer"
+                className="shrink-0 whitespace-nowrap text-xs font-semibold text-primary-600 hover:text-primary-700 cursor-pointer"
               >
                 Gestionar en Hub →
               </button>
             ) : (
               <Link
                 to="/academy/app/admin/cursos"
-                className="text-xs font-semibold text-primary-600 hover:text-primary-700 shrink-0"
+                className="shrink-0 whitespace-nowrap text-xs font-semibold text-primary-600 hover:text-primary-700"
               >
                 Ver cursos →
               </Link>
@@ -945,34 +945,34 @@ export default function AdminDashboard() {
 
           {isGlobalPlatformView ? (
             data.organizations.length > 0 ? (
-              <div className="overflow-x-auto overflow-y-auto max-h-[228px] pr-1 academy-scroll-thin">
-                <table className="w-full border-collapse text-left">
-                  <thead className="sticky top-0 z-10 bg-white">
-                    <tr className="border-b border-surface-200 uppercase">
-                      <th className="py-2 pr-2">Empresa</th>
-                      <th className="py-2 px-2 text-center">Usuarios</th>
-                      <th className="py-2 px-2 text-center">Cursos</th>
-                      <th className="py-2 pl-2 text-right">Estado</th>
+              <div className="acad-table-compact-scroll academy-scroll-thin">
+                <table className="acad-table-compact">
+                  <thead>
+                    <tr className="uppercase">
+                      <th>Empresa</th>
+                      <th className="w-[1%] text-center">Usuarios</th>
+                      <th className="w-[1%] text-center">Cursos</th>
+                      <th className="w-[1%] text-right">Estado</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-surface-100">
+                  <tbody>
                     {data.organizations.map((org) => (
                       <tr key={org.id}>
-                        <td className="py-2.5 pr-2">
-                          <div className="flex items-center gap-2.5">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-50 font-bold text-primary-700">
+                        <td className="max-w-[180px]">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="acad-table-compact-avatar">
                               {org.initials}
                             </span>
-                            <span className="content-item-title truncate">{org.name}</span>
+                            <span className="truncate">{org.name}</span>
                           </div>
                         </td>
-                        <td className="py-2.5 px-2 text-center tabular-nums">
+                        <td className="whitespace-nowrap text-center tabular-nums">
                           {org.usersCount}
                         </td>
-                        <td className="py-2.5 px-2 text-center tabular-nums">
+                        <td className="whitespace-nowrap text-center tabular-nums">
                           {org.coursesCount}
                         </td>
-                        <td className="py-2.5 pl-2 text-right">
+                        <td className="whitespace-nowrap text-right">
                           <span className={org.status === 'active' ? 'badge-success' : 'badge-warning'}>
                             {org.status === 'active' ? 'Activo' : org.status}
                           </span>
@@ -988,16 +988,16 @@ export default function AdminDashboard() {
               </div>
             )
           ) : data.tenantCourses.length > 0 ? (
-            <div className="overflow-x-auto overflow-y-auto max-h-[228px] pr-1 academy-scroll-thin">
-              <table className="w-full border-collapse text-left">
-                <thead className="sticky top-0 z-10 bg-white">
-                  <tr className="border-b border-surface-200 uppercase">
-                    <th className="py-2 pr-2">Curso</th>
-                    <th className="py-2 px-2 text-center">Inscritos</th>
-                    <th className="py-2 pl-2 text-right">Estado</th>
+            <div className="acad-table-compact-scroll academy-scroll-thin">
+              <table className="acad-table-compact">
+                <thead>
+                  <tr className="uppercase">
+                    <th>Curso</th>
+                    <th className="w-[1%] text-center">Inscritos</th>
+                    <th className="w-[1%] text-right">Estado</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-surface-100">
+                <tbody>
                   {data.tenantCourses.map((course) => {
                     const isPublished = course.status === 'published'
                     const statusLabel = isPublished
@@ -1011,18 +1011,18 @@ export default function AdminDashboard() {
                             : course.status
                     return (
                       <tr key={course.id}>
-                        <td className="py-2.5 pr-2">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-700">
+                        <td className="max-w-[220px]">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="acad-table-compact-avatar">
                               <BookOpen className="h-3.5 w-3.5" />
                             </span>
-                            <span className="content-item-title truncate">{course.title}</span>
+                            <span className="truncate">{course.title}</span>
                           </div>
                         </td>
-                        <td className="py-2.5 px-2 text-center tabular-nums">
+                        <td className="whitespace-nowrap text-center tabular-nums">
                           {course.enrollmentsCount}
                         </td>
-                        <td className="py-2.5 pl-2 text-right">
+                        <td className="whitespace-nowrap text-right">
                           <span className={isPublished ? 'badge-success' : 'badge-warning'}>
                             {statusLabel}
                           </span>

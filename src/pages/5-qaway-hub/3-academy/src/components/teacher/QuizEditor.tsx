@@ -22,18 +22,36 @@ import {
   updateQuiz,
   type QuizQuestionInput,
 } from '@/lib/services/quizzes'
-import type { Quiz, QuizExamKind, QuizQuestion } from '@/lib/types'
+import { normalizeAssessmentSettings } from '@/lib/services/courses'
+import type { CourseAssessmentSettings, Quiz, QuizExamKind, QuizQuestion } from '@/lib/types'
 import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
+
+const EXAM_KIND_OPTIONS: Array<{
+  value: QuizExamKind
+  label: string
+  settingKey: keyof Pick<CourseAssessmentSettings, 'entry_exam' | 'practice_quizzes' | 'final_exam'>
+}> = [
+  { value: 'entry', label: 'Examen de entrada', settingKey: 'entry_exam' },
+  { value: 'practice', label: 'Práctica / intermedia', settingKey: 'practice_quizzes' },
+  { value: 'final', label: 'Examen final', settingKey: 'final_exam' },
+]
 
 const lessonQuizCache = new Map<string, Quiz | null>()
 
 export default function QuizEditor({
   lessonId,
   defaultCollapsed = false,
+  assessmentSettings,
 }: {
   lessonId: string
   defaultCollapsed?: boolean
+  assessmentSettings?: CourseAssessmentSettings
 }) {
+  const normalizedSettings = normalizeAssessmentSettings(assessmentSettings)
+  const hasEnabledExamKind =
+    normalizedSettings.entry_exam ||
+    normalizedSettings.practice_quizzes ||
+    normalizedSettings.final_exam
   const [quiz, setQuiz] = useState<Quiz | null>(() => lessonQuizCache.get(lessonId) ?? null)
   const [loading, setLoading] = useState(() => !lessonQuizCache.has(lessonId))
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
@@ -362,7 +380,7 @@ export default function QuizEditor({
                   setCollapsed(false)
                   void handleCreateQuiz()
                 }}
-                disabled={saving}
+                disabled={saving || !hasEnabledExamKind}
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 text-[13px] font-medium text-primary-600 hover:bg-primary-50/50 transition-colors cursor-pointer disabled:opacity-50"
               >
                 {saving ? (
@@ -379,6 +397,12 @@ export default function QuizEditor({
               </button>
             </div>
           </div>
+          {!hasEnabledExamKind && (
+            <div className="px-3.5 py-2.5 text-[13px] text-amber-800 bg-amber-50 border-t border-amber-200/70">
+              No hay tipos de evaluación habilitados en este curso. Actívalos en la pestaña{' '}
+              <strong>Configuración</strong> del curso para crear un quiz.
+            </div>
+          )}
           {feedbackBanner}
         </div>
         {confirmModal}
@@ -486,6 +510,7 @@ export default function QuizEditor({
               <QuizSettingsForm
                 key={quiz.id}
                 quiz={quiz}
+                assessmentSettings={normalizedSettings}
                 saving={saving}
                 onSave={handleUpdateSettings}
                 onCancel={() => setEditingSettings(false)}
@@ -652,11 +677,13 @@ function InlineError({ message, onClose }: { message: string; onClose: () => voi
 
 function QuizSettingsForm({
   quiz,
+  assessmentSettings,
   saving,
   onSave,
   onCancel,
 }: {
   quiz: Quiz
+  assessmentSettings: CourseAssessmentSettings
   saving: boolean
   onSave: (updates: {
     title: string
@@ -671,6 +698,10 @@ function QuizSettingsForm({
   const [maxAttempts, setMaxAttempts] = useState(String(quiz.max_attempts ?? 0))
   const [examKind, setExamKind] = useState<QuizExamKind>(quiz.exam_kind ?? 'practice')
   const [error, setError] = useState('')
+  const currentKind: QuizExamKind = quiz.exam_kind ?? 'practice'
+  const availableExamOptions = EXAM_KIND_OPTIONS.filter(
+    (opt) => assessmentSettings[opt.settingKey] || opt.value === currentKind,
+  )
 
   useEffect(() => {
     setTitle(quiz.title || 'Quiz de la lección')
@@ -751,9 +782,12 @@ function QuizSettingsForm({
             onChange={(e) => setExamKind(e.target.value as QuizExamKind)}
             className="input-field text-[13px] py-1.5"
           >
-            <option value="entry">Examen de entrada</option>
-            <option value="practice">Práctica / intermedia</option>
-            <option value="final">Examen final</option>
+            {availableExamOptions.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+                {!assessmentSettings[opt.settingKey] ? ' (deshabilitado)' : ''}
+              </option>
+            ))}
           </select>
         </div>
         <div className="flex items-center gap-2">

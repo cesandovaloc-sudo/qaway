@@ -25,6 +25,7 @@ import {
   getCourses,
 } from '@/lib/services'
 import { academyRoutes } from '@/lib/routes'
+import { formatCoursePrice } from '@/lib/currency'
 import type { Course } from '@/lib/types'
 
 type SortOption = 'recent' | 'title' | 'free'
@@ -38,11 +39,7 @@ const SORT_LABELS: Record<SortOption, string> = {
 const LEVELS = ['Principiante', 'Intermedio', 'Avanzado']
 
 function formatPrice(course: Course) {
-  if (course?.is_free) return 'Gratis'
-  if (course?.price == null || course.price === '') return 'Consultar'
-  if (typeof course.price === 'number') return `S/ ${course.price}`
-  const str = String(course.price).replace(/^\$/, '').trim()
-  return `S/ ${str}`
+  return formatCoursePrice(course?.price, course?.is_free)
 }
 
 function PublicCourseCard({ course }: { course: Course }) {

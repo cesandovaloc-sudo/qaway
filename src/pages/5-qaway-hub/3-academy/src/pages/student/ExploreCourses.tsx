@@ -19,6 +19,7 @@ import { useData } from '@/hooks/useData'
 import { useAuth } from '@/contexts/AuthContext'
 import { useTenant } from '@/contexts/TenantContext'
 import { getCourses, getCategories, getEnrollments } from '@/lib/services'
+import { formatCoursePrice } from '@/lib/currency'
 import type { Course, Enrollment } from '@/lib/types'
 
 type SortOption = 'recent' | 'alpha' | 'price'
@@ -26,10 +27,7 @@ type DurationBucket = 'short' | 'medium' | 'long'
 type ViewMode = 'grid' | 'list'
 
 function formatPrice(course: Course) {
-  if (course?.is_free) return 'Gratis'
-  if (course?.price == null || course.price === '') return 'Consultar'
-  const str = String(course.price).replace(/^\$/, '').trim()
-  return `S/ ${str}`
+  return formatCoursePrice(course?.price, course?.is_free)
 }
 
 function numericPrice(course: Course): number {
