@@ -1,0 +1,1 @@
+import{r as e}from"./rolldown-runtime-C0FnF6B9.js";import{n as t,r as n,t as r}from"./Navbar-BR4cmw2C.js";var i=e({NavbarProvider:()=>t,default:()=>r,useSetNavbarVariant:()=>n});export{i as t};
