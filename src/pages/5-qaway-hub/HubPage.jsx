@@ -82,7 +82,7 @@ const routes = [
     pillar: 'Creacion',
     tone: 'bg-[var(--qw2-primary)]/10 text-[var(--qw2-primary)]',
     preview: '/assets/hub-previews/preview-academy.webp',
-    published: false,
+    published: true,
   },
   {
     icon: Sparkles,
