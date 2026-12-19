@@ -26,14 +26,37 @@ import {
 import type { AcademyTenant, Category, CourseAssessmentSettings } from '@/lib/types'
 import { supabase } from '@/lib/supabase'
 import { getCurrencySymbol, resolveTenantCurrency } from '@/lib/currency'
+import { blockInvalidDurationKey, formatDurationHours } from '@/lib/duration'
+import AcademyConfirmModal from '@/components/common/AcademyConfirmModal'
 import AcademySelect from '@/components/common/AcademySelect'
 import CourseCoverField from '@/components/common/CourseCoverField'
 import { useAcademyPermissions } from '@/hooks/useAcademyPermissions'
+import { academyRoutes } from '@/lib/routes'
 
 const STATUS_MAP: Record<string, string> = {
   Borrador: 'draft',
   Revisión: 'review',
   Publicado: 'published',
+}
+
+type StepOneField = 'tenant_id' | 'title' | 'slug' | 'category' | 'description' | 'duration'
+
+const STEP_ONE_ORDER: StepOneField[] = [
+  'tenant_id',
+  'title',
+  'slug',
+  'category',
+  'description',
+  'duration',
+]
+
+const STEP_ONE_FIELD_IDS: Record<StepOneField, string> = {
+  tenant_id: 'new-course-tenant',
+  title: 'new-course-title',
+  slug: 'new-course-slug',
+  category: 'new-course-category',
+  description: 'new-course-description',
+  duration: 'new-course-duration',
 }
 
 const STEPS = [
@@ -100,8 +123,10 @@ export default function CourseNew() {
     assessment_settings: normalizeAssessmentSettings(null),
   })
   const [step, setStep] = useState<1 | 2>(1)
+  const [createdCourse, setCreatedCourse] = useState<{ slug: string; title: string } | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<StepOneField, string>>>({})
   const [showNewCategory, setShowNewCategory] = useState(false)
   const [newCategoryName, setNewCategoryName] = useState('')
   const [creatingCategory, setCreatingCategory] = useState(false)
@@ -171,9 +196,33 @@ export default function CourseNew() {
     })
   }, [visibleCategories])
 
+  function clearFieldError(...fields: StepOneField[]) {
+    setFieldErrors((prev) => {
+      let changed = false
+      const next = { ...prev }
+      for (const field of fields) {
+        if (next[field]) {
+          delete next[field]
+          changed = true
+        }
+      }
+      return changed ? next : prev
+    })
+  }
+
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
     const { name, value } = e.target
     setError('')
+    if (name === 'title') {
+      clearFieldError('title', 'slug')
+    } else if (
+      name === 'slug' ||
+      name === 'category' ||
+      name === 'description' ||
+      name === 'duration'
+    ) {
+      clearFieldError(name)
+    }
     setForm((prev) => ({ ...prev, [name]: value }))
     if (name === 'title') {
       setForm((prev) => ({
@@ -201,6 +250,7 @@ export default function CourseNew() {
       const created = await createCategory({ name: trimmed, slug, tenant_id: effectiveTenantId || null })
       setCategories((prev) => (prev.some((c) => c.id === created.id) ? prev : [...prev, created]))
       setForm((prev) => ({ ...prev, category: created.name }))
+      clearFieldError('category')
       setNewCategoryName('')
       setShowNewCategory(false)
     } catch (err: unknown) {
@@ -216,46 +266,56 @@ export default function CourseNew() {
     }
   }
 
-  function validateStepOne(): string | null {
-    if (!effectiveTenantId) return 'Selecciona una empresa para continuar.'
-    if (!form.title.trim()) return 'Ingresa el título del curso.'
-    if (!form.slug.trim()) return 'Ingresa el slug (URL amigable) del curso.'
-    if (!form.category.trim()) return 'Selecciona o crea una categoría para el curso.'
-    if (!form.description.trim()) return 'Ingresa la descripción completa del curso.'
-    return null
+  function validateStepOne(): Partial<Record<StepOneField, string>> {
+    const next: Partial<Record<StepOneField, string>> = {}
+    if (!effectiveTenantId) next.tenant_id = 'Selecciona una empresa para continuar.'
+    if (!form.title.trim()) next.title = 'Ingresa el título del curso.'
+    if (!form.slug.trim()) next.slug = 'Ingresa el slug (URL) del curso.'
+    if (!form.category.trim()) next.category = 'Selecciona o crea una categoría.'
+    if (!form.description.trim()) next.description = 'Ingresa la descripción completa del curso.'
+    if (form.duration.trim()) {
+      const parsedDuration = Number(form.duration.trim().replace(',', '.'))
+      if (!Number.isFinite(parsedDuration) || parsedDuration < 0 || parsedDuration > 500) {
+        next.duration = 'Ingresa un número entre 0 y 500.'
+      }
+    }
+    return next
+  }
+
+  function focusFirstError(errors: Partial<Record<StepOneField, string>>) {
+    const firstField = STEP_ONE_ORDER.find((field) => Boolean(errors[field]))
+    if (!firstField) return
+    const targetId = STEP_ONE_FIELD_IDS[firstField]
+    requestAnimationFrame(() => {
+      const el = document.getElementById(targetId)
+      if (!el) return
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      el.focus({ preventScroll: true })
+    })
   }
 
   function handleNextStep() {
-    const validationError = validateStepOne()
-    if (validationError) {
-      setError(validationError)
-      return
-    }
-    setError('')
     setStep(2)
   }
 
   function handleStepClick(targetStep: 1 | 2) {
     if (targetStep === step) return
-    if (targetStep === 1) {
-      setError('')
-      setStep(1)
-      return
-    }
-    handleNextStep()
+    setStep(targetStep)
   }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     if (step === 1) {
-      handleNextStep()
+      setStep(2)
       return
     }
     if (!user?.id) return
-    const validationError = validateStepOne()
-    if (validationError) {
-      setError(validationError)
+    const errors = validateStepOne()
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors)
+      setError('')
       setStep(1)
+      focusFirstError(errors)
       return
     }
 
@@ -284,7 +344,7 @@ export default function CourseNew() {
         description: form.description.trim(),
         instructor_id: user.id,
         level: form.level,
-        duration: form.duration.trim() || null,
+        duration: formatDurationHours(form.duration) || null,
         category: form.category,
         image_url: form.image_url?.trim() || null,
         price: isFree ? null : finalPrice,
@@ -306,7 +366,10 @@ export default function CourseNew() {
         { status: created.status },
         created.tenant_id ?? effectiveTenantId,
       ).catch(() => {})
-      navigate(returnPath)
+      setCreatedCourse({
+        slug: created.slug || form.slug.trim(),
+        title: created.title || form.title.trim(),
+      })
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al crear el curso')
     } finally {
@@ -314,12 +377,32 @@ export default function CourseNew() {
     }
   }
 
+  useEffect(() => {
+    if (!createdCourse) return
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        navigate(returnPath)
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [createdCourse, navigate, returnPath])
+
   const categoryOptions = visibleCategories
     .map((c) => ({ value: c.name, label: c.name }))
     .sort((a, b) => a.label.localeCompare(b.label, 'es'))
 
+  const managePath = createdCourse
+    ? createdCourse.slug
+      ? fromTeacher
+        ? academyRoutes.teacherCourseManage(createdCourse.slug)
+        : academyRoutes.adminCourseEdit(createdCourse.slug)
+      : returnPath
+    : returnPath
+
   return (
-    <form onSubmit={handleSubmit} className="acad-course-form">
+    <>
+    <form onSubmit={handleSubmit} noValidate className="acad-course-form">
       {/* Encabezado */}
       <div className="flex items-center gap-3.5">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
@@ -389,7 +472,9 @@ export default function CourseNew() {
                       </div>
                       <div className="acad-course-inline-control">
                         <AcademySelect
+                          id="new-course-tenant"
                           ariaLabel="Empresa del curso"
+                          ariaInvalid={Boolean(fieldErrors.tenant_id)}
                           searchable
                           searchPlaceholder="Buscar empresa..."
                           emptyMessage="No hay empresas activas"
@@ -397,10 +482,16 @@ export default function CourseNew() {
                           value={selectedTenantId}
                           onChange={(val) => {
                             setError('')
+                            clearFieldError('tenant_id')
                             setSelectedTenantId(val)
                           }}
                           options={tenants.map((t) => ({ value: t.id, label: t.name }))}
                         />
+                        {fieldErrors.tenant_id && (
+                          <p className="acad-field-error" role="alert">
+                            {fieldErrors.tenant_id}
+                          </p>
+                        )}
                       </div>
                     </div>
                   )}
@@ -413,14 +504,20 @@ export default function CourseNew() {
                     </div>
                     <div className="acad-course-inline-control">
                       <input
+                        id="new-course-title"
                         type="text"
                         name="title"
                         value={form.title}
                         onChange={handleChange}
-                        required
+                        aria-invalid={Boolean(fieldErrors.title) || undefined}
                         placeholder="Ej. Introducción al Desarrollo Web"
                         className="input-field"
                       />
+                      {fieldErrors.title && (
+                        <p className="acad-field-error" role="alert">
+                          {fieldErrors.title}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -432,14 +529,20 @@ export default function CourseNew() {
                     </div>
                     <div className="acad-course-inline-control">
                       <input
+                        id="new-course-slug"
                         type="text"
                         name="slug"
                         value={form.slug}
                         onChange={handleChange}
-                        required
+                        aria-invalid={Boolean(fieldErrors.slug) || undefined}
                         placeholder="ej. desarrollo-web"
                         className="input-field"
                       />
+                      {fieldErrors.slug && (
+                        <p className="acad-field-error" role="alert">
+                          {fieldErrors.slug}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -451,13 +554,16 @@ export default function CourseNew() {
                     </div>
                     <div className="acad-course-inline-control">
                       <AcademySelect
+                        id="new-course-category"
                         ariaLabel="Categoría del curso"
+                        ariaInvalid={Boolean(fieldErrors.category)}
                         searchable
                         searchPlaceholder="Buscar categoría..."
                         emptyMessage="Aún no hay categorías"
                         value={form.category}
                         onChange={(v) => {
                           setError('')
+                          clearFieldError('category')
                           setForm((prev) => ({ ...prev, category: v }))
                         }}
                         options={categoryOptions}
@@ -498,6 +604,11 @@ export default function CourseNew() {
                           )
                         }
                       />
+                      {fieldErrors.category && (
+                        <p className="acad-field-error" role="alert">
+                          {fieldErrors.category}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -512,15 +623,21 @@ export default function CourseNew() {
                     </div>
                     <div className="acad-course-inline-control">
                       <textarea
+                        id="new-course-description"
                         name="description"
                         value={form.description}
                         onChange={handleChange}
-                        required
+                        aria-invalid={Boolean(fieldErrors.description) || undefined}
                         maxLength={500}
                         rows={2}
                         placeholder="Describe el propósito del curso, qué aprenderá el estudiante y a quién está dirigido."
                         className="input-field acad-course-form-textarea"
                       />
+                      {fieldErrors.description && (
+                        <p className="acad-field-error" role="alert">
+                          {fieldErrors.description}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -560,15 +677,34 @@ export default function CourseNew() {
                         ]}
                       />
                       <div className="acad-course-inline-subfield">
-                        <label className="label-field">Duración estimada</label>
-                        <input
-                          type="text"
-                          name="duration"
-                          value={form.duration}
-                          onChange={handleChange}
-                          placeholder="Ej. 4 h"
-                          className="input-field"
-                        />
+                        <label htmlFor="new-course-duration" className="label-field">
+                          Duración estimada
+                        </label>
+                        <div className="acad-duration-input-wrap">
+                          <input
+                            id="new-course-duration"
+                            type="number"
+                            name="duration"
+                            min={0}
+                            max={500}
+                            step={0.5}
+                            inputMode="decimal"
+                            value={form.duration}
+                            onChange={handleChange}
+                            onKeyDown={blockInvalidDurationKey}
+                            aria-invalid={Boolean(fieldErrors.duration) || undefined}
+                            placeholder="Ej. 4"
+                            className="input-field acad-duration-input"
+                          />
+                          <span className="acad-duration-suffix" aria-hidden="true">
+                            h
+                          </span>
+                        </div>
+                        {fieldErrors.duration && (
+                          <p className="acad-field-error" role="alert">
+                            {fieldErrors.duration}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -610,11 +746,20 @@ export default function CourseNew() {
             </div>
           </div>
 
-          <div className="acad-course-form-footer">
+          <div key="footer-step-1" className="acad-course-form-footer">
             <Link to={returnPath} className="btn-secondary">
               Cancelar
             </Link>
-            <button type="button" onClick={handleNextStep} className="btn-primary">
+            <button
+              key="btn-step-1-next"
+              type="button"
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                handleNextStep()
+              }}
+              className="acad-btn-soft-primary"
+            >
               Siguiente
               <ArrowRight className="h-4 w-4" />
             </button>
@@ -816,10 +961,10 @@ export default function CourseNew() {
                       <dt>Nivel</dt>
                       <dd>{form.level}</dd>
                     </div>
-                    {form.duration.trim() && (
+                    {formatDurationHours(form.duration) && (
                       <div className="acad-course-summary-row">
                         <dt>Duración</dt>
-                        <dd>{form.duration.trim()}</dd>
+                        <dd>{formatDurationHours(form.duration)}</dd>
                       </div>
                     )}
                   </dl>
@@ -828,10 +973,13 @@ export default function CourseNew() {
             </div>
           </div>
 
-          <div className="acad-course-form-footer">
+          <div key="footer-step-2" className="acad-course-form-footer">
             <button
+              key="btn-step-2-prev"
               type="button"
-              onClick={() => {
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
                 setError('')
                 setStep(1)
               }}
@@ -840,12 +988,34 @@ export default function CourseNew() {
               <ArrowLeft className="h-4 w-4" />
               Anterior
             </button>
-            <button type="submit" disabled={saving} className="btn-primary">
-              {saving ? 'Creando...' : 'Crear curso'}
+            <button
+              key="btn-step-2-submit"
+              type="submit"
+              disabled={saving}
+              className="btn-primary"
+            >
+              {saving ? 'Guardando...' : 'Guardar curso'}
             </button>
           </div>
         </>
       )}
     </form>
+
+    <AcademyConfirmModal
+      open={createdCourse !== null}
+      title="Curso guardado correctamente"
+      message={
+        createdCourse
+          ? `"${createdCourse.title}" ya quedó registrado en la base de datos.`
+          : ''
+      }
+      variant="info"
+      cancelLabel="Volver a cursos"
+      confirmLabel="Ir a cargar primer módulo"
+      confirmIcon={<ArrowRight className="h-4 w-4" />}
+      onCancel={() => navigate(returnPath)}
+      onConfirm={() => navigate(managePath)}
+    />
+    </>
   )
 }

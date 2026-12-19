@@ -58,6 +58,11 @@ import { extractVideoId } from '@/lib/services/video'
 import { supabase } from '@/lib/supabase'
 import { academyRoutes } from '@/lib/routes'
 import { getCurrencySymbol, resolveTenantCurrency } from '@/lib/currency'
+import {
+  blockInvalidDurationKey,
+  formatDurationHours,
+  parseDurationHours,
+} from '@/lib/duration'
 import QuizEditor from '@/components/teacher/QuizEditor'
 import TaskEditor from '@/components/teacher/TaskEditor'
 import VideoCheckpointsEditor from '@/components/teacher/VideoCheckpointsEditor'
@@ -143,6 +148,25 @@ function formatModuleDisplayTitle(title: string, orderNum: number): string {
 function formatLessonDisplayTitle(title: string, orderNum: number): string {
   const clean = title.replace(/^lecci[óo]n\s+\d+\s*[:.-]\s*/i, '').trim()
   return `Lección ${orderNum}: ${clean || title}`
+}
+
+function buildSettingsFormFromCourse(data: Course) {
+  return {
+    title: data.title || '',
+    slug: data.slug || '',
+    short_description: data.short_description || '',
+    description: data.description || '',
+    category: data.category || '',
+    level: data.level || 'Principiante',
+    duration: parseDurationHours(data.duration),
+    image_url: data.image_url || '',
+    is_free: data.is_free ?? (!data.price || Number(data.price) === 0),
+    price: data.is_free ? '' : data.price != null ? String(data.price) : '',
+    featured: Boolean(data.featured),
+    free_preview_lessons: data.free_preview_lessons ?? 1,
+    status: data.status || 'draft',
+    assessment_settings: normalizeAssessmentSettings(data.assessment_settings),
+  }
 }
 
 interface UploadFormProps {
@@ -495,23 +519,14 @@ export default function CourseManage() {
   }
 
   const syncSettingsFromCourse = useCallback((data: Course) => {
-    setSettingsForm({
-      title: data.title || '',
-      slug: data.slug || '',
-      short_description: data.short_description || '',
-      description: data.description || '',
-      category: data.category || '',
-      level: data.level || 'Principiante',
-      duration: data.duration || '',
-      image_url: data.image_url || '',
-      is_free: data.is_free ?? (!data.price || Number(data.price) === 0),
-      price: data.is_free ? '' : data.price != null ? String(data.price) : '',
-      featured: Boolean(data.featured),
-      free_preview_lessons: data.free_preview_lessons ?? 1,
-      status: data.status || 'draft',
-      assessment_settings: normalizeAssessmentSettings(data.assessment_settings),
-    })
+    setSettingsForm(buildSettingsFormFromCourse(data))
   }, [])
+
+  function handleCancelSettings() {
+    if (!course) return
+    setSettingsForm(buildSettingsFormFromCourse(course))
+    showAlert('Cambios descartados', 'Se restauró la última información guardada del curso.', 'info')
+  }
 
   const loadAllResources = useCallback(async (courseData: Course) => {
     const resourceMap: Record<string, StudentResource[]> = {}
@@ -760,7 +775,7 @@ export default function CourseManage() {
         description: settingsForm.description.trim() || null,
         category: settingsForm.category.trim() || null,
         level: settingsForm.level || null,
-        duration: settingsForm.duration.trim() || null,
+        duration: formatDurationHours(settingsForm.duration) || null,
         image_url: settingsForm.image_url.trim() || null,
         featured: Boolean(settingsForm.featured),
         free_preview_lessons: Math.max(
@@ -1274,17 +1289,20 @@ export default function CourseManage() {
               </button>
               {showMoreMenu && (
                 <div className="absolute right-0 mt-1.5 w-48 rounded-xl border border-surface-200 bg-white p-1.5 shadow-lg z-30">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowMoreMenu(false)
-                      setActiveTab('settings')
-                    }}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-surface-700 hover:bg-surface-50 cursor-pointer"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                    Editar información
-                  </button>
+                  {activeTab !== 'settings' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMoreMenu(false)
+                        setActiveTab('settings')
+                        setSettingsView(1)
+                      }}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-surface-700 hover:bg-surface-50 cursor-pointer"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Editar información
+                    </button>
+                  )}
                   {course.status !== 'archived' && (
                     <button
                       type="button"
@@ -3134,14 +3152,27 @@ export default function CourseManage() {
                             ]}
                           />
                           <div className="acad-course-inline-subfield">
-                            <label className="label-field">Duración estimada</label>
-                            <input
-                              type="text"
-                              value={settingsForm.duration}
-                              onChange={(e) => setSettingsForm((p) => ({ ...p, duration: e.target.value }))}
-                              className="input-field"
-                              placeholder="Ej. 4 h"
-                            />
+                            <label htmlFor="manage-course-duration" className="label-field">
+                              Duración estimada
+                            </label>
+                            <div className="acad-duration-input-wrap">
+                              <input
+                                id="manage-course-duration"
+                                type="number"
+                                min={0}
+                                max={500}
+                                step={0.5}
+                                inputMode="decimal"
+                                value={settingsForm.duration}
+                                onChange={(e) => setSettingsForm((p) => ({ ...p, duration: e.target.value }))}
+                                onKeyDown={blockInvalidDurationKey}
+                                className="input-field acad-duration-input"
+                                placeholder="Ej. 4"
+                              />
+                              <span className="acad-duration-suffix" aria-hidden="true">
+                                h
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -3354,10 +3385,10 @@ export default function CourseManage() {
                           <dt>Nivel</dt>
                           <dd>{settingsForm.level}</dd>
                         </div>
-                        {settingsForm.duration.trim() && (
+                        {formatDurationHours(settingsForm.duration) && (
                           <div className="acad-course-summary-row">
                             <dt>Duración</dt>
-                            <dd>{settingsForm.duration.trim()}</dd>
+                            <dd>{formatDurationHours(settingsForm.duration)}</dd>
                           </div>
                         )}
                       </dl>
@@ -3368,7 +3399,15 @@ export default function CourseManage() {
             )}
 
             {/* Footer inferior */}
-            <div className="acad-course-form-footer acad-course-form-footer--end">
+            <div className="acad-course-form-footer">
+              <button
+                type="button"
+                disabled={savingSettings}
+                onClick={handleCancelSettings}
+                className="btn-secondary"
+              >
+                Cancelar cambios
+              </button>
               <button type="submit" disabled={savingSettings} className="btn-primary">
                 {savingSettings ? 'Guardando...' : 'Guardar cambios'}
               </button>

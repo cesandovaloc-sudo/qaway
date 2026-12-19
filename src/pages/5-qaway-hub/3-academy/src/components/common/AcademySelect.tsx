@@ -23,6 +23,7 @@ interface AcademySelectProps {
   leadingIcon?: React.ReactNode
   footerAction?: React.ReactNode
   className?: string
+  ariaInvalid?: boolean
 }
 
 function normalizeText(str: string): string {
@@ -47,6 +48,7 @@ export default function AcademySelect({
   leadingIcon,
   footerAction,
   className = '',
+  ariaInvalid = false,
 }: AcademySelectProps) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -136,6 +138,7 @@ export default function AcademySelect({
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-invalid={ariaInvalid || undefined}
         disabled={disabled}
         onClick={() => !disabled && setOpen((prev) => !prev)}
         className={`flex min-h-[38px] w-full items-center justify-between gap-2 rounded-lg border px-3.5 py-2 text-left text-[13px] transition-colors ${
@@ -143,7 +146,9 @@ export default function AcademySelect({
             ? 'cursor-not-allowed border-surface-200 bg-surface-100 text-surface-500'
             : open
               ? 'border-primary-600 bg-white text-surface-900 ring-3 ring-primary-600/15'
-              : 'cursor-pointer border-surface-300 bg-white text-surface-900 hover:border-surface-400'
+              : ariaInvalid
+                ? 'cursor-pointer border-red-400 bg-white text-surface-900 ring-3 ring-red-500/12 hover:border-red-500'
+                : 'cursor-pointer border-surface-300 bg-white text-surface-900 hover:border-surface-400'
         }`}
       >
         <span className="flex min-w-0 flex-1 items-center gap-2.5">

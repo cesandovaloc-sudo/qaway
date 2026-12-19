@@ -316,6 +316,42 @@
   opacity: 0.5;
 }
 
+.academy-app-root .acad-btn-soft-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 38px;
+  border-radius: 8px;
+  border: 1px solid var(--color-primary-200);
+  background-color: var(--color-primary-50);
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-primary-700);
+  transition: all 0.15s ease;
+  cursor: pointer;
+}
+
+.academy-app-root .acad-btn-soft-primary:hover {
+  background-color: var(--color-primary-100);
+  border-color: var(--color-primary-300);
+}
+
+.academy-app-root .acad-btn-soft-primary:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--blue);
+}
+
+.academy-app-root .acad-btn-soft-primary:active {
+  transform: scale(0.98);
+}
+
+.academy-app-root .acad-btn-soft-primary:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .academy-app-root .btn-secondary {
   display: inline-flex;
   align-items: center;
@@ -1796,4 +1832,48 @@
 
 .academy-app-root .acad-price-input {
   padding-left: 38px;
+}
+
+.academy-app-root .acad-duration-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.academy-app-root .acad-duration-input {
+  padding-right: 40px;
+}
+
+.academy-app-root .acad-duration-suffix {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding-left: 8px;
+  border-left: 1px solid var(--border-color, #e2e8f0);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  pointer-events: none;
+  user-select: none;
+  line-height: 1.1;
+}
+
+.academy-app-root .acad-field-error {
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #dc2626;
+}
+
+.academy-app-root .input-field[aria-invalid='true'] {
+  border-color: #f87171;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+}
+
+.academy-app-root .input-field[aria-invalid='true']:focus {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
 }

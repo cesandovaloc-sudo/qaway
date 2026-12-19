@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react'
 
 interface AcademyConfirmModalProps {
@@ -5,6 +6,7 @@ interface AcademyConfirmModalProps {
   title: string
   message: string
   confirmLabel?: string
+  confirmIcon?: ReactNode
   cancelLabel?: string
   variant?: 'primary' | 'danger' | 'info'
   hideCancel?: boolean
@@ -18,6 +20,7 @@ export default function AcademyConfirmModal({
   title,
   message,
   confirmLabel = 'Confirmar',
+  confirmIcon,
   cancelLabel = 'Cancelar',
   variant = 'primary',
   hideCancel = false,
@@ -90,7 +93,14 @@ export default function AcademyConfirmModal({
             disabled={loading}
             className={confirmBtnClass}
           >
-            {loading ? 'Procesando...' : confirmLabel}
+            {loading ? (
+              'Procesando...'
+            ) : (
+              <>
+                {confirmLabel}
+                {confirmIcon}
+              </>
+            )}
           </button>
         </div>
       </div>
